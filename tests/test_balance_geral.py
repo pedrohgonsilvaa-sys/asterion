@@ -200,17 +200,17 @@ def test_veu_small_groups_and_solo_dungeons_have_their_own_scale():
     assert balance.veu_small_group_hp(5) == D("0.60")
     sizes = [balance.veu_small_group_hp(size) for size in range(1, 21)]
     assert sizes == sorted(sizes) and sizes[0] > D("0.45")
-    crypt = [tdo_crypt.encounter_specs(5, "stable", size)[0].stat_multipliers for size in (1, 2)]
+    crypt = [tdo_crypt.encounter_specs(5, size)[0].stat_multipliers for size in (1, 2)]
     easier = balance.solo_scale(balance.CRYPT_SOLO, 1)
     assert easier.hp < 1 and easier.attack < 1
     assert balance.solo_scale(balance.CRYPT_SOLO, 2).values() == (1, 1, 1, 1)
     assert crypt[0].hp < crypt[1].hp and crypt[0].attack < crypt[1].attack
     for rooms in (
-        [tdo_galleries.gallery_encounter_specs(3, "stable", size, 9) for size in (1, 2)],
-        [altos_pedreira_dungeon.altos_pedreira_encounter_specs(3, "stable", n) for n in (1, 2)],
+        [tdo_galleries.gallery_encounter_specs(3, size, 9) for size in (1, 2)],
+        [altos_pedreira_dungeon.altos_pedreira_encounter_specs(3, n) for n in (1, 2)],
         [
             nareth_dungeons.nareth_dungeon_encounter_specs(
-                nareth_dungeons.NARETH_OBSERVATORY_FAMILY_ID, 3, "stable", size, 29)
+                nareth_dungeons.NARETH_OBSERVATORY_FAMILY_ID, 3, size, 29)
             for size in (1, 2)
         ],
     ):

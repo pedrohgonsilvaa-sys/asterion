@@ -141,7 +141,7 @@ def daily_xp(level: int, p: Profile, defeat: float) -> tuple[float, dict[str, fl
     dungeon = 0.0
     if level >= 4:
         internal = 4 * enemy_xp(level, "uncommon") + enemy_xp(level, "boss")
-        dungeon = dungeon_completion_xp(level, "stable") + 0.25 * internal
+        dungeon = dungeon_completion_xp(level) + 0.25 * internal
     sources = {
         "lutas": p.fights * (1 - defeat) * fight_xp(level),
         "contratos": p.contracts * contract.xp,
@@ -177,7 +177,7 @@ def crowns_by_region(p: Profile, defeat: float, days: list[float]) -> list[dict[
                 + wins * 1.2 * (material or 0)
                 + p.contracts * contracts.contract_reward(f"R{index + 1}", level).crowns
                 + p.events / p.days_per_week * ceil_crowns("0.50", level)
-                + p.dungeons / p.days_per_week * dungeon_crowns(level, "stable")
+                + p.dungeons / p.days_per_week * dungeon_crowns(level)
                 + 50 / 7  # Dádiva Diária
             )
             income += stay * per_day

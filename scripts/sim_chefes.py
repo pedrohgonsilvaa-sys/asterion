@@ -316,18 +316,10 @@ DUNGEONS = (
 )
 
 
-DIFFICULTY = {"now": "stable"}
-
-
-def set_options(name: str, mixed: bool) -> None:
-    DIFFICULTY["now"] = name
-    set_mixed(mixed)
-
-
 def dungeon_specs(module, function, family, ordinal, size):
     build_specs = getattr(module, function)
     values = {
-        "ordinal": ordinal, "difficulty": DIFFICULTY["now"], "initial_group_size": size,
+        "ordinal": ordinal, "initial_group_size": size,
         "group_size": size, "reference_level": REFERENCE_LEVEL.get(family, 1),
         "run_seed": "sim", "level": 1,
         "family_id": family,
@@ -391,10 +383,6 @@ def main() -> None:
     parser.add_argument("--processos", type=int, default=5)
     parser.add_argument("--mistura", action="store_true",
                         help="niveis diferentes no grupo (Juramento e Expedicao)")
-    parser.add_argument(
-        "--dificuldade", choices=("stable", "fractured", "rupture"), default="stable",
-        help="so Masmorra; o jogo abre apenas a stable, as outras servem a entradas antigas",
-    )
     args = parser.parse_args()
     runs = (args.inicio, args.inicio + args.lutas)
     jobs = []
@@ -408,7 +396,7 @@ def main() -> None:
     totals: dict = {}
     print("vitória | mortos | rodadas", flush=True)
     with ProcessPoolExecutor(
-        args.processos, initializer=set_options, initargs=(args.dificuldade, args.mistura)
+        args.processos, initializer=set_mixed, initargs=(args.mistura,)
     ) as pool:
         for (mode, size, level, policy), rows in pool.map(job, jobs):
             win, dead, rounds = (sum(column) / len(rows) for column in zip(*rows, strict=True))

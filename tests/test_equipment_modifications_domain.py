@@ -150,7 +150,7 @@ def test_regional_and_global_component_potencies_are_exact():
 
 
 def test_dungeon_rupture_materializes_grade_six_potency():
-    run = SimpleNamespace(difficulty="rupture", reference_level=60, seed="rune-grade-six")
+    run = SimpleNamespace(reference_level=60, seed="rune-grade-six")
     payload = next(
         result
         for index in range(100)

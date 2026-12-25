@@ -139,8 +139,9 @@ from asterion.domain.dungeons import (
     BASIC_MATERIALS,
     CRYPT_FAMILY_ID,
     CRYPT_RULESET_VERSION,
-    DEFAULT_DIFFICULTY,
-    DIFFICULTIES,
+    DUNGEON_DIFFICULTY_COLUMN,
+    DUNGEON_RULES,
+    FIRST_CLEAR_SUFFIX,
     catalyst_material_id,
     dungeon_completion_xp,
     dungeon_crowns,
@@ -404,9 +405,9 @@ class DungeonFamily:
     catalyst_material: str | None = None
     fragment_material: str | None = None
     recipe_name: str | None = None
-    completion_xp_by_difficulty: tuple[tuple[str, int], ...] = ()
-    first_clear_xp_by_difficulty: tuple[tuple[str, int], ...] = ()
-    crowns_by_difficulty: tuple[tuple[str, int], ...] = ()
+    completion_xp: int | None = None
+    first_clear_xp: int | None = None
+    crowns: int | None = None
     basic_material_weights: tuple[tuple[str, int], ...] = ()
 
 
@@ -629,21 +630,9 @@ DUNGEON_FAMILIES = {
         region_display="Altos Cinéreos",
         encounter_count=5,
         recipe_name=ALTOS_PEDREIRA_RECIPE_NAME,
-        completion_xp_by_difficulty=(
-            ("stable", 76),
-            ("fractured", 94),
-            ("rupture", 147),
-        ),
-        first_clear_xp_by_difficulty=(
-            ("stable", 122),
-            ("fractured", 150),
-            ("rupture", 235),
-        ),
-        crowns_by_difficulty=(
-            ("stable", 65),
-            ("fractured", 97),
-            ("rupture", 180),
-        ),
+        completion_xp=76,
+        first_clear_xp=122,
+        crowns=65,
         basic_material_weights=(
             ("material.altos.ferro_contrapeso", 4_500),
             ("material.altos.cinza_basalto", 3_500),
@@ -673,17 +662,9 @@ DUNGEON_FAMILIES = {
         region_display="Altos Cinéreos",
         encounter_count=5,
         recipe_name=ALTOS_BASTILHA_RECIPE_NAME,
-        completion_xp_by_difficulty=(
-            ("stable", 76),
-            ("fractured", 93),
-            ("rupture", 139),
-        ),
-        first_clear_xp_by_difficulty=(
-            ("stable", 122),
-            ("fractured", 149),
-            ("rupture", 222),
-        ),
-        crowns_by_difficulty=(("stable", 68), ("fractured", 102), ("rupture", 180)),
+        completion_xp=76,
+        first_clear_xp=122,
+        crowns=68,
         basic_material_weights=(
             ("material.altos.ferro_contrapeso", 5_000),
             ("material.altos.cinza_basalto", 3_500),
@@ -713,21 +694,9 @@ DUNGEON_FAMILIES = {
         region_display="Confins do Véu",
         encounter_count=5,
         recipe_name=CONFINS_ARQUIVO_RECIPE_NAME,
-        completion_xp_by_difficulty=(
-            ("stable", 77),
-            ("fractured", 94),
-            ("rupture", 125),
-        ),
-        first_clear_xp_by_difficulty=(
-            ("stable", 123),
-            ("fractured", 151),
-            ("rupture", 200),
-        ),
-        crowns_by_difficulty=(
-            ("stable", 77),
-            ("fractured", 115),
-            ("rupture", 180),
-        ),
+        completion_xp=77,
+        first_clear_xp=123,
+        crowns=77,
         basic_material_weights=CONFINS_ARQUIVO_BASIC_MATERIAL_WEIGHTS,
     ),
     CONFINS_CONTRADICOES_FAMILY_ID: DungeonFamily(
@@ -752,21 +721,9 @@ DUNGEON_FAMILIES = {
         region_display="Confins do Véu",
         encounter_count=5,
         recipe_name=CONFINS_CONTRADICOES_RECIPE_NAME,
-        completion_xp_by_difficulty=(
-            ("stable", 77),
-            ("fractured", 94),
-            ("rupture", 119),
-        ),
-        first_clear_xp_by_difficulty=(
-            ("stable", 123),
-            ("fractured", 150),
-            ("rupture", 191),
-        ),
-        crowns_by_difficulty=(
-            ("stable", 80),
-            ("fractured", 120),
-            ("rupture", 180),
-        ),
+        completion_xp=77,
+        first_clear_xp=123,
+        crowns=80,
         basic_material_weights=CONFINS_CONTRADICOES_BASIC_MATERIAL_WEIGHTS,
     ),
 }
@@ -814,7 +771,7 @@ def _family(family_id: str | None) -> DungeonFamily:
 
 
 async def stable_released(session: AsyncSession, character, family_id: str) -> bool:
-    """Whether the Estável difficulty is released, by the same gates as the detail screen."""
+    """Whether the Dungeon is released, by the same gates as the detail screen."""
     family = DUNGEON_FAMILIES[family_id]
     discovered = await session.scalar(
         select(Unlock.id).where(
@@ -874,46 +831,45 @@ def _encounter_specs(run, ordinal: int):
     if is_lair(family_id):
         return lair_encounter_specs(family_id, run.initial_group_size)
     if family_id == CRYPT_FAMILY_ID:
-        return encounter_specs(ordinal, run.difficulty)
+        return encounter_specs(ordinal)
     if family_id == FOSSO_FAMILY_ID:
         return fosso_encounter_specs(
-            ordinal, run.difficulty, run.initial_group_size, run.reference_level
+            ordinal, run.initial_group_size, run.reference_level
         )
     if family_id == SANCTUARY_FAMILY_ID:
         return sanctuary_encounter_specs(
-            ordinal, run.difficulty, run.initial_group_size, run.reference_level
+            ordinal, run.initial_group_size, run.reference_level
         )
     if family_id == GALLERIES_FAMILY_ID:
         return gallery_encounter_specs(
-            ordinal, run.difficulty, run.initial_group_size, run.reference_level
+            ordinal, run.initial_group_size, run.reference_level
         )
     if family_id in {NARETH_GALLERIES_FAMILY_ID, NARETH_OBSERVATORY_FAMILY_ID}:
         return nareth_dungeon_encounter_specs(
-            family_id, ordinal, run.difficulty, run.initial_group_size, run.reference_level
+            family_id, ordinal, run.initial_group_size, run.reference_level
         )
     if family_id in {VARZEAS_INFIRMARY_FAMILY_ID, VARZEAS_CISTERN_FAMILY_ID}:
         return varzeas_dungeon_encounter_specs(
             family_id,
             ordinal,
-            run.difficulty,
             run.initial_group_size,
             DUNGEON_FAMILIES[family_id].reference_level,
         )
     if family_id == ALTOS_PEDREIRA_FAMILY_ID:
         return altos_pedreira_encounter_specs(
-            ordinal, run.difficulty, run.initial_group_size
+            ordinal, run.initial_group_size
         )
     if family_id == ALTOS_BASTILHA_FAMILY_ID:
         return altos_bastilha_encounter_specs(
-            ordinal, run.difficulty, run.initial_group_size
+            ordinal, run.initial_group_size
         )
     if family_id == CONFINS_ARQUIVO_FAMILY_ID:
         return confins_arquivo_encounter_specs(
-            ordinal, run.difficulty, run.initial_group_size
+            ordinal, run.initial_group_size
         )
     if family_id == CONFINS_CONTRADICOES_FAMILY_ID:
         return confins_contradicoes_encounter_specs(
-            ordinal, run.difficulty, run.initial_group_size
+            ordinal, run.initial_group_size
         )
     raise ValueError(f"Unknown dungeon family: {family_id}")
 
@@ -972,9 +928,6 @@ class DungeonView:
     max_vigor: int
     run_id: UUID | None = None
     state_version: int = 0
-    difficulty: str | None = None
-    difficulty_label: str | None = None
-    difficulty_gates: tuple[tuple[str, str], ...] = ()
     ordinal: int = 0
     environment: str = ""
     has_brazier: bool | None = None
@@ -1110,7 +1063,7 @@ class DungeonService:
             lobby = DungeonLobby(
                 id=uuid4(),
                 dungeon_family_id=family_id,
-                difficulty=DEFAULT_DIFFICULTY,
+                difficulty=DUNGEON_DIFFICULTY_COLUMN,
                 mode="invite",
                 status="forming",
                 leader_character_id=character.id,
@@ -1262,7 +1215,7 @@ class DungeonService:
                 lobby = DungeonLobby(
                     id=uuid4(),
                     dungeon_family_id=family_id,
-                    difficulty=DEFAULT_DIFFICULTY,
+                    difficulty=DUNGEON_DIFFICULTY_COLUMN,
                     mode="invite",
                     status="forming",
                     leader_character_id=leader.id,
@@ -1673,7 +1626,6 @@ class DungeonService:
             world = await session.scalar(
                 select(WorldState).where(WorldState.character_id == character.id).with_for_update()
             )
-            difficulty = DEFAULT_DIFFICULTY
             if (
                 world is None
                 or not await self._entry_open(session, character.id, family)
@@ -1687,8 +1639,7 @@ class DungeonService:
             )
             if active_activity is not None:
                 return self._view(character, kind="detail", reason="foreground")
-            profile = DIFFICULTIES[difficulty]
-            vigor_short = await self._consume_entry_vigor(session, character, profile.vigor)
+            vigor_short = await self._consume_entry_vigor(session, character, DUNGEON_RULES.vigor)
             equipment = await load_equipment_configuration(session, character)
             reconcile_character_hp(character, equipment)
             arts = await load_active_art_configuration(session, character)
@@ -1699,19 +1650,17 @@ class DungeonService:
             run = DungeonRun(
                 id=run_id,
                 dungeon_family_id=family.family_id,
-                difficulty=difficulty,
+                difficulty=DUNGEON_DIFFICULTY_COLUMN,
                 status="active",
                 ruleset_version=family.ruleset_version,
                 content_version=family.content_version,
-                reference_level=(
-                    family.reference_level if difficulty != "rupture" else profile.reference_level
-                ),
+                reference_level=family.reference_level,
                 initial_group_size=1,
                 current_encounter_ordinal=1,
                 state_version=0,
                 seed=seed,
                 has_brazier=(
-                not is_lair(family.family_id) and roll_brazier(seed, difficulty)
+                not is_lair(family.family_id) and roll_brazier(seed)
             ),
                 brazier_activated=False,
                 brazier_after_encounter=3,
@@ -1978,7 +1927,6 @@ class DungeonService:
                 race=primary_character.race,
                 hp=primary_member.hp,
                 level=primary_character.level,
-                difficulty=run.difficulty,
                 equipment=equipment,
                 active_art_ids=active_arts,
                 ordinal=run.current_encounter_ordinal,
@@ -1994,7 +1942,6 @@ class DungeonService:
                 race=primary_character.race,
                 hp=primary_member.hp,
                 level=primary_character.level,
-                difficulty=run.difficulty,
                 reference_level=run.reference_level,
                 equipment=equipment,
                 active_art_ids=active_arts,
@@ -2011,7 +1958,6 @@ class DungeonService:
                 race=primary_character.race,
                 hp=primary_member.hp,
                 level=primary_character.level,
-                difficulty=run.difficulty,
                 reference_level=run.reference_level,
                 equipment=equipment,
                 active_art_ids=active_arts,
@@ -2028,7 +1974,6 @@ class DungeonService:
                 race=primary_character.race,
                 hp=primary_member.hp,
                 level=primary_character.level,
-                difficulty=run.difficulty,
                 reference_level=run.reference_level,
                 equipment=equipment,
                 active_art_ids=active_arts,
@@ -2049,7 +1994,6 @@ class DungeonService:
                 race=primary_character.race,
                 hp=primary_member.hp,
                 level=primary_character.level,
-                difficulty=run.difficulty,
                 reference_level=run.reference_level,
                 equipment=equipment,
                 active_art_ids=active_arts,
@@ -2070,7 +2014,6 @@ class DungeonService:
                 race=primary_character.race,
                 hp=primary_member.hp,
                 level=primary_character.level,
-                difficulty=run.difficulty,
                 reference_level=family.reference_level,
                 equipment=equipment,
                 active_art_ids=active_arts,
@@ -2087,7 +2030,6 @@ class DungeonService:
                 race=primary_character.race,
                 hp=primary_member.hp,
                 level=primary_character.level,
-                difficulty=run.difficulty,
                 equipment=equipment,
                 active_art_ids=active_arts,
                 ordinal=run.current_encounter_ordinal,
@@ -2103,7 +2045,6 @@ class DungeonService:
                 race=primary_character.race,
                 hp=primary_member.hp,
                 level=primary_character.level,
-                difficulty=run.difficulty,
                 equipment=equipment,
                 active_art_ids=active_arts,
                 ordinal=run.current_encounter_ordinal,
@@ -2119,7 +2060,6 @@ class DungeonService:
                 race=primary_character.race,
                 hp=primary_member.hp,
                 level=primary_character.level,
-                difficulty=run.difficulty,
                 equipment=equipment,
                 active_art_ids=active_arts,
                 ordinal=run.current_encounter_ordinal,
@@ -2135,7 +2075,6 @@ class DungeonService:
                 race=primary_character.race,
                 hp=primary_member.hp,
                 level=primary_character.level,
-                difficulty=run.difficulty,
                 equipment=equipment,
                 active_art_ids=active_arts,
                 ordinal=run.current_encounter_ordinal,
@@ -2303,7 +2242,7 @@ class DungeonService:
                 )
             stack = None
             if consumable_id is not None:
-                remaining = DIFFICULTIES[run.difficulty].consumable_limit - member.consumable_uses
+                remaining = DUNGEON_RULES.consumable_limit - member.consumable_uses
                 if remaining <= 0:
                     return await self._run_view(
                         session,
@@ -3010,7 +2949,6 @@ class DungeonService:
         participation_by_character = dict(progress.get("participation_by_character", {}))
         vigor_short_by_character = {str(row.character_id): row.vigor_short for row in members}
         raw_internal_rewards = tuple(progress.get("internal_rewards", ()))
-        profile = DIFFICULTIES[run.difficulty]
         # PowerlevelFactor individual (GDD 3795): gap para o maior nível do Grupo.
         top_level = max(character_by_id[row.character_id].level for row in members)
         for member in members:
@@ -3065,22 +3003,13 @@ class DungeonService:
                 now=datetime.now(UTC),
                 started_at=run.created_at,
             )
-            first_clear_id = family.first_clear_prefix + run.difficulty
+            first_clear_id = family.first_clear_prefix + FIRST_CLEAR_SUFFIX
             first_clear = not await self._has_unlock(session, character.id, first_clear_id)
-            family_completion = dict(family.completion_xp_by_difficulty)
-            family_first_clear = dict(family.first_clear_xp_by_difficulty)
-            completion_xp = (
-                family_first_clear.get(run.difficulty)
-                if first_clear and family_first_clear
-                else family_completion.get(run.difficulty)
-                if family_completion
-                else None
-            )
+            completion_xp = family.first_clear_xp if first_clear else family.completion_xp
             legacy_factor = legacy_xp_factor(character.legacy_level)
             if completion_xp is None:
                 completion_xp = dungeon_completion_xp(
                     run.reference_level,
-                    run.difficulty,
                     first_clear=first_clear,
                     legacy_factor=legacy_factor,
                 )
@@ -3101,9 +3030,9 @@ class DungeonService:
             )
             total_xp = vigor_scaled(internal_xp + completion_xp, penalized)
             crown_reward = vigor_scaled(
-                dict(family.crowns_by_difficulty).get(
-                    run.difficulty, dungeon_crowns(run.reference_level, run.difficulty)
-                ),
+                family.crowns
+                if family.crowns is not None
+                else dungeon_crowns(run.reference_level),
                 penalized,
             )
             character.xp += total_xp
@@ -3134,7 +3063,7 @@ class DungeonService:
             ]
             member_seed = f"{run.seed}:member:{character.id.hex}"
             material_counts: dict[str, int] = {}
-            for ordinal in range(profile.basic_materials):
+            for ordinal in range(DUNGEON_RULES.basic_materials):
                 material_id = (
                     weighted_material_for_ordinal(
                         member_seed, ordinal, family.basic_material_weights
@@ -3149,9 +3078,9 @@ class DungeonService:
                 material_counts[material_id] = material_counts.get(material_id, 0) + 1
             catalyst_id = family.catalyst_material or catalyst_material_id(run.reference_level)
             fragment_id = family.fragment_material or fragment_material_id(run.reference_level)
-            material_counts[catalyst_id] = profile.catalysts
-            material_counts[family.core_id] = profile.cores
-            material_counts[fragment_id] = profile.fragments
+            material_counts[catalyst_id] = DUNGEON_RULES.catalysts
+            material_counts[family.core_id] = DUNGEON_RULES.cores
+            material_counts[fragment_id] = DUNGEON_RULES.fragments
             delivered_materials: dict[str, int] = {}
             for material_id, full_quantity in sorted(material_counts.items()):
                 quantity = vigor_units(full_quantity, f"{member_seed}:{material_id}", penalized)
@@ -3194,7 +3123,6 @@ class DungeonService:
                 await session.flush()
             rarity, legendary_points, mythic_points = rarity_with_pity(
                 member_seed,
-                run.difficulty,
                 pity.legendary_plus_points,
                 pity.mythic_points,
             )
@@ -3245,7 +3173,7 @@ class DungeonService:
             recipe_revealed = (
                 not has_recipe
                 and stable_draw(member_seed, "recipe.discovery", 10_000)
-                < profile.recipe_chance * 100
+                < DUNGEON_RULES.recipe_chance * 100
                 and vigor_keep_drop(member_seed, "recipe", penalized)
             )
             if recipe_revealed:
@@ -3265,49 +3193,36 @@ class DungeonService:
             if first_clear:
                 await self._ensure_unlock(session, character.id, first_clear_id)
                 first_clear_by_character[str(character.id)] = True
-                if (
-                    run.dungeon_family_id == ALTOS_PEDREIRA_FAMILY_ID
-                    and run.difficulty == "stable"
-                ):
+                if run.dungeon_family_id == ALTOS_PEDREIRA_FAMILY_ID:
                     await self._ensure_achievement(
                         session,
                         character.id,
                         "achievement.altos.pedreira_primeira",
                     )
-                if (
-                    run.dungeon_family_id == ALTOS_BASTILHA_FAMILY_ID
-                    and run.difficulty == "stable"
-                ):
+                if run.dungeon_family_id == ALTOS_BASTILHA_FAMILY_ID:
                     await self._ensure_achievement(
                         session,
                         character.id,
                         "achievement.altos.bastilha_primeira",
                     )
-                if (
-                    run.dungeon_family_id == CONFINS_ARQUIVO_FAMILY_ID
-                    and run.difficulty == "stable"
-                ):
+                if run.dungeon_family_id == CONFINS_ARQUIVO_FAMILY_ID:
                     await self._ensure_achievement(
                         session,
                         character.id,
                         "achievement.confins.arquivo_estavel",
                     )
-                if (
-                    run.dungeon_family_id == CONFINS_CONTRADICOES_FAMILY_ID
-                    and run.difficulty == "stable"
-                ):
+                if run.dungeon_family_id == CONFINS_CONTRADICOES_FAMILY_ID:
                     await self._ensure_achievement(
                         session,
                         character.id,
                         "achievement.confins.contradicoes_estavel",
                     )
-                if run.difficulty == "stable":
-                    if run.dungeon_family_id == CRYPT_FAMILY_ID:
-                        await self._refresh_crypt_boss_mastery(session, character.id)
-                    elif run.dungeon_family_id == GALLERIES_FAMILY_ID:
-                        await self._refresh_galleries_boss_mastery(session, character.id)
-                    elif run.dungeon_family_id == SANCTUARY_FAMILY_ID:
-                        await self._refresh_sanctuary_boss_mastery(session, character.id)
+                if run.dungeon_family_id == CRYPT_FAMILY_ID:
+                    await self._refresh_crypt_boss_mastery(session, character.id)
+                elif run.dungeon_family_id == GALLERIES_FAMILY_ID:
+                    await self._refresh_galleries_boss_mastery(session, character.id)
+                elif run.dungeon_family_id == SANCTUARY_FAMILY_ID:
+                    await self._refresh_sanctuary_boss_mastery(session, character.id)
             else:
                 first_clear_by_character[str(character.id)] = False
             if run.dungeon_family_id == CRYPT_FAMILY_ID:
@@ -3341,7 +3256,7 @@ class DungeonService:
                     session, character.id, ALTOS_BASTILHA_CODEX_ENTRY
                 )
             elif run.dungeon_family_id == CONFINS_ARQUIVO_FAMILY_ID:
-                if run.difficulty == "stable" and first_clear:
+                if first_clear:
                     await self._add_bestiary_evidence(
                         session,
                         character.id,
@@ -3354,7 +3269,7 @@ class DungeonService:
                         session, character.id, CONFINS_ARQUIVO_BOSS
                     )
             elif run.dungeon_family_id == CONFINS_CONTRADICOES_FAMILY_ID:
-                if run.difficulty == "stable" and first_clear:
+                if first_clear:
                     await self._add_bestiary_evidence(
                         session,
                         character.id,
@@ -3405,11 +3320,10 @@ class DungeonService:
         run.state_version += 1
 
     def _roll_rune(self, run, *, seed: str | None = None) -> dict | None:
-        profile = DIFFICULTIES[run.difficulty]
         seed = seed or run.seed
-        if stable_draw(seed, "rune.drop", 10_000) >= profile.rune_chance * 100:
+        if stable_draw(seed, "rune.drop", 10_000) >= DUNGEON_RULES.rune_chance * 100:
             return None
-        rarity = roll_weighted(seed, "rune.rarity", profile.rune_rarity_bands)
+        rarity = roll_weighted(seed, "rune.rarity", DUNGEON_RULES.rune_rarity_bands)
         grade = min(6, max(1, (run.reference_level - 1) // 10 + 1))
         families = tuple(rune_names_by_family(grade))
         family = families[stable_draw(seed, "rune.family", len(families))]
@@ -3594,7 +3508,6 @@ class DungeonService:
             (),
             {
                 "dungeon_family_id": family_id,
-                "difficulty": "stable",
                 "initial_group_size": 1,
                 "reference_level": _family(family_id).reference_level,
             },
@@ -4608,8 +4521,6 @@ class DungeonService:
             party_identity=tuple(
                 (row.character_class, tags.get(row.id)) for _member, row in rows
             ),
-            difficulty=lobby.difficulty,
-            difficulty_label=DIFFICULTIES[lobby.difficulty].label,
             lobby_leader=lobby.leader_character_id == character.id,
             lobby_member_status=member.status if member is not None else None,
         )
@@ -4708,12 +4619,10 @@ class DungeonService:
         run_id = uuid4()
         seed = uuid4().hex
         now = datetime.now(UTC)
-        difficulty = DEFAULT_DIFFICULTY
-        profile = DIFFICULTIES[difficulty]
         run = DungeonRun(
             id=run_id,
             dungeon_family_id=family.family_id,
-            difficulty=difficulty,
+            difficulty=DUNGEON_DIFFICULTY_COLUMN,
             status="active",
             ruleset_version=family.ruleset_version,
             content_version=family.content_version,
@@ -4723,7 +4632,7 @@ class DungeonService:
             state_version=0,
             seed=seed,
             has_brazier=(
-                not is_lair(family.family_id) and roll_brazier(seed, difficulty)
+                not is_lair(family.family_id) and roll_brazier(seed)
             ),
             brazier_activated=False,
             brazier_after_encounter=3,
@@ -4736,7 +4645,7 @@ class DungeonService:
         for position, lobby_member in enumerate(ordered_members, 1):
             character = by_id[lobby_member.character_id]
             shell = shell_by_id[lobby_member.foreground_activity_id]
-            vigor_short = await self._consume_entry_vigor(session, character, profile.vigor)
+            vigor_short = await self._consume_entry_vigor(session, character, DUNGEON_RULES.vigor)
             shell.content_id = f"{DUNGEON_ACTIVITY_PREFIX}{run_id.hex}"
             shell.state_version = run.state_version
             shell.ruleset_version = family.ruleset_version
@@ -4882,7 +4791,7 @@ class DungeonService:
                 ).all()
             )
             remaining = max(
-                0, DIFFICULTIES[run.difficulty].consumable_limit - member.consumable_uses
+                0, DUNGEON_RULES.consumable_limit - member.consumable_uses
             )
             actor_key = (
                 f"member_{member.position}"
@@ -4978,7 +4887,6 @@ class DungeonService:
         kind,
         run=None,
         member=None,
-        difficulty_gates=(),
         reason=None,
         activity_id=None,
         encounter_id=None,
@@ -5027,15 +4935,12 @@ class DungeonService:
             max_vigor=character.max_vigor,
             run_id=run.id if run is not None else None,
             state_version=run.state_version if run is not None else 0,
-            difficulty=run.difficulty if run is not None else None,
-            difficulty_label=DIFFICULTIES[run.difficulty].label if run is not None else None,
-            difficulty_gates=tuple(difficulty_gates),
             ordinal=ordinal,
             environment=environment,
             has_brazier=run.has_brazier if run is not None and ordinal >= 4 else None,
             brazier_activated=run.brazier_activated if run is not None else False,
             consumable_uses=member.consumable_uses if member is not None else 0,
-            consumable_limit=DIFFICULTIES[run.difficulty].consumable_limit
+            consumable_limit=DUNGEON_RULES.consumable_limit
             if run is not None
             else 0,
             activity_id=activity_id,

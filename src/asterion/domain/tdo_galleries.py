@@ -13,6 +13,7 @@ from asterion.domain.balance import (
 )
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger, CombatStatAura
 from asterion.domain.combat_math import StatMultipliers
+from asterion.domain.dungeons import DUNGEON_RULES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
     CUSTODIO_PRIMEIRO_SELO,
@@ -44,16 +45,16 @@ GALLERIES_BRAZIER_LABEL = "Braseiro da Vigília"
 
 
 def gallery_encounter_specs(
-    ordinal: int, difficulty: str, initial_group_size: int, reference_level: int
+    ordinal: int, initial_group_size: int, reference_level: int
 ) -> tuple[CreatureCombatantSpec, ...]:
     return with_scale(
-        _room_specs(ordinal, difficulty, initial_group_size, reference_level),
+        _room_specs(ordinal, initial_group_size, reference_level),
         solo_scale(HARD_DUNGEON_SOLO, initial_group_size),
     )
 
 
 def _room_specs(
-    ordinal: int, difficulty: str, initial_group_size: int, reference_level: int
+    ordinal: int, initial_group_size: int, reference_level: int
 ) -> tuple[CreatureCombatantSpec, ...]:
     if ordinal == 1:
         return (CreatureCombatantSpec(VIGIA, 8, "enemy"),)
@@ -88,15 +89,10 @@ def _room_specs(
             ),
         )
     if ordinal == 5:
-        profile = {
-            "stable": (D(1), D(1)),
-            "fractured": (D("1.15"), D("1.08")),
-            "rupture": (D("1.30"), D("1.15")),
-        }[difficulty]
         group_hp = D(1) + GROUP_HP_STEP * (initial_group_size - 1)
         group_attack = D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)
-        hp_factor = D(3) / D("2.20") * profile[0] * group_hp
-        attack_factor = profile[1] * group_attack
+        hp_factor = D(3) / D("2.20") * group_hp
+        attack_factor = group_attack
         fragment_scale = StatMultipliers(D("0.25"), D(1), D(1), D(1))
         return (
             CreatureCombatantSpec(
@@ -137,7 +133,6 @@ def create_galleries_combat(
     race: str,
     hp: Decimal,
     level: int,
-    difficulty: str,
     reference_level: int,
     equipment: EquipmentConfigurationSnapshot,
     active_art_ids: tuple[str, ...],
@@ -160,7 +155,7 @@ def create_galleries_combat(
         race,
         hp,
         gallery_encounter_specs(
-            ordinal, difficulty, initial_group_size, reference_level
+            ordinal, initial_group_size, reference_level
         ),
         player_level=level,
         equipment_configuration=equipment,
@@ -168,7 +163,7 @@ def create_galleries_combat(
         flavor=environments[ordinal],
         opening_log=f"🛡️ {environments[ordinal]}",
         pressure_start_opportunity=(
-            {"stable": 12, "fractured": 10, "rupture": 8}[difficulty]
+            DUNGEON_RULES.pressure_start
             if ordinal == 5
             else 0
         ),
@@ -180,7 +175,6 @@ def create_galleries_combat(
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "dungeon": {
             "family_id": GALLERIES_FAMILY_ID,
-            "difficulty": difficulty,
             "ordinal": ordinal,
             "seed": run_seed,
             "initial_group_size": initial_group_size,

@@ -258,7 +258,7 @@ def _action_line(action: ActionView) -> str:
         if not action.dungeons:
             return f"📍 {title} · sem Masmorra liberada: Desbravar em {action.location}"
         if not action.focus:
-            return f"📍 {title} · qualquer Masmorra com Estável liberada"
+            return f"📍 {title} · qualquer Masmorra liberada"
         return f"📍 {title} · Masmorra: {' ou '.join(action.dungeons)}"
     return f"📍 {title} · Desbravar em {action.location}"
 

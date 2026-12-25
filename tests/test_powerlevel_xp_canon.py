@@ -65,11 +65,7 @@ def test_legacy_factors_only_xp_and_vigor_25_percent_is_separate():
 
 
 def test_dungeon_completion_xp_time_normalised_first_clear_plus_60_percent():
-    assert dungeon_completion_xp(6, "stable") == 65
-    assert dungeon_completion_xp(6, "stable", first_clear=True) == 104
-    # Ruptura usa referência Nv.60 (sem Nv.61) e eficiência 1,10 x 42,5m.
-    rupture = dungeon_completion_xp(60, "rupture")
-    assert rupture > dungeon_completion_xp(60, "fractured") > dungeon_completion_xp(60, "stable")
-    assert dungeon_completion_xp(60, "rupture", first_clear=True) == pytest.approx(
-        rupture * 1.6, abs=1
-    )
+    assert dungeon_completion_xp(6) == 65
+    assert dungeon_completion_xp(6, first_clear=True) == 104
+    top = dungeon_completion_xp(60)
+    assert dungeon_completion_xp(60, first_clear=True) == pytest.approx(top * 1.6, abs=1)

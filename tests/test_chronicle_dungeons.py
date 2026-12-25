@@ -211,6 +211,6 @@ def test_chapter_lines_say_where_each_masmorra_objective_runs():
     focus = ActionView(objective, ROAD, True, dungeons=pair)
     assert _action_line(focus).endswith("Masmorra: Galerias do Vigia ou Cripta do Ocaso")
     mirror = ActionView(objective, ROAD, True, dungeons=pair[1:], focus=False)
-    assert _action_line(mirror).endswith("qualquer Masmorra com Estável liberada")
+    assert _action_line(mirror).endswith("qualquer Masmorra liberada")
     alternative = ActionView(objective, ROAD, True)
     assert _action_line(alternative).endswith(f"sem Masmorra liberada: Desbravar em {ROAD}")

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from asterion.application.achievement_rewards import fractured_feat_done, grant_achievement_rewards
+from asterion.application.achievement_rewards import grant_achievement_rewards, repeated_clears_done
 from asterion.application.cosmetic_catalog import COSMETIC_BY_ACHIEVEMENT
 from asterion.domain.vde_fosso import FOSSO_FAMILY_ID
 from asterion.domain.vde_santuario import SANCTUARY_FAMILY_ID
@@ -65,9 +65,7 @@ VDE_BASE_CREATURES = frozenset(
 VDE_WORLD_ELITES = frozenset({"no_feroz", "viuva_cipos", "carrasco_casca"})
 VDE_VARIANT_TYPES = frozenset({"furious", "resistant", "agile", "hemorrhagic", "venomous"})
 SANCTUARY_STABLE_CLEAR = "dungeon.vde.santuario_no_antigo.first_clear.stable"
-SANCTUARY_FRACTURED_CLEAR = "dungeon.vde.santuario_no_antigo.first_clear.fractured"
 FOSSO_STABLE_CLEAR = "dungeon.vde.fosso_raizes.first_clear.stable"
-FOSSO_FRACTURED_CLEAR = "dungeon.vde.fosso_raizes.first_clear.fractured"
 SANCTUARY_UNLOCK = "dungeon.vde.santuario_no_antigo"
 FOSSO_UNLOCK = "dungeon.vde.fosso_raizes"
 MATRIARCH_EVIDENCE = "matriarca_raizes"
@@ -180,7 +178,7 @@ async def reconcile_vde_feats(
     bases_dominated = VDE_BASE_CREATURES <= dominated
     three_elites_dominated = VDE_WORLD_ELITES <= dominated
     # Fase C1 §10.5: concluir o Fosso e o Santuário 10 vezes cada.
-    both_fractured = await fractured_feat_done(
+    both_repeated = await repeated_clears_done(
         session, character_id, (FOSSO_FAMILY_ID, SANCTUARY_FAMILY_ID)
     )
     conditions = {
@@ -191,7 +189,7 @@ async def reconcile_vde_feats(
         "feat.vde.aquilo_que_pende": FOSSO_STABLE_CLEAR in unlocks,
         "feat.vde.sob_as_raizes": {FOSSO_UNLOCK, SANCTUARY_UNLOCK} <= unlocks,
         "feat.vde.o_no_antigo": SANCTUARY_STABLE_CLEAR in unlocks,
-        "feat.vde.raizes_fraturadas": both_fractured,
+        "feat.vde.raizes_fraturadas": both_repeated,
         "feat.vde.cacador_dos_vales": bases_dominated,
         "feat.vde.entre_galhos_e_presas": (
             bases_dominated

@@ -272,10 +272,10 @@ async def test_member_entry_and_exit_reset_lobby_confirmations(database):
 
 
 def test_gallery_has_five_canonical_encounters_and_group_scaled_boss():
-    assert len(gallery_encounter_specs(1, "stable", 1, 9)) == 1
-    assert len(gallery_encounter_specs(2, "stable", 1, 9)) == 2
-    assert len(gallery_encounter_specs(3, "stable", 1, 9)) == 1
-    conductors = gallery_encounter_specs(4, "stable", 1, 9)
+    assert len(gallery_encounter_specs(1, 1, 9)) == 1
+    assert len(gallery_encounter_specs(2, 1, 9)) == 2
+    assert len(gallery_encounter_specs(3, 1, 9)) == 1
+    conductors = gallery_encounter_specs(4, 1, 9)
     assert [spec.creature.creature_id for spec in conductors] == [
         "preceptor_rachado",
         "condutor_guarda",
@@ -284,7 +284,7 @@ def test_gallery_has_five_canonical_encounters_and_group_scaled_boss():
     assert all(
         not spec.variant
         for ordinal in range(1, 6)
-        for spec in gallery_encounter_specs(ordinal, "stable", 1, 9)
+        for spec in gallery_encounter_specs(ordinal, 1, 9)
     )
 
     solo = create_galleries_combat(
@@ -294,7 +294,6 @@ def test_gallery_has_five_canonical_encounters_and_group_scaled_boss():
         race="remanescente",
         hp=D(702),
         level=8,
-        difficulty="stable",
         reference_level=9,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
@@ -309,7 +308,6 @@ def test_gallery_has_five_canonical_encounters_and_group_scaled_boss():
         race="remanescente",
         hp=D(702),
         level=8,
-        difficulty="stable",
         reference_level=9,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
@@ -353,7 +351,6 @@ def test_crypt_encounters_use_one_shared_multiplayer_combat(ordinal):
         race="remanescente",
         hp=D(702),
         level=8,
-        difficulty="stable",
         equipment=equipment,
         active_art_ids=(),
         ordinal=ordinal,
@@ -748,7 +745,6 @@ async def test_group_settlement_has_individual_contribution_first_clear_and_pity
         expected_pity = {
             member.character_id: rarity_with_pity(
                 f"{run.seed}:member:{member.character_id.hex}",
-                run.difficulty,
                 0,
                 0,
             )[1:]

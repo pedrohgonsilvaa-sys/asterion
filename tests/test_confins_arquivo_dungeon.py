@@ -32,7 +32,7 @@ from asterion.domain.confins_arquivo_dungeon import (
     CONFINS_ARQUIVO_FAMILY_ID as DOMAIN_FAMILY_ID,
 )
 from asterion.domain.dungeons import (
-    DIFFICULTIES,
+    DUNGEON_RULES,
     catalyst_material_id,
     fragment_material_id,
 )
@@ -48,19 +48,18 @@ from asterion.infrastructure.db.combat_codec import decode, encode
 D = Decimal
 
 
-def _combat(ordinal: int, *, difficulty: str = "stable", group_size: int = 1):
+def _combat(ordinal: int, *, group_size: int = 1):
     return create_confins_arquivo_combat(
         uuid4(),
         name="Aventureiro",
         character_class="sentinela",
         race="remanescente",
         hp=D(5000),
-        level=60 if difficulty == "rupture" else 57,
-        difficulty=difficulty,
+        level=57,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
         ordinal=ordinal,
-        run_seed=f"confins-arquivo:{ordinal}:{difficulty}:{group_size}",
+        run_seed=f"confins-arquivo:{ordinal}:{group_size}",
         initial_group_size=group_size,
     )
 
@@ -77,88 +76,26 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
         57,
         5,
     )
-    assert dict(family.completion_xp_by_difficulty) == {
-        "stable": 77,
-        "fractured": 94,
-        "rupture": 125,
-    }
-    assert dict(family.first_clear_xp_by_difficulty) == {
-        "stable": 123,
-        "fractured": 151,
-        "rupture": 200,
-    }
-    assert dict(family.crowns_by_difficulty) == {
-        "stable": 77,
-        "fractured": 115,
-        "rupture": 180,
-    }
+    assert family.completion_xp == 77
+    assert family.first_clear_xp == 123
+    assert family.crowns == 77
     assert family.basic_material_weights == CONFINS_ARQUIVO_BASIC_MATERIAL_WEIGHTS
-    assert [DIFFICULTIES[key].vigor for key in ("stable", "fractured", "rupture")] == [
-        1,
-        1,
-        1,
-    ]
-    assert [DIFFICULTIES[key].consumable_limit for key in ("stable", "fractured", "rupture")] == [
-        6,
-        5,
-        4,
-    ]
-    assert [DIFFICULTIES[key].brazier_percent for key in ("stable", "fractured", "rupture")] == [
-        70,
-        40,
-        20,
-    ]
-    assert [DIFFICULTIES[key].basic_materials for key in ("stable", "fractured", "rupture")] == [
-        8,
-        11,
-        14,
-    ]
-    assert [DIFFICULTIES[key].catalysts for key in ("stable", "fractured", "rupture")] == [
-        2,
-        3,
-        4,
-    ]
-    assert [DIFFICULTIES[key].cores for key in ("stable", "fractured", "rupture")] == [1, 2, 4]
-    assert [DIFFICULTIES[key].fragments for key in ("stable", "fractured", "rupture")] == [
-        2,
-        4,
-        7,
-    ]
-    assert [DIFFICULTIES[key].pity_points for key in ("stable", "fractured", "rupture")] == [
-        1,
-        2,
-        4,
-    ]
-    assert [DIFFICULTIES[key].rune_chance for key in ("stable", "fractured", "rupture")] == [
-        20,
-        35,
-        50,
-    ]
-    assert [DIFFICULTIES[key].recipe_chance for key in ("stable", "fractured", "rupture")] == [
-        8,
-        15,
-        25,
-    ]
-    assert DIFFICULTIES["stable"].equipment_bands == (
+    assert DUNGEON_RULES.vigor == 1
+    assert DUNGEON_RULES.consumable_limit == 6
+    assert DUNGEON_RULES.brazier_percent == 70
+    assert DUNGEON_RULES.basic_materials == 8
+    assert DUNGEON_RULES.catalysts == 2
+    assert DUNGEON_RULES.cores == 1
+    assert DUNGEON_RULES.fragments == 2
+    assert DUNGEON_RULES.pity_points == 1
+    assert DUNGEON_RULES.rune_chance == 20
+    assert DUNGEON_RULES.recipe_chance == 8
+    assert DUNGEON_RULES.equipment_bands == (
         (2_500, "Comum"),
         (5_000, "Raro"),
         (2_200, "Épico"),
         (280, "Lendário"),
         (20, "Mítico"),
-    )
-    assert DIFFICULTIES["fractured"].equipment_bands == (
-        (1_000, "Comum"),
-        (4_500, "Raro"),
-        (3_800, "Épico"),
-        (650, "Lendário"),
-        (50, "Mítico"),
-    )
-    assert DIFFICULTIES["rupture"].equipment_bands == (
-        (0, "Comum"),
-        (2_000, "Raro"),
-        (6_000, "Épico"),
-        (1_900, "Lendário"),
-        (100, "Mítico"),
     )
 
     expected = {
@@ -173,7 +110,6 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
         (),
         {
             "dungeon_family_id": CONFINS_ARQUIVO_FAMILY_ID,
-            "difficulty": "rupture",
             "initial_group_size": 4,
             "reference_level": 60,
         },
@@ -240,9 +176,8 @@ def test_confins_arquivo_boss_actions_scaling_and_three_persistent_phases():
         dungeon_context["contextual_evidence"]
     )
 
-    solo = _combat(5, difficulty="stable", group_size=1)
-    group = _combat(5, difficulty="stable", group_size=4)
-    fractured = _combat(5, difficulty="fractured", group_size=1)
+    solo = _combat(5, group_size=1)
+    group = _combat(5, group_size=4)
     boss = solo.fighters["enemy"]
     assert boss.name == "O Que Chega Antes"
     assert set(solo.enemy_actions) == {
@@ -267,7 +202,6 @@ def test_confins_arquivo_boss_actions_scaling_and_three_persistent_phases():
     assert prepared.prepared and prepared.coefficient == D("1.54")
     assert prepared.cooldown == 5 and prepared.phase_ids == ("III",)
     assert boss.stats.hp < group.fighters["enemy"].stats.hp
-    assert fractured.fighters["enemy"].stats.hp > boss.stats.hp
     assert solo.phase_id == "I"
     assert [
         (trigger.hp_fraction_at_most, trigger.phase_id)
@@ -352,14 +286,14 @@ def _scripted_result(state, action_id, *, target_id=None, actor_key=None, defeat
 
 
 def _script_actions(
-    monkeypatch, *, brazier_by_difficulty, fail_once=None, action_calls=None
+    monkeypatch, *, brazier_exists, fail_once=None, action_calls=None
 ):
     brazier_rolls = []
     attempts = set()
 
-    def roll_brazier(seed, difficulty):
-        brazier_rolls.append((seed, difficulty))
-        return brazier_by_difficulty[difficulty]
+    def roll_brazier(seed):
+        brazier_rolls.append(seed)
+        return brazier_exists
 
     def act(state, action_id, *, target_id=None, actor_key=None, effect_id=None):
         if action_calls is not None:

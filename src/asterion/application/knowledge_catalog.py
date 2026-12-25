@@ -1312,15 +1312,15 @@ ACHIEVEMENTS = (
     ),
     AchievementPresentation(
         "feat.tdo.silencio_entre_os_nomes", "Silêncio entre os Nomes", "pve",
-        "Concluiu a Cripta do Ocaso em dificuldade Estável pela primeira vez.",
+        "Concluiu a Cripta do Ocaso pela primeira vez.",
     ),
     AchievementPresentation(
         "feat.tdo.a_ordem_interrompida", "A Ordem Interrompida", "pve",
-        "Concluiu as Galerias do Vigia em dificuldade Estável pela primeira vez.",
+        "Concluiu as Galerias do Vigia pela primeira vez.",
     ),
     AchievementPresentation(
         "feat.tdo.cinzas_fraturadas", "Cinzas Fraturadas", "pve",
-        "Concluiu a Cripta e as Galerias em dificuldade Fraturada.",
+        "Concluiu a Cripta e as Galerias 10 vezes cada.",
         "Moldura · Pedra Fraturada",
     ),
     AchievementPresentation(
@@ -1372,15 +1372,15 @@ ACHIEVEMENTS = (
     ),
     AchievementPresentation(
         "feat.nareth.o_que_retorna", "O Que Retorna", "pve",
-        "Concluiu as Galerias do Meridiano em dificuldade Estável pela primeira vez.",
+        "Concluiu as Galerias do Meridiano pela primeira vez.",
     ),
     AchievementPresentation(
         "feat.nareth.referencia_afundada", "Referência Afundada", "pve",
-        "Concluiu o Observatório Afundado em dificuldade Estável pela primeira vez.",
+        "Concluiu o Observatório Afundado pela primeira vez.",
     ),
     AchievementPresentation(
         "feat.nareth.eixos_fraturados", "Eixos Fraturados", "pve",
-        "Concluiu as duas Masmorras de Nareth em dificuldade Fraturada.",
+        "Concluiu as duas Masmorras de Nareth 10 vezes cada.",
         "Moldura · Eixo Fraturado",
     ),
     AchievementPresentation(
@@ -1404,7 +1404,7 @@ ACHIEVEMENTS = (
     ),
     AchievementPresentation(
         "feat.nareth.a_rede_mede_ainda", "A Rede Mede Ainda", "secrets",
-        "Concluiu o Observatório Afundado em Estável após P18 e reuniu os registros disponíveis.",
+        "Concluiu o Observatório Afundado após P18 e reuniu os registros disponíveis.",
         "Moldura · Meridiano Antigo", hidden=True,
     ),
     AchievementPresentation(
@@ -1421,7 +1421,7 @@ ACHIEVEMENTS = (
         "feat.vde.aquilo_que_pende",
         "Aquilo que Pende",
         "pve",
-        "Concluiu o Fosso das Raízes em dificuldade Estável pela primeira vez.",
+        "Concluiu o Fosso das Raízes pela primeira vez.",
     ),
     AchievementPresentation(
         "feat.vde.sob_as_raizes", "Sob as Raízes", "secrets",
@@ -1429,11 +1429,11 @@ ACHIEVEMENTS = (
     ),
     AchievementPresentation(
         "feat.vde.o_no_antigo", "O Nó Antigo", "pve",
-        "Concluiu o Santuário do Nó Antigo em dificuldade Estável pela primeira vez.",
+        "Concluiu o Santuário do Nó Antigo pela primeira vez.",
     ),
     AchievementPresentation(
         "feat.vde.raizes_fraturadas", "Raízes Fraturadas", "pve",
-        "Concluiu o Fosso e o Santuário em dificuldade Fraturada.",
+        "Concluiu o Fosso e o Santuário 10 vezes cada.",
         "Moldura · Raiz Fraturada",
     ),
     AchievementPresentation(
@@ -1498,13 +1498,13 @@ ACHIEVEMENTS = (
         "feat.varzeas.sem_paciente",
         "Sem Paciente",
         "pve",
-        "Concluiu a Enfermaria Afundada pela primeira vez em uma dificuldade elegível.",
+        "Concluiu a Enfermaria Afundada pela primeira vez.",
     ),
     AchievementPresentation(
         "feat.varzeas.fluxo_contido",
         "Fluxo Contido",
         "pve",
-        "Concluiu a Cisterna de Transferência pela primeira vez em uma dificuldade elegível.",
+        "Concluiu a Cisterna de Transferência pela primeira vez.",
     ),
     AchievementPresentation(
         "feat.varzeas.persistencia_tem_preco",
@@ -1600,13 +1600,13 @@ ACHIEVEMENTS = (
         "achievement.altos.pedreira_primeira",
         "Peso em Movimento",
         "pve",
-        "Concluiu pela primeira vez a Pedreira do Contrapeso em dificuldade Estável.",
+        "Concluiu pela primeira vez a Pedreira do Contrapeso.",
     ),
     AchievementPresentation(
         "achievement.altos.bastilha_primeira",
         "Carga em Ordem",
         "pve",
-        "Concluiu pela primeira vez a Bastilha de Carga em dificuldade Estável.",
+        "Concluiu pela primeira vez a Bastilha de Carga.",
     ),
     AchievementPresentation(
         "achievement.confins.primeira_marcha",
@@ -1666,7 +1666,7 @@ ACHIEVEMENTS = (
         "achievement.confins.contradicoes_estavel",
         "Versões Preservadas",
         "pve",
-        "Concluiu pela primeira vez a Câmara das Contradições em dificuldade Estável.",
+        "Concluiu pela primeira vez a Câmara das Contradições.",
     ),
     # Crônica I (proposal v0.2 §11.3): no Cosmético. Names and texts are a draft.
     AchievementPresentation(

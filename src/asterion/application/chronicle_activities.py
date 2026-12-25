@@ -6,7 +6,7 @@ A chapter runs in focus when the character can already Desbravar in the focus Re
 and in mirror otherwise. Leituras and talks cost nothing and create no economy.
 
 Masmorra objectives (§0.3.4) are completed at the end of a valid run; while no accepted
-Masmorra has Estável released, ``dsc_cr01_vestigio_profundo`` in the LR replaces them.
+Masmorra is released, ``dsc_cr01_vestigio_profundo`` in the LR replaces them.
 Evento Mundial objectives (§0.3.8) are completed when an O Compasso occurrence settles
 with the participant eligible (``record_world_event``).
 
@@ -131,7 +131,7 @@ class _Resolver:
         return None if resonance is None else replace(resonance, focus=focus is None)
 
     async def dungeons(self, objective: Objective, route: Route) -> tuple[str, ...]:
-        """Accepted Masmorras with Estável released: the focus pair, or any in mirror."""
+        """Accepted released Masmorras: the focus pair, or any in mirror."""
         from asterion.application.dungeons import DUNGEON_FAMILIES, stable_released
 
         accepted = DUNGEON_FOCUS[objective.objective_id] if route.focus else DUNGEON_FAMILIES

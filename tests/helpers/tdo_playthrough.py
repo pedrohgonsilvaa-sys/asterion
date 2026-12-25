@@ -803,7 +803,6 @@ class TDOPlaythrough:
                         {
                             "id": run.id.hex,
                             "family": run.dungeon_family_id,
-                            "difficulty": run.difficulty,
                             "encounter": run.current_encounter_ordinal,
                             "state_version": run.state_version,
                         }

@@ -14,6 +14,7 @@ from asterion.domain.balance import (
 )
 from asterion.domain.combat import Combat, CombatStatAura
 from asterion.domain.combat_math import StatMultipliers
+from asterion.domain.dungeons import DUNGEON_RULES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
     GUARDIAO_LAPIDES,
@@ -52,17 +53,16 @@ _ROOM = StatMultipliers(D("0.85"), D("0.80"), D(1), D(1))
 
 def encounter_specs(
     ordinal: int,
-    difficulty: str,
     initial_group_size: int = 1,
 ) -> tuple[CreatureCombatantSpec, ...]:
     return with_scale(
-        _room_specs(ordinal, difficulty, initial_group_size),
+        _room_specs(ordinal, initial_group_size),
         solo_scale(CRYPT_SOLO, initial_group_size),
     )
 
 
 def _room_specs(
-    ordinal: int, difficulty: str, initial_group_size: int
+    ordinal: int, initial_group_size: int
 ) -> tuple[CreatureCombatantSpec, ...]:
     if ordinal == 1:
         return (CreatureCombatantSpec(PROFANADOR_CALCINADO, 4, "enemy", stat_multipliers=_ROOM),)
@@ -99,15 +99,9 @@ def _room_specs(
             ),
         )
     if ordinal == 5:
-        profile = {
-            "stable": (D(1), D(1)),
-            "fractured": (D("1.15"), D("1.08")),
-            "rupture": (D("1.30"), D("1.15")),
-        }[difficulty]
-        hp_multiplier, attack_multiplier = profile
         boss_factors = StatMultipliers(
-            D("0.85") * hp_multiplier * (D(1) + GROUP_HP_STEP * (initial_group_size - 1)),
-            attack_multiplier * D("0.74") * (D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)),
+            D("0.85") * (D(1) + GROUP_HP_STEP * (initial_group_size - 1)),
+            D("0.74") * (D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)),
             D(1),
             D(1),
         )
@@ -123,7 +117,6 @@ def create_crypt_combat(
     race: str,
     hp: Decimal,
     level: int,
-    difficulty: str,
     equipment: EquipmentConfigurationSnapshot,
     active_art_ids: tuple[str, ...],
     ordinal: int,
@@ -138,14 +131,14 @@ def create_crypt_combat(
         character_class,
         race,
         hp,
-        encounter_specs(ordinal, difficulty, initial_group_size),
+        encounter_specs(ordinal, initial_group_size),
         player_level=level,
         equipment_configuration=equipment,
         active_art_ids=active_art_ids,
         flavor=definition.environment,
         opening_log=f"⛓️ {definition.environment}",
         pressure_start_opportunity=(
-            {"stable": 12, "fractured": 10, "rupture": 8}[difficulty] if ordinal == 5 else 0
+            DUNGEON_RULES.pressure_start if ordinal == 5 else 0
         ),
         pressure_cap=5 if ordinal == 5 else 0,
         party=party,
@@ -158,7 +151,6 @@ def create_crypt_combat(
         ],
         "dungeon": {
             "family_id": "dungeon.tdo.cripta_ocaso",
-            "difficulty": difficulty,
             "ordinal": ordinal,
             "seed": run_seed,
             "initial_group_size": initial_group_size,

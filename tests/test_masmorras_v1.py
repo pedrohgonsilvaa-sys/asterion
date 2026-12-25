@@ -201,7 +201,7 @@ async def test_b_no_difficulty_choice_and_solo_enters_directly(database):
     assert _callbacks(detail)[:2] == ["dungeon:solo:c", "dungeon:group:c"]
 
     entered = await service.start_solo(actor, CRYPT)
-    assert entered.kind == "combat" and entered.difficulty == "stable"
+    assert entered.kind == "combat"
     entry = render_dungeons(entered)
     assert "⚔️ Avançar" not in _labels(entry)
     assert _labels(entry)[-1] == "🚪 Abandonar"

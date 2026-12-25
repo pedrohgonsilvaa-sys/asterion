@@ -2,7 +2,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 from asterion.domain.dungeons import (
-    DIFFICULTIES,
+    DUNGEON_RULES,
     dungeon_completion_xp,
     dungeon_crowns,
     fragment_material_id,
@@ -33,22 +33,18 @@ def test_stable_crypt_xp_crowns_and_internal_enemy_xp_are_audited():
         )
         == 26
     )
-    assert dungeon_completion_xp(6, "stable") == 65
-    assert dungeon_completion_xp(6, "stable", first_clear=True) == 104
-    assert dungeon_crowns(6, "stable") == 16
+    assert dungeon_completion_xp(6) == 65
+    assert dungeon_completion_xp(6, first_clear=True) == 104
+    assert dungeon_crowns(6) == 16
 
 
 def test_reward_rolls_are_seeded_and_pity_boundaries_are_deterministic():
-    assert roll_brazier("same-run", "stable") == roll_brazier("same-run", "stable")
+    assert roll_brazier("same-run") == roll_brazier("same-run")
     assert material_for_ordinal("same-run", 0) == material_for_ordinal("same-run", 0)
-    assert DIFFICULTIES["stable"].vigor == 1
-    assert DIFFICULTIES["fractured"].vigor == 1
-    assert DIFFICULTIES["rupture"].vigor == 1
-    assert DIFFICULTIES["stable"].consumable_limit == 6
-    assert DIFFICULTIES["fractured"].consumable_limit == 5
-    assert DIFFICULTIES["rupture"].consumable_limit == 4
-    assert rarity_with_pity("x", "stable", 23, 199)[0] in {"Lendário", "Mítico"}
-    assert rarity_with_pity("x", "stable", 0, 199) == ("Mítico", 0, 0)
+    assert DUNGEON_RULES.vigor == 1
+    assert DUNGEON_RULES.consumable_limit == 6
+    assert rarity_with_pity("x", 23, 199)[0] in {"Lendário", "Mítico"}
+    assert rarity_with_pity("x", 0, 199) == ("Mítico", 0, 0)
     assert rune_grade(6) == 1
     assert rune_grade(60) == 6
     assert fragment_material_id(6) == "material.tdo.fragmento_aprimoramento_i"
@@ -58,12 +54,12 @@ def test_reward_rolls_are_seeded_and_pity_boundaries_are_deterministic():
 def test_crypt_has_five_stable_encounter_definitions_and_no_variants():
     assert tuple(CRYPT_ENCOUNTERS) == (1, 2, 3, 4, 5)
     for ordinal in range(1, 6):
-        for spec in encounter_specs(ordinal, "stable"):
+        for spec in encounter_specs(ordinal):
             assert spec.variant is None
-    assert len(encounter_specs(2, "stable")) == 2
-    assert len(encounter_specs(4, "stable")) == 5
-    assert sum(spec.passive for spec in encounter_specs(4, "stable")) == 3
-    boss = encounter_specs(5, "stable")[0].creature
+    assert len(encounter_specs(2)) == 2
+    assert len(encounter_specs(4)) == 5
+    assert sum(spec.passive for spec in encounter_specs(4)) == 3
+    boss = encounter_specs(5)[0].creature
     assert boss.creature_id == "sem_nome"
     assert boss.category == "boss"
 
@@ -75,7 +71,7 @@ def test_seeded_rune_drop_uses_every_canonical_family_uniformly():
     observed = set()
     for index in range(3000):
         drop = service._roll_rune(
-            SimpleNamespace(seed=f"crypt-rune-{index}", difficulty="stable", reference_level=6)
+            SimpleNamespace(seed=f"crypt-rune-{index}", reference_level=6)
         )
         if drop is not None:
             observed.add(drop["family"])

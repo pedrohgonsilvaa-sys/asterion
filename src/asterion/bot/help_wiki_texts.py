@@ -254,8 +254,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "A Masmorra aparece na lista depois que você a descobre, e então fica sempre "
              "disponível, desde que cumpra o nível mínimo (por exemplo, Nv. 4 para a Cripta "
              "do Ocaso e Nv. 8 para as Galerias do Vigia). Você pode entrar sozinho ou em "
-             "Grupo de até 4. Não há papel obrigatório. Hoje existe uma única dificuldade, a"
-             " Estável."),
+             "Grupo de até 4. Não há papel obrigatório."),
             ("⚡ Vigor",
              "Entrar custa 1 Vigor, cobrado na entrada e nunca devolvido, mesmo se você "
              "abandonar, for derrotado ou a run expirar. Sem Vigor você entra do mesmo "
@@ -266,8 +265,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "combate nunca começa sozinho. O HP persiste entre os encontros, mas Recargas e"
              " efeitos comuns recomeçam a cada um."),
             ("🔥 Braseiro de Masmorra",
-             "Algumas runs têm um Braseiro depois do 3º encontro (70% de chance na "
-             "dificuldade Estável). Ele existe ou não desde o início, e você só descobre ao "
+             "Algumas runs têm um Braseiro depois do 3º encontro (70% de "
+             "chance). Ele existe ou não desde o início, e você só descobre ao "
              "chegar. Prosseguir não cura; Descansar cura. Se você cai e há Braseiro, pode "
              "tentar de novo sem perder a run. Se não há, a run fracassa."),
         ),
@@ -275,7 +274,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🔒 Travas",
              "A sua Configuração de Combate fica travada durante a run inteira, inclusive "
              "entre encontros. Consumíveis têm um limite de usos por jogador e por run, que "
-             "não zera após derrota, Retry nem Braseiro: 3 usos em qualquer dificuldade. Ter "
+             "não zera após derrota, Retry nem Braseiro: 6 usos. Ter "
              "mais unidades no Inventário não dá mais usos."),
             ("⏳ Tempo",
              "Uma run inativa por 4 horas ou aberta por 24 horas expira. Sair da tela, "
@@ -285,13 +284,13 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "O líder convida pelo nome; só aparecem personagens que cumprem o nível. Cada "
              "membro, líder incluído, toca em Confirmar, e a run começa quando todos "
              "confirmam (mínimo de 2). Entrar ou sair de alguém zera as confirmações. A "
-             "dificuldade fica travada no tamanho inicial do Grupo, e não há reposição de "
+             "força dos inimigos fica travada no tamanho inicial do Grupo, e não há reposição de "
              "membro no meio da run. Se o líder abandonar, a liderança passa ao próximo "
              "membro ativo."),
             ("🏃 Abandonar",
              "Abandonar tira só você da run. Os demais seguem. O Vigor gasto não volta."),
             ("🎁 Recompensa",
-             "A dificuldade Estável paga 0,80 vezes C em Coroas, além de materiais e saque, "
+             "A conclusão paga 0,80 vezes C em Coroas, além de materiais e saque, "
              "divididos por jogador. A primeira conclusão desbloqueia um Feito."),
         ),
     ),

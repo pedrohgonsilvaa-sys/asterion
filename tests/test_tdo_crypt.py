@@ -63,7 +63,6 @@ async def test_discovered_crypt_detail_opens_without_difficulty_selection(databa
 
     assert view is not None and view.kind == "detail"
     assert view.reason is None
-    assert view.difficulty_gates == ()
     assert view.first_clear is False
 
 
@@ -127,8 +126,8 @@ async def test_entry_with_low_vigor_is_allowed_and_marks_vigor_short(database):
 
 
 @pytest.mark.asyncio
-async def test_new_runs_always_use_the_default_difficulty(database):
-    """Masmorras v1.0 §2: sem seleção; mesmo com Fraturada liberada, a run é Estável."""
+async def test_new_run_ignores_the_retired_unlocks(database):
+    """Masmorras v1.0 §2: sem seleção; um desbloqueio antigo não muda a run."""
     actor = 774407
     _character_id, sessions = await _seed(database, actor=actor, level=60)
     service = DungeonService(sessions, "ocaso")
@@ -147,7 +146,6 @@ async def test_new_runs_always_use_the_default_difficulty(database):
 
     available = await service.start_solo(actor)
     assert available is not None and available.kind in {"ready", "combat"}
-    assert available.difficulty == "stable"
     assert available.vigor == 99
 
 
@@ -193,7 +191,7 @@ async def test_sem_nome_mastery_refreshes_after_stable_clear_when_late_evidence_
         ],
     )
     encounter = SimpleNamespace(encounter_ordinal=5, progress={})
-    run = SimpleNamespace(difficulty="stable")
+    run = SimpleNamespace()
     character = SimpleNamespace(id=character_id)
 
     async with sessions.begin() as session:
@@ -337,7 +335,6 @@ def test_tombstone_defense_aura_tracks_living_sources_and_snapshot_roundtrips():
         race="remanescente",
         hp=Decimal("3000"),
         level=6,
-        difficulty="stable",
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
         ordinal=4,

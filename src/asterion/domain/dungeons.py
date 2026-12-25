@@ -24,21 +24,19 @@ BASIC_MATERIALS = (
     "material.tdo.erva_cinzenta",
     "material.tdo.residuo_ocaso",
 )
-# Masmorras v1.0 §2: dificuldade única. Runs novas sempre usam este perfil;
-# "fractured" e "rupture" ficam só para resolver runs antigas.
-DEFAULT_DIFFICULTY = "stable"
+# Masmorras v1.0 §2: há uma regra só. A coluna ``difficulty`` do banco continua existindo e recebe
+# sempre este valor; ninguém a lê, então qualquer registro antigo segue abrindo com a regra única.
+DUNGEON_DIFFICULTY_COLUMN = "stable"
+# Sufixo do registro de primeira conclusão, igual ao dos personagens que já o têm.
+FIRST_CLEAR_SUFFIX = "stable"
 
 
 @dataclass(frozen=True, slots=True)
-class DungeonDifficulty:
-    key: str
-    label: str
+class DungeonRules:
     vigor: int
     consumable_limit: int
     brazier_percent: int
-    reference_level: int
     duration_minutes: Decimal
-    efficiency: Decimal
     crowns_factor: Decimal
     basic_materials: int
     catalysts: int
@@ -50,81 +48,27 @@ class DungeonDifficulty:
     rune_rarity_bands: tuple[tuple[int, str], ...]
     recipe_chance: int
     pressure_start: int
-    boss_hp_multiplier: Decimal
-    boss_attack_multiplier: Decimal
 
 
-DIFFICULTIES = {
-    "stable": DungeonDifficulty(
-        "stable",
-        "Estável",
-        VIGOR_COST_PER_ACTION,
-        6,
-        70,
-        6,
-        D(30),
-        D(1),
-        D("0.80"),
-        8,
-        2,
-        1,
-        2,
-        1,
-        ((2500, "Comum"), (5000, "Raro"), (2200, "Épico"), (280, "Lendário"), (20, "Mítico")),
-        20,
-        ((7000, "Rara"), (2800, "Épica"), (200, "Lendária")),
-        8,
-        12,
-        D(1),
-        D(1),
+DUNGEON_RULES = DungeonRules(
+    vigor=VIGOR_COST_PER_ACTION,
+    consumable_limit=6,
+    brazier_percent=70,
+    duration_minutes=D(30),
+    crowns_factor=D("0.80"),
+    basic_materials=8,
+    catalysts=2,
+    cores=1,
+    fragments=2,
+    pity_points=1,
+    equipment_bands=(
+        (2500, "Comum"), (5000, "Raro"), (2200, "Épico"), (280, "Lendário"), (20, "Mítico"),
     ),
-    "fractured": DungeonDifficulty(
-        "fractured",
-        "Fraturada",
-        VIGOR_COST_PER_ACTION,
-        5,
-        40,
-        6,
-        D(35),
-        D("1.05"),
-        D("1.20"),
-        11,
-        3,
-        2,
-        4,
-        2,
-        ((1000, "Comum"), (4500, "Raro"), (3800, "Épico"), (650, "Lendário"), (50, "Mítico")),
-        35,
-        ((5500, "Rara"), (4000, "Épica"), (500, "Lendária")),
-        15,
-        10,
-        D("1.15"),
-        D("1.08"),
-    ),
-    "rupture": DungeonDifficulty(
-        "rupture",
-        "Ruptura",
-        VIGOR_COST_PER_ACTION,
-        4,
-        20,
-        60,
-        D("42.5"),
-        D("1.10"),
-        D("1.80"),
-        14,
-        4,
-        4,
-        7,
-        4,
-        ((0, "Comum"), (2000, "Raro"), (6000, "Épico"), (1900, "Lendário"), (100, "Mítico")),
-        50,
-        ((3500, "Rara"), (5500, "Épica"), (1000, "Lendária")),
-        25,
-        8,
-        D("1.30"),
-        D("1.15"),
-    ),
-}
+    rune_chance=20,
+    rune_rarity_bands=((7000, "Rara"), (2800, "Épica"), (200, "Lendária")),
+    recipe_chance=8,
+    pressure_start=12,
+)
 
 
 def stable_draw(seed: str, purpose: str, modulo: int) -> int:
@@ -139,16 +83,14 @@ def stable_percent(seed: str, purpose: str) -> bool:
 
 def dungeon_completion_xp(
     reference_level: int,
-    difficulty: str,
     *,
     first_clear: bool = False,
     legacy_factor: Decimal | None = None,
 ) -> int:
-    profile = DIFFICULTIES[difficulty]
     h = D("0.905903") + D("0.094097") * reference_level
     xp_requirement = D(level_xp(reference_level))
     xp_per_hour = xp_requirement / h
-    raw = xp_per_hour * profile.duration_minutes / D(60) * profile.efficiency
+    raw = xp_per_hour * DUNGEON_RULES.duration_minutes / D(60)
     if first_clear:
         raw *= D("1.60")
     if legacy_factor is not None:
@@ -156,9 +98,8 @@ def dungeon_completion_xp(
     return ceil_int(raw)
 
 
-def dungeon_crowns(reference_level: int, difficulty: str) -> int:
-    profile = DIFFICULTIES[difficulty]
-    return ceil_crowns(profile.crowns_factor, reference_level)
+def dungeon_crowns(reference_level: int) -> int:
+    return ceil_crowns(DUNGEON_RULES.crowns_factor, reference_level)
 
 
 def roll_weighted(seed: str, purpose: str, bands: tuple[tuple[int, str], ...]) -> str:
@@ -173,23 +114,21 @@ def roll_weighted(seed: str, purpose: str, bands: tuple[tuple[int, str], ...]) -
     return bands[-1][1]
 
 
-def roll_brazier(seed: str, difficulty: str) -> bool:
+def roll_brazier(seed: str) -> bool:
     return (
-        stable_draw(seed, "brazier.exists", 10_000) < DIFFICULTIES[difficulty].brazier_percent * 100
+        stable_draw(seed, "brazier.exists", 10_000) < DUNGEON_RULES.brazier_percent * 100
     )
 
 
 def rarity_with_pity(
     seed: str,
-    difficulty: str,
     legendary_plus_points: int,
     mythic_points: int,
 ) -> tuple[str, int, int]:
     """Roll one guaranteed reward and settle independent global Dungeon pity."""
-    profile = DIFFICULTIES[difficulty]
-    rarity = roll_weighted(seed, "equipment.rarity", profile.equipment_bands)
-    legendary_progress = legendary_plus_points + profile.pity_points
-    mythic_progress = mythic_points + profile.pity_points
+    rarity = roll_weighted(seed, "equipment.rarity", DUNGEON_RULES.equipment_bands)
+    legendary_progress = legendary_plus_points + DUNGEON_RULES.pity_points
+    mythic_progress = mythic_points + DUNGEON_RULES.pity_points
     if mythic_progress >= 200:
         return "Mítico", 0, 0
     if rarity == "Mítico":

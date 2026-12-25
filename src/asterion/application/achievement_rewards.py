@@ -26,8 +26,8 @@ from asterion.infrastructure.db.models import (
     RewardEvent,
 )
 
-# Feitos "Fraturada" (Fase C1 §10.5): concluir as duas Masmorras da Região 10 vezes cada.
-FRACTURED_CLEARS_REQUIRED = 10
+# Feitos de repetição (Fase C1 §10.5): concluir as duas Masmorras da Região 10 vezes cada.
+REPEATED_CLEARS_REQUIRED = 10
 
 
 def _source_id(character_id: UUID, achievement_id: str) -> str:
@@ -136,8 +136,8 @@ async def completed_dungeon_runs(
     return counts
 
 
-async def fractured_feat_done(
+async def repeated_clears_done(
     session: AsyncSession, character_id: UUID, family_ids: tuple[str, ...]
 ) -> bool:
     counts = await completed_dungeon_runs(session, character_id, family_ids)
-    return all(total >= FRACTURED_CLEARS_REQUIRED for total in counts.values())
+    return all(total >= REPEATED_CLEARS_REQUIRED for total in counts.values())

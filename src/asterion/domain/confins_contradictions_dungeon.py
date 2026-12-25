@@ -10,7 +10,7 @@ from asterion.domain.balance import CONTRADICTIONS
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.confins_arquivo_dungeon import _dungeon_boss_scale
-from asterion.domain.dungeons import DIFFICULTIES
+from asterion.domain.dungeons import DUNGEON_RULES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
     CONFINS_CONTRADICOES_BOSS,
@@ -81,16 +81,16 @@ _AFFIRMATION_PLATE = Creature(
 
 
 def confins_contradicoes_encounter_specs(
-    ordinal: int, difficulty: str, initial_group_size: int
+    ordinal: int, initial_group_size: int
 ) -> tuple[CreatureCombatantSpec, ...]:
     return tuple(
         item if item.passive else with_scale((item,), CONTRADICTIONS)[0]
-        for item in _room_specs(ordinal, difficulty, initial_group_size)
+        for item in _room_specs(ordinal, initial_group_size)
     )
 
 
 def _room_specs(
-    ordinal: int, difficulty: str, initial_group_size: int
+    ordinal: int, initial_group_size: int
 ) -> tuple[CreatureCombatantSpec, ...]:
     if ordinal == 1:
         return (CreatureCombatantSpec(creature_for(CONFINS_VIGIA_DESFASADO), 58, "vigia"),)
@@ -120,7 +120,7 @@ def _room_specs(
             creature_for(CONFINS_CONTRADICOES_BOSS),
             60,
             "testemunha",
-            stat_multipliers=_dungeon_boss_scale(difficulty, initial_group_size),
+            stat_multipliers=_dungeon_boss_scale(initial_group_size),
         )
         plates = tuple(
             CreatureCombatantSpec(
@@ -165,7 +165,6 @@ def create_confins_contradicoes_combat(
     race: str,
     hp: Decimal,
     level: int,
-    difficulty: str,
     equipment: EquipmentConfigurationSnapshot,
     active_art_ids: tuple[str, ...],
     ordinal: int,
@@ -173,12 +172,11 @@ def create_confins_contradicoes_combat(
     initial_group_size: int = 1,
     party: tuple[PlayerCombatantSpec, ...] | None = None,
 ) -> Combat:
-    enemies = confins_contradicoes_encounter_specs(ordinal, difficulty, initial_group_size)
+    enemies = confins_contradicoes_encounter_specs(ordinal, initial_group_size)
 
     def configure(state: Combat) -> None:
         dungeon_data = {
             "family_id": CONFINS_CONTRADICOES_FAMILY_ID,
-            "difficulty": difficulty,
             "ordinal": ordinal,
             "seed": run_seed,
             "initial_group_size": initial_group_size,
@@ -289,8 +287,7 @@ def create_confins_contradicoes_combat(
             f"{action_prefix}referencia_incompativel",
         )
         state.ai_priority = state.ai_priorities[boss_key]
-        profile = DIFFICULTIES[difficulty]
-        state.pressure_start_opportunity = profile.pressure_start
+        state.pressure_start_opportunity = DUNGEON_RULES.pressure_start
         state.pressure_cap = 5
         state.configuration_snapshot["dungeon"]["affirmation_plate_ids"] = list(
             CONFINS_CONTRADICOES_PLATE_IDS
@@ -309,7 +306,7 @@ def create_confins_contradicoes_combat(
         flavor=CONFINS_CONTRADICOES_ENVIRONMENTS[ordinal],
         opening_log=f"🌫️ {CONFINS_CONTRADICOES_ENVIRONMENTS[ordinal]}",
         pressure_start_opportunity=(
-            DIFFICULTIES[difficulty].pressure_start if ordinal == 5 else 0
+            DUNGEON_RULES.pressure_start if ordinal == 5 else 0
         ),
         pressure_cap=5 if ordinal == 5 else 0,
         party=party,

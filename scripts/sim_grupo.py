@@ -34,7 +34,7 @@ def boss_specs(name: str, size: int, step: Decimal | None):
         module.GROUP_ATTACK_STEP = step
     build = getattr(module, function)
     values = {
-        "ordinal": 5, "difficulty": "stable", "initial_group_size": size, "group_size": size,
+        "ordinal": 5, "initial_group_size": size, "group_size": size,
         "reference_level": 1, "run_seed": "sim", "level": 1,
     }
     wanted = inspect.signature(build).parameters

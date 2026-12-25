@@ -161,14 +161,8 @@ def test_ca12_path_switch_and_respec():
 
 def test_c_derived_values_use_a_single_ceil():
     assert ceil_crowns(D("0.15"), 1) == 2
-    assert dungeon_crowns(1, next(iter(_difficulties()))) >= 1
+    assert dungeon_crowns(1) >= 1
     assert ENHANCEMENT_BASE == (3, 6, 10, 16, 24, 34)
-
-
-def _difficulties():
-    from asterion.domain.dungeons import DIFFICULTIES
-
-    return DIFFICULTIES
 
 
 def test_ca14_frozen_vigor_with_ceil():

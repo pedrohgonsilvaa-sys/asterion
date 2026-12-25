@@ -715,11 +715,8 @@ STARTING_CONSUMABLES = MappingProxyType({"consumable.heal": 3})
 ENCOUNTER_CONSUMABLE_LIMITS = MappingProxyType(
     {"common": 3, "uncommon": 3, "elite": 3, "boss": 3}
 )
-DUNGEON_RUN_CONSUMABLE_LIMITS = MappingProxyType(
-    {"stable": 3, "fractured": 3, "rupture": 3}
-)
 OTHER_CONSUMABLE_LIMITS = MappingProxyType(
-    {"world_event": 3, "oath_trial": 3, "expedition": 3, "pvp": 0}
+    {"dungeon_run": 3, "world_event": 3, "oath_trial": 3, "expedition": 3, "pvp": 0}
 )
 
 
@@ -741,10 +738,6 @@ def consumable_limit(scope: str, key: str | None = None) -> int:
         if key is None:
             raise KeyError("Encounter category is required")
         return ENCOUNTER_CONSUMABLE_LIMITS[key]
-    if scope == "dungeon_run":
-        if key is None:
-            raise KeyError("Dungeon difficulty is required")
-        return DUNGEON_RUN_CONSUMABLE_LIMITS[key]
     if key is not None:
         raise KeyError(f"Unexpected key for Consumable budget scope: {scope}")
     return OTHER_CONSUMABLE_LIMITS[scope]

@@ -14,7 +14,7 @@ from asterion.domain.combat import (
     CombatStatAura,
 )
 from asterion.domain.combat_math import StatMultipliers
-from asterion.domain.dungeons import DIFFICULTIES
+from asterion.domain.dungeons import DUNGEON_RULES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
     VDE_OLD_KNOT_GUARDIAN,
@@ -68,7 +68,6 @@ _GUARDIAN_SEAL_KEYS = ("seal_1", "seal_2", "seal_3")
 
 def sanctuary_encounter_specs(
     ordinal: int,
-    difficulty: str,
     initial_group_size: int,
     reference_level: int,
 ) -> tuple[CreatureCombatantSpec, ...]:
@@ -99,12 +98,11 @@ def sanctuary_encounter_specs(
             ),
         )
     if ordinal == 5:
-        profile = DIFFICULTIES[difficulty]
         group_hp = D(1) + GROUP_HP_STEP * (initial_group_size - 1)
         group_attack = D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)
         guardian_scale = StatMultipliers(
-            D(3) / D("2.20") * profile.boss_hp_multiplier * group_hp,
-            profile.boss_attack_multiplier * group_attack,
+            D(3) / D("2.20") * group_hp,
+            group_attack,
             D(1),
             D(1),
         )
@@ -141,7 +139,6 @@ def create_sanctuary_combat(
     race: str,
     hp: Decimal,
     level: int,
-    difficulty: str,
     reference_level: int,
     equipment: EquipmentConfigurationSnapshot,
     active_art_ids: tuple[str, ...],
@@ -158,7 +155,7 @@ def create_sanctuary_combat(
         race,
         hp,
         sanctuary_encounter_specs(
-            ordinal, difficulty, initial_group_size, reference_level
+            ordinal, initial_group_size, reference_level
         ),
         player_level=level,
         equipment_configuration=equipment,
@@ -166,7 +163,7 @@ def create_sanctuary_combat(
         flavor=environment,
         opening_log=f"🪢 {environment}",
         pressure_start_opportunity=(
-            {"stable": 12, "fractured": 10, "rupture": 8}[difficulty]
+            DUNGEON_RULES.pressure_start
             if ordinal == 5
             else 0
         ),
@@ -182,7 +179,6 @@ def create_sanctuary_combat(
         ],
         "dungeon": {
             "family_id": SANCTUARY_FAMILY_ID,
-            "difficulty": difficulty,
             "ordinal": ordinal,
             "seed": run_seed,
             "initial_group_size": initial_group_size,

@@ -37,7 +37,7 @@ from asterion.domain.confins_contradictions_dungeon import (
     create_confins_contradicoes_combat,
 )
 from asterion.domain.dungeons import (
-    DIFFICULTIES,
+    DUNGEON_RULES,
     catalyst_material_id,
     fragment_material_id,
 )
@@ -70,7 +70,7 @@ from tests.test_professions_crafting_integration import (
 D = Decimal
 
 
-def _combat(ordinal: int, *, difficulty="stable", group_size=1):
+def _combat(ordinal: int, *, group_size=1):
     return create_confins_contradicoes_combat(
         uuid4(),
         name="Aventureira",
@@ -78,11 +78,10 @@ def _combat(ordinal: int, *, difficulty="stable", group_size=1):
         race="remanescente",
         hp=D(8_000),
         level=60,
-        difficulty=difficulty,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
         ordinal=ordinal,
-        run_seed=f"contradicoes:{ordinal}:{difficulty}:{group_size}",
+        run_seed=f"contradicoes:{ordinal}:{group_size}",
         initial_group_size=group_size,
     )
 
@@ -96,21 +95,9 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
         60,
         5,
     )
-    assert dict(family.completion_xp_by_difficulty) == {
-        "stable": 77,
-        "fractured": 94,
-        "rupture": 119,
-    }
-    assert dict(family.first_clear_xp_by_difficulty) == {
-        "stable": 123,
-        "fractured": 150,
-        "rupture": 191,
-    }
-    assert dict(family.crowns_by_difficulty) == {
-        "stable": 80,
-        "fractured": 120,
-        "rupture": 180,
-    }
+    assert family.completion_xp == 77
+    assert family.first_clear_xp == 123
+    assert family.crowns == 80
     assert family.core_id == CONFINS_CONTRADICOES_CORE_ID
     assert family.recipe_unlock == CONFINS_CONTRADICOES_RECIPE_UNLOCK
     assert CONFINS_CONTRADICOES_BASIC_MATERIAL_WEIGHTS == (
@@ -119,14 +106,8 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
         ("material.confins.musgo_limiar", 1_500),
         ("material.confins.po_referencia", 3_500),
     )
-    assert DIFFICULTIES["stable"].vigor == 1
-    assert DIFFICULTIES["fractured"].vigor == 1
-    assert DIFFICULTIES["rupture"].vigor == 1
-    assert [DIFFICULTIES[key].consumable_limit for key in ("stable", "fractured", "rupture")] == [
-        6,
-        5,
-        4,
-    ]
+    assert DUNGEON_RULES.vigor == 1
+    assert DUNGEON_RULES.consumable_limit == 6
     assert catalyst_material_id(60).endswith("catalisador_elite_vi")
     assert fragment_material_id(60).endswith("fragmento_aprimoramento_vi")
 
@@ -142,7 +123,7 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
         ],
     }
     for ordinal, entries in expected.items():
-        specs = confins_contradicoes_encounter_specs(ordinal, "stable", 1)
+        specs = confins_contradicoes_encounter_specs(ordinal, 1)
         assert [(spec.creature.creature_id, spec.level) for spec in specs] == entries
         assert [row[:2] for row in confins_contradicoes_enemy_rewards(ordinal)] == [
             row for row in entries if not row[0].startswith("encounter_element.")
@@ -150,7 +131,6 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
         assert [row[0] for row in _enemy_rewards_for(
             type("Run", (), {
                 "dungeon_family_id": CONFINS_CONTRADICOES_FAMILY_ID,
-                "difficulty": "stable",
                 "initial_group_size": 1,
             })(), ordinal
         )] == [row[0] for row in confins_contradicoes_enemy_rewards(ordinal)]
@@ -206,7 +186,6 @@ def test_confins_contradicoes_boss_actions_plates_phases_and_telegraph_persist()
 
     solo = _combat(5)
     group = _combat(5, group_size=4)
-    fractured = _combat(5, difficulty="fractured")
     boss = solo.fighters["testemunha"]
     actions = solo.enemy_actions
     assert creature_for(CONFINS_CONTRADICOES_BOSS).category == "boss"
@@ -232,7 +211,6 @@ def test_confins_contradicoes_boss_actions_plates_phases_and_telegraph_persist()
     assert prepared.prepared and prepared.coefficient == D("1.76")
     assert prepared.cooldown == 5 and prepared.phase_ids == ("III",)
     assert boss.stats.hp < group.fighters["testemunha"].stats.hp
-    assert fractured.fighters["testemunha"].stats.hp > boss.stats.hp
     assert solo.phase_id == "I"
     assert len(solo.phase_triggers) == 2
     assert [trigger.hp_fraction_at_most for trigger in solo.phase_triggers] == [
@@ -243,7 +221,7 @@ def test_confins_contradicoes_boss_actions_plates_phases_and_telegraph_persist()
     assert all(plate.hp == 0 and plate.encounter_hidden for plate in plates)
     for fighter, spec in zip(
         plates,
-        confins_contradicoes_encounter_specs(5, "stable", 1)[1:],
+        confins_contradicoes_encounter_specs(5, 1)[1:],
         strict=True,
     ):
         base = road_enemy_stats(spec.creature, 60)
@@ -339,7 +317,6 @@ def test_confins_contradicoes_boss_actions_plates_phases_and_telegraph_persist()
 async def _clear_chamber_run(
     service,
     actor,
-    difficulty,
     monkeypatch,
     *,
     fail_once=None,
@@ -348,8 +325,8 @@ async def _clear_chamber_run(
     brazier_rolls = []
     attempts = set()
 
-    def roll_brazier(seed, requested_difficulty):
-        brazier_rolls.append((seed, requested_difficulty))
+    def roll_brazier(seed):
+        brazier_rolls.append(seed)
         return brazier_exists
 
     def scripted_action(
@@ -397,7 +374,6 @@ async def _clear_chamber_run(
     monkeypatch.setattr("asterion.application.dungeons.act", scripted_action)
     current = await service.start_solo(actor, family_id=CONFINS_CONTRADICOES_FAMILY_ID)
     assert current is not None and current.run_id is not None
-    assert current.difficulty == difficulty
     run_id = current.run_id
     assert current.has_brazier is None
     for ordinal in range(1, 6):
