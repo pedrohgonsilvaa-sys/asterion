@@ -149,9 +149,10 @@ def render_benefits(*, shop_open: bool = False) -> Screen:
         _button("🎁 Dádiva Diária", "bn:gift"),
         _button("📣 Chamado de Asterion", "bn:call"),
         _button("🎟️ Códigos de Asterion", "bn:code"),
+        _button("📜 Trilha da Crônica", "cr:trail"),
     ]
     if shop_open:
-        buttons.append(_button("🔱 Patrono de Asterion", "pay:root"))
+        buttons.append(_button("👑 Patrono de Asterion", "pay:root"))
     return Screen(
         _html("🎁 <b>Benefícios</b>", f"<i>{escape(BENEFITS_TEXT)}</i>"),
         "menu.beneficios",

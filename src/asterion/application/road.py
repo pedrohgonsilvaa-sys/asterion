@@ -2224,6 +2224,7 @@ class RoadService:
                 )
             if updated.result == "victory":
                 activity.status = "completed"
+                c.road_kills += count_defeated(updated.fighters)
                 if activity.content_id == HUNT_CONTENT:
                     await self._record_ttk(s, c, context, updated, source=SOURCE_HUNT_MANUAL)
                     await self._settle_hunt(s, c, activity, encounter.id, bestiary_evidence_ids)

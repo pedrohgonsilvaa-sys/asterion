@@ -119,6 +119,8 @@ def test_trail_screen_and_claim_result():
     result = ClaimResult(
         (("free", 2),), Granted(250, (GrantedItem("Ferro", 3),)), ("Contador de Pulsos",)
     )
+    assert "Libera a camada Premium" in screen.text
+    assert {"pay:pass", "pay:orders:pass", "bn:root"} <= set(_buttons(screen))
     claimed = render_trail(view, result)
     assert "🪙 250 Coroas" in claimed.text and "🎖️ Contador de Pulsos" in claimed.text
 
@@ -132,8 +134,8 @@ def test_hall_screen():
     assert "1. Cinzas · 22 pts · 11 batalhas · 🎁 Elegível" in screen.text
 
 
-def test_benefits_hides_the_trilha_and_errors_are_translated():
-    assert "cr:trail" not in _buttons(render_benefits())
+def test_benefits_opens_the_trilha_and_errors_are_translated():
+    assert "cr:trail" in _buttons(render_benefits())
     assert "não está disponível" in error_text("chronicle_gate")
     assert error_text("whatever") == "Esta ação não está mais disponível."
     assert CAL.end_at - CAL.starts_at < timedelta(days=56)

@@ -405,6 +405,10 @@ async def test_group_hunt_victory_uses_individual_settlement_and_duplicate_callb
             ).all()
         )
         assert {character.vigor for character in characters} == {99}
+        # Cada integrante conta as criaturas da luta, uma única vez.
+        assert len({character.road_kills for character in characters}) == 1
+        kills = characters[0].road_kills
+        assert kills >= 1
 
     for name in NAMES[:2]:
         member = next(row for row in members if row.character_id == ids[name])
@@ -422,6 +426,8 @@ async def test_group_hunt_victory_uses_individual_settlement_and_duplicate_callb
                 )
             ).all()
         )
+        assert set(await session.scalars(select(Character.road_kills))) >= {kills}
+        assert max(await session.scalars(select(Character.road_kills))) == kills
         assert (
             len([event for event in rewards_after if event.source_id.startswith("activity:")])
             == 2
