@@ -109,7 +109,8 @@ def main() -> None:
     for _ in range(args.passos):
         step = len(history)
         factors = history[-1]
-        engine.pvp_damage = lambda cls, own, level, f=factors: balance.D(f"{f[own or cls]:.4f}")
+        engine.pvp_damage = lambda cls, own, level, guild=False, f=factors: (
+            balance.D(f"{f[own or cls]:.4f}"))
         table, _ = play_all(names, args.nivel, args.lutas, args.motor, f"{args.semente}{step}")
         found = skills(names, table)
         print(f"Nv.{args.nivel} passo {step}: maior desvio de margem "

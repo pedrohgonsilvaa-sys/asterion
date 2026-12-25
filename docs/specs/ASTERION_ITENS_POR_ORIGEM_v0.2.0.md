@@ -77,12 +77,12 @@ Todo Lendário sorteado em uma masmorra é o dela, sempre na mesma posição. O 
 |---|---|---|---|
 | Cripta do Ocaso | Sudário Final | Torso | Na 1ª vez com 30% de HP ou menos: Barreira de 5% do HP por 2 turnos |
 | Galerias do Vigia | Lanterna Insone | Artefato | +6% de Precisão nos 3 primeiros turnos |
-| Fosso das Raízes | Garra Funda | Principal | +6% de dano em alvo com dano contínuo |
-| Santuário do Nó Antigo | Primeiro Nó | Acessório | O 1º efeito negativo dura 1 turno a menos (mínimo 1) |
-| Galerias do Meridiano | Passos Eternos | Pés | +2% de Agilidade por turno, até 10% |
+| Fosso das Raízes | Garra Funda | Principal | +12% de dano em alvo com dano contínuo |
+| Santuário do Nó Antigo | Primeiro Nó | Acessório | O 1º efeito negativo dura 2 turnos a menos (mínimo 1) |
+| Galerias do Meridiano | Passos Eternos | Pés | +1% de Esquiva por turno, até 6% |
 | Observatório Afundado | Olho Submerso | Cabeça | +5% de Crítico em alvo acima de 70% do HP |
-| Enfermaria Afundada | Mãos Tardias | Mãos | Depois de Defender, o próximo golpe causa +10% |
-| Cisterna de Transferência | Coração Salgado | Artefato | Cura 2% do HP no turno em que alguém sangra, até 5 vezes por luta |
+| Enfermaria Afundada | Mãos Tardias | Mãos | Depois de Defender, o próximo golpe causa +25% |
+| Cisterna de Transferência | Coração Salgado | Artefato | Cura 3% do HP no turno em que alguém sangra, até 5 vezes por luta |
 | Pedreira do Contrapeso | Queda Funda | Duas mãos | +8% de dano em alvo com 35% do HP ou menos |
 | Bastilha Profunda | Portão Mudo | Secundária | O 1º golpe recebido causa 15% a menos |
 | Arquivo do Retorno | Página Viva | Acessório | 1 vez por luta, o golpe fatal deixa 1 de HP (não vale no PvP) |

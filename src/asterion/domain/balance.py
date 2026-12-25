@@ -105,28 +105,28 @@ CONTRA_ATAQUE_BONUS = D("0.60")
 PVP_LEVELS = (1, 5, 10, 15, 20, 30, 40, 50, 60)
 PVP_CLASS_DAMAGE: dict[str, tuple[Decimal, ...]] = {
     "sentinela": (
-        D("1.08"), D("1.10"), D("1.17"), D("1.07"), D("0.95"), D("1.04"),
-        D("1.05"), D("1.13"), D("1.09"),
+        D("1.06"), D("1.09"), D("1.18"), D("1.06"), D("0.96"), D("1.02"),
+        D("1.05"), D("1.12"), D("1.08"),
     ),
     "errante": (
-        D("1.04"), D("0.82"), D("0.77"), D("0.91"), D("0.87"), D("0.89"),
-        D("0.81"), D("0.90"), D("0.95"),
+        D("1.09"), D("0.82"), D("0.77"), D("0.91"), D("0.91"), D("0.91"),
+        D("0.82"), D("0.89"), D("0.97"),
     ),
     "vigia": (
-        D("0.91"), D("0.98"), D("0.89"), D("0.98"), D("0.95"), D("0.94"),
-        D("0.85"), D("0.84"), D("0.85"),
+        D("0.91"), D("0.99"), D("0.90"), D("0.97"), D("0.95"), D("0.94"),
+        D("0.86"), D("0.86"), D("0.85"),
     ),
     "tecelao": (
-        D("0.93"), D("0.96"), D("1.07"), D("0.96"), D("0.97"), D("0.92"),
-        D("1.09"), D("0.89"), D("0.97"),
+        D("0.93"), D("0.96"), D("1.05"), D("0.96"), D("0.95"), D("0.95"),
+        D("1.07"), D("0.89"), D("0.97"),
     ),
     "oraculo": (
-        D("1.03"), D("1.04"), D("1.00"), D("1.03"), D("1.11"), D("1.05"),
-        D("1.08"), D("1.14"), D("1.06"),
+        D("1.02"), D("1.06"), D("1.02"), D("1.04"), D("1.11"), D("1.05"),
+        D("1.10"), D("1.14"), D("1.06"),
     ),
     "luminar": (
-        D("1.02"), D("1.13"), D("1.16"), D("1.06"), D("1.18"), D("1.18"),
-        D("1.17"), D("1.16"), D("1.11"),
+        D("1.00"), D("1.11"), D("1.15"), D("1.07"), D("1.14"), D("1.16"),
+        D("1.15"), D("1.15"), D("1.09"),
     ),
 }
 
@@ -136,52 +136,52 @@ PVP_CLASS_DAMAGE: dict[str, tuple[Decimal, ...]] = {
 PVP_PATH_LEVELS = (10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60)
 PVP_PATH_DAMAGE: dict[str, tuple[Decimal, ...]] = {
     "bastiao": (
-        D("1.11"), D("1.08"), D("1.08"), D("1.15"), D("1.19"), D("1.15"),
-        D("1.09"), D("1.15"), D("1.13"), D("1.23"), D("1.16"),
+        D("1.11"), D("1.07"), D("1.07"), D("1.16"), D("1.16"), D("1.12"),
+        D("1.09"), D("1.14"), D("1.11"), D("1.21"), D("1.15"),
     ),
     "devastador": (
-        D("1.05"), D("0.89"), D("0.85"), D("0.91"), D("0.88"), D("0.92"),
-        D("0.92"), D("0.93"), D("0.92"), D("1.00"), D("0.86"),
+        D("1.04"), D("0.88"), D("0.86"), D("0.90"), D("0.88"), D("0.92"),
+        D("0.92"), D("0.92"), D("0.92"), D("1.00"), D("0.87"),
     ),
     "carrasco": (
-        D("0.73"), D("1.00"), D("0.99"), D("0.74"), D("0.76"), D("0.77"),
-        D("0.78"), D("0.82"), D("0.77"), D("0.77"), D("0.76"),
+        D("0.73"), D("0.98"), D("0.98"), D("0.75"), D("0.78"), D("0.78"),
+        D("0.78"), D("0.84"), D("0.77"), D("0.79"), D("0.77"),
     ),
     "sabotador": (
-        D("0.74"), D("0.84"), D("0.88"), D("0.91"), D("0.90"), D("0.86"),
-        D("0.92"), D("0.84"), D("0.89"), D("0.85"), D("0.98"),
+        D("0.75"), D("0.86"), D("0.87"), D("0.91"), D("0.92"), D("0.87"),
+        D("0.91"), D("0.83"), D("0.90"), D("0.87"), D("0.98"),
     ),
     "atirador": (
-        D("0.95"), D("0.97"), D("0.86"), D("0.90"), D("0.87"), D("0.90"),
-        D("0.90"), D("0.87"), D("0.84"), D("0.89"), D("0.92"),
+        D("0.93"), D("0.96"), D("0.88"), D("0.90"), D("0.87"), D("0.90"),
+        D("0.90"), D("0.87"), D("0.84"), D("0.88"), D("0.90"),
     ),
     "rastreador": (
-        D("0.96"), D("1.00"), D("0.94"), D("0.89"), D("0.93"), D("0.97"),
-        D("0.92"), D("0.93"), D("0.94"), D("0.94"), D("1.00"),
+        D("0.95"), D("1.01"), D("0.96"), D("0.89"), D("0.94"), D("0.96"),
+        D("0.93"), D("0.93"), D("0.96"), D("0.95"), D("1.02"),
     ),
     "conjurador": (
-        D("1.09"), D("1.00"), D("0.95"), D("0.99"), D("0.96"), D("0.94"),
-        D("0.90"), D("0.93"), D("0.90"), D("0.92"), D("0.90"),
+        D("1.10"), D("0.97"), D("0.98"), D("0.97"), D("0.95"), D("0.93"),
+        D("0.93"), D("0.92"), D("0.90"), D("0.91"), D("0.90"),
     ),
     "runico": (
-        D("1.17"), D("1.09"), D("1.16"), D("1.18"), D("1.08"), D("0.96"),
-        D("1.07"), D("1.12"), D("1.13"), D("1.07"), D("1.15"),
+        D("1.15"), D("1.08"), D("1.15"), D("1.16"), D("1.11"), D("0.98"),
+        D("1.06"), D("1.11"), D("1.12"), D("1.06"), D("1.14"),
     ),
     "agoureiro": (
-        D("1.01"), D("1.00"), D("1.06"), D("1.05"), D("1.06"), D("1.09"),
-        D("1.07"), D("1.13"), D("1.06"), D("0.94"), D("0.97"),
+        D("1.03"), D("1.01"), D("1.06"), D("1.08"), D("1.05"), D("1.09"),
+        D("1.06"), D("1.12"), D("1.07"), D("0.96"), D("0.98"),
     ),
     "invocador": (
-        D("1.00"), D("1.07"), D("1.06"), D("1.16"), D("1.10"), D("1.07"),
-        D("1.12"), D("1.05"), D("1.07"), D("1.15"), D("1.18"),
+        D("1.02"), D("1.07"), D("1.04"), D("1.14"), D("1.10"), D("1.09"),
+        D("1.10"), D("1.05"), D("1.08"), D("1.14"), D("1.16"),
     ),
     "guardiao": (
-        D("1.18"), D("1.12"), D("1.15"), D("1.25"), D("1.25"), D("1.32"),
-        D("1.29"), D("1.23"), D("1.34"), D("1.30"), D("1.21"),
+        D("1.17"), D("1.13"), D("1.15"), D("1.24"), D("1.23"), D("1.30"),
+        D("1.30"), D("1.22"), D("1.32"), D("1.29"), D("1.19"),
     ),
     "inquisidor": (
-        D("1.15"), D("0.99"), D("1.08"), D("0.99"), D("1.14"), D("1.16"),
-        D("1.12"), D("1.13"), D("1.15"), D("1.07"), D("1.03"),
+        D("1.16"), D("1.01"), D("1.07"), D("1.03"), D("1.11"), D("1.16"),
+        D("1.13"), D("1.14"), D("1.14"), D("1.07"), D("1.03"),
     ),
 }
 
@@ -201,40 +201,40 @@ def _by_level(values: tuple[Decimal, ...], anchors: tuple[int, ...], level: int)
 GUILD_PATH_LEVELS = (10, 20, 35, 50, 60)
 GUILD_PATH_DAMAGE: dict[str, tuple[Decimal, ...]] = {
     "bastiao": (
-        D("1.17"), D("1.07"), D("1.16"), D("1.10"), D("1.14"),
+        D("1.16"), D("1.07"), D("1.21"), D("1.11"), D("1.10"),
     ),
     "devastador": (
-        D("1.09"), D("0.89"), D("0.95"), D("0.90"), D("0.86"),
+        D("1.11"), D("0.90"), D("0.96"), D("0.87"), D("0.86"),
     ),
     "carrasco": (
-        D("0.74"), D("0.96"), D("0.82"), D("0.77"), D("0.78"),
+        D("0.73"), D("0.96"), D("0.83"), D("0.74"), D("0.78"),
     ),
     "sabotador": (
-        D("0.78"), D("0.84"), D("0.92"), D("0.91"), D("1.01"),
+        D("0.80"), D("0.87"), D("0.92"), D("0.93"), D("1.07"),
     ),
     "atirador": (
-        D("1.02"), D("0.93"), D("0.98"), D("0.90"), D("0.99"),
+        D("0.95"), D("0.96"), D("0.98"), D("0.93"), D("0.99"),
     ),
     "rastreador": (
-        D("0.97"), D("1.00"), D("1.01"), D("0.88"), D("1.02"),
+        D("0.96"), D("1.00"), D("0.96"), D("0.87"), D("1.06"),
     ),
     "conjurador": (
-        D("0.92"), D("0.99"), D("0.71"), D("0.94"), D("0.88"),
+        D("0.95"), D("0.99"), D("0.75"), D("0.95"), D("0.87"),
     ),
     "runico": (
-        D("0.94"), D("1.14"), D("0.99"), D("1.13"), D("1.11"),
+        D("0.92"), D("1.17"), D("0.99"), D("1.14"), D("1.09"),
     ),
     "agoureiro": (
-        D("1.12"), D("1.04"), D("1.13"), D("1.07"), D("0.96"),
+        D("1.12"), D("1.05"), D("1.10"), D("1.11"), D("0.95"),
     ),
     "invocador": (
-        D("1.05"), D("1.05"), D("1.12"), D("1.08"), D("1.15"),
+        D("1.06"), D("1.00"), D("1.06"), D("1.10"), D("1.15"),
     ),
     "guardiao": (
-        D("1.17"), D("1.13"), D("1.26"), D("1.28"), D("1.20"),
+        D("1.18"), D("1.08"), D("1.28"), D("1.28"), D("1.15"),
     ),
     "inquisidor": (
-        D("1.16"), D("1.01"), D("1.08"), D("1.14"), D("0.98"),
+        D("1.19"), D("1.00"), D("1.08"), D("1.09"), D("1.03"),
     ),
 }
 # Quem cai antes de agir ainda dá o golpe que escolheu, mas mais fraco: com o golpe inteiro, de 32%
@@ -259,6 +259,18 @@ def pvp_damage(
 # de 14 rodadas e a Barreira, que anula um valor fixo por golpe, decidia sozinha vários pares.
 PVP_HEALING_RATE = D("0.50")
 PVP_BARRIER_RATE = D("0.50")
+# Virada: quem está com menos vida que o alvo bate mais forte. O bônus é este valor vezes a
+# diferença de vida (em fração do HP Máximo). Sem isso, uma vantagem pequena decide toda luta.
+PVP_COMEBACK = D("0.40")
+
+# Cada golpe entre jogadores varia até este valor para mais ou para menos. As lutas duram 8 a 9
+# rodadas: sem variação, "cair em 8 ou em 9 golpes" fazia o mesmo lado ganhar quase sempre.
+PVP_DAMAGE_SPREAD = D("0.20")
+
+
+def pvp_comeback(own_fraction: Decimal, target_fraction: Decimal) -> Decimal:
+    return D(1) + PVP_COMEBACK * max(D(0), target_fraction - own_fraction)
+
 
 # --- Queda de 1 Poção de Cura da Região, em % por vitória (Escala v1.0.0 §2.10) -------------
 POTION_DROP_CHANCE = {"common": 5, "uncommon": 8, "elite": 25, "boss": 60}
@@ -270,8 +282,9 @@ GROUP_ATTACK_STEP = D("0.40")  # com 0,07 nenhum Grupo perdia; medir com scripts
 EVENT_HP_EXPONENT = D("0.88")
 EVENT_ATTACK_STEP = D("0.015")
 EVENT_ATTACK_CAP = D("0.60")
-# Ruptura do Véu com menos de 20 jogadores: HP extra, cheio com 10 ou menos. Sem isso caía em 12
-# a 17 minutos, e a meta para 10 jogadores é de 18 a 26. Medir com tests/veu_balance.py.
+# Ruptura do Véu com menos de 20 jogadores: menos HP, porque o prazo é de 60 min para 5 lutas e o
+# jogo começa com 20 a 30 jogadores no total. Com 5 juntos, 60% do HP.
+# Medir com tests/veu_balance.py.
 VEU_SMALL_GROUP_HP = D("0.40")
 GROUP_MAX_PLAYERS = 4
 
@@ -279,10 +292,10 @@ GROUP_MAX_PLAYERS = 4
 # Masmorra: (HP, ATQ) por tamanho inicial do Grupo, 1 a 4, em toda a Masmorra. Nas salas comuns
 # nada crescia com o Grupo; no Chefe, multiplica o que GROUP_* já dá. ``scripts/sim_chefes.py``.
 DUNGEON_ROOM = (
-    (D("0.76"), D("0.76")), (D("1.35"), D("1.25")), (D("1.95"), D("1.57")), (D("2.50"), D("1.80"))
+    (D("0.75"), D("0.75")), (D("1.34"), D("1.23")), (D("1.95"), D("1.57")), (D("2.50"), D("1.80"))
 )
 DUNGEON_BOSS = (
-    (D("0.80"), D("0.80")), (D("1.05"), D("1.12")), (D("1.12"), D("1.22")), (D("1.20"), D("1.28"))
+    (D("0.78"), D("0.78")), (D("1.04"), D("1.10")), (D("1.12"), D("1.22")), (D("1.20"), D("1.28"))
 )
 
 
@@ -290,6 +303,8 @@ DUNGEON_BOSS = (
 # ninguém tem Caminho, e a Cisterna era a mais fácil de todas.
 CRYPT_SOLO = (D("0.88"), D("0.80"))
 CISTERN_SOLO = (D("1.08"), D("1.14"))
+# As Contradições (a última Masmorra) eram a mais dura em qualquer tamanho de grupo.
+CONTRADICTIONS = StatMultipliers(D("0.97"), D("0.95"), D(1), D(1))
 
 
 def solo_scale(factors: tuple[Decimal, Decimal], players: int) -> StatMultipliers:
@@ -316,7 +331,7 @@ def player_scale(players: int) -> StatMultipliers:
 
 
 def veu_small_group_hp(players: int) -> Decimal:
-    return D(1) + VEU_SMALL_GROUP_HP * D(20 - min(20, max(10, players))) / 10
+    return D(1) - VEU_SMALL_GROUP_HP * D(20 - min(20, max(1, players))) / 15
 
 
 def encounter_stats(

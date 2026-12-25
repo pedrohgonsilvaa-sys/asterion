@@ -11,7 +11,9 @@ from asterion.domain import turn_clock
 from asterion.domain.balance import (
     CONTRA_ATAQUE_BONUS,
     PVP_BARRIER_RATE,
+    PVP_DAMAGE_SPREAD,
     PVP_HEALING_RATE,
+    pvp_comeback,
     pvp_damage,
 )
 from asterion.domain.class_resources import (
@@ -630,6 +632,11 @@ class Fighter:
                 if effect.stat == name and effect.stat_modifier_mode == "percentage_points":
                     direction = -1 if effect.kind == "debuff" else 1
                     value += effect.magnitude * max(0, effect.stacks) * direction
+            if name == "evasion" and legendary.PASSOS_ETERNOS in self.legendary_ids:
+                value += min(
+                    legendary.PASSOS_EVASION_CAP,
+                    legendary.PASSOS_EVASION_PER_TURN * self.opportunity,
+                )
             return value
         for effect in self.effects:
             if effect.stat == name:
@@ -691,11 +698,6 @@ class Fighter:
                 and self.hp * D(100) <= self.stats.hp * D(35)
             ):
                 value *= D("1.12")
-        if name == "agility" and legendary.PASSOS_ETERNOS in self.legendary_ids:
-            value *= D(1) + min(
-                legendary.PASSOS_AGILITY_CAP,
-                legendary.PASSOS_AGILITY_PER_TURN * self.opportunity,
-            )
         return value
 
 
@@ -1939,7 +1941,7 @@ def apply_effect_batch(
             and not effect.fixed_mechanic
             and effect.remaining > 1
         ):
-            effect.remaining -= 1
+            effect.remaining = max(1, effect.remaining - legendary.PRIMEIRO_NO_TURNS)
             first_knot = True
         if effect.stackable:
             effect.stack_cap = max(1, effect.stack_cap)
@@ -2086,7 +2088,7 @@ def apply_dot_stacks(
         and not (protected or unremovable or fixed_mechanic)
         and _first_knot_ready(target)
     ):
-        duration -= 1
+        duration = max(1, duration - legendary.PRIMEIRO_NO_TURNS)
         candidate.remaining = duration
         target.path_state["legendary_first_knot_used"] = True
 
@@ -4163,6 +4165,12 @@ def _prepare_path_action(
                     actor.selected_path,
                     actor.level,
                     guild=state.round_open,
+                )
+                entry["damage_power"] *= pvp_comeback(
+                    actor.hp / actor.stats.hp, target.hp / target.stats.hp
+                )
+                entry["damage_power"] *= CombatRng(state.id, state.rng_cursor).spread(
+                    PVP_DAMAGE_SPREAD, f"{state.round}:{actor_id}:{action_id}:{target.id}"
                 )
         low_hp_direct_talents = {
             "sentinela": ("punicao_final", D("0.40")),

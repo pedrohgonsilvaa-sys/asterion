@@ -49,7 +49,8 @@ def main() -> None:
     args.saida.mkdir(parents=True, exist_ok=True)
     path = args.saida / f"fator_guilda_caminhos_{args.nivel}.json"
     history = json.loads(path.read_text()) if path.exists() else [
-        {name: float(balance.pvp_damage(None, name, args.nivel)) for name in PATHS}
+        {name: float(balance.pvp_damage(None, name, args.nivel, guild=True))
+         for name in PATHS}
     ]
     with ProcessPoolExecutor(args.processos, initializer=set_build, initargs=({},)) as pool:
         keys = [(name, args.nivel) for name in PATHS]

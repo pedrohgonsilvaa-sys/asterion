@@ -7,8 +7,6 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-import pytest
-
 from asterion.domain import flagelos as fl
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.professions import MATERIAL_NAMES
@@ -20,12 +18,12 @@ T0 = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 
 def test_six_regions_with_the_published_flagelos_and_baseline_stats():
     expected = {
-        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 2_640, 75, 9, 8),
-        "vde": ("Nharvek, o Flagelo dos Laços", 20, 4_450, 127, 13, 11),
-        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 7_190, 181, 22, 22),
-        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 10_125, 270, 31, 32),
-        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 17_050, 440, 66, 43),
-        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 30_210, 720, 88, 88),
+        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 790, 56, 9, 8),
+        "vde": ("Nharvek, o Flagelo dos Laços", 20, 1_340, 95, 13, 11),
+        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 2_160, 136, 22, 22),
+        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 3_040, 203, 31, 32),
+        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 5_120, 330, 66, 43),
+        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 9_060, 540, 88, 88),
     }
     assert [region.region_id for region in fl.REGIONS] == list(expected)
     for region in fl.REGIONS:
@@ -80,43 +78,6 @@ def test_contribution_points_and_frozen_bar():
     assert fl.apply_points(498, 6, frozen=False) == (500, 2)
     assert fl.apply_points(120, 6, frozen=True) == (120, 0)
     assert fl.percent(271) == 54 and fl.percent(500) == 100
-
-
-@pytest.mark.parametrize(
-    ("minutes", "hp", "atq"),
-    [
-        (0, "0", "0"),
-        (15, "0.08", "0.03"),
-        (30, "0.16", "0.06"),
-        (45, "0.24", "0.09"),
-        (60, "0.32", "0.12"),
-        (75, "0.40", "0.15"),
-        (90, "0.48", "0.18"),
-        (105, "0.56", "0.21"),
-        (120, "0.64", "0.24"),
-        (135, "0.72", "0.27"),
-        (150, "0.80", "0.30"),
-        (600, "0.80", "0.30"),
-    ],
-)
-def test_abandonment_table(minutes, hp, atq):
-    steps = fl.due_steps(0, T0, T0 + timedelta(minutes=minutes), 0)
-    scaling = fl.scaling_for_steps(steps)
-    assert (scaling.hp_bonus, scaling.atq_bonus) == (D(hp), D(atq))
-
-
-def test_scaling_pauses_with_one_combatant_and_needs_complete_intervals():
-    assert fl.due_steps(0, T0, T0 + timedelta(hours=5), 1) == 0
-    assert fl.due_steps(0, T0, T0 + timedelta(minutes=14, seconds=59), 0) == 0
-    assert fl.due_steps(9, T0, T0 + timedelta(hours=5), 0) == 1
-    assert fl.due_steps(10, T0, T0 + timedelta(hours=5), 0) == 0
-
-
-def test_effective_stats_round_once_and_def_agi_do_not_scale():
-    assert fl.effective_max_hp(3_841, D("0.08")) == 4_149  # 4.148,28 (ceil)
-    assert fl.effective_attack(27, D("0.03")) == 28  # 27,81 (ceil)
-    assert fl.effective_max_hp(38_241, D("0.80")) == 68_834  # 68.833,8 (ceil)
-    assert fl.effective_attack(254, D("0.30")) == 331  # 330,2 (ceil)
 
 
 def test_ai_prepared_then_longest_cooldown_special_then_basic():

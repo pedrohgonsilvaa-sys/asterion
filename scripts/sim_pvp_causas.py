@@ -67,7 +67,7 @@ SWITCHES = {
     "sem debuff": {
         "apply_effect": without_debuffs, "apply_effect_batch": without_debuff_batch,
     },
-    "sem fator PvP": {"pvp_damage": lambda *a: D(1)},
+    "sem fator PvP": {"pvp_damage": lambda *a, **k: D(1)},
     "DEF igual": {"create": equal_stat("defense")},
     "HP igual": {"create": equal_stat("hp")},
     "AGI igual": {"create": equal_stat("agility")},

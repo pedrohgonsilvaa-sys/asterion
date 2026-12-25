@@ -124,8 +124,9 @@ def test_tier45_static_precision_is_two_percentage_points(talent_id):
     ),
 )
 def test_postura_de_ferro_adds_two_points_only_to_defender_mitigation(
-    pvp, round_number, race, talents, expected_reduction
+    monkeypatch, pvp, round_number, race, talents, expected_reduction
 ):
+    monkeypatch.setattr("asterion.domain.combat.PVP_DAMAGE_SPREAD", D(0))
     state = _battle(character_class="sentinela", talents=talents, race=race, pvp=pvp)
     state.round = round_number
     target = state.fighters["player"]

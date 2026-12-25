@@ -1,8 +1,9 @@
 """O Despertar dos Flagelos: orquestração (barras, Flagelo global, combate, liquidação).
 
-Exceção autoral ao GDD §21/§49.15 (``SOURCE_AUTHORITY.md``): o Flagelo não expira, escala por
-abandono, custa 1 Vigor por entrada, paga ``0,50×C + 3 básicos + 1 Fragmento do Flagelo`` e exige 3
-Participation Points. O Evento Mundial genérico e A Ruptura do Véu não mudam.
+Exceção autoral ao GDD §21/§49.15 (``SOURCE_AUTHORITY.md``): o Flagelo não expira, não se
+fortalece com o tempo (2026-12-24), custa 1 Vigor por entrada, paga ``0,50×C + 3 básicos + 1
+Fragmento do Flagelo`` e exige 3 Participation Points. O Evento Mundial genérico e A Ruptura do
+Véu não mudam.
 
 Infraestrutura reaproveitada, sem sistema paralelo:
 
@@ -206,17 +207,23 @@ def _rebase_to_definition(event: FlageloEvent) -> bool:
 
     Um Flagelo grava os números do momento em que nasceu e os mantinha até morrer; por isso
     a luta em curso ignorava o balanceamento novo (HP da tela acima da meta). Mantém a
-    fração de HP atual e o escalonamento já ganho por abandono.
+    fração de HP atual e desfaz o reforço por abandono, regra que saiu em 2026-12-24: o HP
+    máximo e o ATQ voltam ao normal e o HP atual, que o reforço nunca curou, não muda.
     """
     definition = fl.FLAGELOS_BY_ID[event.flagelo_id].flagelo
+    boosted = bool(event.abandonment_steps or event.hp_scaling_bonus or event.atq_scaling_bonus)
+    if boosted:
+        event.abandonment_steps = 0
+        event.hp_scaling_bonus = event.atq_scaling_bonus = Decimal(0)
+        event.max_hp, event.attack = event.base_hp, event.base_atq
+        event.hp_current = min(event.max_hp, event.hp_current)
     current = (event.base_hp, event.base_atq, event.base_def, event.base_agi)
     target = (definition.hp, definition.attack, definition.defense, definition.agility)
     if current == target:
-        return False
+        return boosted
     old_max = event.max_hp or 1
     event.base_hp, event.base_atq, event.base_def, event.base_agi = target
-    event.max_hp = fl.effective_max_hp(event.base_hp, event.hp_scaling_bonus)
-    event.attack = fl.effective_attack(event.base_atq, event.atq_scaling_bonus)
+    event.max_hp, event.attack = event.base_hp, event.base_atq
     event.hp_current = min(event.max_hp, event.hp_current * event.max_hp // old_max)
     return True
 
@@ -366,7 +373,7 @@ class CombatScreen:
     telegraph: str | None
     history: tuple[dict, ...]
     participation_points: int
-    # Escala atual (passos de 15 min sem combatente) e métricas do próprio personagem.
+    # Passos do reforço antigo (sempre 0 desde 2026-12-24) e métricas do próprio personagem.
     scaling_steps: int = 0
     metrics: fl.ParticipationMetrics | None = None
     self_class: str = ""  # emoji da Classe no nome
@@ -387,7 +394,6 @@ class UpkeepReport:
     spawned: tuple[UUID, ...]
     rounds_resolved: int
     rounds_opened: int
-    scaled: int
     defeated: tuple[UUID, ...]
     settled: int
 
@@ -1870,41 +1876,24 @@ class FlageloService:
                 .on_conflict_do_nothing(constraint="uq_character_fragment")
             )
 
-    # ------------------------------------------------------------ escalonamento
+    async def align_active(self, *, now: datetime | None = None) -> bool:
+        """Mantém o Flagelo vivo nos números atuais do domínio, sem reforço por tempo.
 
-    async def apply_scaling(self, *, now: datetime | None = None) -> int:
-        """§8: +8% HP Máximo e +3% ATQ a cada 15 min completos sem ninguém em combate.
-
-        Não cura (o HP atual não muda), DEF e AGI não mudam, para no teto (+80% / +30%) e só
-        volta a zero com um novo Flagelo. Idempotente: o tempo já usado avança ``idle_since``.
+        O Flagelo não ganha mais HP nem ATQ quando ninguém luta (decisão do Pedro, 2026-12-24).
         """
         now = _utc(now)
         async with self.sessions.begin() as session:
             event = await self.active_event(session, lock=True)
             if event is None:
-                return 0
-            if _rebase_to_definition(event):
+                return False
+            changed = _rebase_to_definition(event)
+            if changed:
                 event.version += 1
-            count = await self._combatants(session, event.id)
-            if count > 0:
-                if event.last_zero_combat_at is not None:
-                    event.last_zero_combat_at = None
-                return 0
-            if event.last_zero_combat_at is None:
+            if await self._combatants(session, event.id) > 0:
+                event.last_zero_combat_at = None
+            elif event.last_zero_combat_at is None:
                 event.last_zero_combat_at = now
-                return 0
-            steps = fl.due_steps(event.abandonment_steps, event.last_zero_combat_at, now, count)
-            if steps <= 0:
-                return 0
-            event.abandonment_steps += steps
-            scaling = fl.scaling_for_steps(event.abandonment_steps)
-            event.hp_scaling_bonus = scaling.hp_bonus
-            event.atq_scaling_bonus = scaling.atq_bonus
-            event.max_hp = fl.effective_max_hp(event.base_hp, scaling.hp_bonus)
-            event.attack = fl.effective_attack(event.base_atq, scaling.atq_bonus)
-            event.last_zero_combat_at = event.last_zero_combat_at + fl.SCALING_INTERVAL * steps
-            event.version += 1
-            return steps
+            return changed
 
     # ------------------------------------------------------------ telas
 
@@ -2204,7 +2193,7 @@ class FlageloService:
             return list(rows.all())
 
     async def tick(self, *, now: datetime | None = None) -> UpkeepReport:
-        """Ciclo do job: contribuições/spawn, rodadas vencidas, morte, escalonamento, nova
+        """Ciclo do job: contribuições/spawn, rodadas vencidas, morte, números atuais, nova
         rodada e liquidação. Cada passo é idempotente; um restart retoma do estado salvo."""
         now = _utc(now)
         applied, spawned = await self.apply_contributions(now=now)
@@ -2232,13 +2221,13 @@ class FlageloService:
             more_applied, more = await self.apply_contributions(now=now)
             applied += more_applied
             spawned = (*spawned, *more)
-        scaled = await self.apply_scaling(now=now)
+        await self.align_active(now=now)
         opened = 1 if await self.open_round(now=now) is not None else 0
         settled = 0
         for event_id in await self.unsettled():
             settled += await self.settle(event_id, now=now)
         return UpkeepReport(
-            applied, tuple(spawned), resolved, opened, scaled, tuple(defeated), settled
+            applied, tuple(spawned), resolved, opened, tuple(defeated), settled
         )
 
     async def notice_view(self, event_id: UUID) -> NoticeView | None:
