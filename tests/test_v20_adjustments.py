@@ -94,7 +94,11 @@ def test_call_screen_lists_existing_prestige_rewards_with_progress():
         code="ABCD2345", recruits=3, recruits_at={10: 3, 30: 3, 60: 0}, claimable_crowns=0,
         is_recruit=False, can_link=False, recruiter_eligible=True, prestige=(),
     )
-    text = render_call(view, None).text
+    screen = render_call(view, "https://t.me/asterionrpg_bot?start=chamado_ABCD2345")
+    text = screen.text
+    assert not _caption_too_long(screen)
+    assert "</code>\n\n👥 <b>Recrutas</b> · <code>3</code>\n\n<i>Quando um Recruta" in text
+    assert "✅ <code>1 Recruta no Nv. 10</code>" in text
     assert "Prestígio" in text
     assert "Guia da Estrada" in text and "Arauto de Asterion" in text
     assert text.count("✅") == 2 and text.count("🔒") == 3

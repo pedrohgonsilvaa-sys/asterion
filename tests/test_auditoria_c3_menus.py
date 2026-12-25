@@ -29,6 +29,7 @@ from asterion.bot.character_surfaces_ui import (
     render_bestiary_region,
     render_bestiary_root,
 )
+from asterion.bot.creation_handlers import _caption_too_long
 from asterion.bot.ranking_ui import (
     render_empty_category,
     render_level_board,
@@ -275,12 +276,14 @@ def _shop(price: int | None = 1990) -> ShopView:
 def test_support_screen_lists_prestige_by_reward_type():
     screen = render_shop(_shop())
     assert "No valor de R$ 19,90 por 30 dias.</i>" in screen.text
-    assert "🏅 <b>30 dias</b> · <code>Aliado do Refúgio</code>" in screen.text
-    assert "🖼️ <b>270 dias</b> · <code>Chama Perene</code>" in screen.text
-    assert "🧥 <b>360 dias</b> · <code>Manto do Patrono</code>" in screen.text
+    assert "🏅 <b>30 dias</b>\n🟣 <code>Aliado do Refúgio</code>" in screen.text
+    assert "🖼️ <b>270 dias</b>\n🟠 <code>Chama Perene</code>" in screen.text
+    assert "🧥 <b>360 dias</b>\n🔴 <code>Manto do Patrono</code>" in screen.text
+    # O apoio ativo entrega título e moldura; não há skin para prometer.
+    assert "Skin" not in screen.text and not _caption_too_long(screen)
     assert screen.text.startswith("👑 <b>Patrono de Asterion</b>\n\n<i>Asterion é feito por um")
-    assert "Passe da Crônica" not in screen.text
-    assert _labels(screen) == [["📄 Termos do Patrono"], ["🧾 Meus Pedidos"], *HOME]
+    assert "Trilha" not in screen.text
+    assert _labels(screen) == [["🛒 Comprar Patrono"], ["🧾 Meus Pedidos"], *HOME]
     assert "No valor" not in render_shop(_shop(None)).text
 
 
@@ -288,8 +291,17 @@ def test_terms_only_have_accept():
     screen = render_terms(PATRON, 1990, 60)
     assert _labels(screen) == [["✅ Aceitar"], *HOME]
     assert _callbacks(screen)[1] == "pay:root"
-    assert "🎁" not in screen.text and "Asterion</b>\n\n<i>Skin, título" in screen.text
+    assert screen.text.startswith("🛒 <b>Comprar Patrono</b>\n\n<i>Título e moldura")
     assert "em até 7 dias após o pagamento" in screen.text
+
+
+def test_premium_trail_purchase_screen():
+    screen = render_terms(CHRONICLE_PASS, 1490, 60)
+    assert screen.text.startswith("🛒 <b>Comprar Trilha da Crônica</b>")
+    assert "Libera os 10 Marcos Premium" in screen.text and "R$ 14,90" in screen.text
+    assert "em até 7 dias após o pagamento" in screen.text and "Passe" not in screen.text
+    assert _labels(screen) == [["✅ Aceitar"], *HOME]
+    assert _callbacks(screen)[1] == "cr:trail"
 
 
 def test_orders_show_date_with_emoji_and_empty_notice():
@@ -303,7 +315,7 @@ def test_orders_show_date_with_emoji_and_empty_notice():
     )
     trail = render_orders([order], datetime.now(UTC), CHRONICLE_PASS)
     assert "19,90" not in trail.text and _callbacks(trail)[0] == "cr:trail"
-    assert render_orders([], datetime.now(UTC)).text.endswith("🚫 Nenhum pedido ainda.")
+    assert render_orders([], datetime.now(UTC)).text.endswith("o valor e o andamento.</i>")
 
 
 # ---- Configurações, Notificações e Conta -----------------------------------------------
