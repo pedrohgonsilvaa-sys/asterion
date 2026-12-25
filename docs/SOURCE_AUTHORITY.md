@@ -1,6 +1,8 @@
 # Autoridade das Fontes
 
-**Índice atualizado:** 2026-12-24.
+**Índice atualizado:** 2026-12-25.
+
+> **Sincronização 2026-12-25 (Balanceamento, 6ª fase, delegação do Pedro):** o autor deu liberdade para mudar números e mecânicas de combate. O registro completo, com o antes e o depois, é `docs/balance/BALANCEAMENTO_GERAL_2026-12-25_FASE6.md`; os números vigentes são os do código (`domain/balance.py`, `talents.py`, `class_trials.py`, `path_arts.py`, `legendary_effects.py`, `combat_math.py`). Substitui, onde houver conflito, o GDD e as especificações nestes pontos: (1) as dificuldades **Fraturada e Ruptura das Masmorras não existem mais** (o evento Ruptura do Véu continua); (2) AGI também altera um pouco o golpe de monstro em jogador; (3) passivas das cinco Raças; (4) 19 Talentos, 7 Artes e 5 efeitos Lendários; (5) Antídoto e Purificação também curam 10% do HP Máximo; (6) na Ruptura do Véu, quem está abaixo do Nv. 30 luta amparado; (7) fator próprio de HP e ATQ em cada Encontro da Crônica I. Ritmo de XP e Contratos não mudam.
 
 > **Sincronização 2026-12-25 (Trilha da Crônica):** por decisão do autor: (1) o Passe da Crônica passa a se chamar **Trilha Premium**, a R$ 14,90, e pode ser vendido mesmo antes de a Crônica ter data (o direito espera o Dia 1; a venda após o encerramento continua bloqueada, GDD §5.2); (2) os **materiais de cada Marco são fixos**, da Região 1 à 6 conforme o Marco avança, e não dependem de onde o personagem está (`domain/chronicle.py::FREE_TRACK`); as quantidades não mudam. As Coroas da Trilha seguem a Escala FINAL v1.0.0 §2.12 (`ceil(÷10)`, total 500).
 
