@@ -140,9 +140,15 @@ async def completed_quests(session: AsyncSession, character_id: UUID) -> set[str
 
 
 async def pass_open(session: AsyncSession, server_id: str, now: datetime) -> bool:
-    """The Passe can be bought only while the Crônica runs, before T (§5.2)."""
+    """The Passe is on sale until T (§5.2), even before the Crônica is scheduled
+    (author, 2026-12-25): the right waits on the account until Day 1."""
     cycle = await load_cycle(session, server_id)
-    return cycle is not None and now < cycle.end_at
+    return cycle is None or now < cycle.end_at
+
+
+async def chronicle_started(session: AsyncSession, server_id: str, now: datetime) -> bool:
+    cycle = await load_cycle(session, server_id)
+    return cycle is not None and now >= calendar_of(cycle).starts_at
 
 
 async def pass_active(session: AsyncSession, server_id: str, account_id: int) -> bool:
@@ -1223,6 +1229,7 @@ class ChronicleService:
                     character,
                     Bundle(reward.crowns, reward.basics, reward.fragments),
                     f"chronicle:{CHRONICLE_ID}:{track}:{milestone}",
+                    region=reward.region,
                 )
                 crowns += granted.crowns
                 for item in granted.items:

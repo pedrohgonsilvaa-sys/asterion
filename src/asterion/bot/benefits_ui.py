@@ -19,6 +19,7 @@ from asterion.domain.engagement import (
     RECRUIT_MILESTONES,
     RECRUIT_PRESTIGE,
     RECRUITER_MIN_LEVEL,
+    RECRUITER_PAID_RECRUITS,
     Bundle,
     bundle_materials,
     material_name,
@@ -118,10 +119,17 @@ GIFT_TEXT = (
     "seguidos; o sétimo é o melhor, e depois a roda começa de novo."
 )
 CALL_TEXT = (
-    "Traga alguém novo para a estrada e o Refúgio paga pela companhia. Passe o seu código a "
-    "quem ainda não começou: quando essa pessoa chegar a certos níveis, você recebe Coroas e "
-    "materiais por cada marco. O código precisa ser usado nas primeiras {hours} horas do "
-    "personagem novo, antes do Nv. {level}, e quem convida precisa estar no Nv. {level} ou acima."
+    "Traga alguém novo para a estrada e o Refúgio paga pela companhia. O código precisa ser "
+    "usado nas primeiras {hours} horas do personagem novo, antes do Nv. {level}, e quem convida "
+    "precisa estar no Nv. {level} ou acima."
+)
+CALL_MILESTONES_TEXT = (
+    "Quando um Recruta alcança um destes níveis, você e ele recebem a recompensa do marco. Você "
+    "recebe pelos {paid} primeiros que chegarem ao Nv. {level}."
+)
+CALL_PRESTIGE_TEXT = (
+    "Cosméticos para quem reúne mais gente. Contam todos os Recrutas que chegarem ao nível "
+    "pedido."
 )
 RECRUIT_TEXT = (
     "Se alguém trouxe você até aqui, use o código dessa pessoa. Você ganha 2 Poções de Cura "
@@ -161,7 +169,7 @@ def render_benefits(*, shop_open: bool = False) -> Screen:
     )
 
 
-def _bundle_lines(bundle: Bundle, region: str | None) -> list[str]:
+def bundle_lines(bundle: Bundle, region: str | None) -> list[str]:
     """Recompensas do dia com os nomes exatos dos materiais da Região atual (§26)."""
     lines = []
     if bundle.crowns:
@@ -169,15 +177,6 @@ def _bundle_lines(bundle: Bundle, region: str | None) -> list[str]:
     for material_id, quantity in bundle_materials(bundle, region).items():
         name = material_name(material_id)
         lines.append(_material_line(name, quantity))
-    return lines
-
-
-def granted_lines(granted: Granted) -> list[str]:
-    """Texto puro (telas fora desta etapa, como a Trilha da Crônica)."""
-    lines = []
-    if granted.crowns:
-        lines.append(f"🪙 {granted.crowns} Coroas")
-    lines.extend(f"📦 {item.quantity} {item.name} · vinculado" for item in granted.items)
     return lines
 
 
@@ -196,7 +195,7 @@ def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> S
     for index, bundle in enumerate(DAILY_GIFT, start=1):
         done = index <= len(view.claimed_dates)
         mark = "✅" if done else "❌"
-        lines = [f"{mark} <b>Dia {index}</b>", *_bundle_lines(bundle, view.region)]
+        lines = [f"{mark} <b>Dia {index}</b>", *bundle_lines(bundle, view.region)]
         if done:
             lines.append(f"📆 Resgatado em {view.claimed_dates[index - 1]:%d/%m}")
         days.append("\n".join(lines))
@@ -229,7 +228,6 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
     identity = [f"🎟️ <b>Código</b> · {_m(view.code)}"]
     if link:
         identity.append(f"🔗 <b>Link</b> · {_m(link)}")
-    identity.append(f"👥 <b>Recrutas</b> · {_m(str(view.recruits))}")
     milestones = "\n\n".join(
         "\n".join(
             [
@@ -252,7 +250,11 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
             f"{mark} {_m(f'{item.recruits} {noun} no Nv. {item.milestone}')}"
         )
     prestige = (
-        "🏅 <b>Prestígio</b>\n\n" + "\n\n".join(prestige_lines) if prestige_lines else None
+        "\n\n".join(
+            ["🏅 <b>Prestígio</b>", f"<i>{escape(CALL_PRESTIGE_TEXT)}</i>", *prestige_lines]
+        )
+        if prestige_lines
+        else None
     )
     claim = (
         f"🪙 <b>Disponível</b> · {_m(f'{_n(view.claimable_crowns)} Coroas')}"
@@ -267,11 +269,16 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
     rows.extend(back_home("bn:root"))
     hours = int(RECRUIT_LINK_WINDOW.total_seconds() // 3600)
     text = CALL_TEXT.format(hours=hours, level=RECRUITER_MIN_LEVEL)
+    milestones_text = CALL_MILESTONES_TEXT.format(
+        paid=RECRUITER_PAID_RECRUITS, level=min(RECRUIT_MILESTONES)
+    )
     return Screen(
         _html(
             "📣 <b>Chamado de Asterion</b>",
             f"<i>{escape(text)}</i>",
             "\n".join(identity),
+            f"👥 <b>Recrutas</b> · {_m(str(view.recruits))}",
+            f"<i>{escape(milestones_text)}</i>",
             milestones,
             prestige,
             claim,

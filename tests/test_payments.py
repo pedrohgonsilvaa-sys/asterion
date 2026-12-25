@@ -48,6 +48,7 @@ from asterion.infrastructure.infinitepay import (
 from tests.test_chronicle import (
     ANA,
     BEA,
+    CAL,
     SERVER,
     WEEK1,
     _conclude_all,
@@ -174,7 +175,7 @@ def test_link_url_from_unknown_response_shape():
 
 def test_terms_and_buttons():
     text = terms_text(PATRON, 1490, 60)
-    assert "📄 <b>Termos do Patrono de Asterion</b>" in text and "R$ 14,90" in text
+    assert "🛒 <b>Comprar Patrono</b>" in text and "R$ 14,90" in text
     assert "⏳ <b>Duração</b> · <code>30 dias</code>" in text
     screen = render_terms(CHRONICLE_PASS, 2490, 60)
     buttons = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
@@ -234,9 +235,24 @@ async def test_terms_and_availability_are_checked(database):
         await closed.create_order(ANA, PATRON, TERMS_VERSION, now=NOW)
     assert error.value.code == "payments_disabled"
     assert not (await closed.shop(ANA, now=NOW)).enabled
+    # Sem Crônica marcada a Trilha Premium já está à venda (autor, 2026-12-25).
+    shop = await service.shop(ANA, now=NOW)
+    assert shop.pass_open and not shop.chronicle_started
+    await _schedule(database)
     with pytest.raises(PaymentError) as error:
-        await service.create_order(ANA, CHRONICLE_PASS, TERMS_VERSION, now=NOW)
+        await service.create_order(ANA, CHRONICLE_PASS, TERMS_VERSION, now=CAL.end_at)
     assert error.value.code == "chronicle_pass_closed"
+
+
+async def test_pass_bought_before_the_chronicle_waits_for_day_one(database):
+    await _make(database, ANA, "Ana")
+    service = _service(database)
+    await _buy(service, ANA, CHRONICLE_PASS, now=NOW)
+    assert (await service.shop(ANA, now=NOW)).pass_active
+    await _schedule(database)
+    await _conclude_all(database, ANA, [1], WEEK1)
+    result = await ChronicleService(database[1], SERVER).claim(ANA, now=WEEK1)
+    assert ("premium", 4) in result.milestones
 
 
 async def test_provider_down_expires_the_order(database):
