@@ -1872,9 +1872,10 @@ class FlageloService:
             session, event, character, "equipment", "granted", {"template_id": template_id}
         ):
             return None
+        rarity = fl.equipment_rarity(str(event.id), definition.flagelo_id)
         payload = materialize_equipment(
             source_key,
-            template.rarity,
+            rarity,
             region.reference_level,
             forced_name=template.name,
             forced_slot=template.slot,
@@ -1906,7 +1907,7 @@ class FlageloService:
         return {
             "template_id": template_id,
             "name": template.name,
-            "rarity": template.rarity,
+            "rarity": rarity,
             "slot": template.slot,
             "item_id": str(instance_id),
         }
@@ -1924,7 +1925,7 @@ class FlageloService:
         )
 
     async def _recipe(self, session, event, character, definition, reward: dict) -> None:
-        """Espec. final §12: enquanto houver Receita desconhecida daquele Flagelo, 25% por
+        """Espec. final §12: enquanto houver Receita desconhecida daquele Flagelo, 10% por
         morte; uma desconhecida, uniforme; no máximo uma por morte; sem pity; com todas
         conhecidas não há sorteio. As Receitas são conhecimento do personagem (``Unlock``,
         o mesmo vínculo das Receitas especiais do Crafting), então o sorteio é por elegível.
@@ -2383,5 +2384,6 @@ class FlageloService:
                 },
                 None
                 if winner is None
-                else (winner.name, tags.get(winner_id), template.name, template.rarity),
+                else (winner.name, tags.get(winner_id), template.name,
+                      fl.equipment_rarity(str(event.id), definition.flagelo_id)),
             )

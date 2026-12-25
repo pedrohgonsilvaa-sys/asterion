@@ -26,7 +26,12 @@ def recipe_item_family(unlock_id: str) -> str:
 def _by_unlock() -> dict[str, RecipeDefinition]:
     from asterion.domain.professions import RECIPE_BY_ID
 
-    return {recipe.unlock_id: recipe for recipe in RECIPE_BY_ID.values() if recipe.unlock_id}
+    # A primeira Receita de cada conhecimento (a Épica, nos Flagelos) define o item da bolsa.
+    by_unlock: dict[str, RecipeDefinition] = {}
+    for recipe in RECIPE_BY_ID.values():
+        if recipe.unlock_id:
+            by_unlock.setdefault(recipe.unlock_id, recipe)
+    return by_unlock
 
 
 @cache

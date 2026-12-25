@@ -30,7 +30,7 @@ def test_the_252_recipes_pay_with_a_bound_only_flagelo_fragment_that_transmits_b
     assert len(cat.TEMPLATES) == 252
     for template in cat.TEMPLATES:
         assert template.recipe_id in RECIPE_BY_ID
-        lines = {material: bind for material, _, bind in cat.recipe_cost_lines(template)}
+        lines = {material: bind for material, _, bind in cat.recipe_cost_lines(template, "Épico")}
         fragment = cat.FLAGELO_FRAGMENT_IDS[template.region]
         assert lines[fragment] is True  # o Fragmento do Flagelo transmite Bind ao resultado
 

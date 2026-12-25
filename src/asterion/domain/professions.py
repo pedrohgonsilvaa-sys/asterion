@@ -209,7 +209,11 @@ RARITY_COST_FACTORS = {"Comum": D("0.25"), "Raro": D("0.35"), "Épico": D("0.50"
 # GDD v1.7.1 §49 (Crafting): Lendário exige Ofício 16 + Receita especial; taxa C(n)×SW×0,75.
 # Só as Receitas especiais que declaram Lendário usam estes valores (hoje, as dos Flagelos).
 LEGENDARY_REQUIREMENT = 16
+MYTHIC_REQUIREMENT = 26
+HIGH_REQUIREMENTS = {"Lendário": LEGENDARY_REQUIREMENT, "Mítico": MYTHIC_REQUIREMENT}
 LEGENDARY_COST_FACTOR = D("0.75")
+MYTHIC_COST_FACTOR = D("1.50")  # autor, 2026-12-25 (o GDD não definia)
+HIGH_COST_FACTORS = {"Lendário": LEGENDARY_COST_FACTOR, "Mítico": MYTHIC_COST_FACTOR}
 GRADE_REQUIREMENTS = {1: 1, 2: 3, 3: 6, 4: 9, 5: 12, 6: 15}
 RARITY_COSTS_PER_SW = {"Comum": 5, "Raro": 8, "Épico": 10}
 
@@ -1469,7 +1473,7 @@ def _varzeas_rune_recipes() -> list[RecipeDefinition]:
     return recipes
 
 
-def _flagelo_recipes(*, original: bool) -> list[RecipeDefinition]:
+def _flagelo_recipes(*, original: bool, rarities=("Épico",)) -> list[RecipeDefinition]:
     """Espec. final §12: uma Receita especial por equipamento dos Flagelos.
 
     As 54 originais ficam onde estavam; as novas vão para o fim do catálogo, porque os botões
@@ -1483,40 +1487,39 @@ def _flagelo_recipes(*, original: bool) -> list[RecipeDefinition]:
     for template in flagelo_catalog.TEMPLATES:
         if (template.source_name is not None) != original:
             continue
-        rarity_requirement = (
-            LEGENDARY_REQUIREMENT
-            if template.rarity == "Lendário"
-            else RARITY_REQUIREMENTS[template.rarity]
-        )
-        hands = ""
-        if template.weapon_slug is not None:
-            hands = " · 2H" if template.slot == "2H" else " · 1H"
-        recipes.append(
-            RecipeDefinition(
-                recipe_id=template.recipe_id,
-                profession_id=template.profession_id,
-                name=template.name,
-                output_kind="equipment",
-                required_level=max(GRADE_REQUIREMENTS[template.grade], rarity_requirement),
-                grade=template.grade,
-                rarity=template.rarity,
-                output_name=template.name,
-                output_slot=template.slot,
-                output_id=template.template_id,
-                sw=template.sw,
-                fixed_materials=tuple(
-                    MaterialRequirement(material_id, quantity, transmits)
-                    for material_id, quantity, transmits in flagelo_catalog.recipe_cost_lines(
-                        template
-                    )
-                ),
-                unlock_id=template.recipe_id,
-                description=(
-                    f"{template.slot} · {template.rarity} · Grau {_ROMAN[template.grade]}"
-                    f" · SW{template.sw}{hands}"
-                ),
+        for rarity in rarities:
+            if rarity not in template.craft_rarities:
+                continue
+            rarity_requirement = HIGH_REQUIREMENTS.get(rarity) or RARITY_REQUIREMENTS[rarity]
+            hands = ""
+            if template.weapon_slug is not None:
+                hands = " · 2H" if template.slot == "2H" else " · 1H"
+            recipes.append(
+                RecipeDefinition(
+                    recipe_id=template.recipe_id_for(rarity),
+                    profession_id=template.profession_id,
+                    name=template.name,
+                    output_kind="equipment",
+                    required_level=max(GRADE_REQUIREMENTS[template.grade], rarity_requirement),
+                    grade=template.grade,
+                    rarity=rarity,
+                    output_name=template.name,
+                    output_slot=template.slot,
+                    output_id=template.template_id,
+                    sw=template.sw,
+                    fixed_materials=tuple(
+                        MaterialRequirement(material_id, quantity, transmits)
+                        for material_id, quantity, transmits in flagelo_catalog.recipe_cost_lines(
+                            template, rarity
+                        )
+                    ),
+                    unlock_id=template.recipe_id,
+                    description=(
+                        f"{template.slot} · {rarity} · Grau {_ROMAN[template.grade]}"
+                        f" · SW{template.sw}{hands}"
+                    ),
+                )
             )
-        )
     return recipes
 
 
@@ -1784,6 +1787,9 @@ RECIPE_DEFINITIONS = tuple(
     + _regional_equipment_recipes(_FAMILY_RECIPES)
     + _high_grade_component_recipes()
     + _flagelo_recipes(original=False)
+    # Lendário e Mítico entram no fim: os botões guardam a posição da Receita.
+    + _flagelo_recipes(original=True, rarities=("Lendário", "Mítico"))
+    + _flagelo_recipes(original=False, rarities=("Lendário", "Mítico"))
 )
 RECIPE_BY_ID = {recipe.recipe_id: recipe for recipe in RECIPE_DEFINITIONS}
 _ENABLED_UNLOCKS = frozenset(
@@ -1925,9 +1931,7 @@ def recipe_crown_cost(recipe: RecipeDefinition, item_level: int) -> int:
         return recipe.fixed_crown_cost
     if recipe.output_kind != "equipment" or recipe.rarity is None:
         return 0
-    factor = (
-        LEGENDARY_COST_FACTOR if recipe.rarity == "Lendário" else RARITY_COST_FACTORS[recipe.rarity]
-    )
+    factor = HIGH_COST_FACTORS.get(recipe.rarity) or RARITY_COST_FACTORS[recipe.rarity]
     return ceil_int(crowns_per_level(item_level) * recipe.sw * factor)
 
 

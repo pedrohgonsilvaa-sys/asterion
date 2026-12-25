@@ -149,11 +149,11 @@ def test_each_flagelo_has_the_full_set_named_after_it():
     assert len({t.template_id for t in cat.TEMPLATES}) == 252
     assert len({t.name for t in cat.TEMPLATES}) == 252
     for template in cat.TEMPLATES:
-        rarity, sw, profession = SLOT_SPEC[template.slot]
+        _, sw, profession = SLOT_SPEC[template.slot]
         if template.armor_class:
             light = template.armor_class in {"veste", "leve"}
             profession = "leatherworker" if light else "blacksmith"
-        assert (template.rarity, template.sw, template.profession_id) == (rarity, sw, profession)
+        assert (template.sw, template.profession_id) == (sw, profession)
         assert armor_class_of(slot=template.slot, template_id=template.template_id) == (
             template.armor_class
         )
@@ -175,20 +175,22 @@ def test_the_54_original_pieces_keep_their_ids_slots_and_texts():
         assert own and equipment_description(template.name, template.template_id).startswith(own)
 
 
-def test_recipes_with_the_spec_ids_one_per_template():
+def test_recipes_with_the_spec_ids_and_one_per_craft_rarity():
     for region, ids in SPEC_RECIPE_IDS.items():
         assert {t.recipe_id for t in ORIGINALS if t.region == region} == set(ids)
     flagelo_recipes = [
         r for r in RECIPE_BY_ID.values() if r.recipe_id.startswith("recipe.flagelo.")
     ]
-    assert len(flagelo_recipes) == 252
-    for template in cat.TEMPLATES:
-        recipe = RECIPE_BY_ID[template.recipe_id]
+    # 252 Épicas, 252 Lendárias e 228 Míticas (as 24 peças de Torso não têm Mítico).
+    assert len(flagelo_recipes) == 732
+    assert max(len(r.recipe_id) for r in flagelo_recipes) <= 96  # colunas do banco
+    for recipe in flagelo_recipes:
+        template = cat.TEMPLATES_BY_RECIPE[recipe.recipe_id]
         assert recipe.unlock_id == template.recipe_id  # só aparece depois de descoberta
         assert recipe.output_kind == "equipment"
         assert recipe.output_name == template.name and recipe.output_slot == template.slot
         assert recipe.output_id == template.template_id
-        assert recipe.rarity == template.rarity and recipe.sw == template.sw
+        assert recipe.rarity in template.craft_rarities and recipe.sw == template.sw
         assert recipe.profession_id == template.profession_id
         assert recipe.grade == template.grade
     for flagelo_id, templates in cat.TEMPLATES_BY_FLAGELO.items():
@@ -200,22 +202,22 @@ def test_recipes_with_the_spec_ids_one_per_template():
 def test_grade_and_profession_requirement_follow_the_global_tables():
     grades = {"tdo": 1, "vde": 2, "nareth": 3, "varzeas": 4, "altos": 5, "confins": 6}
     minimum = {1: 1, 2: 3, 3: 6, 4: 9, 5: 12, 6: 15}
-    rarity_req = {"Raro": 5, "Épico": 10, "Lendário": 16}
-    for template in cat.TEMPLATES:
-        recipe = RECIPE_BY_ID[template.recipe_id]
+    rarity_req = {"Épico": 10, "Lendário": 16, "Mítico": 26}
+    for recipe_id, template in cat.TEMPLATES_BY_RECIPE.items():
+        recipe = RECIPE_BY_ID[recipe_id]
         assert recipe.grade == grades[template.region]
         assert recipe.required_level == max(minimum[recipe.grade], rarity_req[recipe.rarity])
 
 
 @pytest.mark.parametrize(
     ("rarity", "basics", "catalysts", "fragments", "nuclei"),
-    [("Raro", 8, 0, 4, 0), ("Épico", 10, 2, 6, 0), ("Lendário", 14, 4, 12, 1)],
+    [("Épico", 10, 2, 6, 0), ("Lendário", 14, 4, 12, 1), ("Mítico", 20, 8, 20, 3)],
 )
 def test_recipe_cost_is_the_global_formula_times_sw_plus_flagelo_fragment(
     rarity, basics, catalysts, fragments, nuclei
 ):
-    for template in (t for t in cat.TEMPLATES if t.rarity == rarity):
-        recipe = RECIPE_BY_ID[template.recipe_id]
+    for template in (t for t in cat.TEMPLATES if rarity in t.craft_rarities):
+        recipe = RECIPE_BY_ID[template.recipe_id_for(rarity)]
         lines = {m.material_id: m for m in recipe_materials(recipe, 60)}
         sw = template.sw
         metal, leather, herb, fourth = cat.REGION_BASICS[template.region]
@@ -248,8 +250,8 @@ def test_basic_split_uses_the_regional_profession_proportion():
     ]
     leather = recipe_materials(RECIPE_BY_ID[tdo["Mãos"].recipe_id], 10)
     assert [(m.material_id, m.quantity) for m in leather[:2]] == [
-        ("material.tdo.couro_escoriado", 6),
-        ("material.tdo.erva_cinzenta", 2),
+        ("material.tdo.couro_escoriado", 7),
+        ("material.tdo.erva_cinzenta", 3),
     ]
     jewel = recipe_materials(RECIPE_BY_ID[tdo["Acessório"].recipe_id], 10)
     assert [(m.material_id, m.quantity) for m in jewel[:2]] == [
@@ -259,12 +261,12 @@ def test_basic_split_uses_the_regional_profession_proportion():
 
 
 def test_crown_fee_is_c_times_sw_times_rarity_factor():
-    factor = {"Raro": D("0.35"), "Épico": D("0.50"), "Lendário": D("0.75")}
-    for template in cat.TEMPLATES:
-        recipe = RECIPE_BY_ID[template.recipe_id]
+    factor = {"Épico": D("0.50"), "Lendário": D("0.75"), "Mítico": D("1.50")}
+    for recipe_id, template in cat.TEMPLATES_BY_RECIPE.items():
+        recipe = RECIPE_BY_ID[recipe_id]
         for level in (10, 37, 60):
             assert recipe_crown_cost(recipe, level) == ceil_int(
-                crowns_per_level(level) * template.sw * factor[template.rarity]
+                crowns_per_level(level) * template.sw * factor[recipe.rarity]
             )
 
 
@@ -296,16 +298,37 @@ def test_legendary_nucleus_is_the_second_dungeon_core_and_fragments_are_named():
         "material.special.altos.core.colosso_cinereo",
         "material.special.confins.core.regente_fraturado",
     }
-    for template in cat.TEMPLATES:
-        ids = {m.material_id for m in recipe_materials(RECIPE_BY_ID[template.recipe_id], 60)}
+    for recipe_id, template in cat.TEMPLATES_BY_RECIPE.items():
+        recipe = RECIPE_BY_ID[recipe_id]
+        ids = {m.material_id for m in recipe_materials(recipe, 60)}
         assert not ids & campaign_boss_cores
-        assert (cat.NUCLEUS_IDS[template.region] in ids) == (template.rarity == "Lendário")
+        assert (cat.NUCLEUS_IDS[template.region] in ids) == (recipe.rarity != "Épico")
     assert {MATERIAL_NAMES[i] for i in cat.FLAGELO_FRAGMENT_IDS.values()} == set(
         fl.FRAGMENT_NAMES.values()
     )
     for region, fragment in cat.FLAGELO_FRAGMENT_IDS.items():
         definition = fl.region(cat.REGION_ID[region]).flagelo
         assert definition.fragment_material_id == fragment
+
+
+def test_every_weapon_type_of_the_game_is_in_every_flagelo_set():
+    base = {w.removeprefix("weapon.type.base.") for w in WEAPON_DEFINITIONS if ".base." in w}
+    assert len(base) == 20
+    for flagelo_id, templates in cat.TEMPLATES_BY_FLAGELO.items():
+        assert base == {t.weapon_slug for t in templates if t.weapon_slug}, flagelo_id
+
+
+def test_equipment_drop_rarity_follows_the_table_and_torso_is_never_mythic():
+    hits, total = Counter(), 20_000
+    for index in range(total):
+        key = f"rarity:{index}"
+        rarity = fl.equipment_rarity(key, "varkhenn")
+        hits[rarity] += 1
+        template = cat.TEMPLATES_BY_ID[fl.equipment_template(key, "varkhenn")]
+        assert not (rarity == "Mítico" and template.slot == "Torso")
+    assert hits["Raro"] / total == pytest.approx(0.20, abs=0.02)
+    assert hits["Épico"] / total == pytest.approx(0.60, abs=0.02)
+    assert hits["Mítico"] / total == pytest.approx(0.0090, abs=0.004)
 
 
 # ------------------------------------------------------------------ armas
@@ -341,10 +364,11 @@ def test_weapons_copy_the_base_weapon_of_the_same_type():
 
 @pytest.mark.parametrize("template", cat.TEMPLATES, ids=lambda t: t.template_id)
 def test_every_template_materializes_at_plus_zero_with_the_global_materializer(template):
+    rarity = template.craft_rarities[-1]
     level = fl.region(cat.REGION_ID[template.region]).reference_level
     payload = materialize_equipment(
         f"test:{template.template_id}",
-        template.rarity,
+        rarity,
         level,
         forced_name=template.name,
         forced_slot=template.slot,
@@ -352,10 +376,10 @@ def test_every_template_materializes_at_plus_zero_with_the_global_materializer(t
         weapon_type_id=template.weapon_type_id,
     )
     assert payload["item_name"] == template.name and payload["slot"] == template.slot
-    assert payload["rarity"] == template.rarity and payload["item_level"] == level
+    assert payload["rarity"] == rarity and payload["item_level"] == level
     assert payload["enhancement"] == 0 and payload["rune"] is None
     assert payload["enchantment"] is None
-    secondaries = {"Raro": 1, "Épico": 2, "Lendário": 3}[template.rarity]
+    secondaries = {"Lendário": 3, "Mítico": 4}[rarity]
     assert len(payload["secondaries"]) == secondaries
     if template.weapon_type_id is not None:
         assert resolve_weapon_metadata(payload).definition.weapon_type_id == (
@@ -376,12 +400,12 @@ def test_recipe_discovery_is_one_uniform_unknown_and_none_when_all_known():
     unknown = list(fl.FLAGELO_RECIPES["korvann"])
     character = uuid4()
     hits = Counter()
-    for index in range(20_000):
+    for index in range(50_000):
         found = fl.recipe_roll(f"evt{index}", character, unknown)
         if found:
             hits[found] += 1
     total = sum(hits.values())
-    assert 0.23 < total / 20_000 < 0.27
+    assert 0.09 < total / 50_000 < 0.11
     assert set(hits) == set(unknown)
     assert all(abs(count - total / 42) < total / 42 * 0.4 for count in hits.values())
     assert fl.recipe_roll("evt", character, []) is None
