@@ -436,6 +436,11 @@ def history_lines(
                 f"{DOT_EMOJI.get(dot, '🩸')} {subject(key)} sofreu "
                 f"<b>{_fmt(int(item['amount']))}</b> por {DOT_LABEL.get(dot, 'dano contínuo')}."
             )
+    lines.extend(
+        f"💀 {subject(item['character'])} caiu!"
+        for item in history
+        if item.get("kind") == "player_fallen" and (not large or item["character"] == viewer)
+    )
     return lines
 
 

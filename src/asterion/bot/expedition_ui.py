@@ -24,7 +24,7 @@ from asterion.application.expedition_views import (
 from asterion.application.oaths import OathCombatView
 from asterion.bot.combat_ui import ExpeditionCombatCallback, hp_bar
 from asterion.bot.creation_ui import Screen
-from asterion.bot.guilds_ui import guild_title, pack, tagged
+from asterion.bot.guilds_ui import pack, tagged
 from asterion.bot.oath_ui import FightSkin, render_fight
 from asterion.bot.oath_ui import render_targets as render_fight_targets
 from asterion.bot.ui_format import back_home
@@ -407,24 +407,17 @@ def _render_boss_notice(view: ExpeditionBossNotice) -> Screen:
 
 def render_community_notice(view: ExpeditionCommunityNotice) -> str:
     """Avisos do grupo do Telegram: o chefe apareceu, caiu ou venceu a Guilda."""
+    # Mesmo molde nos quatro avisos: 🚩 no título e nomes sem negrito (autor, 2026-12-24).
     text = escape(view.text).format(
-        guild=f"<b>{escape(tagged(view.guild_tag, view.guild_name))}</b>",
-        route=(
-            escape(view.route_name)
-            if view.kind == "found"
-            else f"<b>{escape(view.route_name)}</b>"
-        ),
+        guild=escape(view.guild_name),
+        route=escape(view.route_name),
         boss=escape(view.boss_name),
     )
-    title = {
-        "won": "🏆 <b>Expedição Concluída</b>",
-    }.get(view.kind, "💀 <b>Expedição Fracassada</b>")
-    if view.kind == "found":
-        title = guild_title(view.guild_symbol, view.guild_tag, view.guild_name)
-        body = "\n\n".join(f"<i>{part}</i>" for part in text.split("\n\n"))
-    else:
-        body = f"<i>{text}</i>"
-    lines = [title, "", body, ""]
+    title = {"found": "Expedição", "won": "Expedição Concluída"}.get(
+        view.kind, "Expedição Fracassada"
+    )
+    body = "\n\n".join(f"<i>{part}</i>" for part in text.split("\n\n"))
+    lines = [f"🚩 <b>{title}</b>", "", body, ""]
     for entry in view.members:
         lines.extend(_card(view.guild_tag, entry, level=False, down=view.kind == "lost"))
     if view.kind == "won":

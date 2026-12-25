@@ -29,7 +29,7 @@ async def ready(service, actor=1, name="Luiken"):
 async def test_new_start_and_parallel_start_have_one_draft(service, database):
     states = await asyncio.gather(*(service.start(1) for _ in range(8)))
     assert all(state == states[0] for state in states)
-    assert states[0].step == "name"
+    assert states[0].step == "intro"
     async with database[1]() as session:
         assert await session.scalar(select(func.count()).select_from(CreationDraft)) == 1
 

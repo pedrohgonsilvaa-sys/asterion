@@ -91,6 +91,7 @@ def poll_seconds(view: CombatScreen) -> float:
 
 async def _render_fight(service: FlageloService, actor: int, view: CombatScreen):
     ids = {item.get("character", "") for item in view.history}
+    ids |= {item["source"] for item in view.history if item.get("source")}
     ids |= {entry["target"] for item in view.history for entry in item.get("support", ())}
     names = await service.names(sorted(ids))
     return render_combat(view, names, _PAGES.get(actor, 0))

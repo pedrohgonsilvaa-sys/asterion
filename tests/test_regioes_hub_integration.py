@@ -80,7 +80,7 @@ async def test_locked_region_only_warns_and_current_region_opens_its_hud(databas
     _, buttons, _ = await player.tap("world:map")
     assert buttons["🌘 Terras do Ocaso"] == "world:map:go:tdo"
     assert [t for t in buttons if t.startswith("🔒")] == [
-        f"🔒 {REGION_HUBS[key].emoji} {REGION_HUBS[key].region}" for key in OTHERS
+        f"🔒{REGION_HUBS[key].emoji} {REGION_HUBS[key].region}" for key in OTHERS
     ]
 
     text, _, alerts = await player.tap("world:map:go:vde")

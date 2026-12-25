@@ -62,7 +62,7 @@ def test_map_puts_the_lock_before_the_emoji_and_does_not_say_how():
     rows = [(h.region, h.key, h.emoji) for h in REGION_HUBS.values()]
     buttons = _buttons(render_map(rows, locked=frozenset(OTHERS)))
     assert buttons["🌘 Terras do Ocaso"] == "world:map:go:tdo"
-    assert buttons["🔒 🪢 Vales dos Enforcados"] == "world:map:go:vde"
+    assert buttons["🔒🪢 Vales dos Enforcados"] == "world:map:go:vde"
     assert sum(text.startswith("🔒") for text in buttons) == 5
     assert "caminho" in LOCKED_NOTICE
     assert not any(w in LOCKED_NOTICE.lower() for w in ("miss", "desbrav", "passagem"))

@@ -74,6 +74,7 @@ from asterion.domain import flagelo_catalog as catalog
 from asterion.domain import flagelo_lore
 from asterion.domain import flagelos as fl
 from asterion.domain import veu_combat as vc
+from asterion.domain.combat import Effect
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.engagement import Bundle
 from asterion.domain.road import RULESET as COMBAT_RULESET
@@ -313,6 +314,66 @@ OUTCOME_VISIBLE = timedelta(hours=1)
 
 
 @dataclass(frozen=True, slots=True)
+class CombatStatus:
+    """Efeitos ativos de um combatente, para a linha abaixo da vida (como no Desbravar)."""
+
+    effects: tuple[Effect, ...] = ()
+    dots: tuple[tuple[str, int, int], ...] = ()  # (tipo, acúmulos, turnos)
+    barrier: int = 0
+    barrier_turns: int = 0
+    ward: int = 0
+    ward_turns: int = 0
+
+
+def _player_status(data: dict | None) -> CombatStatus:
+    unit = vc.PlayerUnit(UUID(int=0), Decimal(0), Decimal(0), Decimal(0))
+    unit.load_state(data or {})
+    return CombatStatus(
+        tuple(vc.engine_effect(effect) for effect in unit.effects),
+        tuple((dot.kind, len(dot.snapshots), dot.remaining) for dot in unit.dots),
+        int(unit.barrier),
+        unit.barrier_turns,
+        unit.ward_charges,
+        unit.ward_remaining,
+    )
+
+
+def _boss_status(state: dict | None) -> CombatStatus:
+    """O que os jogadores aplicaram no Flagelo e os reforços dele mesmo."""
+    state = state or {}
+    carried = BossEffects.from_data(state.get("player_effects"))
+    unit = state.get("unit", {})
+    effects = list(carried.effects)
+    for stat, key in (("attack", "buff"), ("defense", "defense_mod")):
+        amount = Decimal(unit.get("buff_attack" if key == "buff" else key, "0"))
+        turns = int(unit.get(f"{key}_turns", 0))
+        if amount and turns > 0:
+            effects.append(
+                Effect(
+                    id=f"flagelo:{key}",
+                    stat=stat,
+                    magnitude=abs(amount),
+                    remaining=turns,
+                    applied_opportunity=0,
+                    kind="buff" if amount > 0 else "debuff",
+                )
+            )
+    return CombatStatus(
+        tuple(effects),
+        tuple(
+            (
+                dot.state.kind,
+                len(dot.state.stack_snapshots) or dot.state.stacks,
+                dot.state.remaining,
+            )
+            for dot in carried.dots
+        ),
+        int(Decimal(unit.get("barrier", "0"))),
+        int(unit.get("barrier_turns", 0)),
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class GroupMember:
     """Um combatente do grupo, como a tela da luta mostra."""
 
@@ -322,6 +383,7 @@ class GroupMember:
     hp: int
     max_hp: int
     acted: bool
+    status: CombatStatus | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -377,6 +439,7 @@ class CombatScreen:
     revive_seconds: int | None = None
     # Turnos que faltam para usar de novo: "defend" e "art1".."art3" (só o que está em recarga).
     recharge: dict[str, int] = field(default_factory=dict)
+    boss_status: CombatStatus | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1357,7 +1420,9 @@ class FlageloService:
             except ValueError:
                 continue
             dot_credit[credited] = dot_credit.get(credited, 0) + effective
-            outcome.history.append({"kind": "boss_dot", "amount": effective, "dot": dot_kind})
+            outcome.history.append(
+                {"kind": "boss_dot", "amount": effective, "dot": dot_kind, "source": source}
+            )
         event.hp_current = max(0, int(unit.hp))
         state["unit"] = {
             key: value
@@ -2006,6 +2071,7 @@ class FlageloService:
                     if fallen
                     else await self._recharge(session, event, character, participant, number)
                 ),
+                boss_status=_boss_status(event.enemy_state),
             )
 
     @staticmethod
@@ -2057,6 +2123,7 @@ class FlageloService:
                     int(hp),
                     int(top),
                     row.id in acted,
+                    _player_status(row.combat_state),
                 )
             )
         members.sort(key=lambda m: (Decimal(m.hp) / max(1, m.max_hp), m.name))

@@ -50,7 +50,7 @@ def render_map(
     rows = column(
         *(
             button(
-                f"{LOCKED_MARK} {icon} {name}" if key in locked else f"{icon} {name}",
+                f"{LOCKED_MARK}{icon} {name}" if key in locked else f"{icon} {name}",
                 f"{MAP_GO_PREFIX}{key}",
             )
             for name, key, icon in regions

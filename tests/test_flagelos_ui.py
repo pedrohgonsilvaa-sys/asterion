@@ -12,6 +12,7 @@ from asterion.application.flagelos import (
     NOTICE_TOPIC,
     ActiveFlagelo,
     CombatScreen,
+    CombatStatus,
     GroupMember,
     HubView,
     NoticeView,
@@ -357,8 +358,37 @@ def test_history_follows_the_desbravar_lines():
     ]
 
 
+def test_fallen_player_and_dot_source_are_told_in_the_history():
+    region = fl.REGIONS_BY_ID["tdo"]
+    burn = next(a.key for a in fl.kit("varkhenn") if a.dot_kind == "burn")
+    names = {"a": "[RSN] Johan", "b": "Ana"}
+    history = (
+        {"kind": "player_damaged", "character": "a", "amount": 47, "action": burn},
+        {"kind": "player_fallen", "character": "a"},
+        {"kind": "boss_dot", "amount": 2, "dot": "burn", "source": "b"},
+    )
+    assert history_lines(history, names, region) == [
+        "🔥 Varkhenn causou <b>47</b> em [RSN] Johan.",
+        "🔥 Varkhenn sofreu <b>2</b> por Queimadura de Ana.",
+        "💀 [RSN] Johan caiu!",
+    ]
+    # Quem continua de pé recebe o efeito, com os turnos.
+    assert "aplicou <b>Queimadura</b> (2)" in history_lines(history[:1], names, region)[0]
+
+
+def test_active_effects_show_below_the_life_like_in_desbravar():
+    burning = CombatStatus(dots=(("burn", 2, 1),), barrier=30, barrier_turns=2)
+    view = _fight(2, boss_status=burning)
+    group = (replace(view.group[0], status=burning), view.group[1])
+    screen = render_combat(replace(view, group=group))
+    assert screen.text.count("\n🔰 30 (2) 🔥 2 (1)") == 2
+
+
 def test_long_history_never_passes_the_caption_limit():
-    group = tuple(replace(m, name="[LUAS] " + "M" * 16) for m in _group(10))
+    status = CombatStatus(
+        dots=(("burn", 5, 2), ("poison", 5, 3), ("bleed", 5, 2)), barrier=999, barrier_turns=3
+    )
+    group = tuple(replace(m, name="[LUAS] " + "M" * 16, status=status) for m in _group(10))
     names = {str(m.character_id): m.name for m in group}
     history = tuple(
         {"kind": kind, "character": key, "action": "attack", "damage": 144, "amount": 158,
@@ -366,7 +396,8 @@ def test_long_history_never_passes_the_caption_limit():
         for kind in ("player_action", "player_damaged", "player_dot")
         for key in names
     )  # fmt: skip
-    screen = render_combat(_fight(10, group=group, history=history, telegraph="x"), names)
+    fight = _fight(10, group=group, history=history, telegraph="x", boss_status=status)
+    screen = render_combat(fight, names)
     assert visible_length(screen.text) <= CAPTION_LIMIT
     assert "☄️ Varkhenn prepara um golpe pesado." in screen.text and "➕ e mais" in screen.text
 

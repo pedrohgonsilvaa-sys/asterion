@@ -28,7 +28,7 @@ from asterion.bot.creation_ui import (
 )
 from asterion.bot.prologue_ui import render_scene
 from asterion.domain.class_resources import CLASS_RESOURCES
-from asterion.domain.creation import CLASSES, PROLOGUE, RACES, Creation
+from asterion.domain.creation import CLASSES, PROLOGUE, RACES, Creation, navigate
 
 
 def test_creation_catalog_covers_all_official_entities():
@@ -68,6 +68,24 @@ def test_render_all_pages_with_telegram_limits_and_no_image_placeholders(step):
                 if step != PROLOGUE:
                     data = CreationCallback.unpack(button.callback_data)
                     assert data.version == 2_147_483_647
+
+
+def test_intro_comes_first_and_leads_to_the_name():
+    state = Creation(uuid4(), step="intro")
+    screen = render(state)
+    assert screen.text.startswith("🎴 <b>Asterion, o Véu Partido</b>\n\n<i>")
+    assert "MMORPG" in screen.text and "Souls-like" in screen.text
+    assert screen.text.count("<i>") == 3 and len(screen.text) <= 1024
+    assert screen.image_key == "intro" and screen.fallback_image_key == "name"
+    button = screen.keyboard.inline_keyboard[0][0]
+    assert button.text == "⚔️ Começar Jornada"
+    assert navigate(state, CreationCallback.unpack(button.callback_data).action).step == "name"
+    assert navigate(replace(state, step="name"), "begin") is None
+
+
+@pytest.mark.parametrize("step", ["race", "class"])
+def test_race_and_class_lists_have_two_paragraphs(step):
+    assert render(Creation(uuid4(), step=step)).text.count("<i>") == 2
 
 
 def test_name_errors_and_confirmation_exact_copy():
@@ -193,8 +211,6 @@ def test_class_detail_uses_future_paths_without_class_arts(cls):
 
 
 def test_class_list_back_goes_to_races_and_confirm_edit_buttons_return_to_confirm():
-    from asterion.domain.creation import navigate
-
     class_list = render(Creation(uuid4(), step="class"))
     assert class_list.keyboard.inline_keyboard[-1][0].text == "↩️ Retornar"
     base = Creation(

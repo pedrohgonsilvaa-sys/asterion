@@ -20,7 +20,6 @@ from asterion.bot.asset_catalog import character_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import home
 from asterion.bot.world_ui import CLASS_EMOJI
-from asterion.domain.calendar_cycles import CYCLE_TIMEZONE
 from asterion.domain.social import MAX_FRIENDS, PAGE_SIZE
 
 _IMAGE = "menu.social"
@@ -96,12 +95,8 @@ _LEGACY_EMOJI = "🏛️"
 _ROMAN = ("", "I", "II", "III", "IV", "V")
 
 
-def _day(moment: datetime) -> str:
-    return moment.astimezone(CYCLE_TIMEZONE).strftime("%d/%m")
-
-
-def _entry(number: int, card: PlayerCard, date_label: str | None = None) -> str:
-    """Bloco de um jogador: #N 🏹 [TAG] Nome (negrito) · Nv. X, Legado (se houver) e data."""
+def _entry(number: int, card: PlayerCard) -> str:
+    """Bloco de um jogador: #N 🏹 [TAG] Nome (negrito) · Nv. X e Legado (se houver)."""
     emoji = CLASS_EMOJI.get(card.character_class, "👤")
     tag = f"[{escape(card.guild_tag)}] " if card.guild_tag else ""
     lines = [f"#{number} {emoji} <b>{tag}{escape(card.name)}</b> · <code>Nv. {card.level}</code>"]
@@ -109,8 +104,6 @@ def _entry(number: int, card: PlayerCard, date_label: str | None = None) -> str:
         lines.append(
             f"{_LEGACY_EMOJI} <code>Legado {_ROMAN[min(card.legacy_level, len(_ROMAN) - 1)]}</code>"
         )
-    if date_label and card.since is not None:
-        lines.append(f"📅 {date_label} {_day(card.since)}")
     return "\n".join(lines)
 
 
@@ -125,7 +118,6 @@ def _roster(
     description: str,
     empty: str,
     section: str,
-    date_label: str | None,
     actions,
     origin: str,
 ) -> Screen:
@@ -136,7 +128,7 @@ def _roster(
         return Screen(text, _IMAGE, _keyboard([_BACK, home()]), "HTML")
     first = view.page * PAGE_SIZE + 1
     entries = "\n\n".join(
-        _entry(first + index, card, date_label) for index, card in enumerate(view.cards)
+        _entry(first + index, card) for index, card in enumerate(view.cards)
     )
     text = f"<b>{escape(title)}</b>\n\n<i>{escape(description)}</i>\n\n{entries}"
     rows = [
@@ -215,7 +207,7 @@ def render_friends(view: CardPage) -> Screen:
         ]
 
     return _roster(
-        view, "🤝 Amigos", FRIENDS_TEXT, FRIENDS_EMPTY, "friends", "Amigos desde", actions, "f"
+        view, "🤝 Amigos", FRIENDS_TEXT, FRIENDS_EMPTY, "friends", actions, "f"
     )
 
 
@@ -227,7 +219,7 @@ def render_recents(view: CardPage) -> Screen:
             _button(ADD_EMOJI, f"so:sa:{key}"),
         ]
 
-    return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", None, actions, "c")
+    return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", actions, "c")
 
 
 def render_search_prompt(error: str | None = None) -> Screen:
@@ -251,7 +243,7 @@ def render_requests(view: RequestsView) -> Screen:
     number = 0
     for item in incoming:
         number += 1
-        entries.append(_entry(number, item.card, "Recebido em"))
+        entries.append(_entry(number, item.card))
         request = item.request_id.hex
         rows.append(
             [
@@ -262,7 +254,7 @@ def render_requests(view: RequestsView) -> Screen:
         )
     for item in outgoing:
         number += 1
-        entries.append(_entry(number, item.card, "Enviado em"))
+        entries.append(_entry(number, item.card))
         rows.append(
             [
                 _profile_button(number, item.card, "r"),
