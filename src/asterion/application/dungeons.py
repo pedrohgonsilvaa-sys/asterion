@@ -153,7 +153,6 @@ from asterion.domain.dungeons import (
     stable_draw,
     weighted_material_for_ordinal,
 )
-from asterion.domain.equipment_special import SPECIAL_RARITY, dungeon_legendary_payload
 from asterion.domain.equipment_stats import (
     equipment_configuration_from_data,
 )
@@ -197,6 +196,7 @@ from asterion.domain.nareth_dungeons import (
     nareth_dungeon_encounter_specs,
     nareth_dungeon_enemy_rewards,
 )
+from asterion.domain.professions import special_recipe_enabled
 from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.domain.road import (
     CONFINS_ESTRADAS_AUSENTES,
@@ -3135,14 +3135,6 @@ class DungeonService:
                 bound=False,
                 region_key=REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
             )
-            # Especial: Lendário de masmorra leva efeito próprio (spec Equipamento Especial).
-            if rarity == SPECIAL_RARITY:
-                equipment_payload = dungeon_legendary_payload(
-                    f"{source}:equipment",
-                    _family(run.dungeon_family_id).family_id,
-                    REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
-                    run.reference_level,
-                )
             components.append(
                 RewardComponent(
                     reward_event_id=event.id,
@@ -3172,6 +3164,7 @@ class DungeonService:
             has_recipe = await self._has_unlock(session, character.id, family.recipe_unlock)
             recipe_revealed = (
                 not has_recipe
+                and special_recipe_enabled(family.recipe_unlock)
                 and stable_draw(member_seed, "recipe.discovery", 10_000)
                 < DUNGEON_RULES.recipe_chance * 100
                 and vigor_keep_drop(member_seed, "recipe", penalized)

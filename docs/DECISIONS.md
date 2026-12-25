@@ -173,3 +173,29 @@ Respostas do autor ao lote de perguntas (`docs/PENDENCIAS.md`). Cada item regist
 ### Dádiva Diária e Classificação (Pedro, 2026-12-25)
 - **D-PEND-17:** a Dádiva Diária vale por personagem, e não mais por conta (substitui o escopo "conta + servidor" do GDD §32.1). Personagem novo começa no Dia 1, mesmo que o anterior, apagado, já tenha resgatado no dia.
 - **D-PEND-18:** nas listas que usam o Nível, o Legado vem antes: Legado I no Nv. 1 fica acima de qualquer Nível sem Legado. O XP desempata.
+- **D-PEND-19** (Pedro, 2026-12-25): os materiais e o Pó de Têmpera da Dádiva Diária seguem o Nível do personagem, e não a Região onde ele está (substitui a decisão de 2026-11-08 só para a Dádiva). Faixas de 10 Níveis, as mesmas do Grau do Pó de Têmpera. A tela não mostra a faixa. Dia ainda não resgatado aparece com ⬜️.
+
+## 2026-12-25 — Recompensa do Flagelo
+
+- O mínimo para receber a recompensa do Flagelo cai de 3 para 1 ponto de participação: basta causar dano, curar, proteger ou aplicar um efeito. Substitui o §5 da especificação final dos Flagelos.
+- Na queda do Flagelo, cada participante premiado recebe uma mensagem privada com a recompensa, e o aviso no grupo da comunidade mostra a recompensa e quem levou o item do set.
+
+## 2026-12-25 — Conferência da lista de itens
+
+O autor deixou a escolha com o Claude ("pode fazer o que você achar melhor").
+
+- O relicário Raro da Pedreira do Contrapeso passa a se chamar "Relicário da Pedra-Lastro". "Relicário do Peso Suspenso" fica só para o Lendário do Flagelo Korvann. Substitui a decisão #49 dos Flagelos; os IDs não mudam.
+- A receita "Eco do Vigia Partido" passa a declarar o Encantamento de mesmo nome, que já era o entregue na fabricação. Atributo e valor não mudam.
+- "Dissipador" e "Preparado de Resguardo" ganham Região (pedido do autor): Vales dos Enforcados, Grau II, 10 Coroas; e Planícies de Nareth, Grau III, 17 Coroas. A escolha das Regiões foi do Claude: são as primeiras que ainda não tinham cada um. Taxas pela Escala nova §2.9. Substitui os Graus mínimos anteriores (III e IV). Os IDs mudaram, e ninguém tinha os itens.
+- Masmorra não entrega mais os 12 Lendários próprios: o sorteio Lendário dá a peça da Região. As definições e os efeitos saíram do código. Substitui a D-PEND-05 no que toca à Masmorra.
+- As 12 peças de receita especial das masmorras foram desligadas: não caem nem se fabricam. Os 6 Encantamentos de Chefe continuam. Um conjunto novo fica para depois.
+- A arma "Faca" passa a se chamar "Adaga de Arremesso". Os IDs não mudam.
+- Precisão aparece como "PRE" em todas as telas. A chave gravada continua "PER".
+
+## 2026-12-25 — Conjuntos completos dos Flagelos
+
+- Cada Flagelo passa de 9 para 42 peças: as 20 armas, as 16 armaduras (Veste, Leve, Média e Pesada) e as 6 joias. Toda peça leva o nome do Flagelo ("Espada de Varkhenn", "Orbe de Varkhenn"). Substitui os nomes do §11 da especificação final.
+- Nenhum número novo: raridade, SW e custo da receita seguem a tabela por posição que já existia. Veste e Leve são do Curteiro; Média e Pesada, do Ferreiro, como nas peças regionais.
+- O sorteio continua igual para todas as peças do conjunto (agora 1 em 42). As 54 originais mantêm IDs e textos. A antiga "Guarda", cujo texto já descrevia um escudo, passa a ser o Escudo.
+- A Adaga de Arremesso tem tipo próprio nas telas.
+- Esta regra de nome substitui a exceção do "Relicário do Peso Suspenso" acima: o de Korvann agora é "Relicário de Korvann".

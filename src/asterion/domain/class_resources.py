@@ -136,7 +136,7 @@ _MIRA = ClassResourceInfo(
     descriptions=(
         "Quem vigia aprende a presa. Cada **Dano Direto** que acerta deixa uma **Mira** no "
         f"alvo, e cada Mira dá **{signed_percent(MIRA_BONUS_BASE)} de potência** aos seus golpes "
-        "nele. No Caminho do Atirador, ela dá **Precisão (PER)** e **Crítico**. Cada Mira dura "
+        "nele. No Caminho do Atirador, ela dá **Precisão (PRE)** e **Crítico**. Cada Mira dura "
         f"**{MIRA_DURATION} turnos**, e o alvo pode carregar até **{MIRA_MAX_BASE} Miras** ao "
         "mesmo tempo. Se o Vigia desvia o olhar por tempo demais, a Mira se apaga.",
     ),
@@ -148,7 +148,7 @@ _MIRA = ClassResourceInfo(
     ),
     path_bonus={
         "atirador": (
-            f"Até {MIRA_MAX_ATIRADOR} Miras · +{MIRA_ATIRADOR_PER_PER_STACK}% PER por "
+            f"Até {MIRA_MAX_ATIRADOR} Miras · +{MIRA_ATIRADOR_PER_PER_STACK}% PRE por "
             f"Mira · +{MIRA_ATIRADOR_CRIT}% CRIT com {MIRA_MAX_ATIRADOR} Miras (Atirador)"
         ),
         "rastreador": (

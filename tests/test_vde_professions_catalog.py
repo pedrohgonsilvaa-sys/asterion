@@ -82,7 +82,7 @@ def test_vde_grade_ii_equipment_catalog_has_all_thirteen_families():
     }
 
 
-def test_vde_grade_ii_alchemy_catalog_matches_published_five_recipes():
+def test_vde_grade_ii_alchemy_catalog_matches_published_recipes():
     expected = {
         "recipe.vde.alchemist.heal.vde.ii": (
             "consumable.heal.vde.ii",
@@ -113,6 +113,12 @@ def test_vde_grade_ii_alchemy_catalog_matches_published_five_recipes():
             5,
             8,
             {VDE_HERB: 3, VDE_RESIN: 2},
+        ),
+        "recipe.vde.alchemist.dispeller.vde.ii": (
+            "consumable.dispeller.vde.ii",
+            10,
+            10,
+            {VDE_HERB: 2, VDE_RESIN: 3},
         ),
     }
     recipes = [

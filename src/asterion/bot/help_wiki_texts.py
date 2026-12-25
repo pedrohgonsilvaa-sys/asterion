@@ -368,8 +368,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "de DEF, e Defender sobe de 45% para 52%. Hemários: com HP em 40% ou menos, "
              "ganham 10% de Vampirismo, com cura máxima de 2,5% do HP por ação. Alvoranos: "
              "+5% de AGI e debuffs numéricos 12% mais fracos."),
-            ("🎯 PER e Outros Números",
-             "PER ignora parte da DEF do alvo: base 0%, teto 30%. Crítico, Esquiva e "
+            ("🎯 PRE e Outros Números",
+             "PRE ignora parte da DEF do alvo: base 0%, teto 30%. Crítico, Esquiva e "
              "Bloqueio vêm de equipamento, Talentos e Artes e respeitam os tetos do combate."
              " A Raça e o equipamento nunca somam Peso: não existe carga nem limite de peso."),
         ),
@@ -768,7 +768,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Enfrentar custa 1 Vigor por entrada, não por golpe. Cabem até 200 "
              "aventureiros, e quem cai pode voltar depois de 1 minuto. Você tem 30 segundos"
              " para agir em cada turno; 3 turnos sem agir tiram você da luta. Para ganhar "
-             "recompensa, você precisa somar 3 pontos de participação."),
+             "recompensa, basta 1 resultado seu na luta: causar dano, curar, proteger ou "
+             "aplicar um efeito."),
             ("🎁 Recompensa",
              "Cada participante ganha 0,50 vez C em Coroas, XP, 3 materiais básicos da "
              "Região e 1 Fragmento do Flagelo. O ranking premia os 3 melhores em Ofensivo, "

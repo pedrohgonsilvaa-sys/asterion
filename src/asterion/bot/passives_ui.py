@@ -63,7 +63,7 @@ RACE_PASSIVE_NARRATIVE = {
     # texto provisório do narrative-designer
     "remanescente": (
         "Quem sobreviveu às rupturas aprendeu a ceder sem quebrar. Seu corpo se ajusta ao "
-        "que a estrada pede: **+1% de HP Máximo, ATQ, DEF e AGI**. PER, Crítico, Esquiva e "
+        "que a estrada pede: **+1% de HP Máximo, ATQ, DEF e AGI**. PRE, Crítico, Esquiva e "
         "Bloqueio ficam como estão."
     ),
     # texto provisório do narrative-designer

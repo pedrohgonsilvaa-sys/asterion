@@ -21,7 +21,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Depois de receber um impacto e responder, o Sentinela encontra um ritmo próprio. A guarda passa a conduzir o movimento seguinte. Concede +4% AGI. Ao usar a Retaliação, você ganha mais 10% por 2 turnos.',
     ),
     'talent.sentinela.ponta_revidada': (
-        'ação com Retaliação → +8% PER',
+        'ação com Retaliação → +8% PRE',
         'Quando o adversário abre uma brecha ao atacar, o Sentinela responde no instante em que a defesa vira oportunidade. A resposta não erra o ponto. Ações feitas com Retaliação ganham +8% de Precisão.',
     ),
     'talent.sentinela.placas_internas': (
@@ -57,7 +57,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Toda resposta deixa uma consequência. Ao devolver um golpe, o Sentinela reorganiza a postura e se mantém pronto para o próximo impacto. Depois de uma Retaliação, você ganha +4% DEF por 1 turno.',
     ),
     'talent.sentinela.ponta_penetrante': (
-        '+4% PER',
+        '+4% PRE',
         'Força bruta já não basta. O Sentinela leva cada ataque ao ponto onde a defesa resiste menos. Concede +4% de Precisão.',
     ),
     'talent.sentinela.postura_de_ferro': (
@@ -93,7 +93,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Na estrada, quem hesita morre. Seus movimentos respondem antes que a situação se feche. Você ganha +8% AGI.',
     ),
     'talent.errante.brecha_exposta': (
-        'ação com Oportunismo → +8% PER',
+        'ação com Oportunismo → +8% PRE',
         'Quando uma abertura surge, você sabe onde pressionar para tirar vantagem dela. Ações feitas com Oportunismo ganham +8% de Precisão.',
     ),
     'talent.errante.reflexo': (
@@ -125,11 +125,11 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Quando a luta fica perigosa, cada movimento passa a servir a um só fim: permanecer de pé. Com o seu HP em 40% ou menos, você ganha +10% DEF.',
     ),
     'talent.errante.desvio_ofensivo': (
-        'após Esquiva → próximo Dano Direto +8% PER',
+        'após Esquiva → próximo Dano Direto +8% PRE',
         'Um desvio bem feito não termina em si mesmo: ele abre o caminho para o próximo golpe. Depois de uma Esquiva, o seu próximo Dano Direto ganha +8% de Precisão.',
     ),
     'talent.errante.fio_perfurante': (
-        '+4% PER',
+        '+4% PRE',
         'Você leva força e precisão aos pontos onde a defesa cede mais. Você ganha +4% de Precisão.',
     ),
     'talent.errante.pele_endurecida': (
@@ -177,7 +177,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Encontrado o alvo, o Vigia não solta a leitura. Ele espera, e o disparo certo chega no tempo certo. A Mira dura 1 turno a mais. Isso dá mais tempo para aproveitar a Mira antes que a leitura do alvo se perca.',
     ),
     'talent.vigia.perfuracao_calculada': (
-        '+4% PER',
+        '+4% PRE',
         'O Vigia não dispara contra a armadura, e sim contra o ponto onde ela deixa de proteger. Você ganha +4% de Precisão.',
     ),
     'talent.vigia.antecipacao': (
@@ -221,7 +221,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Cercado e ferido, o Vigia ainda procura espaço para ficar de pé e manter o campo à vista. Com o seu HP em 35% ou menos, você ganha +12% DEF.',
     ),
     'talent.vigia.cacada_metodica': (
-        'ao atingir alvo em Mira máxima → próximo Dano Direto em 2T recebe +8% PER',
+        'ao atingir alvo em Mira máxima → próximo Dano Direto em 2T recebe +8% PRE',
         'Quando todas as pistas apontam para o mesmo ponto, a observação vira execução. Ao acertar um alvo com a Mira no máximo, o seu próximo Dano Direto, em até 2 turnos, ganha +8% de Precisão.',
     ),
     'talent.tecelao.fio_potente': (
@@ -249,7 +249,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Nem toda tensão precisa ser resolvida de imediato. O Tecelão conserva um fio preparado sem perder o controle sobre ele. A Trama fica pronta por 3 turnos, em vez de 2. Isso dá uma rodada a mais para consumir a Trama com a Arte certa antes que o fio se desfaça.',
     ),
     'talent.tecelao.fio_perfurante': (
-        '+4% PER',
+        '+4% PRE',
         'Um fio bem colocado pode atravessar uma estrutura inteira. O Tecelão o guia até o ponto de menor resistência. Concede +4% de Precisão.',
     ),
     'talent.tecelao.protecao_tecida': (
@@ -281,7 +281,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'A primeira grande proteção define o ritmo do confronto. O Tecelão prepara a estrutura antes que a pressão aumente. A primeira Barreira que você cria no combate fica 10% mais forte.',
     ),
     'talent.tecelao.eco_de_alternancia': (
-        'consumir Trama com Arte diferente → próxima ofensiva em 2T recebe +8% PER',
+        'consumir Trama com Arte diferente → próxima ofensiva em 2T recebe +8% PRE',
         'A mudança entre técnicas deixa um eco na Trama, e o Tecelão o usa para afinar a próxima investida. Ao consumir a Trama com uma Arte diferente da que a preparou, a sua próxima Arte ofensiva, em até 2 turnos, ganha +8% de Precisão.',
     ),
     'talent.tecelao.sobrecarga_controlada': (
@@ -309,7 +309,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'O Oráculo se move um instante antes de a decisão acontecer, como se já conhecesse o caminho que o combate tomaria. Concede +8% AGI.',
     ),
     'talent.oraculo.pressagio_cortante': (
-        'ofensiva que consome Presságio +6% PER',
+        'ofensiva que consome Presságio +6% PRE',
         'Um sinal bem interpretado transforma a previsão em um golpe que não erra o caminho. Artes ofensivas que consomem um Presságio ganham +6% de Precisão.',
     ),
     'talent.oraculo.veu_cauteloso': (
@@ -393,7 +393,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'A luz não precisa se apagar de imediato. O Luminar a sustenta enquanto ainda houver propósito. Fulgor e Julgamento duram 1 turno a mais. Os dois efeitos permanecem ativos por mais tempo antes de se apagarem.',
     ),
     'talent.luminar.luz_perfurante': (
-        '+4% PER',
+        '+4% PRE',
         'A luz encontra frestas onde olhos comuns veem apenas uma superfície fechada. Concede +4% de Precisão.',
     ),
     'talent.luminar.egide_densa': (
@@ -437,7 +437,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Quando a escuridão chega perto demais, resta uma última reserva, e o Luminar a usa sem fazer espetáculo. Na primeira vez que o seu HP cai para 30% ou menos, você recupera 5% do HP. Essa cura não tem Crítico, gatilhos nem bônus.',
     ),
     'talent.luminar.contraluz_perfeita': (
-        'Fulgor em Cura/Barreira +4% potência; Julgamento em Dano Direto +6% PER',
+        'Fulgor em Cura/Barreira +4% potência; Julgamento em Dano Direto +6% PRE',
         'A mesma luz pode restaurar ou punir, e o Luminar sabe distinguir o destino de cada manifestação. O Fulgor fortalece Curas e Barreiras em +4% de potência, e o Julgamento dá +6% de Precisão ao Dano Direto.',
     ),
 }

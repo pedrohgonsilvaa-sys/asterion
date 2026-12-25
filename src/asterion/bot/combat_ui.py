@@ -286,8 +286,8 @@ _CONSUMABLE_CALLBACK_KEYS = {
     "consumable.antidote.vde.ii": "a",
     "consumable.vigor.vde.ii": "v",
     "consumable.protection.vde.ii": "B",
-    "consumable.dispeller.iii": "D",
-    "consumable.warding.iv": "R",
+    "consumable.dispeller.vde.ii": "D",
+    "consumable.warding.nareth.iii": "R",
     # Regional healing/purification items are explicitly allowlisted too;
     # compact tokens keep Telegram callback payloads within its size limit.
     "consumable.heal.nareth.iii": "N",
@@ -1066,7 +1066,7 @@ def event_line(
             and _fighter_side(state, owner_key) == _fighter_side(state, viewer_key)
         )
         if viewer_can_see:
-            line += f" PER da ação · +{number(event.path_per_bonus)}%"
+            line += f" PRE da ação · +{number(event.path_per_bonus)}%"
     if event.barrier_absorbed:
         line += f" Barreira absorve <code>{number(event.barrier_absorbed)}</code>."
     removal = _action_effect_removal_line(state, event)
@@ -1547,7 +1547,7 @@ def _action_resource_hints(
             if modifier.component == "precision_bonus":
                 description = (
                     "alvo com DoT ou Debuff normal válido no início da ação"
-                    f" · +{number(modifier.magnitude)}% PER"
+                    f" · +{number(modifier.magnitude)}% PRE"
                 )
             elif modifier.component == "final_damage_bonus":
                 description = (
@@ -1571,7 +1571,7 @@ def _action_resource_hints(
             ):
                 description = (
                     "Retaliação ativa no início da ação · "
-                    f"+{number(modifier.magnitude)}% PER"
+                    f"+{number(modifier.magnitude)}% PRE"
                 )
             else:
                 description = (
@@ -1605,7 +1605,7 @@ def _status_lines(
             "attack": "ATQ",
             "defense": "DEF",
             "agility": "AGI",
-            "perception": "PER",
+            "perception": "PRE",
             "precision": "PRE",
         }.get(effect.stat, effect.stat.upper())
         sign = "−" if effect.kind == "debuff" else "+"
@@ -2360,7 +2360,7 @@ def _render_combat(view: CombatView) -> Screen:
                 "attack": "ATQ",
                 "defense": "DEF",
                 "agility": "AGI",
-                "perception": "PER",
+                "perception": "PRE",
                 "precision": "PRE",
             }.get(effect.stat, effect.stat.upper())
             amount = (

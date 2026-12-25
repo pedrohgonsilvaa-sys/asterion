@@ -2,7 +2,7 @@
 
 Exceção autoral ao GDD §21/§49.15 (``SOURCE_AUTHORITY.md``): o Flagelo não expira, não se
 fortalece com o tempo (2026-12-24), custa 1 Vigor por entrada, paga ``0,50×C + 3 básicos + 1
-Fragmento do Flagelo`` e exige 3 Participation Points. O Evento Mundial genérico e A Ruptura do
+Fragmento do Flagelo`` e exige 1 Participation Point. O Evento Mundial genérico e A Ruptura do
 Véu não mudam.
 
 Infraestrutura reaproveitada, sem sistema paralelo:
@@ -78,7 +78,7 @@ from asterion.domain import veu_combat as vc
 from asterion.domain.balance import flagelo_hp_factor
 from asterion.domain.combat import Effect
 from asterion.domain.combat_math import CombatStats
-from asterion.domain.engagement import Bundle
+from asterion.domain.engagement import Bundle, bundle_materials, material_name
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import materialize_equipment
 from asterion.domain.rounding import game_ceil
@@ -121,6 +121,8 @@ CONSUMABLE_FAMILIES = (
 # morrer). Reentrar abre uma luta nova. Decisão do autor (2026-12-11).
 CONSUMABLE_LIMIT_PER_FIGHT = 3
 NOTICE_TOPIC = "flagelo.community_notice"
+# Mensagem privada com a recompensa, uma por participante pago.
+REWARD_TOPIC = "flagelo.reward_notice"
 OPEN, RESOLVING, RESOLVED = "OPEN", "RESOLVING", "RESOLVED"
 
 
@@ -425,6 +427,10 @@ class NoticeView:
     region_id: str
     fighters: int
     rankings: tuple[RankingLine, ...] = ()
+    # Recompensa-base de cada elegível (mesmo formato da recompensa pessoal); None: sem elegíveis.
+    reward: dict | None = None
+    # Quem levou o equipamento da morte: (nome, tag da guilda, item, raridade).
+    equipment: tuple[str, str | None, str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1835,6 +1841,18 @@ class FlageloService:
                 await self._recipe(session, event, character, definition, reward)
                 await consolidate_character_level(session, character)
                 await self._knowledge(session, character, definition)
+            if paid:
+                session.add(
+                    OutboxMessage(
+                        topic=REWARD_TOPIC,
+                        dedup_key=f"flagelo:reward:{event.id}:{character.id}",
+                        aggregate_key=f"flagelo:reward:{character.id}",
+                        payload={
+                            "event_id": str(event.id),
+                            "telegram_id": character.telegram_id,
+                        },
+                    )
+                )
             participant.eligible = eligible
             if paid or not eligible:
                 participant.reward = reward if eligible else {}
@@ -1842,9 +1860,10 @@ class FlageloService:
             return 1 if paid else 0
 
     async def _equipment(self, session, event, character, region, definition) -> dict | None:
-        """O único equipamento da morte (espec. final §6/§11): template 1/9, +0, materializado
-        pelo materializador global (núcleo, secundários e metadata de arma), no nível de
-        referência do Flagelo. Entrega pelo caminho comum (Inventário → Pendentes → retenção).
+        """O único equipamento da morte (espec. final §6/§11): um dos 42 templates, +0,
+        materializado pelo materializador global (núcleo, secundários e metadata de arma), no
+        nível de referência do Flagelo. Entrega pelo caminho comum (Inventário → Pendentes →
+        retenção).
         """
         template_id = fl.equipment_template(str(event.id), definition.flagelo_id)
         template = catalog.TEMPLATES_BY_ID[template_id]
@@ -1906,7 +1925,7 @@ class FlageloService:
 
     async def _recipe(self, session, event, character, definition, reward: dict) -> None:
         """Espec. final §12: enquanto houver Receita desconhecida daquele Flagelo, 25% por
-        morte; uma desconhecida, uniforme; no máximo uma por morte; sem pity; com as 9
+        morte; uma desconhecida, uniforme; no máximo uma por morte; sem pity; com todas
         conhecidas não há sorteio. As Receitas são conhecimento do personagem (``Unlock``,
         o mesmo vínculo das Receitas especiais do Crafting), então o sorteio é por elegível.
         """
@@ -2317,7 +2336,10 @@ class FlageloService:
         )
 
     async def notice_view(self, event_id: UUID) -> NoticeView | None:
-        """Região, quantos lutaram e o ranking, para o aviso da comunidade."""
+        """Região, quantos lutaram, ranking e recompensas, para o aviso da comunidade.
+
+        Calculado do evento, sem esperar a liquidação: o aviso pode sair antes dela.
+        """
         async with self.sessions() as session:
             event = await session.get(FlageloEvent, event_id)
             if event is None:
@@ -2327,6 +2349,39 @@ class FlageloService:
                 .select_from(FlageloParticipant)
                 .where(FlageloParticipant.flagelo_id == event.id)
             )
+            rankings = await self._ranking_lines(session, event)
+            winner_id = event.equipment_winner_id
+            if winner_id is None:  # sem elegíveis não há recompensa nem equipamento
+                return NoticeView(event.region_id, int(fighters or 0), rankings)
+            region = fl.region(event.region_id)
+            definition = region.flagelo
+            bundle = fl.reward_bundle(region.reference_level)
+            template = catalog.TEMPLATES_BY_ID[
+                fl.equipment_template(str(event.id), definition.flagelo_id)
+            ]
+            winner = await session.get(Character, winner_id)
+            tags = await guild_tags_of(session, [winner_id])
             return NoticeView(
-                event.region_id, int(fighters or 0), await self._ranking_lines(session, event)
+                event.region_id,
+                int(fighters or 0),
+                rankings,
+                {
+                    "xp": fl.reward_xp(level_xp(region.reference_level)),
+                    "crowns": bundle.crowns,
+                    "items": [
+                        *(
+                            {"name": material_name(material_id), "quantity": quantity}
+                            for material_id, quantity in sorted(
+                                bundle_materials(bundle, region.region).items()
+                            )
+                        ),
+                        {
+                            "name": definition.fragment_name,
+                            "quantity": fl.REWARD_FLAGELO_FRAGMENTS,
+                        },
+                    ],
+                },
+                None
+                if winner is None
+                else (winner.name, tags.get(winner_id), template.name, template.rarity),
             )

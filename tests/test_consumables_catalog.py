@@ -25,6 +25,7 @@ from asterion.domain.consumables import (
     vigor_potion_restore,
     vigor_potion_usable,
 )
+from asterion.domain.professions import RECIPE_BY_ID
 
 
 def test_catalog_has_all_seven_families_and_stable_item_ids():
@@ -133,8 +134,12 @@ def test_catalog_names_real_grades_regions_and_targets():
             "Planícies de Nareth",
             ConsumableTarget.ENEMY_POSITIVE_EFFECT,
         ),
-        "consumable.dispeller.iii": ("Dissipador", 3, None, ConsumableTarget.ENEMY_POSITIVE_EFFECT),
-        "consumable.warding.iv": ("Preparado de Resguardo", 4, None, ConsumableTarget.SELF),
+        "consumable.dispeller.vde.ii": (
+            "Dissipador", 2, "Vales dos Enforcados", ConsumableTarget.ENEMY_POSITIVE_EFFECT
+        ),
+        "consumable.warding.nareth.iii": (
+            "Preparado de Resguardo", 3, "Planícies de Nareth", ConsumableTarget.SELF
+        ),
         "consumable.heal.varzeas.iv": (
             "Poção de Cura da Salmoura", 4, "Várzeas Carmesins", ConsumableTarget.SELF
         ),
@@ -234,8 +239,8 @@ def test_only_healing_and_purification_are_round_eligible_and_combat_items_share
     assert round_eligible("consumable.antidote.tdo.i") is False
     assert round_eligible("consumable.vigor.tdo.i") is False
     assert round_eligible("consumable.protection.vde.ii") is False
-    assert round_eligible("consumable.dispeller.iii") is False
-    assert round_eligible("consumable.warding.iv") is False
+    assert round_eligible("consumable.dispeller.vde.ii") is False
+    assert round_eligible("consumable.warding.nareth.iii") is False
     for item in CONSUMABLE_CATALOG.values():
         if item.family == ConsumableFamily.VIGOR:
             assert item.use_context is UseContext.OUT_OF_COMBAT
@@ -245,12 +250,14 @@ def test_only_healing_and_purification_are_round_eligible_and_combat_items_share
             assert item.cooldown_group == COMBAT_CD_GROUP
 
 
-def test_global_dispeller_and_warding_have_no_invented_regional_names():
-    dispeller = definition("consumable.dispeller.iii")
-    warding = definition("consumable.warding.iv")
-    assert dispeller is not None and dispeller.region is None and dispeller.name == "Dissipador"
-    assert warding is not None and warding.region is None
-    assert warding.name == "Preparado de Resguardo"
+def test_every_consumable_has_a_region_and_the_first_dispeller_and_warding_are_craftable():
+    assert all(item.region for item in CONSUMABLE_CATALOG.values())
+    dispeller = definition("consumable.dispeller.vde.ii")
+    warding = definition("consumable.warding.nareth.iii")
+    assert dispeller is not None and dispeller.recipe.crown_cost == 10
+    assert warding is not None and warding.recipe.crown_cost == 17
+    crafted = {r.output_id for r in RECIPE_BY_ID.values() if r.output_kind == "consumable"}
+    assert crafted == set(CONSUMABLE_CATALOG)
 
 
 def test_official_recipe_and_cycle_metadata():

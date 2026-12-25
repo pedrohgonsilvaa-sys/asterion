@@ -153,7 +153,7 @@ FAMILY_POLICIES = MappingProxyType(
         ),
         ConsumableFamily.DISPELLER: ConsumableFamilyPolicy(
             ConsumableFamily.DISPELLER,
-            3,
+            2,
             UseContext.COMBAT_PVE,
             ConsumableTarget.ENEMY_POSITIVE_EFFECT,
             COMBAT_CD_GROUP,
@@ -162,7 +162,7 @@ FAMILY_POLICIES = MappingProxyType(
         ),
         ConsumableFamily.WARDING: ConsumableFamilyPolicy(
             ConsumableFamily.WARDING,
-            4,
+            3,
             UseContext.COMBAT_PVE,
             ConsumableTarget.SELF,
             COMBAT_CD_GROUP,
@@ -339,6 +339,18 @@ _CATALOG = (
         ),
     ),
     _item(
+        "consumable.dispeller.vde.ii",
+        ConsumableFamily.DISPELLER,
+        "Dissipador",
+        2,
+        _VDE,
+        _recipe(
+            10,
+            (_ingredient("Ervas de Turfa", 2), _ingredient("Resinas Enredadas", 3)),
+            10,
+        ),
+    ),
+    _item(
         "consumable.heal.nareth.iii",
         ConsumableFamily.HEALING,
         "Poção de Cura de Nareth",
@@ -414,30 +426,18 @@ _CATALOG = (
             14,
         ),
     ),
-    # These are generic family definitions. No regional Dissipador or Resguardo
-    # item has been defined by the content sources.
+    # Decisão do autor (2026-12-25): os dois consumíveis sem Região ganham uma. Taxas pela
+    # Escala nova v1.0.0 §2.9; quantidades e nível de Ofício, os da própria família.
     _item(
-        "consumable.dispeller.iii",
-        ConsumableFamily.DISPELLER,
-        "Dissipador",
-        3,
-        None,
-        _recipe(
-            10,
-            (_ingredient("Reagentes · Grau III", 2), _ingredient("Essências · Grau III", 3)),
-            14,
-        ),
-    ),
-    _item(
-        "consumable.warding.iv",
+        "consumable.warding.nareth.iii",
         ConsumableFamily.WARDING,
         "Preparado de Resguardo",
-        4,
-        None,
+        3,
+        _NARETH,
         _recipe(
             12,
-            (_ingredient("Reagentes · Grau IV", 4), _ingredient("Essências · Grau IV", 2)),
-            21,
+            (_ingredient("Ervas de Vento", 4), _ingredient("Pós de Eixo", 2)),
+            17,
         ),
     ),
     _item(

@@ -195,6 +195,8 @@ def test_altos_pedreira_settlement_recipe_and_knowledge_contracts():
 
     recipe = canonical_recipe("recipe.altos.pedreira.relicario_peso_suspenso")
     assert recipe is not None
+    # Nome próprio: "Relicário do Peso Suspenso" é só o do Flagelo (autor, 2026-12-25).
+    assert recipe.name == recipe.output_name == "Relicário da Pedra-Lastro"
     assert (
         recipe.output_id,
         recipe.profession_id,
