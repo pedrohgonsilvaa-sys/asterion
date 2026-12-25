@@ -1185,6 +1185,20 @@ Na missão 3, o jogador também escolhe 1 item entre 3: uma arma, uma armadura e
 | Aviso "Equipa no Nv. 20" | Entra na escolha do item, só para quem está abaixo do nível |
 | Ruta | Deixado com a equipe: Remanescente, 29 anos |
 
+**Matriarca no covil (calibrada em 25/12/2026):**
+
+- 1ª fase: os quatro golpes que ela já tinha. 2ª fase, com 50% da vida: Estrangulamento do Vale (0,94, avisado), Abraço do Berço (Barreira de 8% por 2 turnos, no máximo 2 vezes) e Varredura das Raízes (0,42, em todos).
+- Na 2ª fase surgem 3 Conexões Radiculares. Cada uma viva reduz em 8% o dano na Matriarca, tem 10 de vida e cai em um golpe. A fonte dizia 4% e 30 de vida, mas assim quebrá-las fazia o jogador perder mais.
+- Força (vida, ataque): sozinho 1,07 e 1,23; dupla 1,42 e 2,19; trio 1,60 e 2,81; quatro 1,72 e 3,51.
+
+Vitórias em 200 lutas simuladas, equipamento típico, quebrando as Conexões (jogador normal / bom):
+
+| Nível | Sozinho | Dupla | Trio | Quatro |
+|---|---|---|---|---|
+| 17 | 20% / 68% | 29% / 58% | 13% / 54% | 21% / 56% |
+| 18 | 60% / 93% | 81% / 91% | 77% / 92% | 86% / 87% |
+| 20 | 100% / 100% | 100% / 100% | 100% / 100% | 100% / 100% |
+
 # IDEIAS CRIADAS PARA O ATO
 
 Aprovadas com as telas em 25/12/2026. Não estão nas fontes anteriores:

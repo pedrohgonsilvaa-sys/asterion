@@ -21,6 +21,7 @@ from asterion.domain.road import (
     PlayerCombatantSpec,
     create_creature_party_combat,
 )
+from asterion.domain.vde_matriarch import configure_matriarch_lair
 
 CAMARA_LAIR_ID = "story.tdo.camara_poente"
 BERCO_LAIR_ID = "story.vde.berco_matriarca"
@@ -35,10 +36,10 @@ _LAIR_FACTORS = {
         (Decimal("1.40"), Decimal("3.05")),
     ),
     BERCO_LAIR_ID: (
-        (Decimal("1.00"), Decimal("1.10")),
-        (Decimal("1.404"), Decimal("2.16")),
-        (Decimal("1.593"), Decimal("2.891")),
-        (Decimal("1.792"), Decimal("3.904")),
+        (Decimal("1.07"), Decimal("1.23")),
+        (Decimal("1.42"), Decimal("2.19")),
+        (Decimal("1.60"), Decimal("2.81")),
+        (Decimal("1.72"), Decimal("3.51")),
     ),
 }
 
@@ -88,6 +89,8 @@ def create_lair_combat(
         party=party,
         player_first=True,
     )
+    if family_id == BERCO_LAIR_ID:
+        configure_matriarch_lair(state)
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "dungeon": {
             "family_id": family_id,
