@@ -343,20 +343,21 @@ def test_alternancia_fluida_is_applied_after_consumption_and_not_on_generation(p
     event = _action_event(consumed, CHAMA_TECIDA)
     assert "trama_state" not in actor.path_state
     assert effect is not None
-    assert (effect.magnitude, effect.remaining) == (D("0.05"), 1)
+    assert (effect.magnitude, effect.remaining) == (D("0.10"), 2)
     assert ALTERNANCIA_EFFECT not in {row[0] for row in event.actor_effect_facts}
     assert "tecelao.alternancia_fluida" in event.path_triggers
-    assert actor.stat("agility") == actor.stats.agility * D("1.05")
+    assert actor.stat("agility") == actor.stats.agility * D("1.10")
 
     restored = decode(encode(consumed), consumed.id, consumed.ruleset, consumed.version)
     restored_actor = restored.fighters["player"]
-    assert _effect(restored_actor, ALTERNANCIA_EFFECT).remaining == 1
-    assert restored_actor.stat("agility") == actor.stats.agility * D("1.05")
+    assert _effect(restored_actor, ALTERNANCIA_EFFECT).remaining == 2
+    assert restored_actor.stat("agility") == actor.stats.agility * D("1.10")
     assert act(consumed, CHAMA_TECIDA, target_id="enemy") is consumed
 
     next_action = act(restored, "attack", target_id="enemy")
     attack_event = _action_event(next_action, "attack")
     assert ALTERNANCIA_EFFECT in {row[0] for row in attack_event.actor_effect_facts}
+    next_action = act(next_action, "attack", target_id="enemy")
     assert _effect(next_action.fighters["player"], ALTERNANCIA_EFFECT) is None
     assert next_action.fighters["player"].stat("agility") == actor.stats.agility
 
@@ -395,7 +396,7 @@ def test_trama_consumption_buff_is_once_per_action_and_invalid_action_preserves_
     consumed = act(primed, RUPTURA_DA_TRAMA)
     assert "trama_state" not in consumed.fighters["player"].path_state
     effect = _effect(consumed.fighters["player"], ALTERNANCIA_EFFECT)
-    assert effect is not None and effect.magnitude == D("0.05")
+    assert effect is not None and effect.magnitude == D("0.10")
     assert sum(
         event.path_triggers.count("tecelao.alternancia_fluida")
         for event in consumed.events

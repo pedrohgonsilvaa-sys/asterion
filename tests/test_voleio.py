@@ -173,8 +173,13 @@ def test_voleio_resolves_75_percent_per_living_enemy_once_per_action(target_coun
             if fighter.id == event.target
         )
         target = result.fighters[target_key]
+        # Um inimigo só: 120%. Em área: 75% em cada.
         assert event.calculated_damage == direct_damage(
-            D(200), D("0.75"), target.stats.defense, 34, critical=False
+            D(200),
+            D("1.20") if target_count == 1 else D("0.75"),
+            target.stats.defense,
+            34,
+            critical=False,
         )
     updated_player = result.fighters["player"]
     assert updated_player.action_use_counts[VOLEIO] == 1
@@ -340,7 +345,7 @@ def test_voleio_aggregates_hemario_vampirism_once_for_the_action():
     total_damage = sum((D(event.effective_damage) for event in events), D(0))
     assert len(events) == 3 and total_damage > 0
     assert result.fighters["player"].hp == D(300) + min(
-        (total_damage * D("0.12")), D(30)
+        (total_damage * D("0.10")), D(25)
     ).to_integral_value(rounding="ROUND_FLOOR")
     assert sum(event.healed > 0 for event in events) == 1
 

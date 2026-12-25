@@ -503,15 +503,14 @@ def test_legacy_factors_scale_enemy_and_dungeon_xp_only():
         3, "uncommon", player_level=3, legacy_factor=legacy_xp_factor(1)
     )
     assert abs(legacy_enemy - base_enemy * 1.75) <= 15
-    base_dungeon = dungeon_completion_xp(6, "stable")
+    base_dungeon = dungeon_completion_xp(6)
     legacy_dungeon = dungeon_completion_xp(
-        6, "stable", legacy_factor=Decimal("1.75")
+        6, legacy_factor=Decimal("1.75")
     )
     assert abs(legacy_dungeon - base_dungeon * 1.75) <= 10
-    first_clear = dungeon_completion_xp(6, "stable", first_clear=True)
+    first_clear = dungeon_completion_xp(6, first_clear=True)
     first_clear_legacy = dungeon_completion_xp(
         6,
-        "stable",
         first_clear=True,
         legacy_factor=Decimal("1.75"),
     )

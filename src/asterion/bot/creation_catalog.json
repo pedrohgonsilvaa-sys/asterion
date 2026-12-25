@@ -17,9 +17,9 @@
       "passive": {
         "name": "Adaptabilidade",
         "emoji": "🧩",
-        "description": "_Os valores finais estáticos recebem **+1,5% de HP Máximo, ATQ, DEF e AGI**. A passiva não afeta PER, Crítico, Esquiva ou Bloqueio._"
+        "description": "_Os valores finais estáticos recebem **+1% de HP Máximo, ATQ, DEF e AGI**. A passiva não afeta PER, Crítico, Esquiva ou Bloqueio._"
       },
-      "detail": "🕯️ **Remanescente**\n\n_Entre os povos que persistiram após as grandes rupturas de Asterion, os Remanescentes aprenderam a sobreviver menos pela especialização e mais pela capacidade de **se adaptar ao que o mundo exige**._\n\n🧩 **Adaptabilidade** · `Passiva`\n\n_Os valores finais estáticos recebem **+1,5% de HP Máximo, ATQ, DEF e AGI**. A passiva não afeta PER, Crítico, Esquiva ou Bloqueio._"
+      "detail": "🕯️ **Remanescente**\n\n_Entre os povos que persistiram após as grandes rupturas de Asterion, os Remanescentes aprenderam a sobreviver menos pela especialização e mais pela capacidade de **se adaptar ao que o mundo exige**._\n\n🧩 **Adaptabilidade** · `Passiva`\n\n_Os valores finais estáticos recebem **+1% de HP Máximo, ATQ, DEF e AGI**. A passiva não afeta PER, Crítico, Esquiva ou Bloqueio._"
     },
     "velado": {
       "name": "Velado",
@@ -50,9 +50,9 @@
       "passive": {
         "name": "Fome Hemária",
         "emoji": "🦇",
-        "description": "_Com **40% de HP ou menos**, o **Vampirismo** é fortalecido em **12%**, limitado a **3% do HP Máximo recuperado por ação**. Só **dano direto elegível** ativa a recuperação; **DoT, Reflexão, dano ambiental, Barreira e excesso de dano** ficam fora da mecânica._"
+        "description": "_Com **40% de HP ou menos**, o **Vampirismo** é fortalecido em **10%**, limitado a **2,5% do HP Máximo recuperado por ação**. Só **dano direto elegível** ativa a recuperação; **DoT, Reflexão, dano ambiental, Barreira e excesso de dano** ficam fora da mecânica._"
       },
-      "detail": "🩸 **Hemário**\n\n_Há algo antigo na vitalidade dos Hemários. Quando o corpo se aproxima do limite, essa herança desperta e **transforma violência em sobrevivência**._\n\n🦇 **Fome Hemária** · `Passiva`\n\n_Com **40% de HP ou menos**, o **Vampirismo** é fortalecido em **12%**, limitado a **3% do HP Máximo recuperado por ação**. Só **dano direto elegível** ativa a recuperação; **DoT, Reflexão, dano ambiental, Barreira e excesso de dano** ficam fora da mecânica._"
+      "detail": "🩸 **Hemário**\n\n_Há algo antigo na vitalidade dos Hemários. Quando o corpo se aproxima do limite, essa herança desperta e **transforma violência em sobrevivência**._\n\n🦇 **Fome Hemária** · `Passiva`\n\n_Com **40% de HP ou menos**, o **Vampirismo** é fortalecido em **10%**, limitado a **2,5% do HP Máximo recuperado por ação**. Só **dano direto elegível** ativa a recuperação; **DoT, Reflexão, dano ambiental, Barreira e excesso de dano** ficam fora da mecânica._"
     },
     "alvorano": {
       "name": "Alvorano",

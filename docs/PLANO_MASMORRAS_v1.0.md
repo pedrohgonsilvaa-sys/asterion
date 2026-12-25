@@ -12,7 +12,7 @@ Base: `origin/main` (não a branch `wip/backup-checkout-2026-11-13`). Trabalhar 
 3. Migration: só adicionar `dungeon_run_members.vigor_short BOOLEAN NOT NULL DEFAULT false`. `vigor_reserved`/`vigor_refunded` ficam no banco, sem leitura/escrita no código.
 
 ## 2. Dificuldade
-- `domain/dungeons.py`: `DEFAULT_DIFFICULTY = "stable"`. Perfis `fractured`/`rupture` ficam, inalcançáveis.
+- `domain/dungeons.py`: `DEFAULT_DIFFICULTY = "stable"`. Os perfis Fraturada e Ruptura foram removidos em 2026-12-25 (6ª fase do balanceamento).
 - Coluna `difficulty` continua; runs novas sempre `"stable"`. Runs antigas resolvem pelo próprio perfil.
 - `application/dungeons.py`: `start_solo(actor, family_id)` e `prepare_group(actor, family_id)` sem `difficulty`. `difficulty_gate` sai do fluxo; só nível mínimo da família. `detail()` não é mais tela de seleção.
 - `bot/dungeon_ui.py`: remover `DIFFICULTY_BUTTONS`, `render_dungeon_difficulty`, `_gate_reason`, `RUPTURE_LEVEL`, tela "⚔️ Entrar" (`ENTER_CALLBACK_PREFIX`), `difficulty_label` nos textos.

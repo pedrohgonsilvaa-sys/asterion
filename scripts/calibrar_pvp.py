@@ -67,8 +67,9 @@ def play_all(names, level: int, runs: int, motor: str, seed: str):
     for left, right in combinations(names, 2):
         for index in range(runs):
             score, *_ = duel(left, right, level, index, motor, seed, make)
-            # Na Batalha de Guildas a margem e pequena e esconde quem vence: a vitoria tambem conta.
-            bonus = 0.15 * (2 * score - 1) if motor == "guilda" else 0
+            # A margem sozinha esconde quem vence por pouco (o Bastiao ficava em 34% na Arena com
+            # margem zero): a vitoria tambem conta.
+            bonus = (0.15 if motor == "guilda" else 0.4) * (2 * score - 1)
             margins[left, right].append(margin(index) + bonus)
             points[left, right].append(score)
     return margins, points
@@ -118,8 +119,8 @@ def main() -> None:
         found = skills(names, table)
         print(f"Nv.{args.nivel} passo {step}: maior desvio de margem "
               f"{max(map(abs, found.values())):.3f}", flush=True)
-        # 10% de dano a mais rendem cerca de 0,1 de margem.
-        pull = 0.9 / (1 + max(0, step - 3) / 2)
+        # 10% de dano a mais rendem cerca de 0,1 de margem e, com a vitoria junto, 0,3 na Arena.
+        pull = (0.9 if args.motor == "guilda" else 0.3) / (1 + max(0, step - 2) / 2)
         new = {name: factors[name] * exp(-found[name] * pull) for name in names}
         center = exp(mean(log(value) for value in new.values()))
         history.append({name: value / center for name, value in new.items()})

@@ -44,6 +44,12 @@ VOLEIO = "class_art.vigia.voleio"
 COMBAT_ID = UUID("de0a5204-ff68-4a32-8e09-02516b0fc67f")
 
 
+@pytest.fixture(autouse=True)
+def _steady_agility(monkeypatch):
+    """O fator da Agilidade tem teste próprio (test_balance_fase6)."""
+    monkeypatch.setattr("asterion.domain.combat.agility_damage", lambda *_: D(1))
+
+
 def _internal_stats(
     talent_ids: tuple[str, ...],
     *,

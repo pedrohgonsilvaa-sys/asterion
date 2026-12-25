@@ -413,8 +413,14 @@ async def test_publicly_acquired_sentinela_talents_drive_retalie_and_guard_barri
     assert incoming.defender_prevented_damage > 0
     shielded = act(guarded, SENTINEL_ART_IDS["muralha_breve"])
     barrier_event = _event(shielded, SENTINEL_ART_IDS["muralha_breve"])
-    assert barrier_event.barrier_power_multiplier == D("1.06") * D("1.10")
-    assert "sentinela.guarda_preparada" in barrier_event.path_triggers
+    assert barrier_event.barrier_power_multiplier == D("1.10")
+    prepared = next(
+        event
+        for event in guarded.mechanic_events
+        if "sentinela.guarda_preparada" in event.path_triggers
+    )
+    assert prepared.barrier_value == (stats.hp * D("0.04")).to_integral_value("ROUND_CEILING")
+    assert prepared.barrier_duration == 2
 
 
 @pytest.mark.asyncio

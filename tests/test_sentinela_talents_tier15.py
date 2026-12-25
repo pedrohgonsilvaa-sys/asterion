@@ -4,7 +4,7 @@ from uuid import UUID
 
 import pytest
 
-from asterion.domain.combat import Action, Combat, Fighter, act, start_combat
+from asterion.domain.combat import Action, Combat, Fighter, act, game_ceil, start_combat
 from asterion.domain.combat_math import (
     CURRENT_COMBAT_RULESET,
     CombatStats,
@@ -123,10 +123,15 @@ def _prime_guard(state: Combat) -> Combat:
         and event.action == "smash"
     )
     assert incoming.defender_prevented_damage > 0
-    pending = guarded.fighters["player"].path_state["guard_prepared_barrier"]
-    assert pending["remaining"] == 2
-    assert pending["applied_opportunity"] <= guarded.fighters["player"].opportunity
     return guarded
+
+
+def _guard_layers(state: Combat):
+    return [
+        layer
+        for layer in state.fighters["player"].barrier_layers
+        if layer.identity == ("player.entity", GUARDA)
+    ]
 
 
 @pytest.mark.parametrize(
@@ -220,7 +225,7 @@ def test_placas_internas_composes_with_path_equipment_and_single_final_rounding(
         + equipment.rune_points[2]
     )
     raw = (raw * (D(1) + equipment.enchantment_percent[2])
-           + equipment.enchantment_points[2]) * D("1.015")
+           + equipment.enchantment_points[2]) * D("1.01")
     expected = raw.quantize(D(1), rounding=ROUND_CEILING)
 
     assert actual.defense == expected
@@ -253,112 +258,40 @@ def test_placas_internas_static_result_survives_combat_snapshot_roundtrip():
     assert restored.fighters["player"].stats == stats
 
 
-def test_guarda_preparada_requires_actual_defender_reduction_and_is_idempotent_per_action():
-    state = _battle(talents=(GUARDA,), enemy_hit_count=3)
-    guarded = _prime_guard(state)
-    assert guarded.fighters["player"].retaliation_charges == 1
-    assert len(
-        [event for event in guarded.mechanic_events if event.retaliation_event == "granted"]
-    ) == 1
-
-    no_reduction = _battle(talents=(GUARDA,))
-    no_reduction.fighters["player"].stats = replace(
-        no_reduction.fighters["player"].stats, evasion=D(100)
+def test_guarda_preparada_turns_a_defended_hit_into_a_four_percent_barrier():
+    guarded = _prime_guard(_battle(talents=(GUARDA,)))
+    player = guarded.fighters["player"]
+    layers = _guard_layers(guarded)
+    assert len(layers) == 1
+    assert layers[0].remaining == 2
+    assert player.barrier == game_ceil(player.stats.hp * D("0.04"))
+    assert any(
+        "sentinela.guarda_preparada" in event.path_triggers
+        for event in guarded.mechanic_events
     )
-    no_reduction = act(no_reduction, "defend")
-    assert "guard_prepared_barrier" not in no_reduction.fighters["player"].path_state
+    assert _guard_layers(_prime_guard(_battle())) == []
 
 
-def test_guarda_preparada_boosts_only_the_next_barrier_action_and_expires_after_two_turns():
-    state = _prime_guard(_battle(talents=(GUARDA,)))
-    state.ai_cycle = ("hold",)
-    state = act(state, "wall_a", target_id="player.entity")
-    first = _player_event(state, "wall_a")
-    assert first.barrier_power_multiplier == D("1.06")
-    assert "sentinela.guarda_preparada" in first.path_triggers
-    assert first.barrier_value == D("64")
-    assert "guard_prepared_barrier" not in state.fighters["player"].path_state
-
-    state = act(state, "wall_b", target_id="player.entity")
-    second = _player_event(state, "wall_b")
-    assert second.barrier_power_multiplier == D(1)
-    assert len(state.fighters["player"].barrier_layers) == 2
-    assert {
-        layer.identity for layer in state.fighters["player"].barrier_layers
-    } == {("player.entity", "wall_a"), ("player.entity", "wall_b")}
-    from asterion.domain.combat import _deal_combat_damage
-
-    actual_damage, absorbed = _deal_combat_damage(
-        state, "player", D(80), source_key="enemy"
+def test_guarda_preparada_needs_real_reduction_and_keeps_one_layer():
+    dodged = _battle(talents=(GUARDA,))
+    dodged.fighters["player"].stats = replace(
+        dodged.fighters["player"].stats, evasion=D(100)
     )
-    assert actual_damage == ZERO
-    assert absorbed == D(80)
-    assert state.fighters["player"].barrier == D(44)
+    assert _guard_layers(act(dodged, "defend")) == []
 
-    expiring = _prime_guard(_battle(talents=(GUARDA,)))
-    fighter = expiring.fighters["player"]
-    applied = fighter.path_state["guard_prepared_barrier"]["applied_opportunity"]
-    fighter.opportunity = applied + 1
-    from asterion.domain.combat import _tick_path_resources
-
-    _tick_path_resources(expiring, "player")
-    assert fighter.path_state["guard_prepared_barrier"]["remaining"] == 1
-    fighter.opportunity = applied + 2
-    _tick_path_resources(expiring, "player")
-    assert "guard_prepared_barrier" not in fighter.path_state
+    many_hits = _prime_guard(_battle(talents=(GUARDA,), enemy_hit_count=3))
+    assert len(_guard_layers(many_hits)) == 1
+    assert len(_guard_layers(_prime_guard(many_hits))) == 1
 
 
-def test_guarda_preparada_invalid_barrier_target_does_not_consume_pending_trigger():
-    state = _prime_guard(_battle(talents=(GUARDA,)))
-    rejected = act(state, "wall_a", target_id="not-in-encounter")
-    assert rejected.version == state.version
-    assert rejected.events == state.events
-    assert rejected.fighters["player"].cooldowns == state.fighters["player"].cooldowns
-    assert "guard_prepared_barrier" in state.fighters["player"].path_state
-
-
-def test_guarda_preparada_refreshes_same_source_and_respects_pvp_aggregate_cap():
-    state = _prime_guard(_battle(talents=(GUARDA,)))
-    state.ai_cycle = ("hold",)
-    state = act(state, "wall_a", target_id="player.entity")
-    first = _player_event(state, "wall_a")
-    assert first.barrier_power_multiplier == D("1.06")
-    state = act(state, "wall_a", target_id="player.entity")
-    second = _player_event(state, "wall_a")
-    assert second.barrier_power_multiplier == D(1)
-    assert len(state.fighters["player"].barrier_layers) == 1
-    assert second.barrier_value == D("60")
-
-    pvp = _prime_guard(_battle(talents=(GUARDA,), pvp=True))
-    fighter = pvp.fighters["player"]
-    fighter.barrier = D(350)
-    fighter.barrier_remaining = 3
-    fighter.barrier_source = "preexisting"
-    pvp.ai_cycle = ("hold",)
-    pvp = act(pvp, "wall_a", target_id="player.entity")
-    assert pvp.fighters["player"].barrier <= fighter.stats.hp * D("0.35")
-    assert _player_event(pvp, "wall_a").barrier_power_multiplier == D("1.06")
-    assert "guard_prepared_barrier" not in pvp.fighters["player"].path_state
-
-
-def test_guarda_preparada_pending_state_persists_and_clears_on_combat_end_or_death():
+def test_guarda_preparada_barrier_expires_and_survives_the_codec():
     state = _prime_guard(_battle(talents=(GUARDA,)))
     restored = decode(encode(state), state.id, state.ruleset, state.version)
-    assert restored.fighters["player"].path_state["guard_prepared_barrier"] == state.fighters[
-        "player"
-    ].path_state["guard_prepared_barrier"]
-
-    from asterion.domain.combat import _finish_combat
-
-    _finish_combat(restored, "victory")
-    assert "guard_prepared_barrier" not in restored.fighters["player"].path_state
-
-    defeated = _prime_guard(_battle(talents=(GUARDA,)))
-    from asterion.domain.combat import _deal_combat_damage
-
-    _deal_combat_damage(defeated, "player", D(10000), source_key="enemy")
-    dead = defeated.fighters["player"]
-    assert "guard_prepared_barrier" not in dead.path_state
+    assert _guard_layers(restored) == _guard_layers(state)
+    restored.ai_cycle = ("hold",)
+    for _ in range(2):
+        restored = act(restored, "attack", target_id="enemy")
+    assert _guard_layers(restored) == []
 
 
 def test_tier_15_25_and_35_choices_are_valid_at_their_levels():

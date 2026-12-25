@@ -497,7 +497,9 @@ def test_selo_da_penitencia_reduces_healing_and_uses_julgamento_once():
     result = act(combat, art_id, target_id="enemy")
     event = next(event for event in result.events if event.action == art_id)
     effect = next(effect for effect in result.fighters["enemy"].effects if effect.id == art_id)
-    assert event.calculated_damage == direct_damage(D(100), D("1.15"), D(0), 22)
+    assert event.calculated_damage == direct_damage(
+        D(100), D("1.25") * D("1.15"), D(0), 22
+    )
     assert event.path_power_multiplier == D("1.15")
     assert effect.stat == "healing_received" and effect.magnitude == D("0.20")
     assert effect.remaining == 2

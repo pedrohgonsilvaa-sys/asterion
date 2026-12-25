@@ -22,7 +22,6 @@ from asterion.domain.combat import (
     _fighter_stat,
 )
 from asterion.domain.dungeons import (
-    DIFFICULTIES,
     weighted_material_for_ordinal,
 )
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -38,7 +37,7 @@ from asterion.infrastructure.db.combat_codec import decode, encode
 D = Decimal
 
 
-def _combat(ordinal: int, *, difficulty: str = "stable", group_size: int = 1):
+def _combat(ordinal: int, *, group_size: int = 1):
     return create_altos_pedreira_combat(
         uuid4(),
         name="Aventureiro",
@@ -46,16 +45,15 @@ def _combat(ordinal: int, *, difficulty: str = "stable", group_size: int = 1):
         race="remanescente",
         hp=D(5000),
         level=47,
-        difficulty=difficulty,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
         ordinal=ordinal,
-        run_seed=f"altos-pedreira:{ordinal}:{difficulty}:{group_size}",
+        run_seed=f"altos-pedreira:{ordinal}:{group_size}",
         initial_group_size=group_size,
     )
 
 
-def test_altos_pedreira_family_and_difficulty_gates_are_canonical():
+def test_altos_pedreira_family_is_canonical():
     family = DUNGEON_FAMILIES[ALTOS_PEDREIRA_FAMILY_ID]
     assert family.family_id == "dungeon.altos.pedreira_contrapeso"
     assert family.entry_location == "Pedreiras Suspensas"
@@ -77,7 +75,6 @@ def test_altos_pedreira_has_five_exact_encounters_and_zero_economy_for_elements(
     for ordinal, creature_ids in expected.items():
         run = SimpleNamespace(
             dungeon_family_id=ALTOS_PEDREIRA_FAMILY_ID,
-            difficulty="rupture",
             initial_group_size=4,
             reference_level=60,
         )
@@ -88,7 +85,7 @@ def test_altos_pedreira_has_five_exact_encounters_and_zero_economy_for_elements(
         assert {
             creature_id for creature_id, _level, _category in _enemy_rewards_for(run, ordinal)
         } == {spec.creature.creature_id for spec in specs if spec.required_for_victory}
-    fourth = altos_pedreira_encounter_specs(4, "stable", 1)
+    fourth = altos_pedreira_encounter_specs(4, 1)
     travas = [spec for spec in fourth if spec.fighter_key.startswith("trava_")]
     assert len(travas) == 3
     assert all(spec.passive and not spec.required_for_victory for spec in travas)
@@ -129,7 +126,7 @@ def test_altos_pedreira_creatures_use_published_actions_and_boss_phases():
     assert elite.enemy_actions["curso_completo"].prepared is True
     assert elite.enemy_actions["curso_completo"].coefficient == D("1.75")
 
-    boss = _combat(5, difficulty="rupture", group_size=4)
+    boss = _combat(5, group_size=4)
     assert set(boss.enemy_actions) == {
         "impacto_carro",
         "cabo_tensao",
@@ -177,22 +174,10 @@ def test_altos_pedreira_boss_constraints_survive_combat_snapshot_codec():
 
 def test_altos_pedreira_settlement_recipe_and_knowledge_contracts():
     family = DUNGEON_FAMILIES[ALTOS_PEDREIRA_FAMILY_ID]
-    assert dict(family.completion_xp_by_difficulty) == {
-        "stable": 76,
-        "fractured": 94,
-        "rupture": 147,
-    }
-    assert dict(family.first_clear_xp_by_difficulty) == {
-        "stable": 122,
-        "fractured": 150,
-        "rupture": 235,
-    }
-    assert dict(family.crowns_by_difficulty) == {"stable": 65, "fractured": 97, "rupture": 180}
+    assert family.completion_xp == 76
+    assert family.first_clear_xp == 122
+    assert family.crowns == 65
     assert family.basic_material_weights == ALTOS_PEDREIRA_BASIC_MATERIAL_WEIGHTS
-    assert DIFFICULTIES["rupture"].reference_level == 60
-    assert DIFFICULTIES["rupture"].cores == 4
-    assert DIFFICULTIES["rupture"].catalysts == 4
-    assert DIFFICULTIES["rupture"].fragments == 7
     assert ALTOS_PEDREIRA_CORE_ID == family.core_id
     assert ALTOS_PEDREIRA_FIRST_CLEAR_PREFIX == family.first_clear_prefix
     assert ALTOS_PEDREIRA_RECIPE_UNLOCK == family.recipe_unlock

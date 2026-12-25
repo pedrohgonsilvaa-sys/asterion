@@ -24,7 +24,6 @@ from asterion.domain.combat import (
     _damage_aura_reduction,
     _resolve_phase_triggers,
 )
-from asterion.domain.dungeons import DIFFICULTIES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.professions import ALTOS_BASTILHA_CORE, canonical_recipe
 from asterion.domain.road import (
@@ -39,7 +38,7 @@ from asterion.infrastructure.db.combat_codec import decode, encode
 D = Decimal
 
 
-def _combat(ordinal: int, *, difficulty: str = "stable", group_size: int = 1):
+def _combat(ordinal: int, *, group_size: int = 1):
     return create_altos_bastilha_combat(
         uuid4(),
         name="Aventureiro",
@@ -47,11 +46,10 @@ def _combat(ordinal: int, *, difficulty: str = "stable", group_size: int = 1):
         race="remanescente",
         hp=D(5_000),
         level=50,
-        difficulty=difficulty,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
         ordinal=ordinal,
-        run_seed=f"altos-bastilha:{ordinal}:{difficulty}:{group_size}",
+        run_seed=f"altos-bastilha:{ordinal}:{group_size}",
         initial_group_size=group_size,
     )
 
@@ -75,7 +73,6 @@ def test_altos_bastilha_family_gates_encounters_and_reward_contract_are_canonica
     for ordinal, creature_ids in expected.items():
         run = SimpleNamespace(
             dungeon_family_id=ALTOS_BASTILHA_FAMILY_ID,
-            difficulty="rupture",
             initial_group_size=4,
             reference_level=60,
         )
@@ -85,34 +82,16 @@ def test_altos_bastilha_family_gates_encounters_and_reward_contract_are_canonica
             creature_id for creature_id, _level, _category in _enemy_rewards_for(run, ordinal)
         } == {spec.creature.creature_id for spec in specs if spec.required_for_victory}
 
-    anchors = altos_bastilha_encounter_specs(5, "stable", 1)[1:]
+    anchors = altos_bastilha_encounter_specs(5, 1)[1:]
     assert len(anchors) == 2
     assert all(spec.passive and spec.initially_inactive for spec in anchors)
     assert all(not spec.required_for_victory for spec in anchors)
     assert all(spec.stat_multipliers.hp == D("0.20") for spec in anchors)
     assert all(spec.stat_multipliers.defense == D("0.80") for spec in anchors)
-    assert dict(family.completion_xp_by_difficulty) == {
-        "stable": 76,
-        "fractured": 93,
-        "rupture": 139,
-    }
-    assert dict(family.first_clear_xp_by_difficulty) == {
-        "stable": 122,
-        "fractured": 149,
-        "rupture": 222,
-    }
-    assert dict(family.crowns_by_difficulty) == {
-        "stable": 68,
-        "fractured": 102,
-        "rupture": 180,
-    }
+    assert family.completion_xp == 76
+    assert family.first_clear_xp == 122
+    assert family.crowns == 68
     assert family.basic_material_weights == ALTOS_BASTILHA_BASIC_MATERIAL_WEIGHTS
-    assert DIFFICULTIES["rupture"].reference_level == 60
-    assert (
-        DIFFICULTIES["rupture"].cores,
-        DIFFICULTIES["rupture"].catalysts,
-        DIFFICULTIES["rupture"].fragments,
-    ) == (4, 4, 7)
     assert ALTOS_BASTILHA_CORE_ID == ALTOS_BASTILHA_CORE
 
     recipe = canonical_recipe(ALTOS_BASTILHA_RECIPE_UNLOCK)
@@ -175,7 +154,7 @@ def test_altos_bastilha_elites_and_guardian_use_canonical_actions_and_phases():
     assert coordinator.enemy_actions["sobrecarga_linha"].coefficient == D("1.64")
 
     solo = _combat(5)
-    group = _combat(5, difficulty="rupture", group_size=4)
+    group = _combat(5, group_size=4)
     assert set(solo.enemy_actions) == {
         "e0_impacto_sustentacao",
         "e0_linha_carga",

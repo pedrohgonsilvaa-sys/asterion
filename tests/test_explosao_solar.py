@@ -271,7 +271,7 @@ def test_solar_consumes_julgamento_once_and_applies_path_power_to_every_target(p
         effect for effect in updated_player.effects
         if effect.id == "class_mechanic.luminar.alternancia_radiante.agility"
     ]
-    assert len(buffs) == 1 and buffs[0].remaining == 1
+    assert len(buffs) == 1 and buffs[0].remaining == 2
 
 
 def test_solar_renews_fulgor_and_respects_persistent_duration():
@@ -337,7 +337,7 @@ def test_solar_uses_independent_barriers_and_aggregates_vampirism_once():
     assert events[first.id].barrier_absorbed == D(85)
     assert events[second.id].effective_damage == 0
     total_hp_damage = sum((event.effective_damage for event in events.values()), D(0))
-    expected_heal = min(total_hp_damage * D("0.12"), D(30)).to_integral_value(
+    expected_heal = min(total_hp_damage * D("0.10"), D(25)).to_integral_value(
         rounding="ROUND_CEILING"
     )
     assert result.fighters["player"].hp == D(300) + expected_heal

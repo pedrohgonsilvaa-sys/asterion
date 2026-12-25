@@ -43,7 +43,7 @@ from asterion.infrastructure.db.models import (
 D = Decimal
 
 
-def _combat(ordinal: int, *, difficulty: str = "stable", group_size: int = 1):
+def _combat(ordinal: int, *, group_size: int = 1):
     return create_galleries_combat(
         uuid4(),
         name="Heroa",
@@ -51,12 +51,11 @@ def _combat(ordinal: int, *, difficulty: str = "stable", group_size: int = 1):
         race="remanescente",
         hp=D(5000),
         level=9,
-        difficulty=difficulty,
         reference_level=9,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
         ordinal=ordinal,
-        run_seed=f"gallery-{ordinal}-{difficulty}-{group_size}",
+        run_seed=f"gallery-{ordinal}-{group_size}",
         initial_group_size=group_size,
     )
 
@@ -188,7 +187,7 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
 def test_gallery_encounter_catalog_is_canonical_and_has_no_variants(
     ordinal, creature_ids
 ):
-    specs = gallery_encounter_specs(ordinal, "stable", 1, 9)
+    specs = gallery_encounter_specs(ordinal, 1, 9)
     assert tuple(spec.creature.creature_id for spec in specs) == creature_ids
     assert all(spec.variant is None for spec in specs)
 
@@ -341,14 +340,9 @@ def test_boss_fragment_aura_phase_activation_revival_and_codec():
     assert restored.damage_auras == repeated.damage_auras
 
 
-@pytest.mark.parametrize(
-    ("difficulty", "start_opportunity"),
-    (("stable", 12), ("fractured", 10), ("rupture", 8)),
-)
-def test_gallery_boss_pressure_precedes_priority_ai_and_persists(
-    difficulty, start_opportunity
-):
-    state = _combat(5, difficulty=difficulty)
+def test_gallery_boss_pressure_precedes_priority_ai_and_persists():
+    start_opportunity = 12
+    state = _combat(5)
     enemy = state.fighters["enemy"]
     enemy.opportunity = start_opportunity
     chosen = _enemy_action(state, "enemy")
@@ -377,8 +371,8 @@ def test_gallery_damage_event_uses_pressure_bonus_despite_priority_ai():
 
 
 def test_custodio_egide_aoe_prepared_action_and_pressure_profiles():
-    for difficulty, expected_start in (("stable", 12), ("fractured", 10), ("rupture", 8)):
-        combat = _combat(5, difficulty=difficulty, group_size=1)
+    for expected_start in (12,):
+        combat = _combat(5, group_size=1)
         boss = combat.fighters["enemy"]
         barrier = next(
             action

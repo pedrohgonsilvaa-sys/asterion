@@ -18,6 +18,7 @@ from asterion.application.chronicle_encounters import (
 from asterion.application.groups import ActivityProposalView, GroupService
 from asterion.application.prologue import CombatView
 from asterion.application.road import RoadService
+from asterion.domain.balance import chronicle_encounter_factors
 from asterion.domain.campaign_combat import (
     campaign_boss_multipliers,
     scale_campaign_boss_stats,
@@ -165,12 +166,18 @@ def test_only_chefes_scale_with_the_group():
     for roster in (2, 3, 4):
         boss = _combat(CR01_AGUARDA_RESPOSTA, 20, roster).fighters["enemy"].stats
         solo = road_enemy_stats(CR01_AGUARDA_RESPOSTA, 20)
+        own = StatMultipliers(
+            *chronicle_encounter_factors(CR01_AGUARDA_RESPOSTA.creature_id, roster, 20), D(1), D(1)
+        )
         assert boss == road_enemy_stats(
-            CR01_AGUARDA_RESPOSTA, 20, None, campaign_boss_multipliers(roster)
+            CR01_AGUARDA_RESPOSTA, 20, None, campaign_boss_multipliers(roster), own
         )
         assert solo.defense == boss.defense
         elite = _combat(CR01_MULTIDAO_REPETIDA, 20, roster).fighters["enemy"].stats
-        assert elite == road_enemy_stats(CR01_MULTIDAO_REPETIDA, 20)
+        own = StatMultipliers(
+            *chronicle_encounter_factors(CR01_MULTIDAO_REPETIDA.creature_id, 1, 20), D(1), D(1)
+        )
+        assert elite == road_enemy_stats(CR01_MULTIDAO_REPETIDA, 20, None, own)
         add = _combat(CR01_MESTRE_DE_TURNO, 20, roster).fighters[ADD_KEY].stats
         assert add.hp == road_enemy_stats(
             CR01_REPETIDOR, 20, None, StatMultipliers(D("0.50"), D(1), D(1), D(1))
@@ -305,7 +312,14 @@ async def test_solo_chefe_first_victory_pays_xp_objective_and_feat(database):
     view = await service.start(ANA, 4, 4, now=WEEK4)
     assert isinstance(view, CombatView)
     assert set(view.combat.fighters) == {"player", "enemy", ADD_KEY}
-    assert view.combat.fighters["enemy"].stats == road_enemy_stats(CR01_MESTRE_DE_TURNO, 8)
+    own = StatMultipliers(
+        *chronicle_encounter_factors(CR01_MESTRE_DE_TURNO.creature_id, 1, 8),
+        Decimal(1),
+        Decimal(1),
+    )
+    assert view.combat.fighters["enemy"].stats == road_enemy_stats(
+        CR01_MESTRE_DE_TURNO, 8, None, own
+    )
     async with database[1].begin() as session:
         from asterion.application.scripted_combat import current_combat
         from asterion.infrastructure.db.models import GameActivity
@@ -347,7 +361,14 @@ async def test_group_chefe_scales_counts_eligible_and_ignores_helpers(database, 
     )
     assert isinstance(view, CombatView) and view.campaign_shared
     boss = view.combat.fighters["enemy"].stats
-    assert boss == road_enemy_stats(CR01_MESTRE_DE_TURNO, 8, None, campaign_boss_multipliers(3))
+    own = StatMultipliers(
+        *chronicle_encounter_factors(CR01_MESTRE_DE_TURNO.creature_id, 3, 8),
+        Decimal(1),
+        Decimal(1),
+    )
+    assert boss == road_enemy_stats(
+        CR01_MESTRE_DE_TURNO, 8, None, campaign_boss_multipliers(3), own
+    )
     await _shared_boss_hp(database, view.activity_id, 1)
     result = None
     for _ in range(12):

@@ -82,7 +82,7 @@ EXPECTED_MISSING = {
         "feat.tdo.a_ordem_interrompida",
         "feat.tdo.a_ordem_ainda_permanece",
     },
-    "fractured": {"feat.tdo.cinzas_fraturadas"},
+    "repeated_clears": {"feat.tdo.cinzas_fraturadas"},
     "bestiary_base": {
         "feat.tdo.cacador_do_ocaso",
         "feat.tdo.entre_aquilo_que_caca",
@@ -226,8 +226,6 @@ async def _install_feat_facts(session, character_id, omission):
         GALLERIES_ID,
         f"{CRYPT_CLEAR}stable",
         f"{GALLERIES_CLEAR}stable",
-        f"{CRYPT_CLEAR}fractured",
-        f"{GALLERIES_CLEAR}fractured",
     }
     if omission == "hidden_depths":
         unlock_ids.remove(GALLERIES_ID)
@@ -235,8 +233,6 @@ async def _install_feat_facts(session, character_id, omission):
         unlock_ids.remove(f"{CRYPT_CLEAR}stable")
     if omission == "galleries_stable":
         unlock_ids.remove(f"{GALLERIES_CLEAR}stable")
-    if omission == "fractured":
-        unlock_ids.remove(f"{GALLERIES_CLEAR}fractured")
     session.add_all(
         Unlock(character_id=character_id, unlock_id=unlock_id) for unlock_id in unlock_ids
     )

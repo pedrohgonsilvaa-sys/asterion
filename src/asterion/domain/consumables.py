@@ -10,6 +10,10 @@ from types import MappingProxyType
 # Barreira do Preparado de Proteção. Divide a recarga com a Poção (cura 22%): com 12% nunca
 # compensava; com 20% vale se antecipar a um golpe forte.
 PROTECTION_MAX_HP = Decimal("0.20")
+# Limpar um efeito poupa 5 a 9% do HP e custa o turno; a Poção cura 22%. A cura pequena faz o
+# Antídoto e a Purificação valerem a pena quando há o que limpar.
+ANTIDOTE_HEAL_MAX_HP = Decimal("0.10")
+PURIFICATION_HEAL_MAX_HP = Decimal("0.10")
 
 
 class ConsumableFamily(StrEnum):
@@ -122,7 +126,7 @@ FAMILY_POLICIES = MappingProxyType(
             ConsumableTarget.SELF_DOT,
             COMBAT_CD_GROUP,
             False,
-            ("remove_dot_all_stacks:1",),
+            ("remove_dot_all_stacks:1", f"heal_max_hp:{ANTIDOTE_HEAL_MAX_HP}"),
         ),
         ConsumableFamily.VIGOR: ConsumableFamilyPolicy(
             ConsumableFamily.VIGOR,
@@ -715,11 +719,8 @@ STARTING_CONSUMABLES = MappingProxyType({"consumable.heal": 3})
 ENCOUNTER_CONSUMABLE_LIMITS = MappingProxyType(
     {"common": 3, "uncommon": 3, "elite": 3, "boss": 3}
 )
-DUNGEON_RUN_CONSUMABLE_LIMITS = MappingProxyType(
-    {"stable": 3, "fractured": 3, "rupture": 3}
-)
 OTHER_CONSUMABLE_LIMITS = MappingProxyType(
-    {"world_event": 3, "oath_trial": 3, "expedition": 3, "pvp": 0}
+    {"dungeon_run": 3, "world_event": 3, "oath_trial": 3, "expedition": 3, "pvp": 0}
 )
 
 
@@ -741,10 +742,6 @@ def consumable_limit(scope: str, key: str | None = None) -> int:
         if key is None:
             raise KeyError("Encounter category is required")
         return ENCOUNTER_CONSUMABLE_LIMITS[key]
-    if scope == "dungeon_run":
-        if key is None:
-            raise KeyError("Dungeon difficulty is required")
-        return DUNGEON_RUN_CONSUMABLE_LIMITS[key]
     if key is not None:
         raise KeyError(f"Unexpected key for Consumable budget scope: {scope}")
     return OTHER_CONSUMABLE_LIMITS[scope]

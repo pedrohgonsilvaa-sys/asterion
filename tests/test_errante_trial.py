@@ -477,7 +477,7 @@ def test_errante_combat_codec_round_trip_and_legacy_defaults():
     snapshot = encode(combat)
     restored = decode(snapshot, combat.id, combat.ruleset, combat.version)
     assert restored.prepared_action_instance_id == combat.prepared_action_instance_id
-    assert restored.player_actions[ERRANTE_ART_IDS["passo_velado"]].next_direct_crit_bonus == 10
+    assert restored.player_actions[ERRANTE_ART_IDS["passo_velado"]].next_direct_crit_bonus == 25
     assert restored.fighters["player"].next_direct_crit_bonus == Decimal("10")
     assert restored.fighters["player"].next_direct_crit_expires_opportunity == 3
     assert restored.fighters["player"].next_direct_crit_effect_id == "window"
@@ -623,7 +623,7 @@ async def test_errante_defeat_discards_attempt_state_and_retry_keeps_stage(datab
     combat = await service.combat(actor, active.attempt_id)
     assert combat is not None and combat.variant is None
     assert ERRANTE_PREPARED_ACTION_ID in combat.enemy_actions
-    assert combat.player_actions[ERRANTE_ART_IDS["passo_velado"]].next_direct_crit_bonus == 10
+    assert combat.player_actions[ERRANTE_ART_IDS["passo_velado"]].next_direct_crit_bonus == 25
     failed = await service.fail_attempt(actor, active.attempt_id, active.state_version)
     assert failed.status == "ready"
     assert failed.current_stage == 2
@@ -686,7 +686,7 @@ async def test_errante_stage_two_uses_prepared_response_and_rng_independent_wind
     assert passo_event.response_to_prepared_action_instance_id == prepared_id
     assert passo_event.actor_effect_id == "errante.passo_velado.evasao"
     assert combat.fighters["player"].stat("evasion") == (
-        combat.fighters["player"].stats.evasion + Decimal("15")
+        combat.fighters["player"].stats.evasion + Decimal("25")
     )
 
     active = await service.action(actor, active.attempt_id, combat.version, "attack")

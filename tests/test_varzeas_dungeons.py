@@ -32,7 +32,7 @@ from asterion.infrastructure.db.combat_codec import decode, encode
 D = Decimal
 
 
-def _combat(family_id, ordinal, *, difficulty="stable", group_size=1):
+def _combat(family_id, ordinal, *, group_size=1):
     family = DUNGEON_FAMILIES[family_id]
     return create_varzeas_dungeon_combat(
         uuid4(),
@@ -42,12 +42,11 @@ def _combat(family_id, ordinal, *, difficulty="stable", group_size=1):
         race="remanescente",
         hp=D(5000),
         level=40,
-        difficulty=difficulty,
         reference_level=family.reference_level,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
         ordinal=ordinal,
-        run_seed=f"varzeas:{family_id}:{ordinal}:{difficulty}:{group_size}",
+        run_seed=f"varzeas:{family_id}:{ordinal}:{group_size}",
         initial_group_size=group_size,
     )
 
@@ -93,7 +92,6 @@ def test_varzeas_dungeon_families_and_encounters_use_regional_reference_levels()
                 (),
                 {
                     "dungeon_family_id": family_id,
-                    "difficulty": "rupture",
                     "initial_group_size": 4,
                     # Rupture economic reference is 60; creature level stays regional.
                     "reference_level": 60,
@@ -211,11 +209,6 @@ def test_varzeas_dungeon_known_and_detail_screens_expose_their_family_callbacks(
             range_label="Nv.34–40",
             entry_display="Local de Entrada",
             region_display="Várzeas Carmesins",
-            difficulty_gates=(
-                ("stable", "available"),
-                ("fractured", "available"),
-                ("rupture", "first_fractured"),
-            ),
         )
         detail_screen = render_dungeons(detail)
         # Masmorras v1.0: a Masmorra escolhida leva direto a Solo ou Grupo.

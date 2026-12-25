@@ -17,6 +17,7 @@ import re
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
+from asterion.domain.balance import chronicle_encounter_factors
 from asterion.domain.chronicle_content import (
     ALTOS,
     CONFINS,
@@ -165,9 +166,17 @@ def enemy_specs(
     creature: Creature, level: int, roster_size: int = 1
 ) -> tuple[CreatureCombatantSpec, ...]:
     """The enemies of one Encontro. Only a Chefe scales with the Group (GDD §51.5)."""
+    hp, attack = chronicle_encounter_factors(creature.creature_id, roster_size, level)
+    factors = StatMultipliers(hp, attack, D(1), D(1))
     if creature.category != "boss":
-        return (CreatureCombatantSpec(creature, level, "enemy"),)
-    boss = CreatureCombatantSpec(creature, level, "enemy", campaign_boss_group_size=roster_size)
+        return (CreatureCombatantSpec(creature, level, "enemy", stat_multipliers=factors),)
+    boss = CreatureCombatantSpec(
+        creature,
+        level,
+        "enemy",
+        stat_multipliers=factors,
+        campaign_boss_group_size=roster_size,
+    )
     if creature is not CR01_MESTRE_DE_TURNO:
         return (boss,)
     # Chamada: 1 minor add with the Repetidor kit, no Group scaling, optional to defeat.

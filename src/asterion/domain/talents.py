@@ -52,7 +52,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
                 ("Carne de Pedra", "+4% HP"),
                 (
                     "Ritmo de Guarda",
-                    "Retaliação válida concede +5% AGI até o fim do próximo turno.",
+                    "+4% AGI; Retaliação válida concede +10% AGI por 2T.",
                 ),
             ),
         ),
@@ -63,7 +63,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
                 ("Placas Internas", "+5% DEF"),
                 (
                     "Guarda Preparada",
-                    "Após Defender reduzir Dano Direto, próxima Barreira em 2T +6%.",
+                    "Defender que reduz Dano Direto concede Barreira de 4% do HP por 2T.",
                 ),
             ),
         ),
@@ -71,7 +71,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             25,
             (
                 ("Pressão de Fissuras", "+5% Dano Direto contra alvo com −DEF."),
-                ("Firme sob Impacto", "Ação inimiga que remove ≥8% HP concede +5% DEF por 1T."),
+                ("Firme sob Impacto", "Ação inimiga que remove ≥8% HP concede +10% DEF por 2T."),
                 ("Retaliação Persistente", "+1T de duração de Retaliação, sem carga extra."),
             ),
         ),
@@ -110,7 +110,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Fio Afiado", "+3% ATQ"),
                 ("Passo Prudente", "+4% HP"),
-                ("Instinto Rápido", "+5% AGI"),
+                ("Instinto Rápido", "+8% AGI"),
             ),
         ),
         (
@@ -126,7 +126,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Precisão Cruel", "+4% CRIT"),
                 ("Couro Leve", "+5% DEF"),
-                ("Passos da Sombra", "Ao aplicar efeito negativo, +5% AGI até o próximo turno."),
+                ("Passos da Sombra", "Ao aplicar efeito negativo, +10% AGI por 2T."),
             ),
         ),
         (
@@ -142,7 +142,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Fio Perfurante", "+4% PRE"),
                 ("Pele Endurecida", "−8% dano de DoT recebido."),
-                ("Ritmo Predatório", "Após Oportunismo, +5% AGI no próximo turno."),
+                ("Ritmo Predatório", "Após Oportunismo, +10% AGI por 2T."),
             ),
         ),
         (
@@ -163,7 +163,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Mão Firme", "+3% ATQ"),
                 ("Sobrevivente das Trilhas", "+4% HP"),
-                ("Passo do Caçador", "+5% AGI"),
+                ("Passo do Caçador", "+8% AGI"),
             ),
         ),
         (
@@ -189,7 +189,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             35,
             (
                 ("Alvo Exposto", "Com ≥2 Mira, +5% Dano Direto."),
-                ("Recuo Instintivo", "Na primeira vez com ≤40% HP, +8% DEF por 1T."),
+                ("Recuo Instintivo", "Na primeira vez com ≤40% HP, +20% DEF por 3T."),
                 ("Visão Persistente", "Ao trocar alvo, preserva 1 Mira no anterior por 1T."),
             ),
         ),
@@ -198,7 +198,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Ponto Fraco", "Com ≥3 Mira, +6% CRIT."),
                 ("Couro de Campo", "−8% dano de DoT recebido."),
-                ("Leitura de Movimento", "Ao aplicar −AGI, +5% AGI por 1T."),
+                ("Leitura de Movimento", "+4% AGI; ao aplicar −AGI, +10% AGI por 2T."),
             ),
         ),
         (
@@ -219,7 +219,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Fio Potente", "+3% ATQ"),
                 ("Trama Vital", "+4% HP"),
-                ("Passo Entre Fios", "+5% AGI"),
+                ("Passo Entre Fios", "+8% AGI"),
             ),
         ),
         (
@@ -235,7 +235,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Fio Perfurante", "+4% PRE"),
                 ("Proteção Tecida", "Barreiras recebidas +8%."),
-                ("Alternância Fluida", "Consumir Trama concede +5% AGI por 1T."),
+                ("Alternância Fluida", "Consumir Trama concede +10% AGI por 2T."),
             ),
         ),
         (
@@ -249,7 +249,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             45,
             (
-                ("Ruptura Profunda", "Dano Direto contra alvo com DoT +5%."),
+                ("Ruptura Profunda", "+3% Dano Direto; +6% contra alvo com DoT ou Debuff."),
                 ("Tecelagem Defensiva", "Primeira Barreira própria no combate +10%."),
                 (
                     "Eco de Alternância",
@@ -278,7 +278,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Visão Cruel", "+3% ATQ"),
                 ("Pressentimento Vital", "+4% HP"),
-                ("Passos do Destino", "+5% AGI"),
+                ("Passos do Destino", "+8% AGI"),
             ),
         ),
         (
@@ -294,7 +294,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Destino Exposto", "+4% CRIT"),
                 ("Antevisão Defensiva", "Enquanto sob Barreira, +10% DEF."),
-                ("Leitura dos Sinais", "Ao aplicar Presságio em inimigo, +5% AGI por 1T."),
+                ("Leitura dos Sinais", "Ao aplicar Presságio em inimigo, +10% AGI por 2T."),
             ),
         ),
         (
@@ -313,7 +313,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Fraqueza Prevista", "+5% Dano Direto contra alvo com Debuff."),
                 ("Mente Velada", "Magnitude de Debuff numérico removível recebido −6%."),
-                ("Sequência Profética", "Consumir Presságio concede +3% AGI por 1T."),
+                ("Sequência Profética", "Consumir Presságio concede +10% AGI por 2T."),
             ),
         ),
         (
@@ -334,7 +334,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Luz Incisiva", "+3% ATQ"),
                 ("Vitalidade Solar", "+4% HP"),
-                ("Clarão Ágil", "+5% AGI"),
+                ("Clarão Ágil", "+8% AGI"),
             ),
         ),
         (
@@ -350,14 +350,14 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Luz Perfurante", "+4% PRE"),
                 ("Égide Densa", "Barreiras aplicadas +8%."),
-                ("Alternância Radiante", "Consumir Fulgor/Julgamento concede +4% AGI por 1T."),
+                ("Alternância Radiante", "Consumir Fulgor/Julgamento concede +10% AGI por 2T."),
             ),
         ),
         (
             35,
             (
                 ("Veredito Ardente", "Dano Direto fortalecido por Julgamento +4% potência."),
-                ("Cura Prudente", "Cura em alvo com ≤40% HP +10%."),
+                ("Cura Prudente", "Cura em alvo com ≤60% HP +15%."),
                 (
                     "Ciclo Luminoso",
                     "Primeiro Fulgor/Julgamento que expira sem uso no combate renova por 1T.",
@@ -371,7 +371,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
                 ("Luz Protetora", "Enquanto sob Barreira, +10% DEF."),
                 (
                     "Fluxo Restaurador",
-                    "Cura efetiva consumindo Fulgor concede +4% DEF ao alvo por 1T.",
+                    "Cura efetiva consumindo Fulgor concede +10% DEF ao alvo por 2T.",
                 ),
             ),
         ),
@@ -407,12 +407,14 @@ _STATIC_TALENT_MODIFIERS = {
     "pressentimento vital": {"hp_percent": Decimal("0.04")},
     "luz incisiva": {"attack_percent": Decimal("0.03")},
     "vitalidade solar": {"hp_percent": Decimal("0.04")},
-    "instinto rápido": {"agility_percent": Decimal("0.05")},
+    "instinto rápido": {"agility_percent": Decimal("0.08")},
+    "ritmo de guarda": {"agility_percent": Decimal("0.04")},
+    "leitura de movimento": {"agility_percent": Decimal("0.04")},
     "reflexo": {"evasion_points": Decimal("2")},
-    "passo do caçador": {"agility_percent": Decimal("0.05")},
-    "passo entre fios": {"agility_percent": Decimal("0.05")},
-    "passos do destino": {"agility_percent": Decimal("0.05")},
-    "clarão ágil": {"agility_percent": Decimal("0.05")},
+    "passo do caçador": {"agility_percent": Decimal("0.08")},
+    "passo entre fios": {"agility_percent": Decimal("0.08")},
+    "passos do destino": {"agility_percent": Decimal("0.08")},
+    "clarão ágil": {"agility_percent": Decimal("0.08")},
     "placas internas": {"defense_percent": Decimal("0.05")},
     "precisão cruel": {"crit_points": Decimal("4")},
     "couro leve": {"defense_percent": Decimal("0.05")},

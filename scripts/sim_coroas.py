@@ -126,7 +126,7 @@ def live(profile, days, defeat: float, seed: str, limit: int, drop: float):
                 gain += share * (
                     profile.contracts * contracts.contract_reward(f"R{index + 1}", level).crowns
                     + profile.events / profile.days_per_week * ceil_crowns("0.50", level)
-                    + profile.dungeons / profile.days_per_week * dungeon_crowns(level, "stable")
+                    + profile.dungeons / profile.days_per_week * dungeon_crowns(level)
                     + 50 / 7
                 )
                 wallet += gain

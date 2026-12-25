@@ -194,7 +194,7 @@ def _observe_public_effect(character_class, path, talent_ids, stats):
         ]
         result = act(state, action_id, target_id=target_id)
         event = next(item for item in reversed(result.events) if item.action == action_id)
-        assert event.path_power_multiplier == D("1.05")
+        assert event.path_power_multiplier == D("1.06")
         assert "tecelao.ruptura_profunda" in event.path_triggers
         return
 

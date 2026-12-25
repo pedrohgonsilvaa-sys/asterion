@@ -94,7 +94,7 @@ def test_ca4_creature_categories():
 
 def test_ca5_remanescente_errante():
     assert _ints(resolve_combat_stats("errante", 1, "remanescente")) == (39, 8, 5, 6)
-    assert _ints(resolve_combat_stats("errante", 60, "remanescente")) == (624, 128, 79, 89)
+    assert _ints(resolve_combat_stats("errante", 60, "remanescente")) == (621, 128, 78, 88)
 
 
 def test_ca6_scales_enter_before_the_single_ceil():
@@ -161,14 +161,8 @@ def test_ca12_path_switch_and_respec():
 
 def test_c_derived_values_use_a_single_ceil():
     assert ceil_crowns(D("0.15"), 1) == 2
-    assert dungeon_crowns(1, next(iter(_difficulties()))) >= 1
+    assert dungeon_crowns(1) >= 1
     assert ENHANCEMENT_BASE == (3, 6, 10, 16, 24, 34)
-
-
-def _difficulties():
-    from asterion.domain.dungeons import DIFFICULTIES
-
-    return DIFFICULTIES
 
 
 def test_ca14_frozen_vigor_with_ceil():

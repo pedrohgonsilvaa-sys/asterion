@@ -404,8 +404,8 @@ def test_alternancia_radiante_applies_after_fulgor_commit_and_is_codec_stable():
 
     assert "luminar.fulgor_consumido" in event.path_triggers
     assert "luminar.alternancia_radiante" in event.path_triggers
-    assert len(buffs) == 1 and buffs[0].magnitude == D("0.04")
-    assert buffs[0].remaining == 1
+    assert len(buffs) == 1 and buffs[0].magnitude == D("0.10")
+    assert buffs[0].remaining == 2
     assert buff_id not in event.actor_effect_ids
     assert "luminar_state" not in result.fighters["player"].path_state
     assert "luminar.julgamento_gerado" not in event.path_triggers
@@ -414,12 +414,16 @@ def test_alternancia_radiante_applies_after_fulgor_commit_and_is_codec_stable():
     restored_buffs = [
         effect for effect in restored.fighters["player"].effects if effect.id == buff_id
     ]
-    assert len(restored_buffs) == 1 and restored_buffs[0].remaining == 1
+    assert len(restored_buffs) == 1 and restored_buffs[0].remaining == 2
     assert act(restored, LUZ_RESTAURADORA, target_id="player") is restored
 
     after_next_turn = act(result, "defend")
-    assert not any(
+    assert any(
         effect.id == buff_id for effect in after_next_turn.fighters["player"].effects
+    )
+    after_two_turns = act(after_next_turn, "attack")
+    assert not any(
+        effect.id == buff_id for effect in after_two_turns.fighters["player"].effects
     )
 
 

@@ -94,7 +94,6 @@ def create_lair_combat(
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "dungeon": {
             "family_id": family_id,
-            "difficulty": "stable",
             "ordinal": 1,
             "seed": run_seed,
             "initial_group_size": initial_group_size,

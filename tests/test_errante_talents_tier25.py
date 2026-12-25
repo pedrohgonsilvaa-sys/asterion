@@ -364,7 +364,7 @@ def test_couro_leve_is_public_only_from_nv25_and_earlier_tiers_stay_valid():
     assert validate_active_talent_ids("errante", 25, legal) == legal
 
 
-def test_ferida_profunda_applies_bleed_then_grants_five_percent_agility_once():
+def test_ferida_profunda_applies_bleed_then_grants_ten_percent_agility_once():
     state = _battle(arts=(FERIDA_PROFUNDA,), talents=(PASSOS_DA_SOMBRA,))
     actor_opportunity = state.fighters["player"].opportunity
     resolved = act(state, FERIDA_PROFUNDA, target_id="enemy.entity")
@@ -374,11 +374,11 @@ def test_ferida_profunda_applies_bleed_then_grants_five_percent_agility_once():
     assert resolved.dot_states["enemy.entity"][0].kind == "bleed"
     assert effect is not None
     assert (effect.magnitude, effect.remaining, effect.applied_opportunity) == (
-        D("0.05"),
-        1,
+        D("0.10"),
+        2,
         actor_opportunity,
     )
-    assert resolved.fighters["player"].stat("agility") == D("105")
+    assert resolved.fighters["player"].stat("agility") == D("110")
     assert "errante.passos_da_sombra" in event.path_triggers
     assert PASSOS_EFFECT not in event.actor_effect_ids
 
@@ -574,7 +574,7 @@ def test_aoe_negative_applications_on_multiple_targets_trigger_once_for_the_acti
     assert sum(effect.id == PASSOS_EFFECT for effect in resolved.fighters["player"].effects) == 1
 
 
-def test_passos_is_not_retroactive_and_expires_after_next_owner_turn():
+def test_passos_is_not_retroactive_and_expires_after_two_owner_turns():
     state = _battle(arts=(FERIDA_PROFUNDA,), talents=(PASSOS_DA_SOMBRA,))
     initial_opportunity = state.fighters["player"].opportunity
     resolved = act(state, FERIDA_PROFUNDA, target_id="enemy.entity")
@@ -584,11 +584,13 @@ def test_passos_is_not_retroactive_and_expires_after_next_owner_turn():
     effect = _passos_effect(resolved.fighters["player"])
     assert effect is not None
     assert effect.applied_opportunity == initial_opportunity
-    assert resolved.fighters["player"].stat("agility") == D(105)
+    assert resolved.fighters["player"].stat("agility") == D(110)
 
     next_turn_action = act(resolved, "attack", target_id="enemy.entity")
     next_event = _action_event(next_turn_action, "attack")
     assert PASSOS_EFFECT in next_event.actor_effect_ids
+    assert _passos_effect(next_turn_action.fighters["player"]).remaining == 1
+    next_turn_action = act(next_turn_action, "attack", target_id="enemy.entity")
     assert _passos_effect(next_turn_action.fighters["player"]) is None
     assert next_turn_action.fighters["player"].stat("agility") == D(100)
 
@@ -602,8 +604,8 @@ def test_interleaved_enemy_turn_does_not_consume_passos_owner_duration():
     resolved = act(state, FERIDA_PROFUNDA, target_id="enemy.entity")
     effect = _passos_effect(resolved.fighters["player"])
     assert effect is not None
-    assert effect.remaining == 1
-    assert resolved.fighters["player"].stat("agility") == D(105)
+    assert effect.remaining == 2
+    assert resolved.fighters["player"].stat("agility") == D(110)
 
 
 def test_passos_reapplication_refreshes_one_source_without_stacking():
@@ -616,8 +618,8 @@ def test_passos_reapplication_refreshes_one_source_without_stacking():
     second = act(first, "negative_probe", target_id="enemy.entity")
     effects = [effect for effect in second.fighters["player"].effects if effect.id == PASSOS_EFFECT]
     assert len(effects) == 1
-    assert effects[0].magnitude == D("0.05")
-    assert effects[0].remaining == 1
+    assert effects[0].magnitude == D("0.10")
+    assert effects[0].remaining == 2
     assert effects[0].applied_opportunity >= first_opportunity
 
 
@@ -631,7 +633,7 @@ def test_passos_on_sabotador_does_not_change_interferencia_debuff_duration():
     )
     assert debuff.remaining == 3
     effect = _passos_effect(resolved.fighters["player"])
-    assert effect is not None and effect.remaining == 1 and effect.magnitude == D("0.05")
+    assert effect is not None and effect.remaining == 2 and effect.magnitude == D("0.10")
 
 
 def test_passos_and_oportunismo_are_distinct_action_start_and_application_triggers():
@@ -733,8 +735,9 @@ def test_passos_roundtrips_through_combat_codec_without_resetting_duration_or_so
         before.remaining,
         before.applied_opportunity,
     )
-    assert restored.fighters["player"].stat("agility") == D(105)
+    assert restored.fighters["player"].stat("agility") == D(110)
     consumed = act(restored, "attack", target_id="enemy.entity")
+    consumed = act(consumed, "attack", target_id="enemy.entity")
     assert _passos_effect(consumed.fighters["player"]) is None
 
 

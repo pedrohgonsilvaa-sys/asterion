@@ -22,7 +22,6 @@ from asterion.domain.combat import (
     action_target_ids,
 )
 from asterion.domain.combat_math import StatMultipliers
-from asterion.domain.dungeons import DIFFICULTIES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.nareth_bosses import configure_nareth_campaign_boss
 from asterion.domain.nareth_dungeons import (
@@ -73,7 +72,6 @@ def _dungeon_combat(family_id, ordinal, *, group_size=1):
         race="remanescente",
         hp=D(5000),
         level=30,
-        difficulty="stable",
         reference_level=26 if family_id == NARETH_GALLERIES_FAMILY_ID else 29,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
@@ -177,7 +175,7 @@ def test_nareth_dungeon_rosters_are_exact_and_mechanical_entities_are_not_catalo
     family_id, expected
 ):
     for ordinal, expected_ids in enumerate(expected, start=1):
-        specs = nareth_dungeon_encounter_specs(family_id, ordinal, "stable", 1, 29)
+        specs = nareth_dungeon_encounter_specs(family_id, ordinal, 1, 29)
         assert tuple(spec.creature.creature_id for spec in specs) == expected_ids
         assert all(spec.variant is None for spec in specs)
 
@@ -255,12 +253,11 @@ def test_nareth_dungeon_bosses_use_global_dungeon_scaling_and_preserve_phase_ent
     ):
         for size in range(1, 5):
             state = _dungeon_combat(family_id, ordinal, group_size=size)
-            profile = DIFFICULTIES["stable"]
             hp_group = D(1) + D("0.78") * (size - 1)
             attack_group = D(1) + D("0.40") * (size - 1)
             creature = next(
                 spec.creature
-                for spec in nareth_dungeon_encounter_specs(family_id, ordinal, "stable", 1, 29)
+                for spec in nareth_dungeon_encounter_specs(family_id, ordinal, 1, 29)
                 if spec.fighter_key == key
             )
             solo = _combat(creature).fighters["enemy"].stats
@@ -269,10 +266,9 @@ def test_nareth_dungeon_bosses_use_global_dungeon_scaling_and_preserve_phase_ent
             expected_hp_factor = (
                 D(3)
                 / D("2.20")
-                * profile.boss_hp_multiplier
                 * hp_group
             )
-            expected_attack_factor = profile.boss_attack_multiplier * attack_group
+            expected_attack_factor = attack_group
             if size == 1 and family_id == NARETH_OBSERVATORY_FAMILY_ID:
                 expected_hp_factor *= HARD_DUNGEON_SOLO[0]
                 expected_attack_factor *= HARD_DUNGEON_SOLO[1]

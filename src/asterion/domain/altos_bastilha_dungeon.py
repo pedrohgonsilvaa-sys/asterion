@@ -9,7 +9,6 @@ from uuid import UUID
 from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
-from asterion.domain.dungeons import DIFFICULTIES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
     ALTOS_BASTILHA_COORDENADOR_CARGA,
@@ -73,7 +72,7 @@ _ANCHOR = Creature(
 
 
 def altos_bastilha_encounter_specs(
-    ordinal: int, difficulty: str, initial_group_size: int
+    ordinal: int, initial_group_size: int
 ) -> tuple[CreatureCombatantSpec, ...]:
     if ordinal == 1:
         return (CreatureCombatantSpec(creature_for(ALTOS_VIGIA_CARGA), 48, "vigia"),)
@@ -99,7 +98,7 @@ def altos_bastilha_encounter_specs(
             creature_for(ALTOS_BASTILHA_GUARDIAO_CONTRAPESO),
             50,
             "guardiao_contrapeso",
-            stat_multipliers=_dungeon_boss_scale(difficulty, initial_group_size),
+            stat_multipliers=_dungeon_boss_scale(initial_group_size),
         )
         anchors = tuple(
             CreatureCombatantSpec(
@@ -117,13 +116,12 @@ def altos_bastilha_encounter_specs(
     raise ValueError("Bastilha Profunda encounter ordinal must be between 1 and 5.")
 
 
-def _dungeon_boss_scale(difficulty: str, group_size: int) -> StatMultipliers:
-    profile = DIFFICULTIES[difficulty]
+def _dungeon_boss_scale(group_size: int) -> StatMultipliers:
     group_hp = D(1) + GROUP_HP_STEP * (group_size - 1)
     group_attack = D(1) + GROUP_ATTACK_STEP * (group_size - 1)
     return StatMultipliers(
-        D(3) / D("2.20") * profile.boss_hp_multiplier * group_hp,
-        profile.boss_attack_multiplier * group_attack,
+        D(3) / D("2.20") * group_hp,
+        group_attack,
         D(1),
         D(1),
     )
@@ -132,7 +130,7 @@ def _dungeon_boss_scale(difficulty: str, group_size: int) -> StatMultipliers:
 def altos_bastilha_enemy_rewards(ordinal: int) -> tuple[tuple[str, int, str], ...]:
     return tuple(
         (spec.creature.creature_id, spec.level, spec.creature.category)
-        for spec in altos_bastilha_encounter_specs(ordinal, "stable", 1)
+        for spec in altos_bastilha_encounter_specs(ordinal, 1)
         if spec.required_for_victory
     )
 
@@ -145,7 +143,6 @@ def create_altos_bastilha_combat(
     race: str,
     hp: Decimal,
     level: int,
-    difficulty: str,
     equipment: EquipmentConfigurationSnapshot,
     active_art_ids: tuple[str, ...],
     ordinal: int,
@@ -153,13 +150,12 @@ def create_altos_bastilha_combat(
     initial_group_size: int = 1,
     party: tuple[PlayerCombatantSpec, ...] | None = None,
 ) -> Combat:
-    enemies = altos_bastilha_encounter_specs(ordinal, difficulty, initial_group_size)
+    enemies = altos_bastilha_encounter_specs(ordinal, initial_group_size)
 
     def configure(state: Combat) -> None:
         state.configuration_snapshot = (state.configuration_snapshot or {}) | {
             "dungeon": {
                 "family_id": ALTOS_BASTILHA_FAMILY_ID,
-                "difficulty": difficulty,
                 "ordinal": ordinal,
                 "seed": run_seed,
                 "initial_group_size": initial_group_size,

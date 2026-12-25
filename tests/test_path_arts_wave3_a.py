@@ -147,7 +147,7 @@ def test_marca_da_morte_prepares_one_carrasco_art_without_strengthening_itself()
     combat = _battle("errante", "carrasco", (marca, corte))
     prepared = act(combat, marca, target_id="enemy")
     mark_event = _event(prepared, marca)
-    assert mark_event.calculated_damage == direct_damage(D(100), D("0.80"), D(0), 38)
+    assert mark_event.calculated_damage == direct_damage(D(100), D("1.20"), D(0), 38)
     chain = prepared.fighters["player"].action_chains[CARRASCO_MARCA_DA_MORTE_CHAIN]
     assert chain["remaining"] == 2
     assert chain["prepared_by_action_id"] == marca

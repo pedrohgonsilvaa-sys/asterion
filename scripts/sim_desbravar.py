@@ -125,6 +125,41 @@ def value(before, after, me: str = "player", foe: str = "enemy") -> float:
     return side(before, foe) - side(after, foe) + side(after, me) - side(before, me)
 
 
+PLAN_KEEP = 3
+
+
+def plan(combat, options, depth: int):
+    """Melhor opção olhando ``depth`` ações à frente; ``options``: [(estado, custo)].
+
+    Sem isso o jogador simulado nunca escolhia uma Arte de preparação (Marca, debuff, Selo):
+    ela só rende na ação seguinte. Em cada passo seguem as ``PLAN_KEEP`` melhores.
+    """
+    ranked = sorted(
+        ((value(combat, after) - 0.05 * spent, after, spent) for after, spent in options),
+        key=lambda item: -item[0],
+    )
+    if depth <= 1:
+        return ranked[0]
+    kept = {id(item[1]): item for item in ranked[:PLAN_KEEP]}
+    # A preparação perde no primeiro passo: toda Arte segue para o passo seguinte.
+    if depth >= PLAN_DEPTH:
+        kept = {id(item[1]): item for item in ranked}
+    best = None
+    for now, after, spent in kept.values():
+        later = 0.0
+        if not after.result:
+            follow = [(use(after, key), 0) for key in allowed_actions(after)]
+            follow = [item for item in follow if item[0] is not after]
+            if follow:
+                later = plan(after, follow, depth - 1)[0]
+        if best is None or now + later > best[0]:
+            best = (now + later, after, spent)
+    return best
+
+
+PLAN_DEPTH = 3
+
+
 def play(combat, policy: str, potions: int):
     actions = 0
     while not combat.result and actions < MAX_ACTIONS:
@@ -135,12 +170,13 @@ def play(combat, policy: str, potions: int):
             break
         arts = [key for key in allowed if key not in ("attack", "defend")]
         can_heal = potions > 0 and policy != "basico" and consumable_available(combat)
-        if policy == "bom":
+        if policy in ("bom", "plano"):
             options = [(use(combat, key), 0) for key in allowed]
             if can_heal and player.hp / player.stats.hp <= Decimal("0.75"):
                 options.append((use_heal_consumable(combat), 1))
             valid = [item for item in options if item[0] is not combat]
-            best, spent = max(valid, key=lambda item: value(combat, item[0]) - 0.05 * item[1])
+            depth = PLAN_DEPTH if policy == "plano" else 1
+            _, best, spent = plan(combat, valid, depth)
             combat, potions = best, potions - spent
             continue
         if can_heal and player.hp / player.stats.hp <= Decimal("0.45"):

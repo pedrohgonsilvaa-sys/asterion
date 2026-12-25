@@ -18,7 +18,7 @@ from asterion.domain.combat import (
     _resolve_phase_triggers,
 )
 from asterion.domain.combat_math import StatMultipliers
-from asterion.domain.dungeons import DIFFICULTIES, material_for_ordinal
+from asterion.domain.dungeons import DUNGEON_RULES, material_for_ordinal
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.professions import RECIPE_BY_ID
 from asterion.domain.road import (
@@ -50,7 +50,7 @@ VDE_REGION = "Vales dos Enforcados"
 FOSSO_LOCATION_ID = "vde.location.fosso_das_raizes"
 
 
-def _combat(ordinal: int, *, difficulty="stable", group_size=1):
+def _combat(ordinal: int, *, group_size=1):
     return create_fosso_combat(
         uuid4(),
         name="Heroa",
@@ -58,12 +58,11 @@ def _combat(ordinal: int, *, difficulty="stable", group_size=1):
         race="remanescente",
         hp=D(5000),
         level=17,
-        difficulty=difficulty,
         reference_level=16,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
         ordinal=ordinal,
-        run_seed=f"fosso-{ordinal}-{difficulty}-{group_size}",
+        run_seed=f"fosso-{ordinal}-{group_size}",
         initial_group_size=group_size,
     )
 
@@ -79,7 +78,7 @@ def _combat(ordinal: int, *, difficulty="stable", group_size=1):
     ),
 )
 def test_fosso_encounters_use_the_canonical_roster_without_variants(ordinal, expected):
-    specs = fosso_encounter_specs(ordinal, "stable", 1, 16)
+    specs = fosso_encounter_specs(ordinal, 1, 16)
     assert tuple(spec.creature.creature_id for spec in specs) == expected
     assert all(spec.variant is None for spec in specs)
 
@@ -166,18 +165,10 @@ def test_fosso_family_and_grade_ii_reward_configuration_are_canonical():
 
 
 def test_fosso_dungeon_rewards_reuse_global_quantities_and_recipe_costs():
-    assert DIFFICULTIES["stable"].basic_materials == 8
-    assert DIFFICULTIES["stable"].catalysts == 2
-    assert DIFFICULTIES["stable"].cores == 1
-    assert DIFFICULTIES["stable"].fragments == 2
-    assert DIFFICULTIES["fractured"].basic_materials == 11
-    assert DIFFICULTIES["fractured"].catalysts == 3
-    assert DIFFICULTIES["fractured"].cores == 2
-    assert DIFFICULTIES["fractured"].fragments == 4
-    assert DIFFICULTIES["rupture"].basic_materials == 14
-    assert DIFFICULTIES["rupture"].catalysts == 4
-    assert DIFFICULTIES["rupture"].cores == 4
-    assert DIFFICULTIES["rupture"].fragments == 7
+    assert DUNGEON_RULES.basic_materials == 8
+    assert DUNGEON_RULES.catalysts == 2
+    assert DUNGEON_RULES.cores == 1
+    assert DUNGEON_RULES.fragments == 2
 
     recipe = RECIPE_BY_ID["recipe.vde.fosso.relicario_cordas_mortas"]
     assert (recipe.profession_id, recipe.required_level, recipe.grade, recipe.rarity) == (
@@ -196,21 +187,17 @@ def test_fosso_dungeon_rewards_reuse_global_quantities_and_recipe_costs():
 
     draws = tuple(
         material_for_ordinal("same-run-member-seed", ordinal, FOSSO_BASIC_MATERIALS)
-        for ordinal in range(DIFFICULTIES["stable"].basic_materials)
+        for ordinal in range(DUNGEON_RULES.basic_materials)
     )
     assert set(draws) <= set(FOSSO_BASIC_MATERIALS)
     assert draws == tuple(
         material_for_ordinal("same-run-member-seed", ordinal, FOSSO_BASIC_MATERIALS)
-        for ordinal in range(DIFFICULTIES["stable"].basic_materials)
+        for ordinal in range(DUNGEON_RULES.basic_materials)
     )
 
 
 def test_fosso_gates_and_recipe_chances_follow_global_dungeon_rules():
-    assert tuple(DIFFICULTIES[key].recipe_chance for key in ("stable", "fractured", "rupture")) == (
-        8,
-        15,
-        25,
-    )
+    assert DUNGEON_RULES.recipe_chance == 8
 
 
 def test_tecela_kit_is_exact_and_has_no_hard_cc():
@@ -311,15 +298,14 @@ def test_que_pende_has_exact_actions_and_group_snapshot_scaling():
         combat = _combat(5, group_size=size)
         scaled = combat.fighters["enemy"]
         base = road_enemy_stats(VDE_PIT_HANGER, 17)
-        difficulty = DIFFICULTIES["stable"]
         # Baseline 2.0: scales enter before the single final ceil.
         expected = road_enemy_stats(
             VDE_PIT_HANGER,
             17,
             None,
             StatMultipliers(
-                D(3) / D("2.20") * difficulty.boss_hp_multiplier * hp_multiplier,
-                difficulty.boss_attack_multiplier * attack_multiplier,
+                D(3) / D("2.20") * hp_multiplier,
+                attack_multiplier,
                 D(1),
                 D(1),
             ),

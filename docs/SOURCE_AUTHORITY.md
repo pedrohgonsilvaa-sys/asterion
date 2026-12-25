@@ -1,6 +1,8 @@
 # Autoridade das Fontes
 
-**Índice atualizado:** 2026-12-24.
+**Índice atualizado:** 2026-12-25.
+
+> **Sincronização 2026-12-25 (Balanceamento, 6ª fase, delegação do Pedro):** o autor deu liberdade para mudar números e mecânicas de combate. O registro completo, com o antes e o depois, é `docs/balance/BALANCEAMENTO_GERAL_2026-12-25_FASE6.md`; os números vigentes são os do código (`domain/balance.py`, `talents.py`, `class_trials.py`, `path_arts.py`, `combat_math.py`). Substitui, onde houver conflito, o GDD e as especificações nestes pontos: (1) as dificuldades **Fraturada e Ruptura das Masmorras não existem mais** (o evento Ruptura do Véu continua); (2) AGI também altera um pouco o golpe de monstro em jogador; (3) passivas das cinco Raças; (4) 19 Talentos e 7 Artes; (5) Antídoto e Purificação também curam 10% do HP Máximo; (6) na Ruptura do Véu, quem está abaixo do Nv. 30 luta amparado; (7) fator próprio de HP e ATQ em cada Encontro da Crônica I. Ritmo de XP e Contratos não mudam.
 
 > **Sincronização 2026-12-25 (queda de Poção de Cura, decisão do autor):** a chance por criatura derrotada dobra: Comum **10%**, Incomum **16%**, Elite **50%**, Chefe **100%** (`domain/balance.py::POTION_DROP_CHANCE`). Substitui os valores de `ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md` §2.10 e do CA22. O limite de 5 Poções por dia, o preço e a regra de Vigor não mudam.
 

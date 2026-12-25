@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
+from asterion.domain.balance import agility_damage
 from asterion.domain.combat import (
     DOT_DEFAULT_TICK_COEFFICIENT,
     DOT_DURATIONS,
@@ -205,6 +206,11 @@ class PlayerUnit:
     # (trava anti-sequência do motor). Só usadas quando ``resolve_batch`` recebe
     # ``evasion_seed`` (Flagelos); o Véu não as usa.
     evasion: Decimal = D(0)
+    # AGI efetiva e nível (``balance.agility_damage``); AGI 0 deixa o golpe como está.
+    agility: Decimal = D(0)
+    level: int = 0
+    # Amparo da Ruptura para nível baixo: divide o dano recebido (``balance.veu_level_aid``).
+    aid: Decimal = D(1)
     evasion_streak: int = 0
     # Resguardo (Consumível): 1 carga que bloqueia a próxima aplicação de debuff/DoT elegível,
     # por ``ward_remaining`` rodadas (mesma regra do motor: ``ward_charges``/``ward_remaining``).
@@ -649,9 +655,11 @@ def resolve_batch(
                         continue
                     player.evasion_streak = 0
             if action.coefficient is not None and action.kind is not ActionKind.DEBUFF:
+                glance = agility_damage(player.level or level, player.agility, enemy.agility)
+                glance /= player.aid
                 value = D(
                     direct_damage(
-                        attack,
+                        attack * glance,
                         action.coefficient,
                         player.defense,
                         level,
@@ -659,7 +667,9 @@ def resolve_batch(
                     )
                 )
                 if target_id in defending:
-                    unmitigated = direct_damage(attack, action.coefficient, player.defense, level)
+                    unmitigated = direct_damage(
+                        attack * glance, action.coefficient, player.defense, level
+                    )
                     prevented = max(0, unmitigated - int(value))
                     if prevented > 0:
                         outcome.prevented_by_character[target_id] = (

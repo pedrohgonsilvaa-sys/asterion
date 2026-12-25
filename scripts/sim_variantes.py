@@ -12,6 +12,7 @@ Modos:
 - evolucao: grau +0 a +10 e Comum a Mitico, contra Raro +3;
 - talentos: cada Talento sozinho contra nenhum Talento;
 - artes: 48 trios sorteados por Caminho; mostra quanto a luta melhora quando a Arte esta no trio;
+- arte: cada Arte conhecida na terceira vaga do trio usual (use SIM_JOGADOR=plano);
 
 Uso: python scripts/sim_variantes.py MODO LUTAS [--niveis 30,60] [--semente b] [--processos 8]
 """
@@ -19,6 +20,7 @@ Uso: python scripts/sim_variantes.py MODO LUTAS [--niveis 30,60] [--semente b] [
 from __future__ import annotations
 
 import argparse
+import os
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
@@ -45,6 +47,9 @@ BASE_RACE = "velado"
 RACES = ("remanescente", "velado", "cinereo", "hemario", "alvorano")
 RARITIES = ("Comum", "Raro", "Épico", "Lendário", "Mítico")
 LAST: dict = {}
+# "bom" escolhe a melhor ação do turno; "plano" olha 3 ações à frente (Artes de preparação).
+PLAYER = os.environ.get("SIM_JOGADOR", "bom")
+ARENA = os.environ.get("SIM_ARENA", "1") == "1"
 
 
 def hp_of(cls, level, equipment, race):
@@ -70,7 +75,7 @@ def pve(path, level, equipment, arts, race, seed, elite):
         creature, foe_level, variant, player_level=level, equipment_configuration=equipment,
         active_art_ids=arts, rarity=rarity,
     )
-    end, _ = play(combat, "bom", potions)
+    end, _ = play(combat, PLAYER, potions)
     me, foe = end.fighters["player"], end.fighters["enemy"]
     return float(me.hp / me.stats.hp - foe.hp / foe.stats.hp), end.result != "victory"
 
@@ -98,6 +103,8 @@ def rival(path, level):
 
 def pvp(path, level, mine, seed, index):
     """``mine`` e (equipamento, Artes, Raca); o adversario muda a cada luta."""
+    if not ARENA:
+        return 0.0, 0.0
     others = [name for name in PATH_CLASS if name != path]
     foe = rival(others[index % len(others)], level)
     mine = (path, *mine)
@@ -166,6 +173,12 @@ def variants(mode, path, level):
     own = [art for art, item in ACTIVE_ART_DEFINITIONS.items()
            if art.startswith(prefix) and item.min_level <= level]
     known = tuple(dict.fromkeys((*own, *damage_arts(cls, level), *known_arts(cls, level))))
+    if mode == "arte":
+        found = {}
+        for art in known:
+            pair = [item for item in arts if item != art][:2]
+            found[art.rsplit(".", 1)[-1]] = (usual, (*pair, art), BASE_RACE)
+        return (usual, arts[:2], BASE_RACE), found
     trios = list(combinations(known, 3))
     trios = Random(f"{path}:{level}").sample(trios, min(48, len(trios)))
     return base, {
@@ -175,10 +188,15 @@ def variants(mode, path, level):
 
 
 def job(args):
-    mode, path, level, runs, tag, start, step = args
+    mode, path, level, runs, tag, start, step, only = args
     set_build({})
     watch()
     base, found = variants(mode, path, level)
+    if only:
+        found = {name: value for name, value in found.items()
+                 if any(text in name for text in only.split(","))}
+    if not found:
+        return []
     rows, before = [], {}
     for index in range(runs):
         seed = f"{tag}:{path}:{level}:{index}"
@@ -205,17 +223,19 @@ def line(rows) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("modo", choices=("racas", "espaco", "evolucao", "talentos", "artes"))
+    modes = ("racas", "espaco", "evolucao", "talentos", "artes", "arte")
+    parser.add_argument("modo", choices=modes)
     parser.add_argument("lutas", type=int)
     parser.add_argument("--niveis", default="30,60")
     parser.add_argument("--caminhos", default="")
     parser.add_argument("--semente", default="a")
+    parser.add_argument("--so", default="", help="so as variantes com estes textos, por virgula")
     parser.add_argument("--processos", type=int, default=8)
     args = parser.parse_args()
     paths = args.caminhos.split(",") if args.caminhos else tuple(PATH_CLASS)
     levels = [int(value) for value in args.niveis.split(",")]
     parts = 8 if args.modo == "artes" else 2
-    jobs = [(args.modo, p, n, args.lutas, args.semente, at, parts)
+    jobs = [(args.modo, p, n, args.lutas, args.semente, at, parts, args.so)
             for n in levels for p in paths for at in range(parts)]
     with ProcessPoolExecutor(args.processos) as pool:
         rows = [row for chunk in pool.map(job, jobs) for row in chunk]
@@ -243,6 +263,8 @@ def main() -> None:
     groups = defaultdict(list)
     for row in rows:
         key = (PATH_CLASS[row[1]], row[0]) if args.modo == "talentos" else (row[0],)
+        if args.modo == "arte":
+            key = (row[1], row[0])
         groups[(*key, row[2]) if len(levels) > 1 else key].append(row)
     for key, found in groups.items():
         print(f"{' '.join(map(str, key)):40} n={len(found):4} {line(found)}")

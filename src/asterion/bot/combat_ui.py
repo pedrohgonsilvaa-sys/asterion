@@ -501,8 +501,8 @@ def _consumable_summary(item_id: str) -> str:
         return ""
     return {
         ConsumableFamily.HEALING: "❤️ Recupera 22% do HP Máximo",
-        ConsumableFamily.PURIFICATION: "✨ Remove 1 Efeito Negativo",
-        ConsumableFamily.ANTIDOTE: "☣️ Remove 1 Veneno ou Sangramento",
+        ConsumableFamily.PURIFICATION: "✨ Remove 1 Efeito Negativo e cura 10%",
+        ConsumableFamily.ANTIDOTE: "☣️ Remove 1 DoT inteiro e cura 10%",
         ConsumableFamily.PROTECTION: "🔰 Barreira 20% do HP Máximo (2T)",
         ConsumableFamily.DISPELLER: "💨 Remove 1 Efeito Positivo do inimigo",
         ConsumableFamily.WARDING: "🛡️ Bloqueia 1º Efeito Negativo (2T)",

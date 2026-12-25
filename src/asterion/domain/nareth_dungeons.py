@@ -19,7 +19,7 @@ from asterion.domain.combat import (
     CombatStatAura,
 )
 from asterion.domain.combat_math import StatMultipliers
-from asterion.domain.dungeons import DIFFICULTIES
+from asterion.domain.dungeons import DUNGEON_RULES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
     NARETH_CHANNEL_SCARAB,
@@ -127,11 +127,10 @@ _CALIBRATION_AXIS_KEYS = ("axis_1", "axis_2", "axis_3")
 def nareth_dungeon_encounter_specs(
     family_id: str,
     ordinal: int,
-    difficulty: str,
     initial_group_size: int,
     reference_level: int,
 ) -> tuple[CreatureCombatantSpec, ...]:
-    specs = _room_specs(family_id, ordinal, difficulty, initial_group_size, reference_level)
+    specs = _room_specs(family_id, ordinal, initial_group_size, reference_level)
     if family_id == NARETH_OBSERVATORY_FAMILY_ID:
         return with_scale(specs, solo_scale(HARD_DUNGEON_SOLO, initial_group_size))
     return specs
@@ -140,11 +139,10 @@ def nareth_dungeon_encounter_specs(
 def _room_specs(
     family_id: str,
     ordinal: int,
-    difficulty: str,
     initial_group_size: int,
     reference_level: int,
 ) -> tuple[CreatureCombatantSpec, ...]:
-    del reference_level  # Stable/Fractured enemies use their published encounter levels.
+    del reference_level  # Os inimigos usam o nível publicado de cada encontro.
     if family_id == NARETH_GALLERIES_FAMILY_ID:
         if ordinal == 1:
             return (CreatureCombatantSpec(NARETH_CHANNEL_SCARAB, 24, "enemy"),)
@@ -173,12 +171,11 @@ def _room_specs(
                 ),
             )
         if ordinal == 5:
-            profile = DIFFICULTIES[difficulty]
             group_hp = D(1) + GROUP_HP_STEP * (initial_group_size - 1)
             group_attack = D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)
             boss_scale = StatMultipliers(
-                D(3) / D("2.20") * profile.boss_hp_multiplier * group_hp,
-                profile.boss_attack_multiplier * group_attack,
+                D(3) / D("2.20") * group_hp,
+                group_attack,
                 D(1),
                 D(1),
             )
@@ -229,12 +226,11 @@ def _room_specs(
                 ),
             )
         if ordinal == 5:
-            profile = DIFFICULTIES[difficulty]
             group_hp = D(1) + GROUP_HP_STEP * (initial_group_size - 1)
             group_attack = D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)
             boss_scale = StatMultipliers(
-                D(3) / D("2.20") * profile.boss_hp_multiplier * group_hp,
-                profile.boss_attack_multiplier * group_attack,
+                D(3) / D("2.20") * group_hp,
+                group_attack,
                 D(1),
                 D(1),
             )
@@ -269,7 +265,6 @@ def create_nareth_dungeon_combat(
     race: str,
     hp: Decimal,
     level: int,
-    difficulty: str,
     reference_level: int,
     equipment: EquipmentConfigurationSnapshot,
     active_art_ids: tuple[str, ...],
@@ -288,7 +283,7 @@ def create_nareth_dungeon_combat(
     if environments is None:
         raise ValueError(f"Unknown Nareth dungeon family: {family_id}")
     specs = nareth_dungeon_encounter_specs(
-        family_id, ordinal, difficulty, initial_group_size, reference_level
+        family_id, ordinal, initial_group_size, reference_level
     )
     state = create_creature_party_combat(
         combat_id,
@@ -303,7 +298,7 @@ def create_nareth_dungeon_combat(
         flavor=environments[ordinal],
         opening_log=f"🌾 {environments[ordinal]}",
         pressure_start_opportunity=(
-            {"stable": 12, "fractured": 10, "rupture": 8}[difficulty]
+            DUNGEON_RULES.pressure_start
             if ordinal == 5
             else 0
         ),
@@ -315,7 +310,6 @@ def create_nareth_dungeon_combat(
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "dungeon": {
             "family_id": family_id,
-            "difficulty": difficulty,
             "ordinal": ordinal,
             "seed": run_seed,
             "initial_group_size": initial_group_size,

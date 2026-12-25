@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from asterion.application.achievement_rewards import fractured_feat_done, grant_achievement_rewards
+from asterion.application.achievement_rewards import grant_achievement_rewards, repeated_clears_done
 from asterion.application.cosmetic_catalog import COSMETIC_BY_ACHIEVEMENT
 from asterion.domain.nareth_dungeons import NARETH_GALLERIES_FAMILY_ID, NARETH_OBSERVATORY_FAMILY_ID
 from asterion.infrastructure.db.models import (
@@ -66,9 +66,7 @@ NARETH_STUDIED_CREATURES = (
 NARETH_GALLERIES = "dungeon.nareth.galerias_meridiano"
 NARETH_OBSERVATORY = "dungeon.nareth.observatorio_afundado"
 NARETH_GALLERIES_STABLE = f"{NARETH_GALLERIES}.first_clear.stable"
-NARETH_GALLERIES_FRACTURED = f"{NARETH_GALLERIES}.first_clear.fractured"
 NARETH_OBSERVATORY_STABLE = f"{NARETH_OBSERVATORY}.first_clear.stable"
-NARETH_OBSERVATORY_FRACTURED = f"{NARETH_OBSERVATORY}.first_clear.fractured"
 NARETH_ROUTE_CODEX = "codex.route.rotas_de_nareth"
 NARETH_CARTOGRAPHY_CODEX = "codex.history.cartografia_do_erro"
 NARETH_PROTOCOL_CODEX = "codex.history.protocolos_de_referencia"
@@ -152,7 +150,7 @@ async def reconcile_nareth_feats(
         )
     )
     # Fase C1 §10.5: concluir as duas Masmorras de Nareth 10 vezes cada.
-    fractured_done = await fractured_feat_done(
+    repeated_done = await repeated_clears_done(
         session, character_id, (NARETH_GALLERIES_FAMILY_ID, NARETH_OBSERVATORY_FAMILY_ID)
     )
     studied = {
@@ -170,7 +168,7 @@ async def reconcile_nareth_feats(
         "feat.nareth.a_camara_se_cala": arconte_first_victory is not None,
         "feat.nareth.o_que_retorna": NARETH_GALLERIES_STABLE in unlocks,
         "feat.nareth.referencia_afundada": NARETH_OBSERVATORY_STABLE in unlocks,
-        "feat.nareth.eixos_fraturados": fractured_done,
+        "feat.nareth.eixos_fraturados": repeated_done,
         "feat.nareth.cacador_de_nareth": NARETH_BASE_CREATURES <= dominated,
         "feat.nareth.horizonte_sem_norte": (
             NARETH_BASE_CREATURES | NARETH_ELITES <= dominated

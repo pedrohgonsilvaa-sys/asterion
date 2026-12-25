@@ -17,7 +17,6 @@ from asterion.domain.combat import (
     action_target_ids,
 )
 from asterion.domain.combat_math import StatMultipliers
-from asterion.domain.dungeons import DIFFICULTIES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.professions import RECIPE_BY_ID
 from asterion.domain.road import (
@@ -50,7 +49,7 @@ ROOT_MECHANIC_ID = "vde_root_containment_mechanic"
 SEAL_MECHANIC_ID = "vde_radicular_seal_mechanic"
 
 
-def _combat(ordinal: int, *, difficulty="stable", group_size=1):
+def _combat(ordinal: int, *, group_size=1):
     return create_sanctuary_combat(
         uuid4(),
         name="Heroa",
@@ -58,12 +57,11 @@ def _combat(ordinal: int, *, difficulty="stable", group_size=1):
         race="remanescente",
         hp=D(5000),
         level=20,
-        difficulty=difficulty,
         reference_level=19,
         equipment=EquipmentConfigurationSnapshot(0),
         active_art_ids=(),
         ordinal=ordinal,
-        run_seed=f"sanctuary-{ordinal}-{difficulty}-{group_size}",
+        run_seed=f"sanctuary-{ordinal}-{group_size}",
         initial_group_size=group_size,
     )
 
@@ -88,7 +86,7 @@ def _combat(ordinal: int, *, difficulty="stable", group_size=1):
     ),
 )
 def test_sanctuary_encounters_use_the_canonical_roster_without_variants(ordinal, expected):
-    specs = sanctuary_encounter_specs(ordinal, "stable", 1, 19)
+    specs = sanctuary_encounter_specs(ordinal, 1, 19)
     assert tuple(spec.creature.creature_id for spec in specs) == expected
     assert all(spec.variant is None for spec in specs)
 
@@ -145,14 +143,13 @@ def test_custodian_kit_matches_the_regional_source():
 
 def _guardian_reference(size, group_hp, group_attack):
     """Baseline 2.0: the dungeon and Group scales enter before the single final ceil."""
-    stable = DIFFICULTIES["stable"]
     return road_enemy_stats(
         VDE_OLD_KNOT_GUARDIAN,
         20,
         None,
         StatMultipliers(
-            D(3) / D("2.20") * stable.boss_hp_multiplier * group_hp,
-            stable.boss_attack_multiplier * group_attack,
+            D(3) / D("2.20") * group_hp,
+            group_attack,
             D(1),
             D(1),
         ),
@@ -370,11 +367,6 @@ def test_sanctuary_is_player_visible_with_a_live_callback():
         range_label="Nv.18–20",
         region_display=VDE_REGION,
         entry_display=CLAUSTRO,
-        difficulty_gates=(
-            ("stable", "available"),
-            ("fractured", "first_stable"),
-            ("rupture", "level"),
-        ),
     )
     detail_screen = render_dungeons(detail)
     # Masmorras v1.0: a Masmorra escolhida leva direto a Solo ou Grupo.

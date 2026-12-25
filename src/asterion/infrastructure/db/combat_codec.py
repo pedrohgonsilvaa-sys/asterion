@@ -142,6 +142,7 @@ def decode(payload: dict, combat_id: UUID, ruleset: str, version: int) -> Combat
                     "target_barrier_debuff_magnitude_reduction": Decimal(
                         value.get("target_barrier_debuff_magnitude_reduction", "0")
                     ),
+                    "lone_target_power": Decimal(value.get("lone_target_power", "0")),
                     "next_direct_crit_bonus": Decimal(
                         value.get("next_direct_crit_bonus", "0")
                     ),

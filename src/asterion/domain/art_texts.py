@@ -85,8 +85,8 @@ ART_DESCRIPTIONS: dict[str, str] = {
     'class_art.errante.passo_velado': (
         'Você some num movimento de lado, rápido demais para o olho acompanhar. No turno '
         'seguinte os golpes quase não encontram você, e o seu próximo ataque tem mais '
-        'chance de crítico. Você fica quase impossível de acertar por 1 turno, e o seu '
-        'próximo Dano Direto, em até 2 turnos, ganha +10% de Crítico.'
+        'chance de crítico. Você ganha +25% de Esquiva por 2 turnos, e o seu '
+        'próximo Dano Direto, em até 2 turnos, ganha +25% de Crítico.'
     ),
     'class_art.errante.golpe_oportuno': (
         'Você espera o inimigo vacilar e golpeia exatamente ali. Contra um alvo já '
@@ -116,9 +116,9 @@ ART_DESCRIPTIONS: dict[str, str] = {
         '+12%.'
     ),
     'path_art.errante.carrasco.marca_da_morte': (
-        'Você risca o inimigo com a ponta da lâmina, quase com cuidado. O golpe é leve, '
-        'mas a marca fica, e a sua próxima Arte de Carrasco contra ele bate mais forte. '
-        'Causa 80% do ATQ e deixa a Marca da Morte, e a sua próxima Arte direta de Carrasco, '
+        'Você risca o inimigo com a ponta da lâmina, quase com cuidado. O corte é fundo, '
+        'e a marca fica, e a sua próxima Arte de Carrasco contra ele bate mais forte. '
+        'Causa 120% do ATQ e deixa a Marca da Morte, e a sua próxima Arte direta de Carrasco, '
         'em até 2 turnos, causa +12%.'
     ),
     'path_art.errante.carrasco.ceifa': (
@@ -171,7 +171,8 @@ ART_DESCRIPTIONS: dict[str, str] = {
     ),
     'class_art.vigia.voleio': (
         'Você aponta para o alto e solta uma chuva de flechas sobre o grupo inimigo. '
-        'Ninguém escapa inteiro. Causa 75% do ATQ em todos os inimigos.'
+        'Ninguém escapa inteiro. Causa 75% do ATQ em todos os inimigos, ou 120% se '
+        'houver um só.'
     ),
     'path_art.vigia.atirador.tiro_perfurante': (
         'Você solta uma flecha de ponta pesada, feita para atravessar couro e placa. Ela '
@@ -180,7 +181,7 @@ ART_DESCRIPTIONS: dict[str, str] = {
     ),
     'path_art.vigia.atirador.fixar_alvo': (
         'Você escolhe um inimigo e não tira mais os olhos dele. O disparo acerta firme e o '
-        'deixa preso na sua Mira. Causa 100% do ATQ.'
+        'deixa preso na sua Mira. Causa 115% do ATQ e gera 1 Mira a mais.'
     ),
     'path_art.vigia.atirador.rajada_controlada': (
         'Você dispara três vezes no mesmo ritmo, sem perder a linha. Cada flecha cai perto '
@@ -221,8 +222,8 @@ ART_DESCRIPTIONS: dict[str, str] = {
     ),
     'class_art.tecelao.ruptura_da_trama': (
         'Você rasga a trama ao redor e o rasgo atinge todos os inimigos de uma vez. A '
-        'Trama é preparada ou consumida. Causa 80% do ATQ em todos os inimigos e prepara '
-        'ou consome a Trama.'
+        'Trama é preparada ou consumida. Causa 80% do ATQ em todos os inimigos, ou 120% '
+        'se houver um só, e prepara ou consome a Trama.'
     ),
     'class_art.tecelao.veu_entrelacado': (
         'Você costura fios no ar à sua frente até formarem um véu firme. A barreira '
@@ -231,8 +232,8 @@ ART_DESCRIPTIONS: dict[str, str] = {
     ),
     'class_art.tecelao.geada_tecida': (
         'Você tece um fio de frio e o enrola nas pernas do inimigo. Ele fica mais lento '
-        'por alguns turnos, e a Trama é preparada ou consumida. Causa 90% do ATQ, aplica '
-        '−15% AGI por 2 turnos e prepara ou consome a Trama.'
+        'por alguns turnos, e a Trama é preparada ou consumida. Causa 105% do ATQ, aplica '
+        '−20% AGI por 2 turnos e prepara ou consome a Trama.'
     ),
     'class_art.tecelao.surto_do_veu': (
         'Você puxa a trama inteira de uma vez e a solta contra um único inimigo. O golpe é '
@@ -398,7 +399,7 @@ ART_DESCRIPTIONS: dict[str, str] = {
     ),
     'path_art.luminar.inquisidor.selo_da_penitencia': (
         'Você marca o inimigo com o selo da penitência. O golpe acerta, e por alguns '
-        'turnos ele recebe bem menos cura. Causa 100% do ATQ e aplica −20% de Cura '
+        'turnos ele recebe bem menos cura. Causa 125% do ATQ e aplica −20% de Cura '
         'recebida por 2 turnos.'
     ),
     'path_art.luminar.inquisidor.purga_ardente': (

@@ -4781,8 +4781,8 @@ def create_creature_party_combat(
             from asterion.domain.campaign_combat import campaign_boss_multipliers
 
             scales = (campaign_boss_multipliers(specification.campaign_boss_group_size),)
-        elif specification.stat_multipliers is not None:
-            scales = (specification.stat_multipliers,)
+        if specification.stat_multipliers is not None:
+            scales = (*scales, specification.stat_multipliers)
         if specification.rarity:
             scales = (*scales, RARITY_STATS[specification.rarity])
         if dungeon_size is not None and not specification.passive:
