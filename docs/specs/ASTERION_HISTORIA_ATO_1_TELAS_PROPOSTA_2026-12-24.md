@@ -1,6 +1,6 @@
 # Ato 1 — Terras do Ocaso: todas as telas
 
-**Status:** telas do Ato 1 e tabela de XP e Coroas APROVADAS pelo Pedro em 2026-12-24. Ainda não programado.
+**Status:** telas do Ato 1 e tabela de XP e Coroas APROVADAS pelo Pedro em 2026-12-24. Programado e na `main`.
 **Segue:** `docs/MOLDES_HISTORIA_6_ATOS.md` e o roteiro `docs/specs/ASTERION_HISTORIA_6_ATOS_ROTEIRO_PROPOSTA_2026-12-23.md`.
 
 ## Como ler
