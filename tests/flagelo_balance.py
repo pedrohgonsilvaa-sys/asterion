@@ -103,6 +103,8 @@ class Profile:
     defense_def_debuffed: Decimal
     evasion: Decimal
     evasion_agi_debuffed: Decimal
+    agility: Decimal
+    agility_debuffed: Decimal
     damage: int  # média inteira do ataque básico (inclui os críticos do motor)
     damage_atk_debuffed: int  # mesmo ataque com ATQ −10%
     arts: tuple[ArtStat, ...] = ()  # Artes equipadas, da de maior dano para a de menor
@@ -273,6 +275,8 @@ async def measure_profile(sessions: async_sessionmaker, region: fl.FlageloRegion
         defense_def_debuffed=dfn.players[ids[0]].defense,
         evasion=first.evasion,
         evasion_agi_debuffed=agi.players[ids[0]].evasion,
+        agility=first.agility,
+        agility_debuffed=agi.players[ids[0]].agility,
         damage=int(sum(i.damage for i in base.intents) // len(base.intents)),
         damage_atk_debuffed=int(sum(i.damage for i in atk.intents) // len(atk.intents)),
         arts=tuple(arts),
@@ -375,7 +379,7 @@ def simulate(
         profile = own[character_id]
         return vc.PlayerUnit(
             character_id, D(profile.max_hp), D(profile.max_hp), profile.defense,
-            evasion=profile.evasion,
+            evasion=profile.evasion, agility=profile.agility, level=profile.level,
         )
 
     players = {i: fresh(i) for i in ids}
@@ -413,6 +417,11 @@ def simulate(
                 else profile.defense
             )
             weak = any(e.stat == "attack" for e in player.effects)
+            player.agility = (
+                profile.agility_debuffed
+                if any(e.stat == "agility" for e in player.effects)
+                else profile.agility
+            )
             player.evasion = (
                 profile.evasion_agi_debuffed
                 if any(e.stat == "agility" for e in player.effects)

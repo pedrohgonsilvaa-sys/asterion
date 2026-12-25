@@ -83,7 +83,7 @@ def test_dog_vector_includes_common_category_without_intermediate_rounding():
 def test_racial_stats_preserve_fractional_composition_before_finalization():
     stats = racial_stats(class_stats("sentinela", 1), "remanescente")
     assert stats.values() == (
-        D("44.279375"), D("6.9146875"), D("5.6459375"), D("4.6309375")
+        D("44.06125"), D("6.880625"), D("5.618125"), D("4.608125")
     )
     assert racial_stats(class_stats("errante", 1), "alvorano").agility == D("5.709375")
 
@@ -120,7 +120,7 @@ def test_central_resolver_preserves_level_one_and_level_sixty_class_curves(cls):
     assert level_one.values() == finalize_primary_stats(class_stats(cls, 1)).values()
     assert level_sixty.values() == class_stats(cls, 60).values()
     assert (level_one.per, level_one.crit, level_one.evasion, level_one.block) == (
-        D(0), D(5), D(0), D(0)
+        D(0), D(5), D(2), D(0)
     )
 
 

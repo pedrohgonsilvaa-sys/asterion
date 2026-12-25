@@ -18,6 +18,7 @@ from asterion.application.chronicle_encounters import (
 from asterion.application.groups import ActivityProposalView, GroupService
 from asterion.application.prologue import CombatView
 from asterion.application.road import RoadService
+from asterion.domain.balance import chronicle_encounter_factors
 from asterion.domain.campaign_combat import (
     campaign_boss_multipliers,
     scale_campaign_boss_stats,
@@ -165,12 +166,18 @@ def test_only_chefes_scale_with_the_group():
     for roster in (2, 3, 4):
         boss = _combat(CR01_AGUARDA_RESPOSTA, 20, roster).fighters["enemy"].stats
         solo = road_enemy_stats(CR01_AGUARDA_RESPOSTA, 20)
+        own = StatMultipliers(
+            *chronicle_encounter_factors(CR01_AGUARDA_RESPOSTA.creature_id, roster), D(1), D(1)
+        )
         assert boss == road_enemy_stats(
-            CR01_AGUARDA_RESPOSTA, 20, None, campaign_boss_multipliers(roster)
+            CR01_AGUARDA_RESPOSTA, 20, None, campaign_boss_multipliers(roster), own
         )
         assert solo.defense == boss.defense
         elite = _combat(CR01_MULTIDAO_REPETIDA, 20, roster).fighters["enemy"].stats
-        assert elite == road_enemy_stats(CR01_MULTIDAO_REPETIDA, 20)
+        own = StatMultipliers(
+            *chronicle_encounter_factors(CR01_MULTIDAO_REPETIDA.creature_id, 1), D(1), D(1)
+        )
+        assert elite == road_enemy_stats(CR01_MULTIDAO_REPETIDA, 20, None, own)
         add = _combat(CR01_MESTRE_DE_TURNO, 20, roster).fighters[ADD_KEY].stats
         assert add.hp == road_enemy_stats(
             CR01_REPETIDOR, 20, None, StatMultipliers(D("0.50"), D(1), D(1), D(1))

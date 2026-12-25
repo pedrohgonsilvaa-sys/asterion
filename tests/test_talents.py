@@ -248,7 +248,7 @@ def test_nv5_talent_stat_effects_match_all_six_class_catalogs():
         expected_hp = finalize_primary_stats(
             racial_stats(replace(intrinsic, hp=intrinsic.hp * D("1.04")), "alvorano")
         )
-        agility_multiplier = D(1) if character_class == "sentinela" else D("1.05")
+        agility_multiplier = D(1) if character_class == "sentinela" else D("1.08")
         expected_agility = finalize_primary_stats(
             racial_stats(
                 replace(intrinsic, agility=intrinsic.agility * agility_multiplier),

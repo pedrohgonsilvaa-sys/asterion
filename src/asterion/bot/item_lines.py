@@ -65,8 +65,8 @@ COMPONENT_STATS = {
 # Resumo de uma linha dos Consumíveis (valores já definidos em CONSUMABLE_DETAILS).
 CONSUMABLE_SUMMARY = {
     "healing": ("❤️", "Cura 22% HP"),
-    "purification": ("✨", "Purifica 1 Efeito Negativo"),
-    "antidote": ("☣️", "Remove 1 DoT"),
+    "purification": ("✨", "Purifica 1 Efeito Negativo e cura 10%"),
+    "antidote": ("☣️", "Remove 1 DoT e cura 10%"),
     "vigor": ("⚡", "Vigor +25%"),
     "protection": ("🔰", "Barreira 20% HP"),
     "dispeller": ("✨", "Dissipa 1 Efeito Positivo"),

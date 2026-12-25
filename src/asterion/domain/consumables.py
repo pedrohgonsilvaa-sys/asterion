@@ -10,6 +10,10 @@ from types import MappingProxyType
 # Barreira do Preparado de Proteção. Divide a recarga com a Poção (cura 22%): com 12% nunca
 # compensava; com 20% vale se antecipar a um golpe forte.
 PROTECTION_MAX_HP = Decimal("0.20")
+# Limpar um efeito poupa 5 a 9% do HP e custa o turno; a Poção cura 22%. A cura pequena faz o
+# Antídoto e a Purificação valerem a pena quando há o que limpar.
+ANTIDOTE_HEAL_MAX_HP = Decimal("0.10")
+PURIFICATION_HEAL_MAX_HP = Decimal("0.10")
 
 
 class ConsumableFamily(StrEnum):
@@ -122,7 +126,7 @@ FAMILY_POLICIES = MappingProxyType(
             ConsumableTarget.SELF_DOT,
             COMBAT_CD_GROUP,
             False,
-            ("remove_dot_all_stacks:1",),
+            ("remove_dot_all_stacks:1", f"heal_max_hp:{ANTIDOTE_HEAL_MAX_HP}"),
         ),
         ConsumableFamily.VIGOR: ConsumableFamilyPolicy(
             ConsumableFamily.VIGOR,

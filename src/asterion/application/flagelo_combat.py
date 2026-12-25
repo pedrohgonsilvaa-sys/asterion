@@ -163,6 +163,9 @@ class FlageloRoundSimulator(EngineRoundSimulator):
         # Resultados por personagem: efeitos/DoTs do Flagelo depois da ação daquele jogador.
         self.applied: list[tuple[str, list[Effect], list[BossDot]]] = []
 
+    def _level_aid(self, level: int) -> Decimal:
+        return Decimal(1)  # o Flagelo é da Região: não ampara nível baixo
+
     def _sync_enemies(self, combat, enemies) -> None:  # type: ignore[override]
         EngineRoundSimulator._sync_enemies(combat, enemies)
         for code in enemies:

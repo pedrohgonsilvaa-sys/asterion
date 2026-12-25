@@ -113,23 +113,23 @@ def test_sudario_final_gives_one_barrier_at_thirty_percent():
     engine._deal_combat_damage(state, "player", 600)
     assert player.barrier == 0
     engine._deal_combat_damage(state, "player", 100)
-    assert (player.hp, player.barrier) == (300, 50)
-    assert player.barrier_layers[0].remaining == 2
-    engine._deal_combat_damage(state, "player", 150)
+    assert (player.hp, player.barrier) == (300, 100)
+    assert player.barrier_layers[0].remaining == 3
+    engine._deal_combat_damage(state, "player", 200)
     assert (player.hp, player.barrier) == (200, 0)  # não volta na mesma luta
 
 
-def test_lanterna_insone_only_in_the_first_three_turns():
+def test_lanterna_insone_only_in_the_first_five_turns():
     state = _combat(legendary.LANTERNA_INSONE)
-    state.fighters["player"].opportunity = 3
-    assert _entry(state)["per_bonus"] == 6
-    state.fighters["player"].opportunity = 4
+    state.fighters["player"].opportunity = 5
+    assert _entry(state)["per_bonus"] == 10
+    state.fighters["player"].opportunity = 6
     assert _entry(state)["per_bonus"] == 0
 
 
-def test_garra_funda_needs_any_negative_effect():
+def test_garra_funda_grows_with_any_negative_effect():
     state = _combat(legendary.GARRA_FUNDA)
-    assert _entry(state)["damage_power"] == 1
+    assert _entry(state)["damage_power"] == D("1.04")
     engine.apply_dot_stacks(
         state, state.fighters["enemy"], kind="poison", snapshots=[D(100)],
         source="p", duration=3, application_event="x",
@@ -142,7 +142,7 @@ def test_garra_funda_needs_any_negative_effect():
     assert _entry(state)["damage_power"] == D("1.12")
 
 
-def test_primeiro_no_shortens_only_the_first_two_negative_effects():
+def test_primeiro_no_shortens_only_the_first_four_negative_effects():
     def slow(name, duration):
         return Effect(name, "agility", D("0.1"), duration, 0)
 
@@ -150,17 +150,17 @@ def test_primeiro_no_shortens_only_the_first_two_negative_effects():
     player = state.fighters["player"]
     engine.apply_effect(state, player, slow("curto", 1))  # 1 turno não gasta o Nó
     engine.apply_effect(state, player, slow("a", 3))
-    for name in ("b", "c"):
+    for name in ("b", "c", "d", "e"):
         engine.apply_effect(state, player, slow(name, 3))
-    assert [effect.remaining for effect in player.effects] == [1, 1, 1, 3]
+    assert [effect.remaining for effect in player.effects] == [1, 1, 1, 1, 1, 3]
 
     state = _combat(legendary.PRIMEIRO_NO)
-    for event in ("x", "y", "z"):
+    for event in ("v", "w", "x", "y", "z"):
         engine.apply_dot_stacks(
             state, state.fighters["player"], kind=event, snapshots=[D(100)],
             source="e", duration=3, application_event=event,
         )  # fmt: skip
-    assert [dot.remaining for dot in state.dot_states["p"]] == [1, 1, 3]
+    assert [dot.remaining for dot in state.dot_states["p"]] == [1, 1, 1, 1, 3]
 
     state = _combat(legendary.PRIMEIRO_NO)
     state.pvp_mode = True
@@ -229,7 +229,7 @@ def test_portao_mudo_reduces_only_the_first_hit():
     assert _hit(gated) == _hit(plain)
 
 
-@pytest.mark.parametrize(("pvp", "expected"), [(False, 1), (True, 0)])
+@pytest.mark.parametrize(("pvp", "expected"), [(False, 150), (True, 0)])
 def test_pagina_viva_survives_one_lethal_hit_outside_pvp(pvp, expected):
     state = _combat(legendary.PAGINA_VIVA, pvp=pvp)
     player = state.fighters["player"]

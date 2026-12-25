@@ -289,8 +289,8 @@ def test_firme_sob_impacto_uses_real_hp_loss_and_exact_eight_percent(loss, expec
     )
     assert (effect is not None) is expected
     if effect is not None:
-        assert effect.magnitude == D("0.05")
-        assert effect.remaining == 1
+        assert effect.magnitude == D("0.10")
+        assert effect.remaining == 2
 
 
 def test_firme_sob_impacto_uses_max_hp_not_current_hp_and_aggregates_multihit():
@@ -463,15 +463,18 @@ def test_firme_buff_roundtrips_in_combat_codec_and_expires_after_owner_turn():
         for candidate in decoded.fighters["player"].effects
         if candidate.id == expected_effect_id
     )
-    assert restored.remaining == effect.remaining == 1
+    assert restored.remaining == effect.remaining == 2
     assert restored.applied_opportunity == effect.applied_opportunity
     # The buff is applied after the enemy's primary results and remains through
     # the Sentinel's next opportunity; its owner-turn boundary expires it.
     assert player.opportunity > restored.applied_opportunity
-    player.opportunity = restored.applied_opportunity + 1
-    updated.order = ("player",)
-    updated.turn_index = 0
-    _end_turn(updated)
+    for left in (1, 0):
+        updated.order = ("player",)
+        player.opportunity = restored.applied_opportunity + 2 - left
+        updated.turn_index = 0
+        _end_turn(updated)
+        found = [e.remaining for e in player.effects if e.id == restored.id]
+        assert found == ([left] if left else [])
     assert not any(e.id == restored.id for e in player.effects)
 
 
@@ -530,7 +533,7 @@ def test_firme_coexists_with_sentinel_paths_and_devastador_charge(path):
     assert ("devastador_charge" in player.path_state) is (path == "devastador")
 
 
-def test_firme_reapplication_keeps_one_five_percent_defense_effect():
+def test_firme_reapplication_keeps_one_ten_percent_defense_effect():
     state = _battle(
         talents=(FIRME,),
         enemy_attack=D(1000),
@@ -545,8 +548,8 @@ def test_firme_reapplication_keeps_one_five_percent_defense_effect():
         if effect.id == "class_mechanic.sentinela.firme_sob_impacto.defense"
     ]
     assert len(effects) == 1
-    assert effects[0].magnitude == D("0.05")
-    assert effects[0].remaining == 1
+    assert effects[0].magnitude == D("0.10")
+    assert effects[0].remaining == 2
 
 
 def test_firme_does_not_count_same_side_hp_loss():

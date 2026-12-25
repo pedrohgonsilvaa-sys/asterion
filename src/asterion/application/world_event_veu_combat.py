@@ -29,6 +29,7 @@ from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import veu_combat as vc
+from asterion.domain.balance import veu_level_aid
 from asterion.domain.combat import (
     DotState,
     Effect,
@@ -123,6 +124,9 @@ class EngineRoundSimulator:
             # Esquiva efetiva do motor (equipamento, Talentos e efeitos carregados). O lote só
             # a usa quando a esquiva global está ligada (Flagelos); o Véu não a rola.
             ctx.unit.evasion = Decimal(combat.fighters[_ACTOR].stat("evasion"))
+            ctx.unit.agility = Decimal(combat.fighters[_ACTOR].stat("agility"))
+            ctx.unit.level = combat.fighters[_ACTOR].level
+            ctx.unit.aid = self._level_aid(ctx.unit.level)
         players = {cid: ctx.unit for cid, ctx in contexts.items() if ctx.unit is not None}
         intents: list[vc.PlayerIntent] = []
         for ctx in contexts.values():
@@ -173,11 +177,15 @@ class EngineRoundSimulator:
             intents.append(intent)
         return RoundInputs(intents, players)
 
+    def _level_aid(self, level: int) -> Decimal:
+        return veu_level_aid(level)
+
     def _attack_intent(self, ctx, action_type, target, damage, before, updated):
         """Gancho: o Véu usa o dano e o crítico; os Flagelos também leem o efeito aplicado."""
         critical = updated is not None and any(
             event.critical for event in updated.events if event not in before.events
         )
+        damage = int(damage * self._level_aid(ctx.character.level))
         return vc.PlayerIntent(
             ctx.character.id, action_type, target, damage, critical=critical
         )

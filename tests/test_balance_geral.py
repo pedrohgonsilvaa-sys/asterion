@@ -190,7 +190,7 @@ def test_pvp_factor_uses_the_level_and_the_path():
     assert set(balance.GUILD_PATH_DAMAGE) == set(balance.PVP_PATH_DAMAGE)
     for index, level in enumerate(balance.PVP_PATH_LEVELS):
         for path, values in balance.GUILD_DUEL_DAMAGE.items():
-            assert balance.pvp_damage(None, path, level, guild=True, duel=True) == values[index]
+            assert balance.pvp_damage(None, path, level, guild=True, team=1) == values[index]
     assert set(balance.GUILD_DUEL_DAMAGE) == set(balance.PVP_PATH_DAMAGE)
     assert balance.pvp_damage("vigia", None, 5, guild=True) == balance.pvp_damage("vigia", None, 5)
 
@@ -235,8 +235,8 @@ def test_field_reinforcement_starts_after_the_first_levels():
 
 def test_pvpve_has_its_own_factor_and_only_there():
     assert set(balance.PVPVE_PATH_DAMAGE) <= set(balance.PVP_PATH_DAMAGE)
-    assert balance.pvpve_damage(None) == balance.pvpve_damage("atirador") == 1
-    assert balance.pvpve_damage("bastiao") > 1 > balance.pvpve_damage("invocador")
+    assert balance.pvpve_damage(None, 30) == balance.pvpve_damage("atirador", 30) == 1
+    assert balance.pvpve_damage("bastiao", 30) > 1 > balance.pvpve_damage("invocador", 30)
 
 
 def test_expedition_boss_level_leans_to_the_strongest_member():

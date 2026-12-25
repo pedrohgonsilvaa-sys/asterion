@@ -204,7 +204,7 @@ def test_leitura_de_movimento_triggers_only_after_successful_agility_debuff():
     assert not any(effect.id == buff_id for effect in blocked.fighters["player"].effects)
 
 
-def test_ruptura_profunda_is_five_percent_per_target_from_action_start_dot_snapshot():
+def test_ruptura_profunda_is_three_or_six_percent_per_target_from_action_start_dot_snapshot():
     state = _battle(
         character_class="tecelao",
         path="conjurador",
@@ -219,10 +219,13 @@ def test_ruptura_profunda_is_five_percent_per_target_from_action_start_dot_snaps
     assert _perform(state, "player", "sweep")
     dot_target = _event(state, "sweep", "enemy-0.entity")
     debuff_only_target = _event(state, "sweep", "enemy-1.entity")
-    assert dot_target.path_power_multiplier == D("1.05")
+    assert dot_target.path_power_multiplier == D("1.06")
     assert "tecelao.ruptura_profunda" in dot_target.path_triggers
-    assert debuff_only_target.path_power_multiplier == D(1)
-    assert "tecelao.ruptura_profunda" not in debuff_only_target.path_triggers
+    # Debuff também conta; sem nada, sobra o bônus fixo de 3%.
+    assert debuff_only_target.path_power_multiplier == D("1.06")
+    state.fighters["enemy-1"].effects.clear()
+    assert _perform(state, "player", "sweep")
+    assert _event(state, "sweep", "enemy-1.entity").path_power_multiplier == D("1.03")
 
 
 def test_tecelagem_defensiva_scales_only_first_positive_barrier_action_and_codec():

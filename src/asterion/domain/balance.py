@@ -72,6 +72,26 @@ REGION_LEVELS = 10
 REGION_END_DAMAGE = D("0.65")
 
 
+# --- Agilidade contra monstros ----------------------------------------------------------------
+# O golpe de um monstro pega de raspão em quem é mais ágil que o normal do nível e pega em cheio
+# em quem é mais lento. Compara (AGI do monstro ÷ AGI do jogador) com a razão do personagem típico
+# (AGILITY_TYPICAL), então o jogo não fica mais fácil nem mais difícil na média. Entre jogadores
+# nada muda: a AGI só decide quem age primeiro. Medir com scripts/sim_agilidade.py.
+AGILITY_LEVELS = (1, 5, 10, 30, 60)
+AGILITY_TYPICAL = (D("0.86"), D("0.74"), D("0.56"), D("0.63"), D("0.70"))
+AGILITY_DAMAGE_RATE = D("0.50")
+AGILITY_DAMAGE_FLOOR = D("0.88")
+AGILITY_DAMAGE_CEILING = D("1.06")
+
+
+def agility_damage(level: int, own: Decimal, attacker: Decimal) -> Decimal:
+    """Fator do Dano Direto que um monstro de AGI ``attacker`` causa num jogador."""
+    if own <= 0 or attacker <= 0:
+        return D(1)
+    gap = attacker / own - _by_level(AGILITY_TYPICAL, AGILITY_LEVELS, level)
+    return min(AGILITY_DAMAGE_CEILING, max(AGILITY_DAMAGE_FLOOR, 1 + AGILITY_DAMAGE_RATE * gap))
+
+
 # --- Personagem montado: joias, Caminho, Talentos e raridade ---------------------------------
 # As criaturas foram medidas contra o kit Comum sem nada disso. Do Nv.5 ao Nv.12 o jogador
 # completa o equipamento, e o inimigo do Desbravar acompanha: (nível, dano, HP). Entre dois
@@ -203,10 +223,49 @@ def _by_level(values: tuple[Decimal, ...], anchors: tuple[int, ...], level: int)
 
 
 # --- Batalha de Guildas: fatores próprios, porque a rodada dela é outra (todas as ações contam) e
-# a maior parte das lutas é 2x2 e 3x3. Medir com scripts/sim_times.py; calibrar com
+# a maior parte das lutas é 2x2 e 3x3. Um valor por formato: no 3x3, quem acerta em área rende
+# muito mais que no 2x2. Medir com scripts/sim_times.py; calibrar com
 # scripts/calibrar_batalha.py. Quem não tem Caminho usa o fator de Classe da Arena.
 GUILD_PATH_LEVELS = (10, 20, 30, 40, 50, 60)
 GUILD_PATH_DAMAGE: dict[str, tuple[Decimal, ...]] = {
+    "bastiao": (
+        D("1.20"), D("1.05"), D("1.17"), D("1.06"), D("1.12"), D("1.11"),
+    ),
+    "devastador": (
+        D("1.12"), D("0.87"), D("0.94"), D("0.89"), D("0.87"), D("0.83"),
+    ),
+    "carrasco": (
+        D("0.73"), D("0.97"), D("0.87"), D("0.80"), D("0.76"), D("0.80"),
+    ),
+    "sabotador": (
+        D("0.77"), D("0.90"), D("0.97"), D("0.96"), D("0.91"), D("1.03"),
+    ),
+    "atirador": (
+        D("0.99"), D("0.95"), D("0.98"), D("1.03"), D("0.99"), D("1.00"),
+    ),
+    "rastreador": (
+        D("0.97"), D("1.00"), D("1.03"), D("0.99"), D("0.87"), D("1.06"),
+    ),
+    "conjurador": (
+        D("0.87"), D("0.98"), D("0.64"), D("0.88"), D("0.90"), D("0.85"),
+    ),
+    "runico": (
+        D("0.92"), D("1.16"), D("1.10"), D("1.02"), D("1.12"), D("1.11"),
+    ),
+    "agoureiro": (
+        D("1.16"), D("1.05"), D("1.09"), D("1.09"), D("1.11"), D("0.98"),
+    ),
+    "invocador": (
+        D("1.10"), D("1.03"), D("1.05"), D("1.11"), D("1.11"), D("1.17"),
+    ),
+    "guardiao": (
+        D("1.14"), D("1.08"), D("1.20"), D("1.16"), D("1.28"), D("1.11"),
+    ),
+    "inquisidor": (
+        D("1.18"), D("1.00"), D("1.10"), D("1.05"), D("1.09"), D("1.02"),
+    ),
+}
+GUILD_TRIO_DAMAGE: dict[str, tuple[Decimal, ...]] = {
     "bastiao": (
         D("1.20"), D("1.05"), D("1.17"), D("1.06"), D("1.12"), D("1.11"),
     ),
@@ -308,13 +367,17 @@ def pvp_damage(
     level: int,
     *,
     guild: bool = False,
-    duel: bool = False,
+    team: int = 2,
 ) -> Decimal:
-    """Fator do Dano Direto entre jogadores, no nível de quem ataca: o do Caminho ou o da Classe."""
-    if guild and duel and path in GUILD_DUEL_DAMAGE:
+    """Fator do Dano Direto entre jogadores, no nível de quem ataca: o do Caminho ou o da Classe.
+
+    ``team``: jogadores por lado; só muda na Batalha de Guildas.
+    """
+    if guild and team == 1 and path in GUILD_DUEL_DAMAGE:
         return _by_level(GUILD_DUEL_DAMAGE[path], PVP_PATH_LEVELS, level)
     if guild and path in GUILD_PATH_DAMAGE:
-        return _by_level(GUILD_PATH_DAMAGE[path], GUILD_PATH_LEVELS, level)
+        table = GUILD_PATH_DAMAGE if team == 2 else GUILD_TRIO_DAMAGE
+        return _by_level(table[path], GUILD_PATH_LEVELS, level)
     if path in PVP_PATH_DAMAGE:
         return _by_level(PVP_PATH_DAMAGE[path], PVP_PATH_LEVELS, level)
     if character_class in PVP_CLASS_DAMAGE:
@@ -325,6 +388,7 @@ def pvp_damage(
 # PvPvE do Desbravar: cada um entra com a vida que tem, e a luta dura 6 rodadas em vez de 9. Quem
 # precisa de tempo para carregar (Sentinela) perdia 3 de cada 4. Multiplica o fator do Caminho.
 # Medir com scripts/sim_times.py --motor arena --vida 40.
+# No 1x1 vale PVPVE_DUEL_DAMAGE, por nível (GUILD_PATH_LEVELS).
 PVPVE_PATH_DAMAGE: dict[str, Decimal] = {
     "bastiao": D("1.19"),
     "devastador": D("1.16"),
@@ -337,7 +401,12 @@ PVPVE_PATH_DAMAGE: dict[str, Decimal] = {
 }
 
 
-def pvpve_damage(path: str | None) -> Decimal:
+PVPVE_DUEL_DAMAGE: dict[str, tuple[Decimal, ...]] = {}
+
+
+def pvpve_damage(path: str | None, level: int, team: int = 2) -> Decimal:
+    if team == 1 and path in PVPVE_DUEL_DAMAGE:
+        return _by_level(PVPVE_DUEL_DAMAGE[path], GUILD_PATH_LEVELS, level)
     return PVPVE_PATH_DAMAGE.get(path or "", D(1))
 
 
@@ -345,6 +414,9 @@ def pvpve_damage(path: str | None) -> Decimal:
 # de 14 rodadas e a Barreira, que anula um valor fixo por golpe, decidia sozinha vários pares.
 PVP_HEALING_RATE = D("0.50")
 PVP_BARRIER_RATE = D("0.50")
+# O Rúnico refaz a própria Barreira quase todo turno. A 50%, o Bastião (golpes pequenos) não a
+# atravessava e perdia até 94% das lutas no Nv.60; o dano do Rúnico compensa em PVP_PATH_DAMAGE.
+PVP_RUNICO_BARRIER_RATE = D("0.30")
 # Virada: quem está com menos vida que o alvo bate mais forte. O bônus é este valor vezes a
 # diferença de vida (em fração do HP Máximo). Sem isso, uma vantagem pequena decide toda luta.
 PVP_COMEBACK = D("0.40")
@@ -372,11 +444,41 @@ EVENT_ATTACK_CAP = D("0.60")
 # jogo começa com 20 a 30 jogadores no total. Com 5 juntos, 60% do HP.
 # Medir com tests/veu_balance.py.
 VEU_SMALL_GROUP_HP = D("0.40")
+# Ruptura do Véu: os inimigos são do Nv.30. Quem está abaixo dele luta amparado pelo Véu: causa
+# mais dano e recebe menos, até VEU_LOW_LEVEL_AID no Nv.10. Sem isso, um grupo do Nv.10 ao 30
+# levava de 88 a 145 minutos. Medir com scripts/sim_eventos.py.
+VEU_FULL_LEVEL = 30
+VEU_LOW_LEVEL_AID = D("1.00")
 # Flagelo: até 5 lutadores, HP normal; cada lutador a mais soma 15% do HP base. Sem isso, com 15
 # jogadores ele caía em 5 minutos. Medir com tests/flagelo_balance.py.
 FLAGELO_BASE_PLAYERS = 5
 FLAGELO_HP_PER_EXTRA_PLAYER = D("0.15")
 GROUP_MAX_PLAYERS = 4
+
+
+# Crônica I: (HP, ATQ) de cada Encontro. Os Chefes (capítulos 4 e 8) têm um par por tamanho do
+# grupo, 1 a 4, por cima da escala de Campanha. Medir com scripts/sim_chefes.py --modo cronica.
+CHRONICLE_ENCOUNTER: dict[str, tuple[tuple[Decimal, Decimal], ...]] = {
+    "creature.cr01.repetidor": ((D("1.00"), D("1.25")),),
+    "creature.cr01.marcador": ((D("1.10"), D("1.90")),),
+    "creature.cr01.guarda_repetida": ((D("0.85"), D("1.30")),),
+    "boss.cr01.mestre_de_turno": (
+        (D("0.70"), D("0.70")), (D("1.00"), D("1.65")), (D("1.00"), D("2.30")),
+        (D("1.05"), D("2.80")),
+    ),
+    "creature.cr01.carregador_repetido": ((D("1.00"), D("1.70")),),
+    "elite.cr01.multidao_repetida": ((D("1.00"), D("1.60")),),
+    "elite.cr01.escriba_repetido": ((D("0.90"), D("1.80")),),
+    "boss.cr01.o_que_aguarda_resposta": (
+        (D("0.95"), D("1.45")), (D("1.20"), D("2.60")), (D("1.30"), D("3.30")),
+        (D("1.30"), D("3.90")),
+    ),
+}
+
+
+def chronicle_encounter_factors(creature_id: str, group_size: int = 1) -> tuple[Decimal, Decimal]:
+    factors = CHRONICLE_ENCOUNTER.get(creature_id, ((D(1), D(1)),))
+    return factors[min(group_size, len(factors)) - 1]
 
 
 # Masmorra: (HP, ATQ) por tamanho inicial do Grupo, 1 a 4, em toda a Masmorra. Nas salas comuns
@@ -425,6 +527,12 @@ def player_scale(players: int) -> StatMultipliers:
 def flagelo_hp_factor(players: int) -> Decimal:
     """Multiplica o HP base do Flagelo pelo número de quem já causou dano a ele."""
     return D(1) + FLAGELO_HP_PER_EXTRA_PLAYER * max(0, players - FLAGELO_BASE_PLAYERS)
+
+
+def veu_level_aid(level: int) -> Decimal:
+    """Fator do dano causado; o recebido é dividido por ele. 1 a partir do Nv.30."""
+    missing = min(20, max(0, VEU_FULL_LEVEL - level))
+    return D(1) + VEU_LOW_LEVEL_AID * missing / 20
 
 
 def veu_small_group_hp(players: int) -> Decimal:

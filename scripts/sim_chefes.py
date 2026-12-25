@@ -9,6 +9,15 @@ Jogadores simulados:
 - normal: Poção com HP <= 45%, Arte de dano quando pronta, senão Atacar. Ignora o golpe avisado.
 - bom: Defende golpe avisado, bebe Poção com HP <= 50% e escolhe a ação (e o alvo) que mais vale.
 
+Modos da história:
+- cronica: os 8 Encontros da Crônica I (--niveis e o numero do Encontro + 10 x o nivel: 305 e o
+  Encontro 5 no Nv.30); so os Chefes (4 e 8) aceitam grupo;
+- regioes: Chefes de Campanha que estao no catalogo, no nivel deles (Matriarca, Arconte...);
+- prologo: 1 e a primeira luta do prologo (tutorial), 2 e o Cao de P1 (aceita grupo);
+- evento: Eventos Mundiais comuns (1 a 6); cada um luta na propria cena contra a mesma vida.
+  "rodadas" sao as acoes por jogador nas 3 fases e "mortos" as quedas por jogador;
+- compasso: o mesmo, com as versoes da Cronica (1 a 12).
+
 Uso: python scripts/sim_chefes.py LUTAS --modo juramento,expedicao,covil,grupo
          [--niveis 10,30,60] [--tamanhos 1,3,4] [--equip fraco] [--processos 5]
      Em --modo masmorra, --niveis e o numero da Masmorra (1 a 12).
@@ -19,22 +28,26 @@ from __future__ import annotations
 import argparse
 import inspect
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from decimal import Decimal
-from functools import cache
+from functools import cache, partial
 from uuid import NAMESPACE_URL, uuid5
 
-from sim_desbravar import RACE, region_of, road, value
+from sim_desbravar import CLASSES, RACE, region_of, road, value
 from sim_jogador_real import loadout, pick_arts, stats_of
 
 from asterion.application.group_hunts import group_hunt_scaling
 from asterion.domain import (
     altos_bastilha_dungeon,
     altos_pedreira_dungeon,
+    chronicle_encounters,
+    chronicle_events,
     confins_arquivo_dungeon,
     confins_contradictions_dungeon,
     expeditions,
     nareth_dungeons,
     oaths,
+    prologue,
     story_lair,
     tdo_crypt,
     tdo_galleries,
@@ -42,6 +55,7 @@ from asterion.domain import (
     vde_fosso,
     vde_santuario,
 )
+from asterion.domain import world_events as event_rules
 from asterion.domain.combat import (
     act,
     active_player_key,
@@ -50,12 +64,14 @@ from asterion.domain.combat import (
     pass_turn,
     use_heal_consumable,
 )
+from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.oath_rounds import resolve_round, viewer_combat
 from asterion.domain.paths import PATH_CLASS
 
 D = Decimal
 POTIONS = 3
-MODES = ("juramento", "expedicao", "covil", "grupo", "masmorra")
+MODES = ("juramento", "expedicao", "covil", "grupo", "masmorra", "cronica", "regioes",
+         "prologo", "evento", "compasso")
 ENEMY = "enemy"
 
 
@@ -352,14 +368,139 @@ def dungeon(size, level, policy, index, gear):
     return summary(combat, keys, True, round(total / len(rooms)))
 
 
+def chronicle_fight(size, code, policy, index, gear):
+    level, number = code // 10, code % 10
+    encounter = chronicle_encounters.ENCOUNTERS[number - 1]
+    size = size if encounter.boss else 1
+    specs = party_specs(size, level, policy, index, gear=gear)
+    keys = [s.fighter_key for s in specs]
+    combat = build(
+        f"cronica:{number}:{size}:{level}:{index}", specs,
+        chronicle_encounters.enemy_specs(encounter.creature, level, size), level,
+        configure_combat=chronicle_encounters.configure_encounter,
+    )
+    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    return summary(combat, keys, combat.result == "victory", rounds)
+
+
+CAMPAIGN = (
+    road.VDE_MATRIARCH, road.NARETH_CUSTODIO_SEM_NORTE,
+    road.NARETH_ARCONTE_INVERTIDO,
+    *(item for item in vars(road).values() if isinstance(item, road.Creature)
+      and item.creature_id.startswith("boss.confins.")),
+)
+
+
+def campaign(size, number, policy, index, gear):
+    creature = CAMPAIGN[number - 1]
+    level = creature.max_level
+    specs = party_specs(size, level, policy, index, gear=gear)
+    keys = [s.fighter_key for s in specs]
+    enemy = road.CreatureCombatantSpec(creature, level, ENEMY, campaign_boss_group_size=size)
+    combat = build(f"regiao:{number}:{size}:{index}", specs, (enemy,), level)
+    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    return summary(combat, keys, combat.result == "victory", rounds)
+
+
+def prologue_fight(size, number, policy, index, gear):
+    """Personagem recem-criado: Nv.1, sem equipamento e sem Pocao."""
+    seats = [CLASSES[(index + seat) % len(CLASSES)] for seat in range(size)]
+    empty = EquipmentConfigurationSnapshot(1, (), None, ())
+    tag = uuid5(NAMESPACE_URL, f"prologo:{number}:{size}:{index}")
+    hp = [stats_of(cls, 1, empty).hp for cls in seats]
+    if number == 1:
+        enemy = prologue.PROLOGUE_ENEMY_IDS[index % len(prologue.PROLOGUE_ENEMY_IDS)]
+        combat = prologue.PROFILE.create(tag, "Sim", seats[0], RACE, hp[0], enemy_id=enemy)
+        keys = ["player"]
+    else:
+        keys = ["player"] if size == 1 else [f"p{seat + 1}" for seat in range(size)]
+        combat = prologue.p1_party_combat_profile(tag, tuple(
+            prologue.P1PartyMember(key, uuid5(tag, key), key, cls, RACE, 1, full, empty)
+            for key, cls, full in zip(keys, seats, hp, strict=True)
+        ))
+    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, 0))
+    return summary(combat, keys, combat.result == "victory", rounds)
+
+
+ACTION_SECONDS = 10  # leitura da tela e toque; o jogo nao impoe tempo nesta luta
+
+
+def shared_event(definitions):
+    """Tres fases; a vida do Chefe e de todos, a luta de cada um e separada (world_events)."""
+
+    def run(size, number, policy, index, gear):
+        definition = definitions[number - 1]
+        level = definition.reference_level
+        specs = party_specs(size, level, policy, index, gear=gear)
+        actions = falls = 0
+        clock = [0] * size  # quando cada um volta a agir, em segundos
+        hp: list = [None] * size
+        potions = [POTIONS] * size
+        for number_phase in (1, 2, 3):
+            phase = definition.phase(number_phase)
+            stats = event_rules.boss_stats(phase.creature, level, size)
+            shared = stats.hp
+            fights: list = [None] * size
+            while shared > 0 and min(clock) < event_rules.DEADLINE.total_seconds():
+                seat = min(range(size), key=lambda at: clock[at])
+                spec = replace(specs[seat], fighter_key="player")
+                combat = fights[seat]
+                if combat is None:
+                    boss = road.CreatureCombatantSpec(
+                        phase.creature, level, ENEMY,
+                        stat_multipliers=event_rules.boss_engine_multipliers(size),
+                    )
+                    enemies, extra = (boss,), {}
+                    if definition.family:
+                        enemies = chronicle_events.enemy_specs(definition, number_phase, boss)
+                        extra["configure_combat"] = partial(
+                            chronicle_events.configure_compasso, phase=number_phase,
+                            resonance=True,
+                        )
+                    tag = f"ev:{number}:{size}:{index}:{number_phase}:{seat}:{falls}"
+                    combat = build(tag, (spec,), enemies, level, **extra)
+                    combat.fighters[ENEMY].stats = stats
+                    me = combat.fighters["player"]
+                    me.hp = me.stats.hp if hp[seat] is None else min(hp[seat], me.stats.hp)
+                combat.fighters[ENEMY].hp = shared
+                _, after = choose(combat, "player", ["player"], policy, potions[seat])
+                if after.consumable_uses > combat.consumable_uses:
+                    potions[seat] -= 1
+                if after is combat:
+                    after = pass_turn(combat, "player")
+                shared = min(shared, max(D(0), after.fighters[ENEMY].hp))
+                actions += 1
+                clock[seat] += ACTION_SECONDS
+                fights[seat], hp[seat] = after, after.fighters["player"].hp
+                if hp[seat] <= 0 or (after.result and shared > 0):
+                    falls += 1
+                    fights[seat] = hp[seat] = None
+                    potions[seat] = POTIONS
+                    clock[seat] += int(event_rules.REENTRY_DELAY.total_seconds())
+            if shared > 0:
+                return False, falls / size, round(actions / size)
+        return True, falls / size, round(actions / size)
+
+    return run
+
+
 FIGHTS = {
+    "cronica": chronicle_fight, "regioes": campaign, "prologo": prologue_fight,
+    "evento": shared_event(event_rules.WORLD_EVENT_CATALOG),
+    "compasso": shared_event(chronicle_events.ALL_DEFINITIONS),
     "juramento": oath, "expedicao": expedition, "covil": lair, "grupo": group, "masmorra": dungeon,
 }
 SIZES = {
+    "cronica": (1, 2, 4), "regioes": (1, 2), "prologo": (1, 2), "evento": (1, 3, 5, 10),
+    "compasso": (3, 5),
     "juramento": (1, 2, 3, 4), "expedicao": (1, 3, 4, 5, 6),
     "covil": (1, 2, 3, 4), "grupo": (1, 2, 3, 4), "masmorra": (1, 2, 3, 4),
 }
 LEVELS = {
+    "cronica": tuple(10 * level + n for level in (10, 30, 60) for n in range(1, 9)),
+    "regioes": tuple(range(1, len(CAMPAIGN) + 1)), "prologo": (1, 2),
+    "evento": tuple(range(1, 7)),
+    "compasso": tuple(range(1, len(chronicle_events.ALL_DEFINITIONS) + 1)),
     "juramento": (10, 30, 60), "expedicao": (10, 30, 60),
     "covil": (7, 8, 10), "grupo": (3, 13, 33, 53), "masmorra": tuple(range(1, 13)),
 }

@@ -435,7 +435,7 @@ def test_non_dodge_defense_does_not_arm_sangue_frio(defense_kind: str):
 def test_passo_velado_without_a_dodge_does_not_arm_sangue_frio():
     state = _battle(arts=(PASSO_VELADO,), talents=(SANGUE_FRIO,))
     resolved = act(state, PASSO_VELADO)
-    assert resolved.fighters["player"].next_direct_crit_bonus == D(10)
+    assert resolved.fighters["player"].next_direct_crit_bonus == D(25)
     assert "errante_sangue_frio_crit" not in resolved.fighters["player"].path_state
 
 
@@ -499,7 +499,7 @@ def test_sangue_frio_and_passo_velado_coexist_and_consume_once():
     )
     prepared = act(state, PASSO_VELADO)
     player = prepared.fighters["player"]
-    assert player.next_direct_crit_bonus == D(10)
+    assert player.next_direct_crit_bonus == D(25)
     assert "errante_sangue_frio_crit" in player.path_state
     player_before = player.opportunity
     prepared.fighters["enemy"].takes_turn = False

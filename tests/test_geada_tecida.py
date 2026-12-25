@@ -48,8 +48,8 @@ def test_geada_catalogue_is_class_art_for_both_tecelao_paths(path):
 
     action = class_player_actions("tecelao", (GEADA,), selected_path=path)[GEADA]
     assert action.name == "Geada Tecida"
-    assert action.coefficient == D("0.90")
-    assert action.attack_debuff == D("0.15")
+    assert action.coefficient == D("1.05")
+    assert action.attack_debuff == D("0.20")
     assert action.effect_stat == "agility"
     assert action.duration == 2
     assert action.cooldown == 3
@@ -112,7 +112,7 @@ def _combat(path: str, *, enemy_turns: bool = False):
 
 
 @pytest.mark.parametrize("path", ("conjurador", "runico"))
-def test_geada_resolves_90_percent_damage_and_persistent_two_turn_agility_debuff(path):
+def test_geada_resolves_105_percent_damage_and_persistent_two_turn_agility_debuff(path):
     combat = _combat(path)
     actor = combat.fighters["player"]
     target = combat.fighters["enemy"]
@@ -124,16 +124,16 @@ def test_geada_resolves_90_percent_damage_and_persistent_two_turn_agility_debuff
     debuff = next(effect for effect in target_after.effects if effect.id == GEADA_AGILITY)
 
     assert event.calculated_damage == direct_damage(
-        D("100"), D("0.90"), D("0"), 18, critical=False
+        D("100"), D("1.05"), D("0"), 18, critical=False
     )
     assert event.applied_effect_stat == "agility"
-    assert event.applied_effect_magnitude == D("0.15")
+    assert event.applied_effect_magnitude == D("0.20")
     assert event.applied_effect_duration == 2
     assert event.applied_effect_kind == "debuff"
     assert debuff.remaining == 2
     assert debuff.application_event
     assert target_after.stats.agility == D("100")
-    assert target_after.stat("agility") == D("85.00")
+    assert target_after.stat("agility") == D("80.00")
     assert resolved.fighters["player"].stats.agility == D("200")
     assert resolved.fighters["player"].cooldowns[GEADA] == actor_opportunity + 3 + 1
 
@@ -144,7 +144,7 @@ def test_geada_resolves_90_percent_damage_and_persistent_two_turn_agility_debuff
         effect for effect in restored.fighters["enemy"].effects if effect.id == GEADA_AGILITY
     )
     assert restored_debuff.remaining == 2
-    assert restored_debuff.magnitude == D("0.15")
+    assert restored_debuff.magnitude == D("0.20")
     assert restored_debuff.application_event == debuff.application_event
     assert restored.fighters["player"].cooldowns[GEADA] == actor_opportunity + 3 + 1
     assert purifiable(restored_debuff)
@@ -210,7 +210,7 @@ def test_geada_consumes_other_trama_once_and_strengthens_only_direct_damage(
     assert event.path_power_multiplier == expected_multiplier
     assert event.class_resource_changes == (("trama", "player", 1, 0),)
     assert event.calculated_damage == direct_damage(
-        D("100"), D("0.90") * expected_multiplier, D("0"), 18, critical=False
+        D("100"), D("1.05") * expected_multiplier, D("0"), 18, critical=False
     )
     assert "trama_state" not in resolved.fighters["player"].path_state
     debuff = next(
@@ -218,7 +218,7 @@ def test_geada_consumes_other_trama_once_and_strengthens_only_direct_damage(
         for effect in resolved.fighters["enemy"].effects
         if effect.id == GEADA_AGILITY
     )
-    assert debuff.magnitude == D("0.15")
+    assert debuff.magnitude == D("0.20")
     assert debuff.remaining == 2
 
 
@@ -283,7 +283,7 @@ def test_geada_trama_talents_modify_damage_once_without_strengthening_agi_debuff
 
     assert event.path_power_multiplier == D("1.19")
     assert event.path_crit_bonus == D("6")
-    assert effect.magnitude == D("0.15")
+    assert effect.magnitude == D("0.20")
     assert effect.remaining == 2
 
 

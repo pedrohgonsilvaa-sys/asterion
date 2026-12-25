@@ -17,8 +17,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'O Sentinela aprende a suportar o impacto sem ceder. Cada confronto endurece o corpo e o torna mais difícil de derrubar. Concede +4% HP.',
     ),
     'talent.sentinela.ritmo_de_guarda': (
-        'Retaliação → +5% AGI até o fim do próximo turno',
-        'Depois de receber um impacto e responder, o Sentinela encontra um ritmo próprio. A guarda passa a conduzir o movimento seguinte. Ao usar a Retaliação, você ganha +5% AGI até o fim do próximo turno.',
+        '+4% AGI; Retaliação → +10% AGI 2T',
+        'Depois de receber um impacto e responder, o Sentinela encontra um ritmo próprio. A guarda passa a conduzir o movimento seguinte. Concede +4% AGI. Ao usar a Retaliação, você ganha mais 10% por 2 turnos.',
     ),
     'talent.sentinela.ponta_revidada': (
         'ação com Retaliação → +8% PER',
@@ -29,16 +29,16 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'A proteção deixa de depender apenas da armadura visível. Postura, encaixe e experiência ensinam o corpo a absorver o que não pode ser evitado. Concede +5% DEF.',
     ),
     'talent.sentinela.guarda_preparada': (
-        'após Defender reduzir Dano Direto, próxima Barreira em 2T recebe +6%',
-        'Uma defesa bem feita prepara o corpo para o impacto seguinte. O tempo ganho ao se proteger vira reserva de segurança. Quando Defender reduz um Dano Direto, a sua próxima Barreira, em até 2 turnos, fica 6% mais forte.',
+        'Defender que reduz Dano Direto → Barreira de 4% do HP 2T',
+        'Uma defesa bem feita prepara o corpo para o impacto seguinte. O tempo ganho ao se proteger vira reserva de segurança. Quando Defender reduz um Dano Direto, você recebe uma Barreira de 4% do seu HP Máximo por 2 turnos.',
     ),
     'talent.sentinela.pressao_de_fissuras': (
         '+5% Dano Direto contra alvo com −DEF',
         'O Sentinela percebe quando uma defesa começa a ceder. Nessas fissuras, cada golpe encontra menos resistência. Causa +5% de Dano Direto contra alvos com DEF reduzida.',
     ),
     'talent.sentinela.firme_sob_impacto': (
-        'ação inimiga que remove ≥8% HP → +5% DEF 1T',
-        'Grandes impactos não fazem o Sentinela recuar. Quando um golpe pesa de verdade, o corpo se fecha ainda mais para o que vem depois. Quando uma ação inimiga tira 8% ou mais do seu HP, você ganha +5% DEF por 1 turno.',
+        'ação inimiga que remove ≥8% HP → +10% DEF 2T',
+        'Grandes impactos não fazem o Sentinela recuar. Quando um golpe pesa de verdade, o corpo se fecha ainda mais para o que vem depois. Quando uma ação inimiga tira 8% ou mais do seu HP, você ganha +10% DEF por 2 turnos.',
     ),
     'talent.sentinela.retaliacao_persistente': (
         '+1T de duração da Retaliação, sem carga extra',
@@ -89,8 +89,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Quem sobrevive aprende a não se expor além do necessário. Cada passo é medido para poupar o corpo. Você ganha +4% HP.',
     ),
     'talent.errante.instinto_rapido': (
-        '+5% AGI',
-        'Na estrada, quem hesita morre. Seus movimentos respondem antes que a situação se feche. Você ganha +5% AGI.',
+        '+8% AGI',
+        'Na estrada, quem hesita morre. Seus movimentos respondem antes que a situação se feche. Você ganha +8% AGI.',
     ),
     'talent.errante.brecha_exposta': (
         'ação com Oportunismo → +8% PER',
@@ -113,8 +113,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Equipamento e postura são ajustados para suportar o impacto sem prender seus movimentos. Você ganha +5% DEF.',
     ),
     'talent.errante.passos_da_sombra': (
-        'ao aplicar efeito negativo → +5% AGI até próximo turno',
-        'Ao enfraquecer o inimigo, você aproveita a confusão para sair da linha de resposta. Ao aplicar um efeito negativo, você ganha +5% AGI até o próximo turno.',
+        'ao aplicar efeito negativo → +10% AGI 2T',
+        'Ao enfraquecer o inimigo, você aproveita a confusão para sair da linha de resposta. Ao aplicar um efeito negativo, você ganha +10% AGI por 2 turnos.',
     ),
     'talent.errante.oportunismo_ampliado': (
         'Oportunismo +8% → +12%',
@@ -137,8 +137,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Anos de combate deixaram o corpo calejado contra feridas que persistem. Você recebe 8% menos dano de DoT. O desconto vale sobre o dano contínuo que você sofre.',
     ),
     'talent.errante.ritmo_predatorio': (
-        'após Oportunismo → +5% AGI no próximo turno',
-        'Achada a oportunidade, você acelera e não deixa o alvo recuperar o fôlego. Depois de usar o Oportunismo, você ganha +5% AGI no próximo turno.',
+        'após Oportunismo → +10% AGI 2T',
+        'Achada a oportunidade, você acelera e não deixa o alvo recuperar o fôlego. Depois de usar o Oportunismo, você ganha +10% AGI por 2 turnos.',
     ),
     'talent.errante.fim_proximo': (
         '+8% Dano Direto contra alvo ≤35% HP',
@@ -161,8 +161,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Frio, cansaço e terreno hostil fizeram do Vigia um homem difícil de derrubar. Quem sobrevive às trilhas aprende a continuar andando. Você ganha +4% HP.',
     ),
     'talent.vigia.passo_do_cacador': (
-        '+5% AGI',
-        'O Vigia pisa como quem já conhece o chão. Cada passo é medido, e a distância é mantida sem pressa. Você ganha +5% AGI.',
+        '+8% AGI',
+        'O Vigia pisa como quem já conhece o chão. Cada passo é medido, e a distância é mantida sem pressa. Você ganha +8% AGI.',
     ),
     'talent.vigia.olho_afiado': (
         '+4% CRIT',
@@ -193,8 +193,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Quanto mais o Vigia entende o alvo, menos lugares restam para ele esconder suas fraquezas. Com 2 ou mais Miras no alvo, você causa +5% de Dano Direto.',
     ),
     'talent.vigia.recuo_instintivo': (
-        'primeira vez ≤40% HP → +8% DEF 1T',
-        'Quando o perigo alcança o Vigia, o corpo recua antes que a mente ordene. O espaço ganho basta para reorganizar a defesa. Na primeira vez que o seu HP cai para 40% ou menos, você ganha +8% DEF por 1 turno.',
+        'primeira vez ≤40% HP → +20% DEF 3T',
+        'Quando o perigo alcança o Vigia, o corpo recua antes que a mente ordene. O espaço ganho basta para reorganizar a defesa. Na primeira vez que o seu HP cai para 40% ou menos, você ganha +20% DEF por 3 turnos.',
     ),
     'talent.vigia.visao_persistente': (
         'ao trocar de alvo, preserva 1 Mira no anterior por 1T',
@@ -209,8 +209,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'A vida nas trilhas deixou marcas no Vigia, e também o ensinou a suportá-las. O mal que persiste no corpo pesa menos. Você recebe 8% menos dano de DoT. O desconto vale sobre o dano contínuo que você sofre.',
     ),
     'talent.vigia.leitura_de_movimento': (
-        'ao aplicar −AGI → +5% AGI 1T',
-        'Ao tirar a mobilidade de um inimigo, o Vigia percebe o ritmo da luta e passa a se mover antes dele. Ao reduzir a AGI de um inimigo, você ganha +5% AGI por 1 turno.',
+        '+4% AGI; ao aplicar −AGI → +10% AGI 2T',
+        'Ao tirar a mobilidade de um inimigo, o Vigia percebe o ritmo da luta e passa a se mover antes dele. Concede +4% AGI. Ao reduzir a AGI de um inimigo, você ganha mais 10% por 2 turnos.',
     ),
     'talent.vigia.disparo_implacavel': (
         '+8% Dano Direto contra alvo ≤35% HP',
@@ -233,8 +233,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'O corpo encontra estabilidade ao permanecer preso àquilo que o cerca. O Tecelão aprende a não deixar que a tensão o desfaça. Concede +4% HP.',
     ),
     'talent.tecelao.passo_entre_fios': (
-        '+5% AGI',
-        'Mover-se entre forças invisíveis exige precisão. O Tecelão atravessa os espaços da batalha sem romper a própria concentração. Concede +5% AGI.',
+        '+8% AGI',
+        'Mover-se entre forças invisíveis exige precisão. O Tecelão atravessa os espaços da batalha sem romper a própria concentração. Concede +8% AGI.',
     ),
     'talent.tecelao.fenda_precisa': (
         '+4% CRIT',
@@ -257,8 +257,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Uma Barreira bem construída é mais que uma camada: ela se ajusta ao corpo e absorve melhor o que tenta atravessá-la. As Barreiras que você recebe ficam 8% mais fortes. O aumento vale sobre o valor de cada Barreira que você recebe.',
     ),
     'talent.tecelao.alternancia_fluida': (
-        'consumir Trama → +5% AGI 1T',
-        'Trocar tensão por movimento se torna natural. Uma ação alimenta a seguinte, sem pausa. Ao consumir a Trama, você ganha +5% AGI por 1 turno.',
+        'consumir Trama → +10% AGI 2T',
+        'Trocar tensão por movimento se torna natural. Uma ação alimenta a seguinte, sem pausa. Ao consumir a Trama, você ganha +10% AGI por 2 turnos.',
     ),
     'talent.tecelao.trama_agressiva': (
         'Trama consumida por dano → +4% potência',
@@ -273,8 +273,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Uma tensão que parecia perdida ainda pode ser recuperada. O Tecelão agarra o fio no último instante, antes que desapareça. A primeira Trama que expirar sem uso se renova por mais 1 turno.',
     ),
     'talent.tecelao.ruptura_profunda': (
-        'Dano Direto contra alvo com DoT +5%',
-        'Enquanto uma ferida continua aberta, a Trama encontra mais caminhos para aprofundá-la. Você causa +5% de Dano Direto contra alvos com DoT.',
+        '+3% Dano Direto; +6% contra alvo com DoT ou Debuff',
+        'Enquanto uma ferida continua aberta, a Trama encontra mais caminhos para aprofundá-la. Você causa +3% de Dano Direto, ou +6% se o alvo tiver DoT ou Debuff.',
     ),
     'talent.tecelao.tecelagem_defensiva': (
         'primeira Barreira própria no combate +10%',
@@ -305,8 +305,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Há momentos em que o corpo recua antes de o perigo chegar. O Oráculo aprende a confiar nesse aviso silencioso. Concede +4% HP.',
     ),
     'talent.oraculo.passos_do_destino': (
-        '+5% AGI',
-        'O Oráculo se move um instante antes de a decisão acontecer, como se já conhecesse o caminho que o combate tomaria. Concede +5% AGI.',
+        '+8% AGI',
+        'O Oráculo se move um instante antes de a decisão acontecer, como se já conhecesse o caminho que o combate tomaria. Concede +8% AGI.',
     ),
     'talent.oraculo.pressagio_cortante': (
         'ofensiva que consome Presságio +6% PER',
@@ -329,8 +329,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Uma proteção ganha força quando o Oráculo já conhece o perigo que se aproxima. Enquanto você tiver uma Barreira, ganha +10% DEF.',
     ),
     'talent.oraculo.leitura_dos_sinais': (
-        'ao aplicar Presságio em inimigo → +5% AGI 1T',
-        'Cada sinal deixado no inimigo revela ao Oráculo mais um trecho do campo de batalha. Ao aplicar um Presságio em um inimigo, você ganha +5% AGI por 1 turno.',
+        'ao aplicar Presságio em inimigo → +10% AGI 2T',
+        'Cada sinal deixado no inimigo revela ao Oráculo mais um trecho do campo de batalha. Ao aplicar um Presságio em um inimigo, você ganha +10% AGI por 2 turnos.',
     ),
     'talent.oraculo.profecia_dolorosa': (
         'ofensiva que consome Presságio +4% potência',
@@ -353,8 +353,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Nem toda influência alcança uma mente que aprendeu a desconfiar até das próprias certezas. Os Debuffs numéricos removíveis que você recebe ficam 6% mais fracos.',
     ),
     'talent.oraculo.sequencia_profetica': (
-        'consumir Presságio → +3% AGI 1T',
-        'Uma previsão conduz à próxima, e o Oráculo segue essa sequência como quem já a conhece. Ao consumir um Presságio, você ganha +3% AGI por 1 turno.',
+        'consumir Presságio → +10% AGI 2T',
+        'Uma previsão conduz à próxima, e o Oráculo segue essa sequência como quem já a conhece. Ao consumir um Presságio, você ganha +10% AGI por 2 turnos.',
     ),
     'talent.oraculo.fim_anunciado': (
         '+8% Dano Direto contra alvo ≤35% HP',
@@ -377,8 +377,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'O Luminar guarda a própria força como uma brasa que se recusa a apagar, mesmo na adversidade. Concede +4% HP.',
     ),
     'talent.luminar.clarao_agil': (
-        '+5% AGI',
-        'Um movimento rápido pode decidir toda uma luta, e o Luminar age antes que a chance se perca. Concede +5% AGI.',
+        '+8% AGI',
+        'Um movimento rápido pode decidir toda uma luta, e o Luminar age antes que a chance se perca. Concede +8% AGI.',
     ),
     'talent.luminar.julgamento_preciso': (
         'ofensiva fortalecida por Julgamento +6% CRIT',
@@ -401,16 +401,16 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Uma proteção sustentada pelo Luminar ganha corpo e resiste mesmo sob pressão. As Barreiras que você aplica ficam 8% mais fortes. O aumento vale sobre o valor de cada Barreira que você aplica.',
     ),
     'talent.luminar.alternancia_radiante': (
-        'consumir Fulgor/Julgamento → +4% AGI 1T',
-        'A passagem entre ataque e proteção se torna fluida, e cada manifestação de luz prepara o corpo para a próxima. Ao consumir Fulgor ou Julgamento, você ganha +4% AGI por 1 turno.',
+        'consumir Fulgor/Julgamento → +10% AGI 2T',
+        'A passagem entre ataque e proteção se torna fluida, e cada manifestação de luz prepara o corpo para a próxima. Ao consumir Fulgor ou Julgamento, você ganha +10% AGI por 2 turnos.',
     ),
     'talent.luminar.veredito_ardente': (
         'Dano Direto fortalecido por Julgamento +4% potência',
         'Quando a decisão já está tomada, o Luminar concentra sua força no instante em que o julgamento deixa de ser palavra e vira consequência. O Dano Direto fortalecido pelo Julgamento ganha +4% de potência.',
     ),
     'talent.luminar.cura_prudente': (
-        'Cura em alvo ≤40% HP +10%',
-        'O Luminar sabe quando uma vida precisa de cuidado imediato e dirige sua força a quem está mais perto do limite. Curas em alvos com HP em 40% ou menos ficam 10% mais fortes.',
+        'Cura em alvo ≤60% HP +15%',
+        'O Luminar sabe quando uma vida precisa de cuidado imediato e dirige sua força a quem está mais perto do limite. Curas em alvos com HP em 60% ou menos ficam 15% mais fortes.',
     ),
     'talent.luminar.ciclo_luminoso': (
         'primeiro Fulgor/Julgamento que expira sem uso renova 1T',
@@ -425,8 +425,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Uma proteção ativa firma a postura do Luminar enquanto a luz ainda o envolve. Enquanto você tiver uma Barreira, ganha +10% DEF.',
     ),
     'talent.luminar.fluxo_restaurador': (
-        'Cura efetiva consumindo Fulgor → alvo +4% DEF 1T',
-        'Uma cura bem dirigida não termina quando a ferida fecha. Ela deixa no corpo a força para resistir ao próximo impacto. Quando uma Cura consome o Fulgor, o alvo ganha +4% DEF por 1 turno.',
+        'Cura efetiva consumindo Fulgor → alvo +10% DEF 2T',
+        'Uma cura bem dirigida não termina quando a ferida fecha. Ela deixa no corpo a força para resistir ao próximo impacto. Quando uma Cura consome o Fulgor, o alvo ganha +10% DEF por 2 turnos.',
     ),
     'talent.luminar.sentenca_solar': (
         '+8% Dano Direto contra alvo ≤35% HP',

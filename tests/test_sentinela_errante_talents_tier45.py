@@ -127,6 +127,7 @@ def test_postura_de_ferro_adds_two_points_only_to_defender_mitigation(
     monkeypatch, pvp, round_number, race, talents, expected_reduction
 ):
     monkeypatch.setattr("asterion.domain.combat.PVP_DAMAGE_SPREAD", D(0))
+    monkeypatch.setattr("asterion.domain.combat.agility_damage", lambda *_: D(1))
     state = _battle(character_class="sentinela", talents=talents, race=race, pvp=pvp)
     state.round = round_number
     target = state.fighters["player"]
@@ -198,8 +199,8 @@ def test_ritmo_predatorio_arms_once_after_action_start_oportunismo():
     buff_id = "class_mechanic.errante.ritmo_predatorio.agility"
     buffs = [effect for effect in actor.effects if effect.id == buff_id]
     assert len(buffs) == 1
-    assert buffs[0].magnitude == D("0.05")
-    assert buffs[0].remaining == 1
+    assert buffs[0].magnitude == D("0.10")
+    assert buffs[0].remaining == 2
     opportunity_events = [event for event in state.events if event.action == "aoe"]
     assert len(opportunity_events) == 2
     assert all(event.path_final_damage_bonus == D("0.08") for event in opportunity_events)

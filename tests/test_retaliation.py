@@ -96,8 +96,8 @@ def test_ritmo_de_guarda_triggers_from_real_retaliation_and_survives_snapshot():
         for effect in state.fighters["player"].effects
         if effect.id == "talent.sentinela.ritmo_de_guarda.agility"
     )
-    assert agility.magnitude == D("0.05")
-    assert agility.remaining == 1
+    assert agility.magnitude == D("0.10")
+    assert agility.remaining == 2
     assert state.fighters["player"].retaliation_charges == 1
 
     restored = decode(encode(state), state.id, state.ruleset, state.version)

@@ -26,17 +26,19 @@ PAGINA_VIVA = "especial:dungeon.confins.arquivo_retorno"
 DUAS_VERDADES = "especial:dungeon.confins.camara_contradicoes"
 
 SUDARIO_HP = D("0.30")
-SUDARIO_BARRIER = D("0.05")
-SUDARIO_DURATION = 2
-LANTERNA_PER = D(6)
-LANTERNA_TURNS = 3
+SUDARIO_BARRIER = D("0.10")
+SUDARIO_DURATION = 3
+LANTERNA_PER = D(10)
+LANTERNA_TURNS = 5
 GARRA_DAMAGE = D("1.12")
+GARRA_BASE_DAMAGE = D("1.04")  # em alvo sem efeito negativo
 PRIMEIRO_NO_TURNS = 2
-PRIMEIRO_NO_USES = 2  # no PvP, 1: com 2 a Arena subia 18 pontos
+PRIMEIRO_NO_USES = 4  # no PvP, 1: com 2 a Arena subia 18 pontos
 PASSOS_EVASION_PER_TURN = D(1)
 PASSOS_EVASION_CAP = D(6)
 OLHO_CRIT = D(5)
 OLHO_HP = D("0.70")
+PAGINA_HP = D("0.15")
 MAOS_DAMAGE = D("1.25")
 CORACAO_HEAL = D("0.03")
 CORACAO_MAX_USES = 5
@@ -47,17 +49,17 @@ VERDADES_CHANCE = D("0.10")
 VERDADES_DAMAGE = D("0.25")
 
 EFFECT_TEXT: Mapping[str, str] = {
-    SUDARIO_FINAL: "na 1ª vez com 30% de HP ou menos, Barreira de 5% do HP por 2 turnos",
-    LANTERNA_INSONE: "+6% de Precisão nos 3 primeiros turnos",
-    GARRA_FUNDA: "+12% de dano em alvo com qualquer efeito negativo",
-    PRIMEIRO_NO: "os 2 primeiros efeitos negativos duram 2 turnos a menos (no PvP, só o 1º)",
+    SUDARIO_FINAL: "na 1ª vez com 30% de HP ou menos, Barreira de 10% do HP por 3 turnos",
+    LANTERNA_INSONE: "+10% de Precisão nos 5 primeiros turnos",
+    GARRA_FUNDA: "+4% de dano, ou +12% em alvo com qualquer efeito negativo",
+    PRIMEIRO_NO: "os 4 primeiros efeitos negativos duram 2 turnos a menos (no PvP, só o 1º)",
     PASSOS_ETERNOS: "+1% de Esquiva por turno, até 6%",
     OLHO_SUBMERSO: "+5% de Crítico em alvo com mais de 70% de HP",
     MAOS_TARDIAS: "depois de Defender, o próximo golpe causa +25% de dano",
     CORACAO_SALGADO: "cura 3% do HP no turno em que alguém sangra, até 5 vezes por luta",
     QUEDA_FUNDA: "+8% de dano em alvo com 35% de HP ou menos",
     PORTAO_MUDO: "o 1º golpe recebido causa 15% menos",
-    PAGINA_VIVA: "1 vez por luta, um golpe fatal deixa você com 1 de HP (não vale no PvP)",
+    PAGINA_VIVA: "1 vez por luta, um golpe fatal deixa você com até 15% do HP (não vale no PvP)",
     DUAS_VERDADES: "10% de chance de repetir o golpe com 25% do dano",
 }
 

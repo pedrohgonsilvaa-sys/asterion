@@ -173,7 +173,7 @@ def test_static_vigia_tier15_effects_are_independent_and_compose_once(
     path_def = PATH_DEFINITIONS["atirador"].defense
     expected_def = (
         base_def * (D(1) + path_def) * (D("1.05") if expect_defense else D(1))
-        * D("1.015")
+        * D("1.01")
     ).quantize(D(1), rounding=ROUND_CEILING)
     assert actual.crit == expect_crit
     assert actual.defense == expected_def

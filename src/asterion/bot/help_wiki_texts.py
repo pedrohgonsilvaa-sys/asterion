@@ -344,8 +344,10 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Quatro números definem o seu corpo em combate."),
             ("❤️ HP, ATQ, DEF e AGI",
              "HP é a vida. ATQ multiplica o dano e a Cura. DEF reduz o dano que você recebe."
-             " AGI define quem age primeiro. Todos fecham em número inteiro, arredondado "
-             "para cima a partir de 0,5, depois de somar todas as fontes."),
+             " AGI define quem age primeiro e, contra monstros, também a força do golpe que você "
+             "recebe: mais ágil que o normal do seu nível, até 12% menos dano; mais lento, até "
+             "6% a mais. Todos fecham em número inteiro, arredondado para cima a partir de "
+             "0,5, depois de somar todas as fontes."),
             ("📈 Crescimento",
              "Cada Classe tem valores próprios, que crescem cerca de 2,38% por nível. No Nv."
              " 1 você tem 25% do valor do Nv. 60. HP / ATQ / DEF / AGI no Nv. 1 e no Nv. 60:"
@@ -361,11 +363,11 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "equipamento. Se o HP máximo mudar fora de combate, o seu HP atual mantém a "
              "mesma proporção, sem cair abaixo de 1."),
             ("🌘 Raças",
-             "Remanescentes: +1,5% em HP, ATQ, DEF e AGI. Velados: 25% de chance de estender"
-             " um buff em 1T e de encurtar um debuff em 1T. Cinéreos: Defender sobe de 45% "
-             "para 52%. Hemários: com HP em 40% ou menos, ganham 12% de Vampirismo, com cura"
-             " máxima de 3% do HP por ação. Alvoranos: +5% de AGI e debuffs numéricos 12% "
-             "mais fracos."),
+             "Remanescentes: +1% em HP, ATQ, DEF e AGI. Velados: +2% de Esquiva e 25% de "
+             "chance de estender um buff em 1T e de encurtar um debuff em 1T. Cinéreos: +3% "
+             "de DEF, e Defender sobe de 45% para 52%. Hemários: com HP em 40% ou menos, "
+             "ganham 10% de Vampirismo, com cura máxima de 2,5% do HP por ação. Alvoranos: "
+             "+5% de AGI e debuffs numéricos 12% mais fracos."),
             ("🎯 PER e Outros Números",
              "PER ignora parte da DEF do alvo: base 0%, teto 30%. Crítico, Esquiva e "
              "Bloqueio vêm de equipamento, Talentos e Artes e respeitam os tetos do combate."
@@ -479,7 +481,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "demais voltam conforme você sobe de novo."),
             ("📖 Exemplos",
              "Sentinela, Nv. 5: Aço Desperto (+3% ATQ), Carne de Pedra (+4% HP) ou Ritmo de "
-             "Guarda (+5% AGI após Retaliação). Errante, Nv. 5: Fio Afiado, Passo Prudente "
+             "Guarda (+4% AGI, e +10% após Retaliação). Errante, Nv. 5: Fio Afiado, Passo Prudente "
              "ou Instinto Rápido. Vigia, Nv. 5: Mão Firme, Sobrevivente das Trilhas ou Passo"
              " do Caçador."),
         ),
@@ -780,8 +782,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Em horas marcadas, o Véu se rasga e criaturas atravessam a fenda. A Ruptura "
              "acontece às terças, quintas e sábados, às 12:00 e às 20:00 (Brasília), em 3 "
              "fases de 30 a 45 minutos no total. Dá para entrar nos primeiros 15 minutos ou "
-             "até a fase final. Quem cai pode voltar depois de 1 minuto. Os valores vêm do "
-             "código e podem mudar no próximo patch."),
+             "até a fase final. Quem cai pode voltar depois de 1 minuto. Quem está "
+             "abaixo do Nv. 30 luta amparado pelo Véu: causa mais dano e recebe menos, até "
+             "alcançar os outros. Os valores vêm do código e podem mudar no próximo patch."),
             ("🏅 Participar",
              "Dar um golpe e sair não basta. Você precisa estar em 2 das 3 fases e fazer 8 "
              "ações significativas. A recompensa por participação é 0,40 vez C em Coroas, 2 "

@@ -254,19 +254,11 @@ def test_barreira_densa_respects_pvp_aggregate_cap_after_receiver_scaling():
     assert result.fighters["player"].barrier == D(350)
 
 
-def test_barreira_densa_composes_with_guard_preparada_at_distinct_pipeline_stages():
+def test_barreira_densa_does_not_change_the_other_talent_of_the_slot():
     state = _battle(talents=(BARREIRA_DENSA, GUARDA_PREPARADA))
-    sentinel = state.fighters["player"]
-    sentinel.path_state["guard_prepared_barrier"] = {
-        "remaining": 2,
-        "applied_opportunity": sentinel.opportunity,
-    }
-    result = act(state, MURALHA_BREVE)
-    event = _last_action(result, MURALHA_BREVE)
-    assert event.barrier_power_multiplier == D("1.06")
-    assert event.path_triggers.count("sentinela.guarda_preparada") == 1
-    assert event.barrier_value == D(81)  # ceil(70 × 1.06 × 1.08)
-    assert "guard_prepared_barrier" not in result.fighters["player"].path_state
+    event = _last_action(act(state, MURALHA_BREVE), MURALHA_BREVE)
+    assert event.barrier_power_multiplier == D(1)
+    assert event.barrier_value == D(76)  # ceil(70 × 1.08)
 
 
 def test_barreira_densa_composes_as_recipient_stage_with_luminar_egide_densa():

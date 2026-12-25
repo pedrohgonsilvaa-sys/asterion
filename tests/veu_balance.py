@@ -33,6 +33,7 @@ from uuid import UUID, uuid5
 
 from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
+from asterion.domain.balance import veu_level_aid
 from asterion.domain.combat_math import defense_reduction
 from asterion.domain.veu_bestiary import (
     EVENT_REFERENCE_LEVEL,
@@ -89,7 +90,7 @@ def _damage_factor(defense: Decimal) -> Decimal:
 
 def _adjusted(profile: fb.Profile, defense: Decimal) -> fb.Profile:
     """Dano do jogador contra a DEF desta criatura (o perfil foi medido contra a de referência)."""
-    factor = _damage_factor(defense)
+    factor = _damage_factor(defense) * veu_level_aid(profile.level)
 
     def scale(value: int) -> int:
         return max(1, int(D(value) * factor))
@@ -160,7 +161,8 @@ def simulate(
     def fresh(character_id: UUID) -> vc.PlayerUnit:
         profile = own[character_id]
         return vc.PlayerUnit(
-            character_id, D(profile.max_hp), D(profile.max_hp), profile.defense
+            character_id, D(profile.max_hp), D(profile.max_hp), profile.defense,
+            agility=profile.agility, level=profile.level, aid=veu_level_aid(profile.level),
         )
 
     players = {i: fresh(i) for i in ids}

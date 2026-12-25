@@ -253,7 +253,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 FIXAR_ALVO_ART_ID,
                 "Fixar Alvo",
-                Decimal("1.00"),
+                Decimal("1.15"),
                 cooldown=3,
             ),
         ),
@@ -444,7 +444,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 SELO_DA_PENITENCIA_ART_ID,
                 "Selo da Penitência",
-                Decimal("1.00"),
+                Decimal("1.25"),
                 attack_debuff=Decimal("0.20"),
                 duration=2,
                 cooldown=3,
@@ -499,8 +499,8 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 MARCA_DA_MORTE_ART_ID,
                 "Marca da Morte",
-                Decimal("0.80"),
-                cooldown=4,
+                Decimal("1.20"),
+                cooldown=3,
                 prepares_chain=CARRASCO_MARCA_DA_MORTE_CHAIN,
                 prepares_chain_duration=2,
                 chain_power_bonus_damage=Decimal("0.12"),

@@ -102,28 +102,32 @@ def class_stats(character_class: str, level: int) -> CombatStats:
         return CombatStats(*(D(value) * growth(level) for value in CLASS_60[character_class]))
 
 
+# Bônus permanentes de cada Raça; o resto da passiva (Eco do Véu, Tenacidade, Fome Hemária e
+# Primeiro Clarão) fica em ``combat``. Medir com scripts/sim_variantes.py racas: nenhuma Raça
+# deve passar as outras por mais que uns 5 pontos de vitória na Arena.
+RACE_BONUSES: dict[str, dict[str, Decimal]] = {
+    "remanescente": dict.fromkeys(STAT_NAMES, D("0.01")),
+    "velado": {"evasion_points": D(2)},
+    "cinereo": {"defense": D("0.03")},
+    "alvorano": {"agility": D("0.05")},
+}
+
+
 def racial_stats(stats: CombatStats, race: str) -> CombatStats:
     # Racial composition keeps full precision; the central resolver performs
     # the single final primary-stat rounding step after all static modifiers.
     with localcontext() as ctx:
         ctx.prec = PRECISION
-        if race == "remanescente":
+        bonus = RACE_BONUSES.get(race)
+        if bonus is not None:
             return CombatStats(
-                *(value * D("1.015") for value in stats.values()),
+                stats.hp * (1 + bonus.get("hp", ZERO)),
+                stats.attack * (1 + bonus.get("attack", ZERO)),
+                stats.defense * (1 + bonus.get("defense", ZERO)),
+                stats.agility * (1 + bonus.get("agility", ZERO)),
                 stats.per,
                 stats.crit,
-                stats.evasion,
-                stats.block,
-            )
-        if race == "alvorano":
-            return CombatStats(
-                stats.hp,
-                stats.attack,
-                stats.defense,
-                stats.agility * D("1.05"),
-                stats.per,
-                stats.crit,
-                stats.evasion,
+                stats.evasion + bonus.get("evasion_points", ZERO),
                 stats.block,
             )
         return stats
