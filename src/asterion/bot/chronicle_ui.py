@@ -107,10 +107,10 @@ def _number(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
-def reward_lines(reward: TrackReward, region: str | None) -> list[str]:
-    """Recompensas de um Marco, uma por linha, com os materiais da Região atual."""
+def reward_lines(reward: TrackReward) -> list[str]:
+    """Recompensas de um Marco, uma por linha, com os materiais fixos dele."""
     bundle = Bundle(reward.crowns, reward.basics, reward.fragments)
-    lines = bundle_lines(bundle, region)
+    lines = bundle_lines(bundle, reward.region)
     if reward.cosmetic_id:
         cosmetic = CHRONICLE_COSMETICS_BY_ID[reward.cosmetic_id]
         lines.append(f"{_COSMETIC_EMOJI[cosmetic.cosmetic_type]} {_mono(cosmetic.name)}")
@@ -571,7 +571,7 @@ def render_milestones(view: TrackView, track: str, page: int = 0) -> Screen:
             mark = "⬜️"
         goal = f"{_number(milestone * MILESTONE_STEP)}/{_number(MAX_POINTS)}"
         header = f"{mark} <b>Marco {milestone}</b> · {_mono(goal)}"
-        blocks.append("\n".join([header, *reward_lines(table[milestone], view.region)]))
+        blocks.append("\n".join([header, *reward_lines(table[milestone])]))
     parts = [
         title,
         f"<i>{escape(FREE_TRACK_TEXT if free else PREMIUM_TRACK_TEXT)}</i>",

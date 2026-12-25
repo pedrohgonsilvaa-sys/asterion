@@ -36,7 +36,6 @@ from asterion.domain.chronicle import (
     calendar_for,
     objectives_of,
 )
-from asterion.domain.engagement import REGION_SUPPLY
 
 CAL = calendar_for(date(2026, 12, 1))
 
@@ -111,10 +110,9 @@ def test_outcome_epilogue_after_t():
     assert "A pergunta continua aberta" in screen.text
 
 
-def _track(points=400, premium=False, claimed=(), claimable=(), region="Terras do Ocaso"):
+def _track(points=400, premium=False, claimed=(), claimable=()):
     return TrackView(
         Phase.ACTIVE, points, points // 100, premium, frozenset(claimed), claimable, 50, 150, True,
-        region,
     )
 
 
@@ -168,10 +166,8 @@ def test_every_milestone_page_fits_a_photo_caption():
     for track, pages in (("free", 4), ("premium", 2)):
         for premium in (False, True):
             for page in range(pages):
-                for region in REGION_SUPPLY:
-                    view = _track(4000, premium, region=region)
-                    screen = render_milestones(view, track, page)
-                    assert not _caption_too_long(screen), (track, premium, page, region)
+                screen = render_milestones(_track(4000, premium), track, page)
+                assert not _caption_too_long(screen), (track, premium, page)
 
 
 def test_hall_screen():
