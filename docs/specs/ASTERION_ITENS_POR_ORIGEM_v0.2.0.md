@@ -77,8 +77,8 @@ Todo Lendário sorteado em uma masmorra é o dela, sempre na mesma posição. O 
 |---|---|---|---|
 | Cripta do Ocaso | Sudário Final | Torso | Na 1ª vez com 30% de HP ou menos: Barreira de 5% do HP por 2 turnos |
 | Galerias do Vigia | Lanterna Insone | Artefato | +6% de Precisão nos 3 primeiros turnos |
-| Fosso das Raízes | Garra Funda | Principal | +12% de dano em alvo com dano contínuo |
-| Santuário do Nó Antigo | Primeiro Nó | Acessório | O 1º efeito negativo dura 2 turnos a menos (mínimo 1) |
+| Fosso das Raízes | Garra Funda | Principal | +12% de dano em alvo com qualquer efeito negativo (antes, só com dano contínuo) |
+| Santuário do Nó Antigo | Primeiro Nó | Acessório | Os 2 primeiros efeitos negativos duram 2 turnos a menos, mínimo 1 (no PvP, só o 1º, como antes) |
 | Galerias do Meridiano | Passos Eternos | Pés | +1% de Esquiva por turno, até 6% |
 | Observatório Afundado | Olho Submerso | Cabeça | +5% de Crítico em alvo acima de 70% do HP |
 | Enfermaria Afundada | Mãos Tardias | Mãos | Depois de Defender, o próximo golpe causa +25% |

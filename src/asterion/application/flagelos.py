@@ -75,11 +75,13 @@ from asterion.domain import flagelo_catalog as catalog
 from asterion.domain import flagelo_lore
 from asterion.domain import flagelos as fl
 from asterion.domain import veu_combat as vc
+from asterion.domain.balance import flagelo_hp_factor
 from asterion.domain.combat import Effect
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.engagement import Bundle
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import materialize_equipment
+from asterion.domain.rounding import game_ceil
 from asterion.domain.veu_bestiary import ActionKind
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
@@ -227,6 +229,15 @@ def _rebase_to_definition(event: FlageloEvent) -> bool:
     event.max_hp, event.attack = event.base_hp, event.base_atq
     event.hp_current = min(event.max_hp, event.hp_current * event.max_hp // old_max)
     return True
+
+
+def _scale_to_fighters(event: FlageloEvent, fighters: int) -> None:
+    """O HP Máximo acompanha quem já causou dano: só sobe, e mantém a fração de HP atual."""
+    target = game_ceil(Decimal(event.base_hp) * flagelo_hp_factor(fighters))
+    if event.hp_current <= 0 or target <= event.max_hp:
+        return
+    event.hp_current = max(1, int(event.hp_current * target // event.max_hp))
+    event.max_hp = int(target)
 
 
 def _art_name(character: Character, art_id: str) -> str:
@@ -1467,6 +1478,16 @@ class FlageloService:
                 ).all()
             )
         self._credit([*participants, *departed], actions, outcome, intents, dot_credit, now)
+        await session.flush()
+        fighters = await session.scalar(
+            select(func.count())
+            .select_from(FlageloParticipant)
+            .where(
+                FlageloParticipant.flagelo_id == event.id,
+                FlageloParticipant.effective_damage > 0,
+            )
+        )
+        _scale_to_fighters(event, int(fighters or 0))
         released: list[UUID] = []
         for participant in participants:
             player = players.get(participant.character_id)

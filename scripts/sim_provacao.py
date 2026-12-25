@@ -1,7 +1,8 @@
 """Mede a Provacao de Classe (6 Classes, 3 etapas) no motor real. Somente leitura, sem banco.
 
 So conta como aprovado quem vence, mantem o aliado vivo e cumpre a condicao ensinada na etapa.
-Nivel 10, kit Comum +0 do nivel, sem Caminho nem Talento, sem Pocao (a Provacao nao permite).
+Nivel 10, kit Comum +0 do nivel, sem Caminho nem Talento, sem Pocao. O jogo permite ate 3 Pocoes
+por luta, entao o jogador real tem mais folga do que esta medida mostra.
 
 Jogadores simulados:
 - bom: escolhe a melhor acao da vez e procura cumprir a condicao.

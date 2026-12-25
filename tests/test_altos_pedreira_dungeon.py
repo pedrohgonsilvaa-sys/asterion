@@ -17,6 +17,7 @@ from asterion.domain.altos_pedreira_dungeon import (
     altos_pedreira_encounter_specs,
     create_altos_pedreira_combat,
 )
+from asterion.domain.balance import HARD_DUNGEON_SOLO
 from asterion.domain.combat import (
     _fighter_stat,
 )
@@ -91,7 +92,7 @@ def test_altos_pedreira_has_five_exact_encounters_and_zero_economy_for_elements(
     travas = [spec for spec in fourth if spec.fighter_key.startswith("trava_")]
     assert len(travas) == 3
     assert all(spec.passive and not spec.required_for_victory for spec in travas)
-    assert all(spec.stat_multipliers.hp == D("0.20") for spec in travas)
+    assert all(spec.stat_multipliers.hp == D("0.20") * HARD_DUNGEON_SOLO[0] for spec in travas)
     assert all(spec.stat_multipliers.defense == D("0.80") for spec in travas)
     assert [row[1] for row in _enemy_rewards_for(run, 4)] == [46]
 

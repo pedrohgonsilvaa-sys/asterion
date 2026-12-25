@@ -465,7 +465,8 @@ def test_equipped_attack_defense_and_per_change_real_combat_resolution():
     assert equipped.events[-1].damage > baseline.events[-1].damage
 
 
-def test_equipped_agility_crit_evasion_and_block_reach_the_combat_engine():
+def test_equipped_agility_crit_evasion_and_block_reach_the_combat_engine(monkeypatch):
+    monkeypatch.setattr("asterion.domain.combat.BLOCK_CAP", D(100))
     main = _item(
         "crit-gear",
         EquipmentSlot.PRINCIPAL,

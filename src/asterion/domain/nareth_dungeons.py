@@ -6,7 +6,12 @@ from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
-from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
+from asterion.domain.balance import (
+    GROUP_ATTACK_STEP,
+    GROUP_HP_STEP,
+    HARD_DUNGEON_SOLO,
+    solo_scale,
+)
 from asterion.domain.combat import (
     Combat,
     CombatDamageAura,
@@ -26,6 +31,7 @@ from asterion.domain.road import (
     CreatureCombatantSpec,
     PlayerCombatantSpec,
     create_creature_party_combat,
+    with_scale,
 )
 
 D = Decimal
@@ -119,6 +125,19 @@ _CALIBRATION_AXIS_KEYS = ("axis_1", "axis_2", "axis_3")
 
 
 def nareth_dungeon_encounter_specs(
+    family_id: str,
+    ordinal: int,
+    difficulty: str,
+    initial_group_size: int,
+    reference_level: int,
+) -> tuple[CreatureCombatantSpec, ...]:
+    specs = _room_specs(family_id, ordinal, difficulty, initial_group_size, reference_level)
+    if family_id == NARETH_OBSERVATORY_FAMILY_ID:
+        return with_scale(specs, solo_scale(HARD_DUNGEON_SOLO, initial_group_size))
+    return specs
+
+
+def _room_specs(
     family_id: str,
     ordinal: int,
     difficulty: str,

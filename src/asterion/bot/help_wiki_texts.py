@@ -131,16 +131,17 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "contam como abandono."),
             ("🗡️ Dano",
              "O dano bruto é o seu ATQ vezes o coeficiente do golpe (o Ataque Básico vale "
-             "100%). A DEF do alvo reduz esse valor por DEF / (DEF + 100 + 5 × nível de quem"
-             " ataca). Exemplo: ATQ 200, golpe de 100%, DEF 100 e atacante Nv. 10. A redução"
-             " é 100 / (100 + 150) = 40%, e o golpe causa 120 de dano. O valor final é "
-             "arredondado para baixo, e todo golpe que acerta causa pelo menos 1."),
+             "100%). A DEF do alvo reduz esse valor por DEF / (DEF + N), e N cresce com o "
+             "nível de quem ataca: cerca de 8 no Nv. 1, 11 no Nv. 10, 29 no Nv. 30 e 120 no "
+             "Nv. 60. Exemplo: ATQ 150, golpe de 100%, DEF 80 e atacante Nv. 60. A redução é "
+             "80 / (80 + 120) = 40%, e o golpe causa 90 de dano. O valor final é arredondado "
+             "para cima, e todo golpe que acerta causa pelo menos 1."),
             ("💥 Crítico, Esquiva e Bloqueio",
              "A chance de crítico base é 5% e o crítico causa 150% do dano. Esquiva e "
              "Bloqueio começam em 0%. Um Bloqueio válido reduz o dano em 35%. Depois de 2 "
              "Esquivas seguidas contra o mesmo alvo, o próximo ataque direto não pode ser "
-             "esquivado. No PvP os tetos são 40% de crítico, 200% de dano crítico, 25% de "
-             "Esquiva e 30% de Bloqueio. Dano contínuo e Cura não critam."),
+             "esquivado. Em todo combate, o Bloqueio vai até 30% e a Precisão até 30%. No PvP, "
+             "o crítico vai até 40% e a Esquiva até 25%. Dano contínuo e Cura não critam."),
         ),
         (
             ("🛡️ Defender",
@@ -529,7 +530,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🦺 Armaduras",
              "Cabeça, Torso, Mãos e Pés têm uma classe de armadura: Veste, Leve, Média ou "
              "Pesada. Cada peça equipada soma Esquiva e Bloqueio: Veste +1,00 de Esquiva; "
-             "Leve +0,75 de Esquiva e +0,25 de Bloqueio; Média +0,50 e +0,50; Pesada +1,00 "
+             "Leve +0,75 de Esquiva e +0,75 de Bloqueio; Média +0,50 e +1,50; Pesada +3,00 "
              "de Bloqueio. Não há bônus nem penalidade por misturar classes."),
             ("🎓 Aprender",
              "Cada Classe começa com a Proficiência de Armadura do seu kit: Sentinela "

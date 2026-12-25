@@ -4,7 +4,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
 
-from asterion.application.flagelos import CombatScreen, _rebase_to_definition
+from asterion.application.flagelos import CombatScreen, _rebase_to_definition, _scale_to_fighters
 from asterion.bot.flagelo_ui import render_combat
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain import flagelos as fl
@@ -60,6 +60,19 @@ def test_a_flagelo_boosted_by_the_old_rule_goes_back_to_normal():
     assert (event.max_hp, event.attack, event.hp_current) == (790, definition.attack, 600)
     assert (event.abandonment_steps, event.hp_scaling_bonus, event.atq_scaling_bonus) == (0, 0, 0)
     assert _rebase_to_definition(event) is False
+
+
+def test_flagelo_hp_grows_with_the_fighters_and_keeps_the_hp_fraction():
+    event = _event(base_hp=790, max_hp=790, hp_current=395)
+    _scale_to_fighters(event, 5)
+    assert (event.max_hp, event.hp_current) == (790, 395)
+    _scale_to_fighters(event, 15)  # 10 a mais × 15% = 2,5 vezes o HP base
+    assert (event.max_hp, event.hp_current) == (1975, 987)
+    _scale_to_fighters(event, 7)  # nunca desce
+    assert event.max_hp == 1975
+    event.hp_current = 0
+    _scale_to_fighters(event, 30)  # Flagelo já derrotado não volta
+    assert (event.max_hp, event.hp_current) == (1975, 0)
 
 
 def _screen(**overrides) -> CombatScreen:

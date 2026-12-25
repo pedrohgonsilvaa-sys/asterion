@@ -133,18 +133,20 @@ class Result:
 
 
 def simulate(
-    nucleus_key: str, profile: fb.Profile, participants: int, present: int
+    nucleus_key: str, profile: fb.Profile, participants: int, present: int,
+    group: tuple[fb.Profile, ...] = (),
 ) -> Result:
+    """``group``: um perfil por presente, para grupos de níveis misturados."""
     definition = ev.NUCLEI_BY_KEY[nucleus_key]
     enemies: dict[str, vc.EnemyUnit] = {}
-    profiles: dict[str, fb.Profile] = {}
+    defenses: dict[str, Decimal] = {}
     for code in definition.creature_codes:
         stats = creature_stats(creature(code), participants)
         hp = stats.hp.to_integral_value()
         enemies[code] = vc.EnemyUnit(
             code, hp, hp, stats.attack, stats.defense, agility=stats.agility
         )
-        profiles[code] = _adjusted(profile, stats.defense)
+        defenses[code] = stats.defense
     required = (
         {definition.principal} if definition.principal is not None
         else set(definition.creature_codes)
@@ -152,13 +154,17 @@ def simulate(
 
     ids = [uuid5(_NS, f"{nucleus_key}|{participants}|{present}|{i}") for i in range(present)]
 
+    own = {i: group[at] if group else profile for at, i in enumerate(ids)}
+    adjusted = {(i, code): _adjusted(own[i], d) for i in ids for code, d in defenses.items()}
+
     def fresh(character_id: UUID) -> vc.PlayerUnit:
+        profile = own[character_id]
         return vc.PlayerUnit(
             character_id, D(profile.max_hp), D(profile.max_hp), profile.defense
         )
 
     players = {i: fresh(i) for i in ids}
-    art_ready = {i: [0] * len(profile.arts) for i in ids}
+    art_ready = {i: [0] * len(own[i].arts) for i in ids}
     potion_ready = dict.fromkeys(ids, 0)
     potion_left = dict.fromkeys(ids, POTION_LIMIT)
     returns_at: dict[UUID, int] = {}
@@ -169,7 +175,7 @@ def simulate(
         for character_id, back in list(returns_at.items()):
             if number >= back:
                 players[character_id] = fresh(character_id)
-                art_ready[character_id] = [0] * len(profile.arts)
+                art_ready[character_id] = [0] * len(own[character_id].arts)
                 potion_ready[character_id] = 0
                 potion_left[character_id] = POTION_LIMIT
                 del returns_at[character_id]
@@ -195,7 +201,7 @@ def simulate(
         )[0]
         intents = []
         for character_id in here:
-            player = players[character_id]
+            player, profile = players[character_id], own[character_id]
             weak = any(e.stat == "attack" for e in player.effects)
             if any(e.stat == "defense" for e in player.effects):
                 player.defense = profile.defense_def_debuffed
@@ -203,7 +209,7 @@ def simulate(
                 player.defense = profile.defense
             intents.append(
                 _tactic(
-                    adjusted=profiles[target], target=target, telegraphed=telegraphed,
+                    adjusted=adjusted[character_id, target], target=target, telegraphed=telegraphed,
                     character_id=character_id, player=player, number=number, weak=weak,
                     art_ready=art_ready[character_id], potion_ready=potion_ready,
                     potion_left=potion_left,
