@@ -1,6 +1,6 @@
 """Textos da luta no covil (abertura, derrota, saída). Mesmo formato dos das Masmorras."""
 
-from asterion.domain.story_lair import CAMARA_LAIR_ID
+from asterion.domain.story_lair import BERCO_LAIR_ID, CAMARA_LAIR_ID
 
 
 def _i(*paragraphs: str) -> str:
@@ -25,6 +25,22 @@ _LEAVE_ASK = (
 _LATE = _i(
     "Você demorou demais entre um passo e outro. O Vigia perdeu o interesse, virou as costas e "
     "voltou para o sulco. A luta terá de recomeçar do início."
+)
+
+# Berço da Matriarca (Ato 2), do documento aprovado em 25/12/2026.
+_A2_ENTRY = _i("A câmara inteira respira, e a Matriarca já está de pé.")
+_A2_WON = _i(
+    "O último golpe abre a casca do peito, e o que escorre é seiva morna. A Matriarca não "
+    "revida. Gira devagar em torno de si mesma, como quem procura a posição, e deita a cabeça "
+    "sobre as folhas. Pelas paredes, uma raiz depois da outra deixa de se mexer."
+)
+_A2_WAKE = (
+    "Você acorda nos primeiros degraus, com casca presa na roupa. Lá embaixo, o dorso voltou "
+    "a subir e descer em volta do mesmo lugar."
+)
+_A2_LATE = _i(
+    "Você demorou demais. Ela perdeu o interesse, deu a volta sobre si mesma e deitou. A luta "
+    "terá de recomeçar do início."
 )
 
 LAIR_TEXTS = {
@@ -80,9 +96,73 @@ LAIR_TEXTS = {
                 "luta continua, e cada golpe chega até você pela pedra do corredor."
             ),
         },
-    }
+    },
+    BERCO_LAIR_ID: {
+        "openings": {
+            1: {
+                "solo": (
+                    _i(
+                        "A Matriarca se ergue por partes: primeiro a cabeça, depois o peito, "
+                        "por último as raízes que a seguravam ao teto. A pata fica onde estava, "
+                        "fechando a brecha para as folhas."
+                    ),
+                ),
+                "group": (
+                    _i(
+                        "O olho passa por vocês, um depois do outro, e se detém em quem está "
+                        "mais perto das folhas. Ela se ergue por partes, sem tirar a pata da "
+                        "brecha."
+                    ),
+                ),
+            }
+        },
+        "entry": {"solo": _A2_ENTRY, "group": _A2_ENTRY},
+        "brazier": {"solo": "", "group": ""},
+        "completed": {"solo": _A2_WON, "group": _A2_WON},
+        "defeat_final": {
+            "solo": _i(
+                "A raiz passa pela sua cintura e levanta você do chão sem pressa. De cima, dá "
+                "para ver as folhas, muito pequenas. Depois a pedra vem de encontro às suas "
+                "costas, e a luz se apaga.",
+                _A2_WAKE,
+            ),
+            "group": _i(
+                "O último de vocês cai entre ela e as folhas. A Matriarca empurra o corpo para "
+                "longe com o focinho, do jeito que se tira um galho da cama, e torna a se "
+                "deitar.",
+                _A2_WAKE,
+            ),
+        },
+        "expired": {"solo": _A2_LATE, "group": _A2_LATE},
+        "abandon": {
+            "solo": _i(
+                "A escada está às suas costas. Se você subir agora, ela volta a dormir, e a "
+                "luta vai recomeçar do início quando você voltar."
+            ),
+            "group": _i(
+                "A escada está às suas costas. Se você subir agora, os outros continuam sem "
+                "você, e o que acontecer aqui embaixo já não será seu."
+            ),
+        },
+        "left": {
+            "solo": _i(
+                "Você sobe de frente para a câmara, degrau por degrau. Ela acompanha até a sua "
+                "bota sair do último palmo de musgo. Então recolhe a cabeça."
+            ),
+            "group": _i(
+                "Você sobe de frente para a câmara, degrau por degrau. Lá embaixo a luta "
+                "continua, e cada pancada faz cair terra do teto da escada."
+            ),
+        },
+    },
 }
-LAIR_CLOSED = (
-    "O corredor continua frio, mas não há mais passos no fundo dele. O sulco ficou no chão da "
-    "sala redonda, e ninguém anda nele."
-)
+LAIR_CLOSED = {
+    CAMARA_LAIR_ID: (
+        "O corredor continua frio, mas não há mais passos no fundo dele. O sulco ficou no chão "
+        "da sala redonda, e ninguém anda nele."
+    ),
+    BERCO_LAIR_ID: (
+        "A câmara continua morna. O zumbido sobe pela pedra, e o monte coberto de folhas não "
+        "se mexe."
+    ),
+}

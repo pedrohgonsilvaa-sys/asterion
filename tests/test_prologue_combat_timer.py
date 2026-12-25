@@ -74,6 +74,9 @@ async def test_overdue_turn_redraws_the_fight_by_itself(
 
     monkeypatch.setattr(combat_timer, "_ENABLED", True)
     monkeypatch.setattr(combat_timer.ticker, "_sleep", sleep)
+    # O relógio é um só para todos os testes: sem isto, a tarefa que outro teste deixou aberta
+    # (presa ao laço asyncio dele) quebraria o ``await`` abaixo.
+    monkeypatch.setattr(combat_timer.ticker, "_tasks", {})
     view = await prologue.enter(1)
     data = CombatCallback(
         activity=view.activity_id.hex, version=view.combat.version, action="attack"

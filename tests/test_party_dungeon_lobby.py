@@ -5,7 +5,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from asterion.application.dungeons import (
     PARTY_MAX_SIZE,
@@ -19,7 +19,13 @@ from asterion.bot.dungeon_ui import FAMILY_KEYS, render_dungeons
 from asterion.bot.social_ui import render_links_hub
 from asterion.bot.world_ui import render_refuge_dashboard
 from asterion.domain.guilds import GUILD_MAX_MEMBERS
-from asterion.infrastructure.db.models import DungeonLobby, SocialGroup, SocialGroupMember, Unlock
+from asterion.infrastructure.db.models import (
+    DungeonLobby,
+    DungeonLobbyMember,
+    SocialGroup,
+    SocialGroupMember,
+    Unlock,
+)
 from tests.test_dungeon_multiplayer import _seed_party
 
 FAMILY = "dungeon.tdo.cripta_ocaso"
@@ -172,6 +178,49 @@ async def test_party_lobby_enters_together_and_party_survives(database, size):
 
     group = await groups.group(actors[0])
     assert group is not None and len(group.members) == size
+
+
+async def _enter_together(service, actors):
+    roster = await service.party_roster(actors[0], FAMILY)
+    assert all(blocker is None for _n, _l, blocker, _c in roster.roster)
+    lobby = await service.open_party_lobby(
+        actors[0], FAMILY, roster.roster_mask, roster.roster_revision
+    )
+    assert lobby.kind == "lobby"
+    latest = lobby
+    for actor in actors[1:]:
+        pending = await service.pending_invite(actor)
+        latest = await service.respond_invite(actor, pending.invite_id, accept=True)
+    for actor in actors:
+        latest = await service.confirm_entry(actor, lobby.lobby_id, latest.lobby_version)
+    assert latest is not None and latest.run_id is not None
+    return latest
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("old_room", (False, True))
+async def test_party_can_enter_again_after_the_first_run_ends(database, old_room):
+    """O lobby da primeira entrada fica "started" e não pode travar a segunda."""
+    actors = (783150, 783151)
+    sessions, _ids = await _seed_party(database, actors)
+    await _make_party(sessions, actors)
+    service = DungeonService(sessions, "ocaso")
+    first = await _enter_together(service, actors)
+
+    running = await service.party_roster(actors[0], FAMILY)
+    assert [blocker for _n, _l, blocker, _c in running.roster] == ["foreground", "foreground"]
+    for actor in actors:
+        view = await service.resume(actor)
+        out = await service.abandon(actor, view.run_id, view.state_version)
+        assert out.kind in {"left", "failed"}  # o último a sair encerra a Masmorra
+
+    if old_room:
+        # Como as salas anteriores à correção ficaram gravadas no banco.
+        async with sessions.begin() as session:
+            await session.execute(update(DungeonLobbyMember).values(status="confirmed"))
+
+    second = await _enter_together(service, actors)
+    assert second.run_id != first.run_id
 
 
 @pytest.mark.asyncio

@@ -1,0 +1,1546 @@
+{
+ "screens": {
+  "0.1": {
+   "title": "🍞 Ansel",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel arranjou um lugar perto do braseiro e guardou outro ao lado, com a própria bolsa em cima para ninguém sentar. Atrás dele, a névoa sobe do vale e as cordas das pontes estalam de frio. Uma delas termina no ar. Ele tira a bolsa do banco e abre espaço para você."
+    ],
+    [
+     "speech",
+     "— Guardei um lugar para você. Daqui para a frente, o caminho está caindo aos pedaços."
+    ],
+    [
+     "narration",
+     "Ele aponta com o queixo para uma mulher parada na beira da ponte quebrada, com um pedaço de corda na mão. Ela vira a ponta partida contra a luz, de um lado e do outro, e não chama ninguém."
+    ],
+    [
+     "speech",
+     "— É Dara Venn, quem manda nas rotas. Fale com ela. Comigo ela já perdeu a paciência."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1A": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Há um lugar posto à mesa de Dara, com caldo quente e uma carta aberta na letra apertada de Alda. Dara espera você sentar e larga na madeira um palmo de corda partida."
+    ],
+    [
+     "speech",
+     "— Alda escreve que você fecha o que abre. Coma. Terceira ponte do mês."
+    ],
+    [
+     "narration",
+     "Ansel se ajeita na ponta do banco, e ela pergunta de onde ele é. Do Ocaso, ele responde, nascido lá. Dara não se interessa o bastante para olhar. Dobra a corda para um lado e para o outro."
+    ],
+    [
+     "speech",
+     "— O povo diz que a floresta enforca. Floresta não me deve explicação. Gente deve."
+    ],
+    [
+     "narration",
+     "Ela empurra a corda para o seu lado da mesa e aponta a névoa."
+    ],
+    [
+     "speech",
+     "— Ruta, minha batedora, saiu ontem para olhar os vãos. Ache Ruta e me diga o que derruba as pontes."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1B": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Quem chega primeiro é um Velado alto, sem fôlego, abraçado a um estojo de placas. Iven Raal traz a cópia de Oren e começa a falar antes de se apresentar."
+    ],
+    [
+     "speech",
+     "— O selo redondo. Tenho três esboços dele, e nunca soube o que vinha escrito ao lado."
+    ],
+    [
+     "narration",
+     "Dara passa entre vocês e larga um palmo de corda partida em cima da cópia, que Iven resgata com dois dedos. Por educação, ela pergunta a Ansel de onde ele é. Do Ocaso, ele diz, nascido lá."
+    ],
+    [
+     "speech",
+     "— Placa não segura ninguém no ar. Terceira ponte do mês. O povo diz que a floresta enforca."
+    ],
+    [
+     "narration",
+     "Ela mede as suas botas, a sua bolsa, o estado das suas fivelas."
+    ],
+    [
+     "speech",
+     "— Floresta não me deve explicação. Ruta, minha batedora, saiu ontem e não voltou. Ache."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1C": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa está de cócoras ao lado de Dara, as duas puxando a mesma tábua podre da cabeceira da ponte. Pelo que você pega da conversa, concordam que quem pregou aquilo devia andar a pé pelo resto da vida. Tessa vê você e arrasta um caixote com o pé, para o seu lado."
+    ],
+    [
+     "speech",
+     "— Senta. Ela entende de ponte, e olha que é difícil eu dizer isso de alguém."
+    ],
+    [
+     "narration",
+     "Dara estende um palmo de corda partida. Atrás de você, Ansel conta que nunca viu um vale tão fundo. Nasceu no Ocaso, onde o chão fica quieto. A Guardiã das Rotas nem olha para ele."
+    ],
+    [
+     "speech",
+     "— Terceira do mês. O povo diz que a floresta enforca. Floresta não me deve explicação. Gente deve."
+    ],
+    [
+     "narration",
+     "Tessa pega a corda, puxa as pontas entre as mãos de carroceira e franze a testa."
+    ],
+    [
+     "speech",
+     "— Ruta saiu ontem para olhar os vãos. Ache minha batedora."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1D": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa está de cócoras ao lado de Dara, as duas puxando a mesma tábua podre da cabeceira da ponte. Ela levanta a cabeça, sorri de leve e abre lugar no caixote. A folha dobrada continua junto do seu corpo. Na hora de sentar, você cuida para o seu casaco não encostar no dela."
+    ],
+    [
+     "speech",
+     "— Essa mulher sabe o que é um eixo empenado. Já gosto dela."
+    ],
+    [
+     "narration",
+     "Dara estende um palmo de corda partida. Atrás de você, Ansel conta que nunca viu um vale tão fundo. Nasceu no Ocaso, onde o chão fica quieto. A Guardiã das Rotas nem olha para ele."
+    ],
+    [
+     "speech",
+     "— Terceira do mês. O povo diz que a floresta enforca. Floresta não me deve explicação. Gente deve."
+    ],
+    [
+     "narration",
+     "Tessa pega a corda, puxa as pontas entre as mãos de carroceira e franze a testa."
+    ],
+    [
+     "speech",
+     "— Ruta saiu ontem para olhar os vãos. Ache minha batedora."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1E": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa está de cócoras ao lado de Dara, as duas puxando a mesma tábua podre da cabeceira da ponte. Estava rindo de alguma coisa. Quando a sua sombra cai sobre a madeira, o riso acaba, e ela passa a olhar só para o prego."
+    ],
+    [
+     "speech",
+     "— Sua gente chegou, Dara. Confira se não esqueceu nada pelo caminho."
+    ],
+    [
+     "narration",
+     "Dara olha de uma para outra pessoa e resolve que o assunto não é dela. Estende um palmo de corda partida. Atrás de você, Ansel conta que nasceu no Ocaso e nunca viu vale tão fundo. Ninguém responde."
+    ],
+    [
+     "speech",
+     "— Terceira do mês. O povo diz que a floresta enforca. Floresta não me deve explicação. Gente deve."
+    ],
+    [
+     "narration",
+     "Ela põe a corda na sua mão e fecha os seus dedos sobre a ponta partida."
+    ],
+    [
+     "speech",
+     "— Ruta saiu ontem para olhar os vãos. Ache minha batedora."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.2": {
+   "title": "🪢 As Cordas",
+   "image": "s7_cordas_na_nevoa.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "No fundo da garganta corre um fio de água. Lá em cima, dezenas de cordas pendem sobre o vazio e balançam moles, cada uma no seu compasso. Os restos de três travessas de madeira giram devagar nas pontas de algumas. Aos seus pés há um rolo caído, com o fim achatado contra a pedra."
+    ],
+    [
+     "narration",
+     "Uma única corda não balança. Desce reta para dentro da névoa, tão tensa que pinga, e de tempos em tempos estremece. A ponte velha, ao lado, ainda atravessa o vão, com as tábuas pretas de umidade. Do outro lado dela, abaixo da borda, algo que pode ser um soluço sobe e se perde."
+    ]
+   ],
+   "buttons": [
+    "🪢 Puxar a Corda",
+    "🔎 Examinar as Pontas",
+    "📣 Atravessar Chamando"
+   ]
+  },
+  "1.2A": {
+   "title": "🪢 O Peso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você enrola a corda no antebraço e puxa sem tranco, um palmo de cada vez, prendendo a folga num toco de raiz. Pesa mais que uma pessoa. A névoa devolve primeiro uma mão esfolada, depois um ombro, depois um rosto de mulher, sujo de turfa, que não desperdiça fôlego gritando."
+    ],
+    [
+     "speech",
+     "— O pé. Tem uma coisa no meu pé."
+    ],
+    [
+     "narration",
+     "Você puxa mais um braço de corda. Agarrado à bota dela vem um emaranhado escuro, com mais juntas do que deveria, e ele não solta quando chega à borda. Ruta rola para o lado. O emaranhado se ergue entre vocês."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.2B": {
+   "title": "🔎 As Pontas",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você junta três pontas caídas na palma da mão. Corda gasta abre em barba, fio por fio, cada um num comprimento. Estas terminam rentes, chatas, as três na mesma inclinação. Quem as cortou estava de pé na cabeceira e era canhoto ou trabalhava de costas para o vão."
+    ],
+    [
+     "narration",
+     "A corda tensa estremece outra vez. Você joga uma das soltas para dentro da névoa, ao lado dela, e amarra a sua ponta numa raiz. Demora. Então a tensa afrouxa, a solta se retesa, e uma mulher sobe por ela, mão sobre mão. Lá no fundo, o que estava agarrado cai na água sem o peso que queria."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.2C": {
+   "title": "📣 A Travessia",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você pisa na primeira tábua e chama o nome de Ruta. Uma voz responde de baixo, fraca. Mais três passos, mais um chamado, e a madeira cede inteira, num estalo mole de coisa podre. Você cai menos do que esperava e bate com as costas num patamar coberto de musgo."
+    ],
+    [
+     "narration",
+     "Ela está ali, a um braço de distância, pendurada pela cintura na ponta que sobrou de uma travessia anterior. Vocês sobem pelas raízes do paredão, devagar. Da borda, olham para o lugar onde havia uma ponte. Restam os dois postes, um de frente para o outro."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3": {
+   "title": "🧣 A Batedora",
+   "image": "s8_o_peso_da_passagem.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "Ruta não quer ir para o braseiro. Senta numa passarela larga, com os pés longe da beirada, e treme de um jeito que a sede e o frio não explicam. A manga dela, rasgada no cotovelo, gruda na sua quando vocês se encostam. Ela acompanha cada corda que passa por cima, uma depois da outra."
+    ],
+    [
+     "speech",
+     "— Não foi a floresta. Alguém cortou."
+    ],
+    [
+     "narration",
+     "Lá no alto, onde a passarela encontra o paredão, uma tábua range sem vento. Ruta ouve. Segura o seu pulso com os dedos gelados e aperta até doer."
+    ],
+    [
+     "speech",
+     "— Ou me diga que foi raiz. Diga que foi, que eu acredito."
+    ]
+   ],
+   "buttons": [
+    "👃 Perguntar do Cheiro",
+    "🌿 Culpar as Raízes",
+    "🧥 Deixar o Casaco"
+   ]
+  },
+  "1.3D": {
+   "title": "🧣 A Batedora",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ruta não quer ir para o braseiro. Senta numa passarela larga, com os pés longe da beirada, e aponta para as pontas que você ainda carrega no cinto. A manga dela, rasgada no cotovelo, gruda na sua quando vocês se encostam. Ela acompanha cada corda que passa por cima."
+    ],
+    [
+     "speech",
+     "— Então você também viu. Não foi a floresta. Alguém cortou."
+    ],
+    [
+     "narration",
+     "Lá no alto, onde a passarela encontra o paredão, uma tábua range sem vento. Ruta ouve. Segura o seu pulso com os dedos gelados e aperta até doer."
+    ],
+    [
+     "speech",
+     "— E se eu estiver errada? Me diga que foi raiz, que eu acredito."
+    ]
+   ],
+   "buttons": [
+    "👃 Perguntar do Cheiro",
+    "🌿 Culpar as Raízes",
+    "🧥 Deixar o Casaco"
+   ]
+  },
+  "1.3A": {
+   "title": "👃 A Resina",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você pergunta que cheiro havia na cabeceira antes de a ponte ir embora. Ruta fecha os olhos. Passa um bom tempo com a cabeça inclinada, como quem separa a turfa, o musgo, o próprio suor."
+    ],
+    [
+     "speech",
+     "— Resina. Resina fresca, daquela que ainda gruda."
+    ],
+    [
+     "narration",
+     "Ela olha para a própria manga e puxa o tecido da pele, com nojo. Depois solta o ar todo de uma vez, e os ombros descem pela primeira vez desde a borda."
+    ],
+    [
+     "speech",
+     "— Para resina assim, só corda torcida à mão. Aqui ainda tem um que faz: o velho Orsk."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3B": {
+   "title": "🌿 As Raízes",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você diz que viu raiz grossa roçando a cabeceira, que raiz mexe à noite, que ninguém tem culpa do que cresce. Ruta escuta com a boca meio aberta, agradecida por cada palavra. Solta o seu pulso. Antes de você terminar, ela já dorme encostada no corrimão."
+    ],
+    [
+     "narration",
+     "De manhã, repete a história a Dara, com detalhes que você não deu. Dara escuta até o fim, coça o rasgo antigo da orelha e anota uma linha. Depois manda você buscar corda nova para refazer o vão."
+    ],
+    [
+     "speech",
+     "— Orsk Dhal. É o único que ainda torce à mão. Diga que é para mim."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3C": {
+   "title": "🧥 A Faca",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você joga o casaco sobre os ombros dela e sobe sem fazer a tábua reclamar. No alto há um vulto curvado sobre a amarração de outra travessa, serrando. Ele vê você, larga tudo e some entre as raízes, com uma pressa que os joelhos não acompanham."
+    ],
+    [
+     "narration",
+     "A faca ficou cravada no poste. A lâmina é curta, torta na ponta, suja de resina até o cabo, e o cabo é enrolado em cordão trançado, muito justo. Faca de cordoeiro. Você mal a guardou quando a tábua atrás de você range de novo, sob um peso que não é de gente."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4": {
+   "title": "🪢 O Cordoeiro",
+   "image": "s8_o_peso_da_passagem.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "A casa de Orsk Dhal fica onde as passarelas acabam, encaixada numa raiz mais larga que o portão do Refúgio. Ele trança sentado na porta e não levanta os olhos. Tem mãos enormes, cheias de cortes velhos, e torce o cânhamo sem olhar para elas. Na soleira, riscado há muito tempo, lê-se ILSE, com o S virado ao contrário."
+    ],
+    [
+     "narration",
+     "Atrás dele pendem as melhores cordas do Vale, enroladas com capricho. Num cesto ao pé do banco há pontas cortadas, aos montes. Ele não se deu ao trabalho de cobrir o cesto. Há um segundo banco, vazio, limpo de musgo."
+    ]
+   ],
+   "buttons": [
+    "🪑 Sentar e Esperar",
+    "🪢 Pedir um Nó",
+    "⛓️ Levar até Dara"
+   ]
+  },
+  "1.4D": {
+   "title": "🪢 O Cordoeiro",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A casa de Orsk Dhal fica onde as passarelas acabam, encaixada numa raiz mais larga que o portão do Refúgio. Na soleira, riscado há muito tempo, lê-se ILSE, com o S virado ao contrário. Ele trança sentado na porta. Levanta o nariz para a resina, repara no que você sabe antes que você diga, e as mãos param no meio da volta."
+    ],
+    [
+     "narration",
+     "Não pergunta o que você quer. Empurra com o pé o cesto de pontas cortadas para a luz, onde dá para ver bem, e depois o segundo banco, vazio, limpo de musgo. Recomeça a trançar, mais devagar."
+    ],
+    [
+     "speech",
+     "— Fui eu. Sente, se quiser. Chame quem quiser, se não quiser."
+    ]
+   ],
+   "buttons": [
+    "🪑 Sentar e Esperar",
+    "🪢 Pedir um Nó",
+    "⛓️ Levar até Dara"
+   ]
+  },
+  "1.4A": {
+   "title": "🪑 O Banco",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você senta e não pergunta nada. A luz muda de lugar na passarela. Orsk termina um rolo, começa outro, cospe na palma, torce. Quando fala, é para a corda."
+    ],
+    [
+     "speech",
+     "— Cada um que passa daquela ponte não volta. Minha Ilse não voltou. Então eu tiro a ponte."
+    ],
+    [
+     "narration",
+     "Os dedos dele erram uma volta, a primeira desde que você chegou. Ele desfaz, confere, refaz. Não sabia que havia alguém na travessia ontem, diz, e diz duas vezes. Levanta por fim os olhos fundos."
+    ],
+    [
+     "speech",
+     "— Se você for atrás dela, a faca fica na gaveta. Enquanto for atrás."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4B": {
+   "title": "🪢 A Lição",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Orsk olha para você como se a pergunta viesse em outra língua. Depois puxa o segundo banco. Ensina um nó de travessa, daqueles que apertam com o peso e soltam com dois dedos. Corrige a sua mão sem delicadeza, três vezes, e na quarta resmunga que serve."
+    ],
+    [
+     "speech",
+     "— Minha Ilse fazia esse antes de saber amarrar a bota."
+    ],
+    [
+     "narration",
+     "Fica um tempo com a ponta da corda no colo. Conta o resto em poucas frases: ela passou da terceira ponte, ele esperou na cabeceira, a névoa fechou. Desde então, corta. Não sabia de ninguém na travessia ontem."
+    ],
+    [
+     "speech",
+     "— Se você for atrás dela, a faca fica na gaveta. Enquanto for atrás."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4E": {
+   "title": "🪢 O Laço",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você pega um resto de corda e refaz, de memória, o laço da porta do Poente: duas voltas, um laço escondido por dentro, empurrar antes de puxar. Orsk toma o nó da sua mão. Vira contra a luz, enfia o polegar onde quase não cabe e fica sério."
+    ],
+    [
+     "speech",
+     "— Isso é nó de neblina. Gente dos Confins amarra assim. Nunca vi ninguém de outro lugar acertar."
+    ],
+    [
+     "narration",
+     "Na porta do Poente, quem deu aquele laço contou a você que foi ele. Na Vigília, disse que nasceu no Ocaso. Orsk devolve a corda e volta ao trabalho, e só depois de muito trançar fala de Ilse, que passou da terceira ponte e não voltou."
+    ],
+    [
+     "speech",
+     "— Vá atrás dela. Enquanto você for, a faca fica na gaveta."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4C": {
+   "title": "⛓️ A Sentença",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Orsk não resiste. Guarda o fuso, fecha a porta e vai andando à sua frente. Na Vigília, o cesto de pontas cortadas basta. Junta gente. Alguém pede que ele desça o vão sem corda, e outras vozes gostam da ideia. Dara espera o barulho cansar."
+    ],
+    [
+     "speech",
+     "— Ninguém mata ninguém na minha passarela. Você sai das pontes hoje. Se eu vir faca sua perto delas, não vai haver conversa."
+    ],
+    [
+     "narration",
+     "Orsk ajeita no ombro o único rolo que vai levar. Olha as travessas uma por uma, e quem gritava sai da frente."
+    ],
+    [
+     "speech",
+     "— Vocês vão passar por elas. Quero ver."
+    ],
+    [
+     "narration",
+     "Vai para o posto velho na boca da Garganta, onde acaba o chão da Vigília. Na mesma tarde, a primeira corda mal torcida arrebenta com um saco de farinha, e ninguém comenta."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.5A": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Dara ouve em pé, testando com a mão o corrimão novo. Você conta que o corte tem dono, que falou com ele, que por ora a faca está guardada. O nome você engole. Ela repara no buraco da história, repara na resina na sua manga e passa um bom tempo olhando para o fim das passarelas."
+    ],
+    [
+     "speech",
+     "— Só um homem aqui torce corda à mão. Não vou dizer o nome hoje, e você também não."
+    ],
+    [
+     "narration",
+     "Puxa o corrimão com força. A madeira estala e aguenta."
+    ],
+    [
+     "speech",
+     "— Se cair mais uma, eu pergunto. Aí você responde. E quero saber o que há depois daquela ponte."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.5B": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O banco da entrada está ocupado pelo cesto de pontas cortadas. Ninguém quis mexer nele. Dara confere o nó de um rolo que não é de Orsk, faz uma careta, desmancha e tenta outra vez com os próprios dedos."
+    ],
+    [
+     "speech",
+     "— Ruta está viva e as pontes param de cair. Isso você me deu."
+    ],
+    [
+     "narration",
+     "A corda nova escorrega de novo. Ela a joga no chão e limpa as mãos no couro."
+    ],
+    [
+     "speech",
+     "— Perdi o melhor cordoeiro do Vale no mesmo dia. Faria igual. Agora descubra o que há depois daquela ponte."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.5C": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Há um punhado de pontas sobre a mesa, alinhadas por tamanho. Dara não convida você a sentar. Pega uma, passa a unha pelo fim chato e a põe de volta no mesmo lugar."
+    ],
+    [
+     "speech",
+     "— Raiz não corta reto. Ruta dormiu bem, e o turno da noite ficou olhando o mato em vez da cabeceira."
+    ],
+    [
+     "narration",
+     "Você diz que a faca está guardada por ora. Ela pesa a resposta, e o silêncio dura o suficiente para incomodar."
+    ],
+    [
+     "speech",
+     "— Mentira boa também derruba ponte. A próxima coisa que me contar, conte inteira. Agora vá ver o que há depois do vão."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.5D": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ruta passa pela mesa sem olhar para ninguém. Ouviu a sentença junto com os outros e agora sabe que dormiu sobre uma história. Dara espera ela se afastar."
+    ],
+    [
+     "speech",
+     "— Você disse a ela que foi raiz. Depois me trouxe o homem pela porta."
+    ],
+    [
+     "narration",
+     "Ela desamarra um mosquetão do cinto e fica abrindo e fechando a argola. Lá fora, dois vigias discutem quem vai aprender a torcer corda."
+    ],
+    [
+     "speech",
+     "— Mentira boa também derruba ponte. Essa caiu em cima dela. Vá descobrir o que há depois do vão, e volte com a verdade."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.6": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Dara conta as moedas sobre o joelho e as entrega sem embrulho. Depois vai até o quadro das rotas, onde cada travessia é um barbante esticado entre dois pregos, e confere um por um com a ponta do dedo."
+    ],
+    [
+     "speech",
+     "— Guarde bem. Aqui o que sobra no bolso vira corda."
+    ],
+    [
+     "narration",
+     "Ansel repartiu o pão com Ruta antes de separar o seu pedaço. Mastiga devagar, olhando a chuva descer pelas coberturas, e comenta que nunca viu tanta água junta. Atrás da mesa, o quadro balança um pouco a cada rajada."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.6B": {
+   "title": "📕 Cordas na Névoa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Dara conta as moedas sobre o joelho e as entrega sem embrulho. Depois vai até o quadro das rotas, onde cada travessia é um barbante esticado entre dois pregos. Para diante de um. Arranca os dois pregos e os guarda no bolso."
+    ],
+    [
+     "speech",
+     "— Aquela ponte saiu com você em cima. Agora são dois dias pela borda."
+    ],
+    [
+     "narration",
+     "Ansel repartiu o pão com Ruta antes de separar o seu pedaço. Mastiga devagar, olhando a chuva descer pelas coberturas, e comenta que nunca viu tanta água junta. No quadro ficaram dois furos na madeira."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.1": {
+   "title": "📕 Quem Dorme Embaixo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A despensa está aberta, e dá para ver o fundo das prateleiras. A estrada do mantimento passa por baixo do Claustro, e nenhuma carroça atravessa há três semanas. Iven arruma placas em fileira. Saera, sem pedir licença, vira as suas mãos para cima e procura feridas."
+    ],
+    [
+     "speech",
+     "— Os que sumiram, sumiram todos para aquele lado. Tenho versões que discordam em tudo, menos nisso."
+    ],
+    [
+     "narration",
+     "Saera põe no seu bolso um punhado de casca escura."
+    ],
+    [
+     "speech",
+     "— Perto do Berço, a raiz se encolhe do calor. Vi duas vezes. Não sei se vale uma terceira."
+    ],
+    [
+     "narration",
+     "Dara percorre com o dedo uma lista presa ao quadro e para num nome: Ilse Dhal."
+    ],
+    [
+     "speech",
+     "— Quero saber quem ainda dá para buscar. E quero a estrada."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.2": {
+   "title": "🌳 Os Nomes",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A raiz atravessa o caminho, alta como uma casa de dois andares. De longe parecia casca rachada. De perto, são nomes, riscados à faca, em letras de muitas mãos, alguns tão antigos que o musgo os engoliu pela metade. Sob cada corte novo a madeira chora uma seiva escura."
+    ],
+    [
+     "narration",
+     "Nas suas costas, a lanterna chia com a umidade, e a casca mais próxima se franze, devagar, do lado em que a chama está. Há nomes até onde a luz alcança, e mais abaixo, rentes ao chão, outros menores. O silêncio ali embaixo parece esperar que alguém diga alguma coisa."
+    ]
+   ],
+   "buttons": [
+    "🗣️ Ler os Nomes",
+    "🔎 Procurar Ilse",
+    "🏮 Aproximar a Lanterna"
+   ]
+  },
+  "2.2A": {
+   "title": "🗣️ A Chamada",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você começa pelo mais alto que consegue enxergar. A cada nome, um tremor curto corre pela madeira e sobe pelas suas pernas. Você erra um sobrenome, corrige, e a raiz parece esperar a correção antes de estremecer."
+    ],
+    [
+     "narration",
+     "No último, o tremor não para. A raiz inteira se levanta do leito, arrancando pedra, e o que estava aninhado debaixo dela, no escuro e no quieto, acorda de mau jeito. Vem pelo vão que se abriu, direto para a sua voz."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.2B": {
+   "title": "🔎 A Letra",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você desce a luz pela casca, nome por nome, procurando um S virado ao contrário. Acha quase rente ao chão, onde só chega quem se agacha. ILSE. É a mesma mão da soleira, mais firme, de adulta, e ninguém riscou por cima."
+    ],
+    [
+     "narration",
+     "Embaixo ela pôs uma data. Você a confere duas vezes. É de anos depois da noite em que o pai esperou na cabeceira. O corte está limpo, sem pressa, com as pontas bem acabadas. Quem fez aquilo teve tempo de se sentar. Ao lado, uma passagem estreita desce entre duas raízes."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.2C": {
+   "title": "🏮 O Calor",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você encosta a lanterna na casca. Primeiro nada, depois um chiado, e a raiz se afasta da chama. As vizinhas fazem o mesmo, uma atrás da outra, todas para o mesmo lado, como gente dando passagem num corredor cheio."
+    ],
+    [
+     "narration",
+     "Abre-se um caminho que sobe por cima do nó, pelas costas da madeira. Os nomes passam debaixo das suas botas, e você procura onde pisar para não encostar neles. Do alto já se vê a pedra clara de um muro, e nele uma porta."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3": {
+   "title": "🚪 O Selo",
+   "image": "p11_onde_tudo_se_enreda.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "A porta de pedra tem no centro um selo redondo, com riscos finos que saem dele para os lados. Você o reconhece antes de pensar. O canto da placa do Poente, que se soltou na sua mão quando você limpava as letras, viaja desde então no fundo da bolsa."
+    ],
+    [
+     "narration",
+     "Ansel chega com o pão ainda na mão e o guarda depressa. Os dedos dele já foram parar numa fenda ao lado da porta, na altura certa. Acima de vocês, raízes grossas sobem até uma abertura no muro. De dentro vem um zumbido baixo, que se sente mais nos dentes que no ouvido. Ele estende a mão aberta."
+    ],
+    [
+     "speech",
+     "— Posso?"
+    ]
+   ],
+   "buttons": [
+    "🤲 Passar a Placa",
+    "✋ Encostar a Placa",
+    "🧗 Buscar Outra Entrada"
+   ]
+  },
+  "2.3A": {
+   "title": "🤲 A Entrega",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel recebe o pedaço com as duas mãos. Não procura o encaixe. Vira o selo um quarto de volta, apoia na fenda e empurra com o polegar, num gesto curto, de quem tranca a própria casa. A porta recua sem um ruído e nem levanta poeira."
+    ],
+    [
+     "narration",
+     "Ele não olha para dentro. Limpa o selo na barra do casaco, dos dois lados, e devolve a placa, fechando os seus dedos sobre ela. A outra mão já procura o pão no bolso."
+    ],
+    [
+     "speech",
+     "— Obrigado. Guarde bem, ela ainda deve servir."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3B": {
+   "title": "✋ O Zumbido",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você tateia a fenda, erra o lado, vira o pedaço. Quando o selo assenta, o zumbido dobra de força e sobe pelo seu braço até o ombro. A porta se abre aos arrancos, raspando, e o som corre pelas raízes em todas as direções, como um puxão numa rede."
+    ],
+    [
+     "narration",
+     "Ansel já recuou dois passos. Lá no alto, coisas que estavam imóveis começam a descer pela casca. Você arranca a placa da fenda e a enfia na bolsa. O zumbido continua sem ela."
+    ],
+    [
+     "speech",
+     "— Acho que agora sabem onde estamos."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3C": {
+   "title": "🧗 A Galeria",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você guarda a placa e sobe pelas raízes até a abertura. Do outro lado há uma galeria quebrada, que dá a volta e termina numa sacada sobre a mesma porta. Ansel ficou lá embaixo e acha que ninguém o vê."
+    ],
+    [
+     "narration",
+     "Abriu o caderno contra o muro e copia os riscos em volta do selo, depressa, sem levantar o lápis. Salta trechos inteiros sem ler. Vai direto a três pontos, confere um deles duas vezes e fecha o caderno. Quando você chama, está sentado numa pedra, partindo o pão."
+    ],
+    [
+     "speech",
+     "— Achou passagem? Que sorte a nossa."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4": {
+   "title": "🕯️ O Acampamento",
+   "image": "p10_pedra_sob_as_raizes.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "Uma panela, um catre, meias de lã num varal de cordão trançado. Alguém viveu aqui por muitos invernos, e viveu com método. No catre, as raízes cresceram em volta de um corpo pequeno e o cobriram até o queixo. Ao lado há um pano de compressa, dobrado e seco há muito, e um copo virado."
+    ],
+    [
+     "narration",
+     "O caderno está aberto no chão. As últimas páginas falam de febre, e a letra treme. Na penúltima há uma linha sublinhada."
+    ],
+    [
+     "narration",
+     "\"A velha não ataca quem chega de mãos vazias.\""
+    ],
+    [
+     "narration",
+     "Adiante, um monte de palha velha entope a passagem curta. Por cima dele vem um sopro lento, comprido, de bicho enorme dormindo."
+    ]
+   ],
+   "buttons": [
+    "📓 Levar o Caderno",
+    "🍂 Deixar Como Está",
+    "🔥 Queimar a Palha"
+   ]
+  },
+  "2.4A": {
+   "title": "📓 O Caderno",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você fecha o caderno, enrola num pano e o prende junto ao peito, longe da umidade. A passagem curta fica para depois. O caminho comprido contorna o Berço pela borda, desce, torna a subir, e em alguns trechos some debaixo da água preta."
+    ],
+    [
+     "narration",
+     "Você anda com um braço sempre sobre o pacote. Na última volta, de cima, dá para ver o que respira: um dorso de casca e pedra, maior que o pátio da Vigília, enrolado no fundo da câmara. Ele não acorda."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4B": {
+   "title": "🍂 O Catre",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você não toca em nada. Põe o copo de pé, sem saber por quê, e deixa o caderno aberto na página em que estava. O pano fica dobrado. As raízes não se mexem enquanto você está ali, nem quando você sai."
+    ],
+    [
+     "narration",
+     "A passagem curta continua entupida, então você segue pela borda, devagar, decorando as voltas. Só você sabe o caminho até o catre. Lá de cima, avista o dorso de casca e pedra enrolado no fundo da câmara, subindo e descendo."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4C": {
+   "title": "🔥 A Fumaça",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A palha pega de uma vez, mais seca por dentro do que parecia. A passagem se abre. Então o fogo lambe as raízes do teto, e o Vale responde: um rangido agudo sai de cem lugares ao mesmo tempo, sobe pelos paredões e não desce."
+    ],
+    [
+     "narration",
+     "O vento da passagem empurra uma brasa para trás. Você vê o caderno se encrespar, página por página, longe demais do seu braço. Entre você e a saída, a madeira se desprende do muro e toma forma."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.5A": {
+   "title": "📕 Quem Dorme Embaixo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Antes de ir à mesa de Dara, você passa no fim das passarelas. Orsk vê o pano, depois a letra na capa. Limpa as mãos na calça por muito tempo antes de pegar. A lamparina dele fica acesa a noite inteira."
+    ],
+    [
+     "narration",
+     "De manhã ele aparece na Vigília, de olhos inchados. Põe sobre a mesa de Dara uma faca curta, torta na ponta, e volta para casa sem dizer palavra, com o caderno debaixo do braço. Dara olha a faca. Não toca nela."
+    ],
+    [
+     "speech",
+     "— Então era isso. Ele parou?"
+    ],
+    [
+     "narration",
+     "Você conta do catre, da febre, do caminho pela borda. Ela risca um nome na lista com cuidado, sem passar da margem."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.5B": {
+   "title": "📕 Quem Dorme Embaixo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Dara abre o caderno, lê meia página e o fecha depressa, como quem entrou num quarto sem bater. Olha na direção da Garganta, onde fica o posto velho. Depois pega o manto e a lanterna."
+    ],
+    [
+     "speech",
+     "— Expulsei o homem. Não expulsei o pai."
+    ],
+    [
+     "narration",
+     "Ela anda com você até onde acaba o chão da Vigília e para ali. Orsk recebe o caderno na porta, sem convidar ninguém. A luz fica acesa até de manhã. Quando apaga, ele sai, afunda a faca na lama do fosso e torna a entrar. Dara espera a porta fechar para falar."
+    ],
+    [
+     "speech",
+     "— Agora me conte o caminho."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.5C": {
+   "title": "📕 Quem Dorme Embaixo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você desenha o caminho pela borda no verso de uma placa de Iven. As voltas, a água preta, o fundo da câmara, o dorso que respira. O trecho do catre você pula, e a linha do desenho passa direto por aquele canto."
+    ],
+    [
+     "narration",
+     "Iven pergunta se não viu nenhum sinal de gente. Dara não espera a sua resposta. Está olhando o seu rosto e, depois, a lista no quadro, onde o nome de Ilse continua sem risco."
+    ],
+    [
+     "speech",
+     "— Tem estrada e tem um bicho em cima dela. Por hoje, basta. Nome em aberto eu deixo em aberto."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.5D": {
+   "title": "📕 Quem Dorme Embaixo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O cheiro de fumaça chega antes de você. Na Vigília, as cordas rangeram a tarde toda sem vento nenhum, e há gente reunida nas passarelas, olhando para os lados do Claustro. Saera passa pomada nos seus dedos sem perguntar. Dara espera a atadura acabar."
+    ],
+    [
+     "speech",
+     "— Senti daqui. O Vale todo sentiu."
+    ],
+    [
+     "narration",
+     "Você conta do catre, da mulher coberta até o queixo, do caderno que virou cinza. Ela para de enrolar a corda que tinha no colo. Risca o nome de Ilse e fica com o carvão na mão."
+    ],
+    [
+     "speech",
+     "— Alguém vai ter de contar ao velho. E não vai ter nem a letra dela para mostrar."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.6": {
+   "title": "📕 Quem Dorme Embaixo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Dara paga de um saco de lona que já foi de farinha. Sacode o fundo, confere se ficou alguma moeda presa na costura e encontra uma. Põe junto com as outras, na sua mão."
+    ],
+    [
+     "speech",
+     "— Coma e durma. Amanhã a gente vê o tamanho do problema."
+    ],
+    [
+     "narration",
+     "Ansel senta ao seu lado perto do braseiro e estende o pano do pão sobre o joelho. Com a unha, vinca no tecido um círculo e alguns riscos, distraído. Quando percebe o seu olhar, sacode as migalhas, e o desenho some."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.1": {
+   "title": "📕 Berço da Matriarca",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Iven pôs três esboços lado a lado e os segura com pedras contra o vento. Em todos, linhas retas passam por baixo do lugar onde o bicho dorme. Ele indica uma com o estilete, sem riscar."
+    ],
+    [
+     "speech",
+     "— Há uma construção debaixo dela, mais velha que as raízes. Que uma coisa alimenta a outra é hipótese. Só hipótese."
+    ],
+    [
+     "narration",
+     "Dara não olha os desenhos. Está medindo corda, braça por braça, de uma mão ao ombro oposto, e conta baixo para não perder o número."
+    ],
+    [
+     "speech",
+     "— Sua hipótese está deitada em cima da minha estrada. Há quatro dias a Vigília come caldo de casca."
+    ],
+    [
+     "narration",
+     "Ela dá o nó no fim do rolo, confere com um puxão e o passa pela sua cabeça, até o ombro."
+    ],
+    [
+     "speech",
+     "— Desça. E volte pela mesma corda."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.2": {
+   "title": "🌳 Berço da Matriarca",
+   "image": "p12_a_matriarca_das_raizes.v01.jpg",
+   "body": [
+    [
+     "narration",
+     "A escada acaba numa câmara onde a sua luz não encontra teto. Raízes do tamanho de pontes descem de todos os lados e se juntam no meio, sobre um monte largo de casca, pedra e musgo. O ar é morno, o primeiro calor que você sente desde que chegou aos Vales."
+    ],
+    [
+     "narration",
+     "O monte sobe. Espera. Desce. As raízes ao redor afrouxam e esticam com ele, e a água nas poças faz anéis. Uma fenda no alto do monte solta um bafo de folha molhada. A sua bota ainda está no último degrau."
+    ]
+   ],
+   "buttons": [
+    "👤 Solo",
+    "👥 Grupo",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.3": {
+   "title": "🌳 A Velha",
+   "image": "p12_a_matriarca_das_raizes.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "Você desce o último degrau. Ela abre um olho, opaco como seiva velha, e não levanta a cabeça. O corpo dá a volta completa em alguma coisa no centro, com a cauda encostada no próprio focinho. Uma pata, mais grossa que um tronco, fecha a única brecha."
+    ],
+    [
+     "narration",
+     "O olho vai às suas mãos e fica nelas. Do lado esquerdo, o paredão faz uma sombra funda, que contorna a câmara até a altura do dorso. Na pedra à sua frente, coberta de líquen, há uma lasca de cordão trançado, igual ao do varal de Ilse. Alguém já se sentou aqui para conversar."
+    ]
+   ],
+   "buttons": [
+    "🌿 Pousar a Arma",
+    "🗣️ Falar de Ilse",
+    "🌑 Ir pela Sombra"
+   ]
+  },
+  "3.3A": {
+   "title": "🌿 As Mãos",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você põe a arma sobre o líquen, devagar, e mostra as palmas. O olho se demora nelas. Depois se fecha. O dorso sobe e desce no mesmo compasso de antes, e pela primeira vez você acredita que dá para passar."
+    ],
+    [
+     "narration",
+     "Atrás de você, uma bota raspa o degrau. Ansel adianta um passo, com o caderno aberto numa mão e o lápis na outra, os olhos presos no que há debaixo dela. O olho torna a abrir. Desta vez, a cabeça vem junto. Você recolhe a arma."
+    ],
+    [
+     "speech",
+     "— Me desculpe. Eu só queria ver."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.3B": {
+   "title": "🗣️ O Nome",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você fala de uma panela, de meias de lã num varal, de alguém que passou muitos invernos ali. Diz o nome. O olho se abre inteiro. Uma raiz fina desce do alto, procura no ar e pousa no seu ombro, quase sem peso."
+    ],
+    [
+     "narration",
+     "Ela apalpa a gola, o cabelo, a curva do pescoço, e torna a apalpar. Procura um cheiro. Você fica imóvel até a raiz parar. Então ela aperta, e o dorso inteiro começa a se levantar. Você corta a volta antes que feche."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.3D": {
+   "title": "🗣️ A Data",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você diz o nome e depois diz o que leu na casca: a data de baixo, anos depois de todos a darem por perdida. Ela viveu aqui. Teve tempo de escrever sem pressa. O olho se abre inteiro, e uma raiz fina desce do alto e pousa no seu ombro, quase sem peso."
+    ],
+    [
+     "narration",
+     "Ela apalpa a gola, o cabelo, a curva do pescoço, e torna a apalpar. Procura um cheiro que não vem há muito tempo. Então aperta, e o dorso inteiro começa a se levantar. Você corta a volta antes que feche."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.3C": {
+   "title": "🌑 A Cama",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você cola as costas no paredão e avança um pé de cada vez, no intervalo entre um sopro e outro. Da altura do dorso, dá para olhar por cima. No meio da volta que o corpo faz não há ouro nem ossos."
+    ],
+    [
+     "narration",
+     "Há folhas. Uma camada funda, seca, ajeitada em roda sobre uma laje lisa que solta calor, com o fundo marcado pelo peso dela. A sua sombra cai sobre as folhas. Ela vê, e o corpo inteiro se fecha em volta do lugar antes de se virar para você."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.4": {
+   "title": "🪨 A Ligação",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ela demora a cair. Dá meia volta, a mesma que dava para se deitar, e assenta o queixo sobre as folhas. Uma a uma, as raízes param. O zumbido continua debaixo delas, igual, sem falhar um instante."
+    ],
+    [
+     "narration",
+     "Na beira da laje, um feixe grosso de cabos antigos entra na pedra. Ao lado, uma placa pende de um único rebite podre. Sai na sua mão, e o feixe fica inteiro. Você limpa as letras com a manga."
+    ],
+    [
+     "strong",
+     "\"Não cortem a ligação.\""
+    ],
+    [
+     "narration",
+     "Ansel desceu atrás de você. Lê por cima do seu ombro e olha muito tempo para os cabos, depois para o corpo sobre as folhas. Começa a tirar o caderno do bolso e desiste no meio do gesto."
+    ],
+    [
+     "speech",
+     "— Ela nem deve ter percebido o que havia aqui. Só queria um lugar quente."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5": {
+   "title": "🌳 As Raízes",
+   "image": "s12_os_nomes_presos_a_madeira.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "Com as raízes quietas, dá para ver a estrada do outro lado, fechada por madeira coberta de nomes. Iven passa a palma pela casca, contando linhas, e perde a conta. Dara desceu com três vigias e finca o primeiro machado no musgo."
+    ],
+    [
+     "speech",
+     "— Raiz se corta. O que está lá embaixo ninguém toca. A despensa tem um dia."
+    ],
+    [
+     "narration",
+     "Iven não tira a mão da madeira."
+    ],
+    [
+     "speech",
+     "— São centenas. Para copiar todos, preciso de quatro dias, talvez cinco. Há também a volta por fora, sem tocar em nada, mas é longa e sem pontes."
+    ],
+    [
+     "narration",
+     "Um dos vigias pesa o machado. Outro leu alguma coisa rente ao chão e se afastou. Dara espera, olhando para você."
+    ]
+   ],
+   "buttons": [
+    "🪓 Abrir a Estrada",
+    "📝 Copiar os Nomes",
+    "🧭 Contornar o Berço"
+   ]
+  },
+  "3.5D": {
+   "title": "🌳 As Raízes",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Com as raízes quietas, dá para ver a estrada do outro lado, fechada por madeira coberta de nomes. Iven conta linhas com a palma na casca. Tessa veio com a carroça até onde as rodas aguentaram. Dara desceu com três vigias e finca o primeiro machado no musgo."
+    ],
+    [
+     "speech",
+     "— Raiz se corta. O que está lá embaixo ninguém toca. A despensa tem um dia."
+    ],
+    [
+     "narration",
+     "Tessa fala com Dara sem tirar os olhos da madeira. Procura um lugar onde não haja letra para encostar a mão, e não acha."
+    ],
+    [
+     "speech",
+     "— Tem gente que só sobrou aqui. Eu sei quanto custa uma volta comprida, e também sei quanto custa um nome."
+    ],
+    [
+     "narration",
+     "Iven pede quatro dias para copiar tudo. Ou há a volta por fora, sem tocar em nada, longa e sem pontes. Dara olha para você."
+    ]
+   ],
+   "buttons": [
+    "🪓 Abrir a Estrada",
+    "📝 Copiar os Nomes",
+    "🧭 Contornar o Berço"
+   ]
+  },
+  "3.5A": {
+   "title": "🪓 Os Machados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O primeiro golpe entra fundo, e a seiva escorre pelas letras. Os vigias trabalham calados, em turnos. Cortada, a madeira é boa: seca depressa e pega fogo sem fumaça. No segundo dia, a primeira carroça de farinha atravessa o vão. Dara vê passar e empilha achas sem levantar a cabeça."
+    ],
+    [
+     "speech",
+     "— Lenha para um inverno. Ninguém vai me agradecer por saber de onde veio."
+    ],
+    [
+     "narration",
+     "Iven salvou o que coube numa placa, enquanto as lascas voavam. Quando o fogo da noite é aceso, uma acha mostra metade de um nome. Ele a tira das brasas com os dedos, sopra e a põe no estojo."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5B": {
+   "title": "📝 Os Nomes",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você segura a lanterna. Iven dita, dois vigias anotam, e Saera esquenta água para os dedos que não fecham mais. No terceiro dia o caldo vira água com sal. Uma criança passa a tarde chupando um pedaço de couro, e a mãe não a manda parar. Dara entrega a própria tigela e volta para o seu lado."
+    ],
+    [
+     "speech",
+     "— Cada placa dessas me custa um dia de fome de alguém. Escreva depressa."
+    ],
+    [
+     "narration",
+     "No quinto, o último nome vai para o estojo. Só então os machados sobem. Antes de descerem, um velho vigia pede a placa de cima, procura com o dedo, acha o que queria e a devolve."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5C": {
+   "title": "🧭 A Volta",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Os machados voltam para o ombro. Dara abre o quadro das rotas no chão e finca pregos novos, muito longe uns dos outros. Manda chamar o cordoeiro. Orsk vem, anda pela borda um dia inteiro, cuspindo na palma e medindo vãos com os braços. Dara acompanha cada gesto."
+    ],
+    [
+     "speech",
+     "— Vai ser a estrada mais comprida que eu já abri. Com essas mãos, pelo menos ela fica de pé."
+    ],
+    [
+     "narration",
+     "As primeiras travessas sobem antes do fim da semana. Lá embaixo, a madeira continua inteira, e o monte sobre as folhas começa a ganhar musgo. Ninguém passa perto o bastante para incomodar."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5E": {
+   "title": "🧭 A Volta",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Os machados voltam para o ombro. Dara abre o quadro das rotas no chão e finca pregos novos, muito longe uns dos outros. Olha uma vez na direção da Garganta. Depois distribui o serviço entre os vigias e fica com o pior vão para a própria equipe."
+    ],
+    [
+     "narration",
+     "A obra leva o que ninguém ali sabe fazer direito. Na sétima manhã, uma amarração corre, e dois vão junto. Dara desce para buscar os dois. Volta com os mosquetões e escreve os nomes numa tábua limpa."
+    ],
+    [
+     "speech",
+     "— A madeira lá embaixo ficou inteira. Eu aceitei o preço. Não me diga que foi pouco."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.6": {
+   "title": "📕 Berço da Matriarca",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Dara recebe de volta a corda que passou pelo seu ombro. Corre as braças pelos dedos, uma por uma, parando onde o cânhamo se esgarçou. Só quando chega à outra ponta olha para você, das botas ao cabelo, conferindo o que veio faltando."
+    ],
+    [
+     "speech",
+     "— Voltou pela mesma corda, e na pressa eu nem perguntei como foi. Sente."
+    ],
+    [
+     "narration",
+     "Você conta. O olho, a pata na brecha, as folhas, o zumbido que não parou. Ela escuta sem interromper, e na parte das folhas as mãos dela param de enrolar. Fica assim até o braseiro estalar."
+    ],
+    [
+     "speech",
+     "— Eu queria que fosse um bicho ruim. Dava menos trabalho."
+    ],
+    [
+     "narration",
+     "Dara se levanta, afasta o quadro das rotas e puxa de baixo da mesa um baú com cintas de couro."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.7": {
+   "title": "📕 Berço da Matriarca",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O baú cheira a cera e couro engraxado. Dara tira três volumes, cada um amarrado com um nó diferente, e os alinha na mesa pelo comprimento. O menor chega a tilintar. São coisas que voltaram de travessias sem quem as levava."
+    ],
+    [
+     "speech",
+     "— Escolha um. Os outros ficam para quem descer depois."
+    ]
+   ],
+   "buttons": [
+    "⚔️ {arma}",
+    "🛡️ {armadura}",
+    "🔮 {artefato}",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.8": {
+   "title": "📕 Berço da Matriarca",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Dara desfaz o nó do seu volume com dois dedos e torna a amarrar os outros. A peça tem marcas de uso nos lugares onde a mão pega. Ela limpa uma delas com o polegar antes de entregar."
+    ],
+    [
+     "speech",
+     "— Confira as fivelas toda manhã. Quem usava isso antes conferia."
+    ],
+    [
+     "narration",
+     "Iven estende um decalque sobre a mesa vazia. Das linhas da laje, uma só sai do Vale, sem desviar de rocha nem de água, até a borda do papel. Ele a mede contra o cabo do estilete."
+    ],
+    [
+     "speech",
+     "— Alguém traçou isso com régua. E régua assim só vi nos marcos das planícies."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.9": {
+   "title": "🍞 Pão Dormido",
+   "image": "p7_a_estrada_estrangulada.v03.jpg",
+   "body": [
+    [
+     "narration",
+     "Ansel está sentado num degrau da subida que leva para fora do Vale, raspando o mofo de um pão com a faquinha. Separa a parte boa, parte ao meio e entrega a maior a você. O decalque de Iven está aberto no joelho dele, preso com uma pedra."
+    ],
+    [
+     "speech",
+     "— No Posto de Nareth guardam mapas de marcos que ninguém moveu. Se essa linha continua, aparece neles."
+    ],
+    [
+     "narration",
+     "Ele enrola o papel com cuidado e o devolve ao estojo, que não é o dele. Mastiga a sua parte olhando para cima, onde a névoa rareia e há um pedaço de céu."
+    ],
+    [
+     "speech",
+     "— Vou na frente, que ando devagar. Guardo um lugar para você."
+    ]
+   ],
+   "buttons": [
+    "⚔️ Desbravar",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  }
+ },
+ "diary": {
+  "before": {
+   "act": "Ansel falou em outra placa e seguiu na frente. Ficou de esperar por você na Vigília do Vale, onde as pontes pendem sobre a névoa. Viaje até os Vales dos Enforcados e procure por ele perto do braseiro."
+  },
+  "waiting": {
+   "mission": "Sua história continua nos Vales dos Enforcados. Volte à Vigília do Vale e fale com Dara."
+  },
+  "1": {
+   "act": "Três pontes caíram em um mês. Na Vigília do Vale há quem diga que a floresta enforca, e Dara Venn não aceita a resposta. A batedora dela, Ruta, saiu para olhar os vãos e não voltou.",
+   "mission": "Dara quer Ruta de volta e quer saber o que derruba as pontes. Desbrave os Vales dos Enforcados até encontrar as cordas caídas."
+  },
+  "1.report": {
+   "mission": "Ruta está viva, e você esteve na casa do cordoeiro. Volte à Vigília do Vale e fale com Dara."
+  },
+  "2": {
+   "act": "Ruta voltou, e a história das pontes passou pelas mãos de um velho cordoeiro, Orsk Dhal. Para além delas, gente some há anos, e entre os nomes está o da filha dele. A estrada do mantimento passa pelo mesmo lugar.",
+   "mission": "Dara quer saber quem ainda dá para buscar e quer a estrada. Desbrave os Vales dos Enforcados na direção do Claustro das Raízes."
+  },
+  "2.report": {
+   "mission": "Você achou o lugar onde Ilse viveu e ouviu o que respira mais adiante. Volte à Vigília do Vale e fale com Dara."
+  },
+  "3": {
+   "act": "No fundo do Claustro, uma criatura muito velha dorme em cima da estrada. Debaixo dela há uma construção antiga, com o mesmo selo da placa do Poente. Iven acha que as duas coisas têm a ver e avisa que ainda não pode provar.",
+   "mission": "Desbrave os Vales dos Enforcados até achar a descida para o Berço e enfrente a Matriarca das Raízes."
+  },
+  "3.report": {
+   "mission": "A Matriarca está imóvel, e o zumbido continua. Volte à Vigília do Vale e conte a Dara o que encontrou."
+  },
+  "done": {
+   "act": "A Matriarca das Raízes caiu sobre a própria cama de folhas, e as raízes pararam. O zumbido debaixo dela não parou. Ali havia uma segunda placa, \"Não cortem a ligação\". De lá sai uma linha reta para fora do Vale, na direção das planícies."
+  }
+ }
+}
