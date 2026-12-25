@@ -43,7 +43,7 @@ from asterion.bot.ui_format import (
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.combat import action_target_ids
 from asterion.domain.item_names import material_emoji, pluralize_item
-from asterion.domain.story_lair import CAMARA_LAIR_ID, is_lair
+from asterion.domain.story_lair import BERCO_LAIR_ID, CAMARA_LAIR_ID, LAIR_ACT, is_lair
 
 CB_LAIR = "story:lair"  # entrada do covil (``story_handlers``)
 CB_NEXT = "story:next"
@@ -68,7 +68,8 @@ FAMILY_KEYS = {
     "dungeon.confins.arquivo_retorno": "a",
     "dungeon.confins.camara_contradicoes": "v",
 }
-LAIR_KEYS = {CAMARA_LAIR_ID: "1"}  # covis da história: fora da lista de Masmorras
+# Covis da história: fora da lista de Masmorras.
+LAIR_KEYS = {CAMARA_LAIR_ID: "1", BERCO_LAIR_ID: "2"}
 FAMILY_BY_KEY = {key: family for family, key in (FAMILY_KEYS | LAIR_KEYS).items()}
 FAMILY_CALLBACKS = {family: f"dungeon:m:{key}" for family, key in FAMILY_KEYS.items()}
 FAMILY_EMOJI = {"dungeon.tdo.cripta_ocaso": "⛓️", "dungeon.tdo.galerias_vigia": "🏛️"}
@@ -236,8 +237,17 @@ def _main_menu() -> list[InlineKeyboardButton]:
     return [button(MAIN_MENU_LABEL, MAIN_MENU_CALLBACK)]
 
 
+LAIR_EMOJI = {CAMARA_LAIR_ID: "🚪", BERCO_LAIR_ID: "🌳"}
+
+
 def _emoji(family_id: str) -> str:
-    return "🚪" if is_lair(family_id) else FAMILY_EMOJI.get(family_id, "🗝️")
+    return LAIR_EMOJI.get(family_id) or FAMILY_EMOJI.get(family_id, "🗝️")
+
+
+def _lair_entry(family_id: str) -> str:
+    """Botão que volta ao covil; sem número é o do Ato 1, como nos botões já enviados."""
+    act = LAIR_ACT[family_id]
+    return CB_LAIR if act == 1 else f"{CB_LAIR}:{act}"
 
 
 def _dungeon_title(view: DungeonView) -> str:
@@ -458,7 +468,7 @@ def family_key(family_id: str) -> str:
 def _family_back(family_id: str) -> list[InlineKeyboardButton]:
     """Retornar para a tela de entrada da Masmorra ou do covil."""
     if is_lair(family_id):
-        return back(CB_LAIR)
+        return back(_lair_entry(family_id))
     return back(f"dungeon:m:{family_key(family_id)}")
 
 
@@ -466,26 +476,26 @@ def _lair_closed(view: DungeonView, title: str, key: str) -> Screen:
     return Screen(
         blocks(title, _story(view, key)),
         "dungeon_crypt",
-        _kb(back(CB_LAIR), _main_menu()),
+        _kb(back(_lair_entry(view.family_id)), _main_menu()),
         "HTML",
     )
 
 
 def _render_lair(view: DungeonView) -> Screen | None:
     """Telas do covil que não podem falar de Masmorra; None usa a tela comum."""
-    title = f"🚪 <b>{escape(view.dungeon_name)}</b>"
+    title = _dungeon_title(view)
     if view.kind == "hidden":
         return Screen(
-            blocks(title, narrative(LAIR_CLOSED)),
+            blocks(title, narrative(LAIR_CLOSED[view.family_id])),
             "dungeon_crypt",
             _kb(back("adv:hub"), _main_menu()),
             "HTML",
         )
     if view.kind == "detail" and view.reason != "no_party":
         return Screen(
-            blocks(title, _notice(view) or narrative(LAIR_CLOSED)),
+            blocks(title, _notice(view) or narrative(LAIR_CLOSED[view.family_id])),
             "dungeon_crypt",
-            _kb(back(CB_LAIR), _main_menu()),
+            _kb(back(_lair_entry(view.family_id)), _main_menu()),
             "HTML",
         )
     if view.kind == "failed" or (view.kind == "expired" and view.run_id is not None):
@@ -496,7 +506,10 @@ def _render_lair(view: DungeonView) -> Screen | None:
     if view.kind == "abandoned":
         text = family_text(view.family_id, "left", solo=view.reason != "left")
         return Screen(
-            blocks(title, text), "dungeon_crypt", _kb(back(CB_LAIR), _main_menu()), "HTML"
+            blocks(title, text),
+            "dungeon_crypt",
+            _kb(back(_lair_entry(view.family_id)), _main_menu()),
+            "HTML",
         )
     if view.kind == "completed":
         follow = [button("👣 Continuar", CB_NEXT)] if view.first_clear else back("adv:hub")

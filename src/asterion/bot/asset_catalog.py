@@ -24,7 +24,7 @@ from asterion.domain import story
 from asterion.domain.creation import CLASSES, GENDERS, RACES
 from asterion.domain.expedition_catalog import EXPEDITION_ROUTE_CATALOG
 from asterion.domain.road import CREATURE_CATALOG
-from asterion.domain.story_lair import CAMARA_LAIR_ID
+from asterion.domain.story_lair import BERCO_LAIR_ID, CAMARA_LAIR_ID
 from asterion.domain.veu_bestiary import VEU_CREATURES
 from asterion.domain.visuals import VISUALS, visual_art_key
 
@@ -270,6 +270,53 @@ def _slug(name: str) -> str:
 
 def npc_key(name: str) -> str:
     return f"npc.{_slug(name)}"
+
+
+# Pasta das artes de cada ato da história (em ``assets/missions`` e ``assets/maps``).
+_STORY_FOLDERS = {1: "terras do ocaso", 2: "vales dos enforcados"}
+# (ato, tela) -> (arte definitiva, o que usar enquanto ela não existe). O arquivo definitivo,
+# posto em ``assets/missions/<pasta>`` ou ``assets/npcs/<pasta>``, entra sozinho.
+_PLACA = "placa_antiga.v01.jpg"
+_RAIZ = "a2_a_raiz_dos_nomes.v01.jpg"
+_NOMES = "s12_os_nomes_presos_a_madeira.v04.jpg"
+_DARA = "npc:dara venn"
+_STORY_NEW_ART: dict[tuple[int, str], tuple[str, str]] = {
+    (1, "3.4"): (_PLACA, "p6_o_vigia_partido.v02.jpg"),
+    (2, "0.1"): ("retrato_ansel_tarn.v01.jpg", "vigilia.v01.jpg"),
+    **{(2, s): (_RAIZ, _NOMES) for s in ("2.2", "2.2A", "2.2B", "2.2C")},
+    (2, "3.4"): (_PLACA, "p12_a_matriarca_das_raizes.v02.jpg"),
+    **{(2, s): ("retrato_tessa_marn.v01.jpg", _DARA) for s in ("1.1C", "1.1D", "1.1E")},
+    (2, "3.5D"): ("retrato_tessa_marn.v01.jpg", _NOMES),
+    **{
+        (2, s): ("retrato_ruta.v01.jpg", "s8_o_peso_da_passagem.v02.jpg")
+        for s in ("1.3", "1.3D")
+    },
+    **{
+        (2, s): ("retrato_orsk_dhal.v01.jpg", "s8_o_peso_da_passagem.v04.jpg")
+        for s in ("1.4", "1.4A", "1.4B", "1.4C", "1.4D", "1.4E")
+    },
+    (2, "item"): ("a2_os_tres_volumes.v01.jpg", _DARA),
+}
+
+
+def story_art_key(act: int, screen: str) -> str | None:
+    """Chave da imagem de uma tela que ainda pode ganhar arte própria."""
+    return f"story:{act}:{screen}" if (act, screen) in _STORY_NEW_ART else None
+
+
+def _story_art(base: Path, images: dict[str, str], act: int, name: str, fallback: str):
+    stem = name.rsplit(".", 1)[0]
+    for extension in _IMAGE_EXTENSIONS:
+        for kind in ("missions", "npcs"):
+            found = sorted((base / kind).glob(f"*/{stem}.{extension}"))
+            if found:
+                return f"file:{found[0].relative_to(base).as_posix()}"
+    if fallback.startswith("npc:"):
+        return images.get(npc_key(fallback.removeprefix("npc:")))
+    for kind in ("missions", "maps"):
+        if (base / kind / _STORY_FOLDERS[act] / fallback).is_file():
+            return f"file:{kind}/{_STORY_FOLDERS[act]}/{fallback}"
+    return None
 
 
 # First name shown in presentations -> file name (without extension) in assets/npcs.
@@ -871,11 +918,18 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
     lair_art = "missions/terras do ocaso/p6_o_vigia_partido.v02.jpg"
     if (base / lair_art).is_file():
         images[CAMARA_LAIR_ID] = f"file:{lair_art}"
-    for screen in story.screens().values():
+    berco_art = "missions/vales dos enforcados/p12_a_matriarca_das_raizes.v02.jpg"
+    if (base / berco_art).is_file():
+        images[BERCO_LAIR_ID] = f"file:{berco_art}"
+    for act, folder in _STORY_FOLDERS.items():
         # História em 6 atos: cada cena usa um arquivo exato, o que o roteiro escolheu.
-        name = screen["image"]
-        if name and (base / "missions/terras do ocaso" / name).is_file():
-            images[f"story:{name}"] = f"file:missions/terras do ocaso/{name}"
+        for screen in story.screens(act).values():
+            name = screen["image"]
+            if name and (base / "missions" / folder / name).is_file():
+                images[f"story:{name}"] = f"file:missions/{folder}/{name}"
+    for (act, screen_id), (name, fallback) in _STORY_NEW_ART.items():
+        if ref := _story_art(base, images, act, name, fallback):
+            images[story_art_key(act, screen_id)] = ref
     for key, stem in _MENU_ART.items():
         ref = _pattern(base, "menu", stem)
         if ref:

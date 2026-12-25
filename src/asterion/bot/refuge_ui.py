@@ -29,6 +29,7 @@ from asterion.bot.ui_format import (
     pairs_last_alone,
 )
 from asterion.bot.weapon_trainer_ui import SHIELD_OWNED_SCENE, WEAPONS_ALL_SCENE
+from asterion.domain import story
 from asterion.domain.region_hubs import REGION_HUBS, NpcRole
 from asterion.domain.tdo_hub import REFUGE_LABEL
 
@@ -157,7 +158,7 @@ def npc_text(title: str, lines: tuple[str, ...]) -> str:
     return blocks(*parts)
 
 
-def _regional_refuge(region_key: str) -> Screen:
+def _regional_refuge(region_key: str, visitor: tuple[str, int] | None = None) -> Screen:
     """Refúgio das Regiões 2 a 6, no molde do Refúgio do Ocaso."""
     refuge, hub = REFUGES[region_key], REGION_HUBS[region_key]
     # Mesma ordem do Ocaso: coordenação, registro, treino, Ofícios, loja e Mentor.
@@ -178,6 +179,10 @@ def _regional_refuge(region_key: str) -> Screen:
             for person in people
         ]
     )
+    if visitor is not None:
+        # Botão provisório da história: quem espera para abrir um ato novo.
+        label, act = visitor
+        rows = [[button(label, f"story:begin:{act}")], *rows]
     return Screen(
         blocks(f"{hub.emoji} <b>{escape(hub.hub)}</b>", narrative(refuge.refuge_text)),
         location_key(hub.hub),
@@ -193,14 +198,16 @@ def brazier_label(region_key: str) -> str:
     return BRAZIER_DETAILS[REGION_HUBS[region_key].brazier_id][1]
 
 
-def render_refuge_local(region_key: str = "tdo") -> Screen:
+def render_refuge_local(
+    region_key: str = "tdo", visitor: tuple[str, int] | None = None
+) -> Screen:
     """Refúgio-local (Contrato Mestre de Telas UI v1.0.0 §7): serviços e pessoas do abrigo.
 
     Sem Travessia (deslocamento regional é pelo Mapa); Ofícios,
     Caminho e Armazém abrem os sistemas existentes.
     """
     if region_key in REFUGES:
-        return _regional_refuge(region_key)
+        return _regional_refuge(region_key, visitor)
     text = blocks("🌘 <b>Refúgio do Ocaso</b>", narrative(REFUGE_TEXT))
     # Fase C2: 6 NPCs em pares. O Braseiro do Refúgio fica no menu ⛰️ Aventura (decisão do
     # autor 2026-12-24). Retornar volta à ⛰️ Aventura (antes chamava ``tdo:explore`` e
@@ -337,7 +344,7 @@ def render_region_npc(
 ) -> Screen:
     """NPC de refúgio pela função, em qualquer Região (treinador: ``render_darian``).
 
-    ``mission``: missão da história da Alda, só no Ocaso (o Ato 1 é de lá). ``diary``: botão
+    ``mission``: missão da história, no líder da Região do ato (Alda, Dara). ``diary``: botão
     do Diário de Missões no registrador de qualquer Região.
     """
     from asterion.application.contracts import is_enabled
@@ -362,6 +369,11 @@ def render_region_npc(
         ],
         NpcRole.MERCHANT: [button("🛒 Loja de Suprimentos", CB_SHOP)],
         NpcRole.MENTOR: [button("🎖️ Provações de Classe", CB_PATH)],
+        NpcRole.LEADER: (
+            [button(mission, "story:talk")]
+            if mission and story.act_of_region(region_key)
+            else []
+        ),
     }.get(npc.role, [])
     return _npc(npc.title, npc.lines, npc_key(npc.portrait), *buttons)
 

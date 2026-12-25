@@ -99,16 +99,20 @@ def render_adventure(
     from asterion.bot.refuge_ui import brazier_label
     from asterion.bot.region_npcs import REFUGES
     from asterion.bot.ui_format import blocks, button, home, keyboard, narrative
+    from asterion.domain.story import act_of_region
 
     # Decisão do autor 2026-12-24: os Contratos ficam com o registrador de cada refúgio.
     hub = REGION_HUBS.get(region_key or "tdo", REGION_HUBS["tdo"])
     text = REFUGES[hub.key].adventure_text if hub.key in REFUGES else ADVENTURE_TEXT
+    # ``story:lair`` sem número é o covil do Ato 1.
+    act = act_of_region(hub.key)
+    lair_data = "story:lair" if act in (None, 1) else f"story:lair:{act}"
     return Screen(
         blocks("⛰️ <b>Aventura</b>", narrative(text)),
         region_image_key(region_key),
         keyboard(
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
-            *([[button(lair, "story:lair")]] if lair else []),
+            *([[button(lair, lair_data)]] if lair else []),
             [button("🗝️ Masmorras", "dungeon:known")],
             [button(f"{hub.emoji} {hub.hub}", "refuge:local")],
             [button(f"🔥 {brazier_label(hub.key)}", "refuge:brazier")],

@@ -2657,13 +2657,24 @@ class RoadService:
             world = await s.scalar(select(WorldState).where(WorldState.character_id == c.id))
             return await self._view_for_world(s, c, world) if world else None
 
-    async def explore(self, actor: int, *, story_screen: str | None = None) -> RoadView | None:
-        """Um Desbravar. ``story_screen`` força uma luta normal do Local, a da cena da história."""
+    async def explore(
+        self, actor: int, *, story_screen: str | None = None, story_act: int = 1
+    ) -> RoadView | None:
+        """Um Desbravar. ``story_screen`` força uma luta normal do Local, a da cena da história
+        (``story_act``: o ato dela)."""
         async with self.sessions.begin() as s:
-            return await self.explore_in(s, actor, story_screen=story_screen)
+            return await self.explore_in(
+                s, actor, story_screen=story_screen, story_act=story_act
+            )
 
     async def explore_in(
-        self, s, actor: int, *, after_search=None, story_screen: str | None = None
+        self,
+        s,
+        actor: int,
+        *,
+        after_search=None,
+        story_screen: str | None = None,
+        story_act: int = 1,
     ) -> RoadView | None:
         """Desbravar dentro de uma transação aberta.
 
@@ -2715,7 +2726,9 @@ class RoadService:
                 if attempt and attempt.status == "active"
                 else await self._attempt_view(s, c, attempt)
             )
-        if story_screen is not None and not await story_fight_screen(s, c.id, story_screen):
+        if story_screen is not None and not await story_fight_screen(
+            s, c.id, story_screen, story_act
+        ):
             return None  # clique antigo: a história já passou desta luta
         now = datetime.now(UTC)
         # v2.14 (decisão do Pedro 2026-12-15): sem travas de recarga, limite por hora
@@ -2916,7 +2929,11 @@ class RoadService:
             state_version=0 if category == "combat" else 1,
             progress={
                 "result_text": result_text,
-                **({"story_screen": story_screen} if story_screen else {}),
+                **(
+                    {"story_screen": story_screen, "story_act": story_act}
+                    if story_screen
+                    else {}
+                ),
                 **({"creature_id": selected_creature_id} if selected_creature_id else {}),
                 **(
                     {"chronicle_objective": offer.objective_id}
@@ -3489,7 +3506,8 @@ class RoadService:
         story_screen = (attempt.progress or {}).get("story_screen")
         await self._settle_exploration_core(s, c, attempt, combat)
         if story_screen and combat is not None and not already_settled:
-            await advance_after_fight(s, c.id, story_screen)
+            act = (attempt.progress or {}).get("story_act", 1)
+            await advance_after_fight(s, c.id, story_screen, act)
         if (
             not already_settled
             and attempt.category == "knowledge"

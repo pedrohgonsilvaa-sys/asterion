@@ -23,14 +23,14 @@ def test_catalog_matches_the_approved_document():
 
 
 def test_every_scene_button_is_the_approved_one_and_leads_to_a_screen():
-    for scene, options in story.SCENES.items():
+    for scene, options in story.ACTS[1].scenes.items():
         assert {o.label for o in options} == set(story.screens()[scene]["buttons"])
         assert all(option.screen in story.screens() for option in options)
 
 
 @pytest.mark.parametrize("key", PLAYABLE)
 def test_screen_fits_a_telegram_caption_and_never_has_two_speeches_in_a_row(key):
-    options = tuple(enumerate(o.label for o in story.SCENES.get(key, ())))
+    options = tuple(enumerate(o.label for o in story.ACTS[1].scenes.get(key, ())))
     rewards = (900, 200) if key in {"1.6", "1.6B", "2.6", "3.8"} else None
     screen = render_story(StoryView(key, 1, None, options=options, rewards=rewards))
     assert len(re.sub(r"<[^>]+>", "", screen.text)) <= 1024
@@ -97,7 +97,7 @@ def test_every_path_reaches_the_npc_or_the_lair():
             pending.append(story.proceed(state, fight_won=True))
     assert ends == {"report:1", "report:2", "report:3", "lair:3.2"}
     assert {s.value for s in seen if s.kind == "screen"} | {"2.2A"} == {
-        key for key in PLAYABLE if key[:3] in story.SCENES or key == "3.4"
+        key for key in PLAYABLE if key[:3] in story.ACTS[1].scenes or key == "3.4"
     }
 
 
@@ -116,7 +116,7 @@ def test_diary_follows_the_story_and_fits_the_caption():
     for node, expected in nodes.items():
         assert story.diary_moment(StoryState(node=node)) == expected
         act, mission_key, mission, _waiting = expected
-        name = story.MISSIONS[mission][0] if mission else None
+        name = story.ACTS[1].missions[mission][0] if mission else None
         objective = texts[mission_key]["mission"] if mission_key else None
         page = DiaryPage(1, "Terras do Ocaso", texts[act]["act"], name, objective)
         text = render_diary((page,)).text

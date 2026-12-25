@@ -633,9 +633,14 @@ def world_router(
             done, all_done, shield = await trainings_done(query.from_user.id)
             screen = render_darian(done, all_done, shield=shield, region_key=region_key)
         elif data == "refuge:local":
-            screen = render_refuge_local(region_key)
-        elif data == "refuge:alda" and region_key == "tdo":
-            mission = await story.mission_button(query.from_user.id) if story else None
+            visitor = (
+                await story.visitor_button(query.from_user.id, region_key) if story else None
+            )
+            screen = render_refuge_local(region_key, visitor)
+        elif data == "refuge:alda":
+            mission = (
+                await story.mission_button(query.from_user.id, region_key) if story else None
+            )
             screen = render_region_npc(region_key, NpcRole.LEADER, mission=mission)
         elif data == "refuge:oren":
             diary = story is not None and story_enabled()

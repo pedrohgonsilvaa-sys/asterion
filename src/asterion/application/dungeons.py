@@ -26,7 +26,7 @@ from asterion.application.equipment_configuration import (
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import grant_recipe_item
-from asterion.application.road import CHARNECA, RUINS, RoadService
+from asterion.application.road import CHARNECA, RUINS, VDE_VIGILIA, RoadService
 from asterion.application.social_graph import record_recent_contacts
 from asterion.application.story import advance_after_lair, lair_open
 from asterion.application.vigor import reconcile_character_vigor
@@ -208,6 +208,7 @@ from asterion.domain.road import (
 )
 from asterion.domain.rounding import ceil_int
 from asterion.domain.story_lair import (
+    BERCO_LAIR_ID,
     CAMARA_LAIR_ID,
     LAIR_ACT,
     create_lair_combat,
@@ -794,6 +795,28 @@ LAIR_FAMILIES = {
         "Olho Partido",
         "recipe.tdo.vigia_partido.eco",
         "",
+        encounter_count=1,
+    ),
+    BERCO_LAIR_ID: DungeonFamily(
+        BERCO_LAIR_ID,
+        "Berço da Matriarca",
+        "",
+        VDE_VIGILIA,
+        "Vigília do Vale",
+        "",
+        "",
+        "",
+        "story:lair:",
+        "dungeon_story_lair_encounter",
+        "story-1.0",
+        GALLERIES_RULESET_VERSION,
+        20,
+        "codex.location.berco_da_matriarca",
+        "material.vde.nucleo_matriarca_das_raizes",
+        "Semente Mãe",
+        "recipe.vde.matriarca.seiva",
+        "",
+        region_display="Vales dos Enforcados",
         encounter_count=1,
     ),
 }
@@ -2952,13 +2975,24 @@ class DungeonService:
             event = RewardEvent(character_id=character.id, source_id=source)
             session.add(event)
             await session.flush()
-            await self._grant_boss_milestone(
-                session,
-                character,
-                run,
-                "vigia_partido",
-                fixed_xp=boss_milestone_xp(family.reference_level),
-            )
+            act = LAIR_ACT[family.family_id]
+            if act == 1:
+                await self._grant_boss_milestone(
+                    session,
+                    character,
+                    run,
+                    "vigia_partido",
+                    fixed_xp=boss_milestone_xp(family.reference_level),
+                )
+            else:
+                # Mesma chave do Bestiário: o marco da Matriarca é pago uma vez só.
+                await self.bestiary._grant_regional_victory_xp(
+                    session,
+                    character.id,
+                    "matriarca_raizes",
+                    reference_level=family.reference_level,
+                    configured_xp=boss_milestone_xp(family.reference_level),
+                )
             session.add(
                 RewardComponent(
                     reward_event_id=event.id,
@@ -2985,12 +3019,18 @@ class DungeonService:
                         payload={"revealed": True},
                     )
                 )
-                lines.append("📜 Receita · Eco do Vigia Partido · Revelada")
+                recipe = "Eco do Vigia Partido" if act == 1 else "Seiva da Matriarca"
+                lines.append(f"📜 Receita · {recipe} · Revelada")
             reward_lines[str(character.id)] = lines
             await consolidate_character_level(session, character)
-            from asterion.application.tdo_feats import reconcile_tdo_feats
+            if act == 1:
+                from asterion.application.tdo_feats import reconcile_tdo_feats
 
-            await reconcile_tdo_feats(session, character)
+                await reconcile_tdo_feats(session, character)
+            else:
+                from asterion.application.vde_feats import reconcile_vde_feats
+
+                await reconcile_vde_feats(session, character)
         progress.update(
             completed=True,
             reward_lines_by_character=reward_lines,
