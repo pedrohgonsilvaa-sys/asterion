@@ -10,7 +10,7 @@ estado, versão, elegibilidade e validade antes de mudar qualquer coisa (§27).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from random import Random
@@ -133,12 +133,14 @@ def expire_if_due(instance: ContractInstance, now: datetime) -> bool:
     return False
 
 
-def count_defeated(fighters: Mapping[str, object]) -> int:
-    """Criaturas derrotadas numa luta: todo lutador que não é o jogador e está com HP zerado."""
+def count_defeated(
+    fighters: Mapping[str, object], players: Collection[str] = ("player",)
+) -> int:
+    """Criaturas derrotadas numa luta: todo lutador que não é jogador e está com HP zerado."""
     return sum(
         1
         for key, fighter in fighters.items()
-        if key != "player" and fighter.hp <= 0  # type: ignore[attr-defined]
+        if key not in players and fighter.hp <= 0  # type: ignore[attr-defined]
     )
 
 

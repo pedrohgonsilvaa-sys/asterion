@@ -292,12 +292,18 @@ class PaymentService:
             pass_open=open_,
         )
 
-    async def orders(self, actor: int, *, limit: int = ORDERS_SHOWN) -> list[OrderView]:
+    async def orders(
+        self, actor: int, *, product: str | None = None, limit: int = ORDERS_SHOWN
+    ) -> list[OrderView]:
+        """Pedidos da conta, do mais novo ao mais antigo; ``product`` filtra um só produto."""
+        filters = [PaymentOrder.account_id == actor]
+        if product is not None:
+            filters.append(PaymentOrder.product == product)
         async with self.sessions() as session:
             rows = (
                 await session.scalars(
                     select(PaymentOrder)
-                    .where(PaymentOrder.account_id == actor)
+                    .where(*filters)
                     .order_by(PaymentOrder.created_at.desc())
                     .limit(limit)
                 )

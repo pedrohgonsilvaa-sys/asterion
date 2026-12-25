@@ -332,7 +332,8 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
         except (ValueError, IndexError):
             await stale(query)
             return
-        await show_public(query, guild_id, "guild:root")
+        from_ranking = _parts(query)[3:] == ["r"]
+        await show_public(query, guild_id, "rk:g" if from_ranking else "guild:root")
 
     @router.callback_query(F.data.startswith("guild:apply:"))
     async def guild_apply(query: CallbackQuery) -> None:

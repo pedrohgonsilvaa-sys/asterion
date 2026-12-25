@@ -218,7 +218,7 @@ async def test_repeated_webhook_delivers_once_and_shows_in_orders(database):
 
     orders = await service.orders(ANA)
     assert [(o.status, o.product) for o in orders] == [("paid", PATRON)]
-    assert "✅ <b>Pago</b>" in render_orders(orders, NOW).text
+    assert "✅ <code>Pago</code>" in render_orders(orders, NOW).text
     shop = await service.shop(ANA, now=NOW)
     assert shop.patron_active and shop.patron_prestige == ("Aliado do Refúgio",)
     assert "👑 <b>Patrono de Asterion</b>" in render_shop(shop).text
@@ -473,5 +473,5 @@ def test_benefits_shows_the_shop_only_when_open():
     def labels(screen):
         return {b.text for row in screen.keyboard.inline_keyboard for b in row}
 
-    assert "🔱 Patrono de Asterion" not in labels(render_benefits())
-    assert "🔱 Patrono de Asterion" in labels(render_benefits(shop_open=True))
+    assert "👑 Patrono de Asterion" not in labels(render_benefits())
+    assert "👑 Patrono de Asterion" in labels(render_benefits(shop_open=True))

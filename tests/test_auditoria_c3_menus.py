@@ -35,7 +35,7 @@ from asterion.bot.ranking_ui import (
     render_ranking_root,
 )
 from asterion.bot.shop_ui import render_orders, render_shop, render_terms
-from asterion.domain.payments import PAID, PATRON
+from asterion.domain.payments import CHRONICLE_PASS, PAID, PATRON
 from asterion.infrastructure.db.models import Character, CharacterNotificationPreference
 from tests.test_social import ANA, BEA, CAI, SERVER, _seed
 
@@ -243,10 +243,11 @@ def test_benefits_pairs_and_patron_only_with_the_shop_open():
         ["🎁 Dádiva Diária"],
         ["📣 Chamado de Asterion"],
         ["🎟️ Códigos de Asterion"],
+        ["📜 Trilha da Crônica"],
         *HOME_ONLY,
     ]
     opened = render_benefits(shop_open=True)
-    assert _labels(opened)[3] == ["🔱 Patrono de Asterion"]
+    assert _labels(opened)[4] == ["👑 Patrono de Asterion"]
 
 
 def test_gift_shows_one_day_per_block_with_region_materials():
@@ -272,15 +273,17 @@ def test_support_screen_lists_prestige_by_reward_type():
     assert "🏅 <b>30 dias</b> · <code>Aliado do Refúgio</code>" in screen.text
     assert "🖼️ <b>270 dias</b> · <code>Chama Perene</code>" in screen.text
     assert "🧥 <b>360 dias</b> · <code>Manto do Patrono</code>" in screen.text
-    assert _labels(screen) == [
-        ["👑 Patrono de Asterion"], ["📜 Passe da Crônica"], ["🧾 Meus Pedidos"], *HOME
-    ]  # fmt: skip
+    assert screen.text.startswith("👑 <b>Patrono de Asterion</b>\n\n<i>Asterion é feito por um")
+    assert "Passe da Crônica" not in screen.text
+    assert _labels(screen) == [["📄 Termos do Patrono"], ["🧾 Meus Pedidos"], *HOME]
     assert "No valor" not in render_shop(_shop(None)).text
 
 
-def test_terms_have_accept_and_cancel_side_by_side():
+def test_terms_only_have_accept():
     screen = render_terms(PATRON, 1990, 60)
-    assert _labels(screen) == [["✅ Aceitar", "❌ Cancelar"], *HOME]
+    assert _labels(screen) == [["✅ Aceitar"], *HOME]
+    assert _callbacks(screen)[1] == "pay:root"
+    assert "🎁" not in screen.text and "Asterion</b>\n\n<i>Skin, título" in screen.text
     assert "em até 7 dias após o pagamento" in screen.text
 
 
@@ -290,7 +293,11 @@ def test_orders_show_date_with_emoji_and_empty_notice():
         datetime(2026, 12, 3, 23, 14, tzinfo=UTC), None, None, None, None,
     )  # fmt: skip
     screen = render_orders([order], datetime.now(UTC))
-    assert "📅 <b>03/12/2026, 20:14</b>\n👑 <b>Patrono de Asterion</b>" in screen.text
+    assert screen.text.endswith(
+        "📅 <b>03/12/2026, 20:14</b>\n💰 R$ 19,90\n✅ <code>Pago</code>"
+    )
+    trail = render_orders([order], datetime.now(UTC), CHRONICLE_PASS)
+    assert "19,90" not in trail.text and _callbacks(trail)[0] == "cr:trail"
     assert render_orders([], datetime.now(UTC)).text.endswith("🚫 Nenhum pedido ainda.")
 
 

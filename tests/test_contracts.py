@@ -512,6 +512,7 @@ async def test_contract_progress_reaches_the_victory_screen(database, monkeypatc
     assert view.kind == "exploration"
     row = await _row(database, contract.instance_id)
     assert row.progress == 1
+    assert (await _char(database, A)).road_kills == 1
     line = f"📜 <code>1/{contract.target} {contract.definition.creature_name}</code>"
     assert line in render_road(view).text
 

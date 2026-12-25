@@ -170,6 +170,10 @@ class Character(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     crowns: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+    # Criaturas derrotadas nas vitórias do Desbravar, solo ou em Grupo (Classificação de Abates).
+    road_kills: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     elite_equipment_pity: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )

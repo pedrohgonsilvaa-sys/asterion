@@ -20,6 +20,7 @@ from asterion.bot.asset_catalog import character_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import home
 from asterion.bot.world_ui import CLASS_EMOJI
+from asterion.domain.creation import CLASSES, RACES
 from asterion.domain.social import MAX_FRIENDS, PAGE_SIZE
 
 _IMAGE = "menu.social"
@@ -275,6 +276,12 @@ _ORIGINS = {
     "j": "oath:hub",
     "k": "pvp:rank",
     "h": "pvp:hall",
+    # Classificação: Nível, Elo, Abates e cada Classe e Raça.
+    "l": "rk:lv",
+    "e": "rk:e",
+    "a": "rk:a",
+    **{f"c{index}": f"rk:c:{key}" for index, key in enumerate(CLASSES)},
+    **{f"r{index}": f"rk:r:{key}" for index, key in enumerate(RACES)},
 }
 
 

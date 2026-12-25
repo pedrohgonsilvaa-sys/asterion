@@ -70,23 +70,24 @@ _TEMPORARY = " e ".join(
 _PRESTIGE_DAYS = "/".join(str(days) for days, _ in PATRON_PRESTIGE)
 
 
-_PRODUCT_EMOJI = {PATRON: "👑", CHRONICLE_PASS: "📜"}
+# Emoji e texto do andamento do pedido; o texto sai em monoespaçado.
 _ORDER_STATUS = {
-    CREATED: "⏳ <b>Aguardando pagamento</b>",
-    PAID: "✅ <b>Pago</b>",
-    EXPIRED: "⏳ <b>Expirado</b>",
-    REFUNDED: "↩️ <b>Reembolsado</b>",
-    REVERSED: "↩️ <b>Estornado</b>",
+    CREATED: ("⏳", "Aguardando Pagamento"),
+    PAID: ("✅", "Pago"),
+    EXPIRED: ("⏳", "Expirado"),
+    REFUNDED: ("↩️", "Reembolsado"),
+    REVERSED: ("↩️", "Estornado"),
 }
+# Cada produto tem a sua lista de pedidos: (botão dos pedidos, tela para onde se volta).
+_ORDERS_DATA = {PATRON: "pay:orders", CHRONICLE_PASS: "pay:orders:pass"}
+_ORDERS_BACK = {PATRON: "pay:root", CHRONICLE_PASS: "cr:trail"}
+_PRODUCT_BACK = {PATRON: "pay:root", CHRONICLE_PASS: "pay:pass"}
 SUPPORT_TEXT = (
-    "Asterion é feito por pouca gente e se mantém com o apoio de quem joga. Apoiar não "
-    "compra poder: nada aqui dá XP, Coroas, itens ou vantagem em combate. O que você recebe "
-    "é aparência e reconhecimento."
+    "Asterion é feito por um apaixonado por RPGs e se mantém com o apoio de quem joga. "
+    "Apoiar não compra poder: nada aqui dá XP, Coroas, itens ou vantagem em combate. O que "
+    "você recebe é aparência e reconhecimento."
 )
 PRESTIGE_TEXT = "Recompensas que ficam para sempre, conforme os dias de apoio somados:"
-PASS_TEXT = (
-    "Libera a camada Premium da Trilha desta Crônica, inclusive nos Marcos já alcançados."
-)
 # Fase C3, 3ª revisão §10.4: o emoji da linha é o do tipo de recompensa.
 _PRESTIGE_EMOJI = {"title": "🏅", "frame": "🖼️", "appearance": "🧥"}
 
@@ -110,26 +111,23 @@ def _patron_text(price_cents: int | None) -> str:
 
 
 def render_shop(view: ShopView, notice: str | None = None) -> Screen:
-    """Apoiar Asterion (Fase C3 §29, seção P e revisões §8 e §10.4)."""
+    """Patrono de Asterion: só o Patrono; o Passe fica na Trilha da Crônica."""
     prestige = "\n".join(
         f"{_PRESTIGE_EMOJI.get(kind, '🏅')} <b>{days} dias</b> · {_m(name)}"
         for days, (_, kind, name) in PATRON_PRESTIGE
     )
     return Screen(
         _html(
-            "🕯️ <b>Apoiar Asterion</b>",
+            "👑 <b>Patrono de Asterion</b>",
             f"<i>{escape(SUPPORT_TEXT)}</i>",
-            "👑 <b>Patrono de Asterion</b>\n\n"
             f"<i>{escape(_patron_text(view.prices.get(PATRON)))}</i>",
             f"🏅 <b>Prestígio</b>\n\n<i>{escape(PRESTIGE_TEXT)}</i>\n\n{prestige}",
-            f"📜 <b>Passe da Crônica</b>\n\n<i>{escape(PASS_TEXT)}</i>",
             escape(notice) if notice else None,
         ),
         "menu.patrono",
         _keyboard(
             [
-                [_button("👑 Patrono de Asterion", f"pay:t:{PATRON}")],
-                [_button("📜 Passe da Crônica", "pay:pass")],
+                [_button("📄 Termos do Patrono", f"pay:t:{PATRON}")],
                 [_button("🧾 Meus Pedidos", "pay:orders")],
                 *back_home("bn:root"),
             ]
@@ -160,8 +158,8 @@ def terms_text(product_id: str, price_cents: int, link_minutes: int) -> str:
     refund_days = REFUND_WINDOW.days
     return _html(
         title,
+        f"<i>{escape(benefit)}</i>",
         f"💰 <b>Valor</b> · {_m(format_brl(price_cents))}{duration}",
-        f"🎁 <b>Benefícios</b>\n\n<i>{escape(benefit)}</i>",
         "💳 <b>Pagamento</b>\n\n<i>Por Pix ou cartão, numa página de pagamento fora do "
         "Telegram. Assim que o pagamento é confirmado, o benefício é liberado sozinho.</i>",
         f"🔄 <b>Reembolso</b>\n\n<i>Você pode pedir reembolso em até {refund_days} dias "
@@ -175,11 +173,8 @@ def render_terms(product_id: str, price_cents: int, link_minutes: int) -> Screen
         "menu.patrono",
         _keyboard(
             [
-                [
-                    _button("✅ Aceitar", f"pay:b:{product_id}:{TERMS_VERSION}"),
-                    _button("❌ Cancelar", "pay:root"),
-                ],
-                *back_home("pay:root"),
+                [_button("✅ Aceitar", f"pay:b:{product_id}:{TERMS_VERSION}")],
+                *back_home(_PRODUCT_BACK[product_id]),
             ]
         ),
         "HTML",
@@ -191,16 +186,16 @@ def render_checkout(order: OrderView) -> Screen:
     rows = []
     if order.checkout_url:
         rows.append([InlineKeyboardButton(text="💳 Pagar", url=order.checkout_url)])
-    rows.append([_button("🧾 Pedidos", "pay:orders")])
-    rows.extend(back_home("pay:root"))
+    rows.append([_button("🧾 Meus Pedidos", _ORDERS_DATA[order.product])])
+    rows.extend(back_home(_PRODUCT_BACK[order.product]))
     product = "Patrono" if order.product == PATRON else order.product_name
     return Screen(
         _html(
             f"🧾 <b>Pedido do {escape(product)}</b>",
-            f"💰 <b>Valor</b> · {_m(format_brl(order.amount_cents))}\n"
-            f"⏳ <b>Status</b> · {_m('Aguardando pagamento')}",
             "<i>Pague pelo checkout para concluir a compra. O benefício será liberado "
             "automaticamente quando o pagamento for confirmado.</i>",
+            f"💰 <b>Valor</b> · {_m(format_brl(order.amount_cents))}\n"
+            f"⏳ {_m('Aguardando Pagamento')}",
         ),
         _IMAGE,
         _keyboard(rows),
@@ -213,20 +208,21 @@ ORDERS_TEXT = (
 )
 
 
-def render_orders(orders: list[OrderView], now) -> Screen:
-    """Meus Pedidos (Fase C3 §31): data com emoji, um pedido por bloco."""
+def render_orders(orders: list[OrderView], now, product: str = PATRON) -> Screen:
+    """Meus Pedidos de um produto só: data, valor e andamento, um pedido por bloco."""
     blocks = []
     pay_url = None
     for order in orders:
-        status = _ORDER_STATUS.get(order.status, escape(order.status))
+        if order.product != product:
+            continue
+        emoji, label = _ORDER_STATUS.get(order.status, ("🧾", order.status))
         if order.status == PAID and order.grant_error:
-            status += " · <b>liberação pendente</b>"
-        emoji = _PRODUCT_EMOJI.get(order.product, "🧾")
+            label += " · Liberação Pendente"
         local = order.created_at.astimezone(TIMEZONE)
         blocks.append(
             f"📅 <b>{local:%d/%m/%Y, %H:%M}</b>\n"
-            f"{emoji} <b>{escape(order.product_name)}</b>\n"
-            f"💰 {_m(format_brl(order.amount_cents))} · {status}"
+            f"💰 {escape(format_brl(order.amount_cents))}\n"
+            f"{emoji} {_m(label)}"
         )
         if (
             pay_url is None
@@ -239,7 +235,7 @@ def render_orders(orders: list[OrderView], now) -> Screen:
     rows = []
     if pay_url:
         rows.append([InlineKeyboardButton(text="💳 Pagar", url=pay_url)])
-    rows.extend(back_home("pay:root"))
+    rows.extend(back_home(_ORDERS_BACK[product]))
     return Screen(
         _html(
             "🧾 <b>Meus Pedidos</b>",
@@ -264,7 +260,7 @@ def render_pass(view: ShopView) -> Screen:
     pass_price = view.prices.get(CHRONICLE_PASS)
     if view.enabled and pass_price and view.pass_open and not view.pass_active:
         rows.append([_button("📜 Comprar", f"pay:t:{CHRONICLE_PASS}")])
-    rows.extend(back_home("pay:root"))
+    rows.extend(back_home("cr:trail"))
     return Screen(
         _html(
             "📜 <b>Passe da Crônica</b>",

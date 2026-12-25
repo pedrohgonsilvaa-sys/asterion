@@ -201,6 +201,7 @@ async def test_benefits_menu_lists_only_what_exists_before_monetization(database
         "🎁 Dádiva Diária",
         "📣 Chamado de Asterion",
         "🎟️ Códigos de Asterion",
+        "📜 Trilha da Crônica",
         "🏠 Menu Principal",
     }
 

@@ -233,7 +233,7 @@ def _competitor(row: RankingRow) -> str:
     )
 
 
-def _player_buttons(rows, origin: str) -> list[list[InlineKeyboardButton]]:
+def player_buttons(rows, origin: str) -> list[list[InlineKeyboardButton]]:
     """Só dos outros jogadores: #N abre o perfil, 👥 convida e 🤝/💔 mexe na amizade."""
     buttons = []
     for row in rows:
@@ -359,7 +359,7 @@ def render_ranking(view: RankingView) -> Screen:
         "\n\n".join(part for part in parts if part),
         "menu.classificacao_vigilia",
         _keyboard(
-            *_player_buttons(view.highlights, "k"),
+            *player_buttons(view.highlights, "k"),
             _nav("pvp:rank", view.page, view.pages),
             [_button("🏛️ Salão da Vigília", "pvp:hall")],
             _BACK_VIGIL,
@@ -384,7 +384,7 @@ def render_hall(view: HallView) -> Screen:
         )
         if view.rows:
             parts.append("\n\n".join(_competitor(row) for row in view.rows))
-        rows.extend(_player_buttons(view.rows, "h"))
+        rows.extend(player_buttons(view.rows, "h"))
         rows.append(_nav("pvp:hall", view.page, view.pages))
     else:
         parts.append("<i>Nenhuma Crônica encerrada ainda.</i>")

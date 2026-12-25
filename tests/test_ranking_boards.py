@@ -1,0 +1,173 @@
+"""Classificação: Abates do Desbravar, Guildas e os botões de cada jogador."""
+
+import importlib.util
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import text
+
+from asterion.application.contracts import count_defeated
+from asterion.application.pvp import RankingView
+from asterion.application.ranking import GuildBoardView, LevelBoardView, RankingService
+from asterion.bot.ranking_ui import (
+    render_elo_board,
+    render_guild_board,
+    render_kills_board,
+    render_level_board,
+)
+from asterion.bot.social_ui import _ORIGINS
+from asterion.infrastructure.db.models import (
+    Character,
+    Guild,
+    GuildApplication,
+    GuildBattleProfile,
+    GuildMember,
+)
+from tests.test_social import ANA, BEA, CAI, SERVER, _seed
+
+NOW = datetime(2026, 12, 24, 12, tzinfo=UTC)
+
+
+def _callbacks(screen):
+    return [[b.callback_data for b in row] for row in screen.keyboard.inline_keyboard]
+
+
+def test_empty_boards_are_italic_without_emoji():
+    elo = render_elo_board(RankingView((), None, 0))
+    empty = LevelBoardView((), 0, 1, None)
+    for screen in (elo, render_level_board(empty), render_kills_board(empty)):
+        assert "🚫" not in screen.text and screen.text.endswith(".</i>")
+    assert "5 partidas de Colocação" in elo.text
+    assert render_guild_board(GuildBoardView((), 0, 1, None)).text.endswith("lista.</i>")
+
+
+def test_every_board_origin_returns_to_a_ranking_screen():
+    assert _ORIGINS["l"] == "rk:lv" and _ORIGINS["a"] == "rk:a" and _ORIGINS["e"] == "rk:e"
+    assert _ORIGINS["c0"].startswith("rk:c:") and _ORIGINS["r0"].startswith("rk:r:")
+
+
+def test_group_kills_do_not_count_fallen_allies():
+    class F:
+        def __init__(self, hp):
+            self.hp = hp
+
+    fighters = {"player": F(0), "player_2": F(3), "enemy": F(0), "enemy_2": F(0), "x": F(1)}
+    assert count_defeated(fighters, {"player", "player_2"}) == 2
+
+
+@pytest.mark.asyncio
+async def test_kills_board_orders_and_has_player_buttons(database):
+    ids = await _seed(database)
+    async with database[1].begin() as session:
+        (await session.get(Character, ids[ANA])).road_kills = 4
+        (await session.get(Character, ids[BEA])).road_kills = 1204
+    view = await RankingService(database[1], SERVER).kills_board(ANA)
+    assert [(row.name, row.kills) for row in view.rows] == [("Bea", 1204), ("Ana", 4)]
+    assert view.own_position == 2
+    screen = render_kills_board(view)
+    assert "🐾 <code>1.204 Abates</code>\n📈 <code>Nv. 30</code>" in screen.text
+    bea = ids[BEA].hex
+    # A própria pessoa não recebe botões.
+    assert _callbacks(screen)[:2] == [
+        [f"so:p:{bea}:a", f"so:grp:{bea}", f"so:sr:{bea}"],
+        ["rk:root"],
+    ]
+    level = await RankingService(database[1], SERVER).level_board(ANA)
+    assert len(render_level_board(level).keyboard.inline_keyboard) == 4
+
+
+@pytest.mark.asyncio
+async def test_guild_board_order_and_buttons(database):
+    ids = await _seed(database)
+    winner, crowd, closed = uuid4(), uuid4(), uuid4()
+    async with database[1].begin() as session:
+        for guild_id, name, tag, state in (
+            (winner, "Rosas", "RSN", "open"),
+            (crowd, "Bruma", "BRM", "open"),
+            (closed, "Cinzas", "CNZ", "closed"),
+        ):
+            session.add(
+                Guild(id=guild_id, server_id=SERVER, name=name, tag=tag, recruitment=state)
+            )
+        await session.flush()
+        session.add(
+            GuildBattleProfile(
+                guild_id=winner, server_id=SERVER, real_battles=1, wins=1, points=3
+            )
+        )
+        session.add(
+            GuildMember(
+                character_id=ids[ANA], guild_id=crowd, role="leader", joined_at=NOW, role_since=NOW
+            )
+        )
+        application = GuildApplication(
+            guild_id=winner, character_id=ids[CAI], server_id=SERVER, created_at=NOW
+        )
+        session.add(application)
+        await session.flush()
+        application_id = application.id
+    service = RankingService(database[1], SERVER)
+
+    view = await service.guild_board(BEA)
+    assert [row.name for row in view.rows] == ["Rosas", "Bruma", "Cinzas"]
+    screen = render_guild_board(view)
+    assert "🏆 <code>1 Vitória · 0 Empates · 0 Derrotas</code>" in screen.text
+    rows = _callbacks(screen)
+    assert all(len(data) <= 64 for row in rows for data in row)
+    assert [row[1].rsplit(":", 1)[0] for row in rows[:2]] == ["guild:apply", "guild:apply"]
+    assert len(rows[2]) == 1 and rows[2][0].endswith(":r")
+
+    member = await service.guild_board(ANA)
+    assert member.own_position == 2
+    rows = _callbacks(render_guild_board(member))
+    assert len(rows[0]) == 1 and rows[1][1].startswith("guild:leave:")
+
+    waiting = await service.guild_board(CAI)
+    assert waiting.rows[0].pending_application == application_id
+    assert _callbacks(render_guild_board(waiting))[0][1].startswith("guild:cancelapp:")
+
+
+@pytest.mark.asyncio
+async def test_migration_counts_the_fights_already_won(database):
+    ids = await _seed(database)
+    path = next(Path("alembic/versions").glob("*_0088_road_kills.py"))
+    spec = importlib.util.spec_from_file_location("road_kills_migration", path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    snapshot = (
+        '{"result": "%s", "fighters": {"player": {"hp": "0"}, "enemy": {"hp": "0.0"},'
+        ' "enemy_2": {"hp": "-3"}, "enemy_3": {"hp": "9"}}}'
+    )
+    async with database[1].begin() as session:
+        for content, result in (
+            ("road_exploration", "victory"),
+            ("road_manual_hunt", "victory"),
+            ("road_exploration", "defeat"),
+            ("dungeon", "victory"),
+        ):
+            activity, encounter = uuid4(), uuid4()
+            await session.execute(
+                text(
+                    "INSERT INTO game_activities (id, character_id, content_id, status,"
+                    " state_version, ruleset_version)"
+                    " VALUES (:a, :c, :k, 'completed', 0, 'test')"
+                ),
+                {"a": activity, "c": ids[ANA], "k": content},
+            )
+            await session.execute(
+                text("INSERT INTO encounters (id, game_activity_id) VALUES (:e, :a)"),
+                {"e": encounter, "a": activity},
+            )
+            await session.execute(
+                text(
+                    "INSERT INTO combats (id, encounter_id, snapshot)"
+                    " VALUES (:i, :e, CAST(:s AS jsonb))"
+                ),
+                {"i": uuid4(), "e": encounter, "s": snapshot % result},
+            )
+        await session.execute(text(migration._BACKFILL))
+    async with database[1]() as session:
+        assert (await session.get(Character, ids[ANA])).road_kills == 4
+        assert (await session.get(Character, ids[BEA])).road_kills == 0

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.combat_names import combat_display_name
+from asterion.application.contracts import count_defeated
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
@@ -1098,6 +1099,7 @@ class GroupHuntService:
         encounter.status = "completed" if combat.result == "victory" else "failed"
         encounter.resolved_at = now
         encounter.deadline_at = None
+        kills = count_defeated(combat.fighters, {member.actor_key for member in members})
         for member in members:
             character = characters[member.character_id]
             activity = activities[member.game_activity_id]
@@ -1113,6 +1115,7 @@ class GroupHuntService:
                 )
             fighter = combat.fighters[member.actor_key]
             if combat.result == "victory":
+                character.road_kills += kills
                 config = await load_equipment_configuration(session, character)
                 # PowerlevelFactor individual (GDD 3795): gap para o maior nível do Grupo.
                 level_gap = (
