@@ -8,8 +8,16 @@ Names come from ASTERION_CATALOGO_REGIONAL_ARMAS_E_ARMADURAS.md (proposal names)
 
 from __future__ import annotations
 
-import unicodedata
 from dataclasses import dataclass
+
+from asterion.domain.equipment_nouns import (
+    ACCESSORY_NOUNS,
+    ARMOR_NOUNS,
+    ARTIFACT_NOUNS,
+    WEAPON_NOUNS,
+)
+from asterion.domain.equipment_nouns import slug as _slug
+from asterion.domain.flagelo_catalog import TEMPLATES as FLAGELO_TEMPLATES
 
 REGION_IDS = {
     "tdo": "region.terras_do_ocaso",
@@ -41,37 +49,6 @@ REGION_NAME_SUFFIX = {
     "altos": "dos Altos",
     "confins": "dos Confins",
 }
-WEAPON_NOUNS = {
-    "espada": "Espada",
-    "espada_de_guerra": "Montante",
-    "adaga": "Adaga",
-    "adaga_de_arremesso": "Adaga de Arremesso",
-    "chakram": "Chakram",
-    "lamina_dupla": "Lâmina",
-    "maca": "Martelo",
-    "martelo_de_guerra": "Marreta",
-    "machado": "Machado",
-    "machado_de_guerra": "Bardiche",
-    "lanca": "Lança",
-    "alabarda": "Alabarda",
-    "azagaia": "Azagaia",
-    "arco": "Arco",
-    "besta_de_mao": "Besta",
-    "besta_pesada": "Balestra",
-    "cetro": "Cetro",
-    "orbe": "Orbe",
-    "cajado": "Cajado",
-    "escudo": "Escudo",
-}
-# Mesma ordem de ``_ARMOR_NAMES``: Veste, Leve, Média, Pesada × Cabeça, Torso, Mãos, Pés.
-ARMOR_NOUNS = (
-    "Capuz", "Veste", "Luvas", "Botas",
-    "Coifa", "Gibão", "Braçais", "Perneiras",
-    "Elmo", "Cota", "Manoplas", "Grevas",
-    "Bacinete", "Couraça", "Guantes", "Escarpes",
-)  # fmt: skip
-ACCESSORY_NOUNS = ("Selo", "Anel", "Sinete")
-ARTIFACT_NOUNS = ("Relicário", "Cofre", "Urna")
 
 _WEAPON_NAMES = {
     "tdo": (
@@ -288,11 +265,6 @@ _JEWEL_NAMES = {
         ),
     ),
 }
-
-
-def _slug(name: str) -> str:
-    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    return "_".join(plain.lower().split())
 
 
 @dataclass(frozen=True, slots=True)
@@ -651,6 +623,12 @@ _ARMOR_CLASS_BY_TEMPLATE_ID.update(
         for t in _CONTENT_BY_ID.values()
         if isinstance(t, RegionalArmorTemplate)
     }
+)
+
+
+# Peças dos Flagelos: a mesma Classe de Armadura das palavras regionais.
+_ARMOR_CLASS_BY_TEMPLATE_ID.update(
+    {t.template_id: t.armor_class for t in FLAGELO_TEMPLATES if t.armor_class}
 )
 
 

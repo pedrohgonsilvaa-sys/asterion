@@ -8,7 +8,7 @@ Leia `docs/specs/ASTERION_ITENS_CONJUNTOS_E_RARIDADES_v0.1.0_PARA_APROVACAO.md` 
 
 Faça nesta ordem, um PR por etapa. A mesma regra vale para as 6 Regiões.
 
-1. **Conjunto completo dos 6 Flagelos.** 42 peças em cada: as 20 armas (com Chakram, Arco, Orbe, Adaga de Arremesso e todas as outras), as 16 armaduras (Veste, Leve, Média e Pesada) e as 6 joias. As 9 peças atuais mantêm nome e ID. Confira com um teste que nenhum tipo de arma de `weapon_metadata.py` ficou de fora. Hoje há só Espada, Adaga e uma arma de duas mãos por Flagelo. Mude também a chance de receita do Flagelo para 10%, no código e na Ajuda.
+1. **Conjunto completo dos 6 Flagelos: já feito no PR 490.** São 42 peças em cada, com o nome do chefe. Falta só decidir os itens abertos no plano: chance da receita (hoje 25%, proposta 10%) e sorteio por raridade até Mítico. Pergunte ao Pedro antes.
 2. **Runas e Encantamentos em 5 raridades**, de Comum a Mítico, sem dois valores iguais.
 3. **Arma de uma mão na Secundária**, valendo 10/18 dos atributos. Meça antes e depois com os simuladores de `scripts/`.
 4. **Consumíveis com raridade**, fabricados pelo Alquimista. Confira se todos podem ser obtidos no jogo.

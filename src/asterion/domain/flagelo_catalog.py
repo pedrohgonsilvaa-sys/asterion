@@ -1,6 +1,8 @@
-"""O Despertar dos Flagelos: catálogo dos 54 equipamentos, 54 Receitas e 6 Núcleos.
+"""O Despertar dos Flagelos: catálogo dos 252 equipamentos, 252 Receitas e 6 Núcleos.
 
-Fonte: ``ASTERION_O_DESPERTAR_DOS_FLAGELOS_ESPEC_FINAL.md`` §10–§14 (aprovada pelo autor).
+Fonte: ``ASTERION_O_DESPERTAR_DOS_FLAGELOS_ESPEC_FINAL.md`` §10–§14 (aprovada pelo autor),
+com o conjunto completo de 42 peças por Flagelo e o nome do Flagelo em cada peça (autor,
+2026-12-25). As 9 originais de cada um mantêm os IDs; raridade, SW e custo seguem o slot.
 
 Só dados. Este módulo não importa ``professions`` nem ``weapon_metadata``: os dois leem daqui
 (as Receitas entram no Crafting global, as armas no registro canônico de Weapon Metadata).
@@ -14,6 +16,14 @@ padrão (ver ``RECIPE_ID_NOTES``).
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from asterion.domain.equipment_nouns import (
+    ACCESSORY_NOUNS,
+    ARMOR_NOUNS,
+    ARTIFACT_NOUNS,
+    WEAPON_NOUNS,
+    slug,
+)
 
 # Ofícios do Crafting global (``professions.PROFESSIONS``).
 FERREIRO = "blacksmith"
@@ -34,38 +44,24 @@ SLOT_RULES: dict[str, tuple[str, int, str]] = {
 }
 SLOT_ORDER = tuple(SLOT_RULES)
 
-# §10 Armas: forma, mãos, slot e compatibilidade explícitos (contrato de Weapon Metadata).
-_ONE, _TWO = "weapon.hands.one", "weapon.hands.two"
-_MAIN, _SECONDARY, _TWO_HANDED = (
-    "weapon.slot.main_only",
-    "weapon.slot.secondary_only",
-    "weapon.slot.main_two_handed",
-)
-_MELEE, _BOW = "weapon.compat.melee", "weapon.compat.bow"
-_RANGED = "weapon.compat.ranged"
-WEAPON_SHAPES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
-    "sword_main": ("weapon.form.sword", _ONE, _MAIN, (_MELEE,)),
-    "dagger_secondary": ("weapon.form.dagger", _ONE, _SECONDARY, (_MELEE,)),
-    "mace_2h": ("weapon.form.hammer", _TWO, _TWO_HANDED, (_MELEE,)),
-    "sword_2h": ("weapon.form.sword", _TWO, _TWO_HANDED, (_MELEE,)),
-    "bow_2h": ("weapon.form.bow", _TWO, _TWO_HANDED, (_BOW, _RANGED)),
-}
-# Identidade de Proficiência de cada forma. Martelo 2H: a única identidade contundente de duas
-# mãos do catálogo é Martelo de Guerra (mesmo critério de mãos+família já usado no registro).
-WEAPON_SHAPE_IDENTITY = {
-    "sword_main": "weapon.identity.sword",
-    "dagger_secondary": "weapon.identity.dagger",
-    "mace_2h": "weapon.identity.war_hammer",
-    "sword_2h": "weapon.identity.war_sword",
-    "bow_2h": "weapon.identity.bow",
-}
-TWO_HANDED_SHAPE = {
-    "tdo": "mace_2h",
-    "vde": "sword_2h",
-    "nareth": "bow_2h",
-    "varzeas": "mace_2h",
-    "altos": "mace_2h",
-    "confins": "bow_2h",
+# Armas do conjunto completo: as que não são de uma mão na Principal. Forma, mãos e tags vêm
+# da arma base de mesmo tipo (``weapon_metadata``).
+_TWO_HANDED = frozenset(
+    {
+        "espada_de_guerra", "lamina_dupla", "martelo_de_guerra", "machado_de_guerra",
+        "alabarda", "arco", "besta_pesada", "cajado",
+    }
+)  # fmt: skip
+_ARMOR_SLOTS = ("Cabeça", "Torso", "Mãos", "Pés")
+_ARMOR_CLASSES = ("veste", "leve", "media", "pesada")
+# Tipo da arma de duas mãos que cada Flagelo já tinha entre as 9 peças originais.
+TWO_HANDED_WEAPON = {
+    "tdo": "martelo_de_guerra",
+    "vde": "espada_de_guerra",
+    "nareth": "arco",
+    "varzeas": "martelo_de_guerra",
+    "altos": "martelo_de_guerra",
+    "confins": "arco",
 }
 
 # Grau do Crafting por Região (mesma faixa de nível do Flagelo: 10/20/.../60).
@@ -177,12 +173,14 @@ RECIPE_ID_NOTES = {
 @dataclass(frozen=True, slots=True)
 class FlageloEquipmentTemplate:
     template_id: str
-    number: int  # 1..54, ordem da especificação §11
+    number: int  # 1..252, 42 por Flagelo
     region: str  # tdo | vde | nareth | varzeas | altos | confins
     name: str
     slot: str
     recipe_id: str
-    weapon_shape: str | None = None
+    weapon_slug: str | None = None  # tipo da arma, como em ``weapon.type.base.<slug>``
+    armor_class: str | None = None
+    source_name: str | None = None  # nome antigo das 9 peças originais (chave dos textos)
 
     @property
     def rarity(self) -> str:
@@ -194,6 +192,9 @@ class FlageloEquipmentTemplate:
 
     @property
     def profession_id(self) -> str:
+        """Como nas peças regionais: Veste e Leve são do Curteiro; Média e Pesada, do Ferreiro."""
+        if self.armor_class is not None:
+            return CURTEIRO if self.armor_class in {"veste", "leve"} else FERREIRO
         return SLOT_RULES[self.slot][2]
 
     @property
@@ -206,7 +207,7 @@ class FlageloEquipmentTemplate:
 
     @property
     def weapon_type_id(self) -> str | None:
-        if self.weapon_shape is None:
+        if self.weapon_slug is None:
             return None
         return "weapon.type.flagelo." + self.template_id.removeprefix("equipment.flagelo.")
 
@@ -456,28 +457,54 @@ _ROWS: dict[str, tuple[tuple[str, str, str], ...]] = {
 REGIONS = ("tdo", "vde", "nareth", "varzeas", "altos", "confins")
 
 
+def _pieces() -> list[tuple[str, str, str, str | None, str | None]]:
+    """As 42 peças de um conjunto: (palavra, slot, chave do ID, tipo de arma, classe)."""
+    pieces = []
+    for weapon, noun in WEAPON_NOUNS.items():
+        if weapon == "escudo":
+            slot = "Secundária"
+        else:
+            slot = "2H" if weapon in _TWO_HANDED else "Principal"
+        pieces.append((noun, slot, f"weapon.{weapon}", weapon, None))
+    for index, noun in enumerate(ARMOR_NOUNS):
+        slot, armor_class = _ARMOR_SLOTS[index % 4], _ARMOR_CLASSES[index // 4]
+        pieces.append((noun, slot, f"armor.{slug(noun)}", None, armor_class))
+    pieces += [(n, "Acessório", f"accessory.{slug(n)}", None, None) for n in ACCESSORY_NOUNS]
+    pieces += [(n, "Artefato", f"artifact.{slug(n)}", None, None) for n in ARTIFACT_NOUNS]
+    return pieces
+
+
 def _templates() -> tuple[FlageloEquipmentTemplate, ...]:
     result = []
-    number = 0
     for region in REGIONS:
         rows = _ROWS[region]
         assert len(rows) == len(SLOT_ORDER)
-        for slot, (name, key, recipe_id) in zip(SLOT_ORDER, rows, strict=True):
-            number += 1
-            shape = {
-                "Principal": "sword_main",
-                "Secundária": "dagger_secondary",
-                "2H": TWO_HANDED_SHAPE[region],
-            }.get(slot)
+        # Que peça do conjunto cada uma das 9 originais é, na ordem de ``SLOT_ORDER``.
+        originals = dict(
+            zip(
+                (
+                    "Espada", "Escudo", WEAPON_NOUNS[TWO_HANDED_WEAPON[region]], "Elmo",
+                    "Couraça", "Luvas", "Botas", "Selo", "Relicário",
+                ),
+                rows,
+                strict=True,
+            )
+        )  # fmt: skip
+        for noun, slot, key, weapon, armor_class in _pieces():
+            source_name, recipe_id = None, f"recipe.flagelo.{region}.{key}"
+            if noun in originals:
+                source_name, key, recipe_id = originals[noun]
             result.append(
                 FlageloEquipmentTemplate(
-                    f"equipment.flagelo.{region}.{key}",
-                    number,
-                    region,
-                    name,
-                    slot,
-                    recipe_id,
-                    shape,
+                    template_id=f"equipment.flagelo.{region}.{key}",
+                    number=len(result) + 1,
+                    region=region,
+                    name=f"{noun} de {FLAGELO_OF_REGION[region].capitalize()}",
+                    slot=slot,
+                    recipe_id=recipe_id,
+                    weapon_slug=weapon,
+                    armor_class=armor_class,
+                    source_name=source_name,
                 )
             )
     return tuple(result)
@@ -495,17 +522,13 @@ RECIPES_BY_FLAGELO: dict[str, tuple[str, ...]] = {
     for flagelo_id, templates in TEMPLATES_BY_FLAGELO.items()
 }
 
-# Linhas no formato de ``weapon_metadata._CANONICAL_WEAPON_ROWS``.
-WEAPON_ROWS: tuple[tuple[str, str, str, str, str, tuple[str, ...]], ...] = tuple(
-    (template.weapon_type_id, template.name, *WEAPON_SHAPES[template.weapon_shape])
+# (weapon_type_id, nome, arma base do mesmo tipo): ``weapon_metadata`` e ``weapon_proficiency``
+# copiam da arma base a forma, as mãos, as tags e a identidade de Proficiência.
+WEAPON_ROWS: tuple[tuple[str, str, str], ...] = tuple(
+    (template.weapon_type_id, template.name, f"weapon.type.base.{template.weapon_slug}")
     for template in TEMPLATES
-    if template.weapon_shape is not None
+    if template.weapon_type_id is not None
 )
-WEAPON_IDENTITY_BY_TYPE: dict[str, str] = {
-    template.weapon_type_id: WEAPON_SHAPE_IDENTITY[template.weapon_shape]
-    for template in TEMPLATES
-    if template.weapon_shape is not None
-}
 RECIPE_TO_WEAPON_TYPE: dict[str, str] = {
     template.recipe_id: template.weapon_type_id
     for template in TEMPLATES

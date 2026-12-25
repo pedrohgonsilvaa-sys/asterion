@@ -32,6 +32,10 @@ WEAPON_FORM_DESCRIPTIONS = {
         "Uma lâmina curta e leve, feita para golpes rápidos e precisos. Seu equilíbrio "
         "favorece movimentos ágeis em combate."
     ),
+    "Adaga de Arremesso": (
+        "Uma lâmina curta com o peso na ponta, feita para deixar a mão. Quem a usa resolve "
+        "a luta antes que o inimigo chegue perto."
+    ),
     "Espada": (
         "Aço reto, com o peso bem dividido entre o fio e o punho. É a arma de quem encara "
         "o inimigo de frente e responde a cada golpe com outro."
@@ -175,14 +179,19 @@ def equipment_description(name: str | None, template_id: str | None = None) -> s
     Peça regional sem texto próprio usa o texto da forma da arma ou da posição. ``None``
     quando não há texto próprio nem origem conhecida.
     """
+    from asterion.domain.flagelo_catalog import TEMPLATES_BY_ID
     from asterion.domain.regional_equipment import content_template, regional_template
     from asterion.domain.weapon_metadata import weapon_definition
 
     plain = re.sub(r"\s\+\d+$", "", name.strip()) if name else None
     text = _own_equipment_text(plain, template_id)
-    template = regional_template(template_id) or content_template(template_id)
+    template = (
+        regional_template(template_id)
+        or content_template(template_id)
+        or TEMPLATES_BY_ID.get(template_id or "")
+    )
     if template is not None:
-        text = _own_equipment_text(template.source_name) or text
+        text = _own_equipment_text(template.source_name, template_id) or text
         if text is None:
             weapon_type_id = getattr(template, "weapon_type_id", None)
             text = (

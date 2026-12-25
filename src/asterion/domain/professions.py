@@ -1469,8 +1469,11 @@ def _varzeas_rune_recipes() -> list[RecipeDefinition]:
     return recipes
 
 
-def _flagelo_recipes() -> list[RecipeDefinition]:
-    """Espec. final §12: uma Receita especial por equipamento dos Flagelos (54).
+def _flagelo_recipes(*, original: bool) -> list[RecipeDefinition]:
+    """Espec. final §12: uma Receita especial por equipamento dos Flagelos.
+
+    As 54 originais ficam onde estavam; as novas vão para o fim do catálogo, porque os botões
+    guardam a posição da Receita.
 
     Fórmula global por SW (``flagelo_catalog.recipe_cost_lines``), Grau da Região, requisito
     de Ofício = maior entre o do Grau e o da raridade (como as demais Receitas especiais) e
@@ -1478,13 +1481,15 @@ def _flagelo_recipes() -> list[RecipeDefinition]:
     """
     recipes = []
     for template in flagelo_catalog.TEMPLATES:
+        if (template.source_name is not None) != original:
+            continue
         rarity_requirement = (
             LEGENDARY_REQUIREMENT
             if template.rarity == "Lendário"
             else RARITY_REQUIREMENTS[template.rarity]
         )
         hands = ""
-        if template.weapon_shape is not None:
+        if template.weapon_slug is not None:
             hands = " · 2H" if template.slot == "2H" else " · 1H"
         recipes.append(
             RecipeDefinition(
@@ -1775,9 +1780,10 @@ RECIPE_DEFINITIONS = tuple(
     + _nareth_enchantment_recipes()
     + _varzeas_enchantment_recipes()
     + _without_special_equipment(_special_recipes())
-    + _flagelo_recipes()
+    + _flagelo_recipes(original=True)
     + _regional_equipment_recipes(_FAMILY_RECIPES)
     + _high_grade_component_recipes()
+    + _flagelo_recipes(original=False)
 )
 RECIPE_BY_ID = {recipe.recipe_id: recipe for recipe in RECIPE_DEFINITIONS}
 _ENABLED_UNLOCKS = frozenset(
@@ -1799,8 +1805,14 @@ RECIPES_BY_PROFESSION = {
 
 
 _PROFESSION_BY_TEMPLATE = {
-    t.template_id: _regional_profession(t)
-    for t in (*REGIONAL_TEMPLATES, *(t for rows in CONTENT_TEMPLATES.values() for t in rows))
+    **{t.template_id: t.profession_id for t in flagelo_catalog.TEMPLATES},
+    **{
+        t.template_id: _regional_profession(t)
+        for t in (
+            *REGIONAL_TEMPLATES,
+            *(t for rows in CONTENT_TEMPLATES.values() for t in rows),
+        )
+    },
 }
 _PROFESSION_BY_EQUIPMENT_NAME = {
     **{t.source_name: _regional_profession(t) for t in REGIONAL_TEMPLATES},

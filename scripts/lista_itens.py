@@ -222,12 +222,12 @@ for index, (key, region) in enumerate(REGIONS.items(), start=1):
     flagelo = [t for t in FLAGELO_TEMPLATES if t.region == key]
     rows = []
     for item, row in zip(flagelo, equipment_rows(flagelo, f"Flagelo: {region}"), strict=True):
-        rows.append((row[0], row[1], escape(item.rarity), row[3]))
+        rows.append((*row[:3], escape(item.rarity), row[3]))
     out.append(
         block(
             f"Set do Flagelo {flagelo_region.flagelo.short_name}",
             rows,
-            ("Nome e descrição", "Tipo", "Raridade", "Receita especial"),
+            ("Nome e descrição", "Tipo", "Uso", "Raridade", "Receita especial"),
             "1 item por queda, sorteado entre quem participou.",
         )
     )

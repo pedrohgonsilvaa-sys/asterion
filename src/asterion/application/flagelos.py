@@ -1860,9 +1860,10 @@ class FlageloService:
             return 1 if paid else 0
 
     async def _equipment(self, session, event, character, region, definition) -> dict | None:
-        """O único equipamento da morte (espec. final §6/§11): template 1/9, +0, materializado
-        pelo materializador global (núcleo, secundários e metadata de arma), no nível de
-        referência do Flagelo. Entrega pelo caminho comum (Inventário → Pendentes → retenção).
+        """O único equipamento da morte (espec. final §6/§11): um dos 42 templates, +0,
+        materializado pelo materializador global (núcleo, secundários e metadata de arma), no
+        nível de referência do Flagelo. Entrega pelo caminho comum (Inventário → Pendentes →
+        retenção).
         """
         template_id = fl.equipment_template(str(event.id), definition.flagelo_id)
         template = catalog.TEMPLATES_BY_ID[template_id]
@@ -1924,7 +1925,7 @@ class FlageloService:
 
     async def _recipe(self, session, event, character, definition, reward: dict) -> None:
         """Espec. final §12: enquanto houver Receita desconhecida daquele Flagelo, 25% por
-        morte; uma desconhecida, uniforme; no máximo uma por morte; sem pity; com as 9
+        morte; uma desconhecida, uniforme; no máximo uma por morte; sem pity; com todas
         conhecidas não há sorteio. As Receitas são conhecimento do personagem (``Unlock``,
         o mesmo vínculo das Receitas especiais do Crafting), então o sorteio é por elegível.
         """

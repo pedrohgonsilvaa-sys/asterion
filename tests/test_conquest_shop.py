@@ -31,6 +31,7 @@ from asterion.domain.regional_equipment import (
     ARMOR_SLOTS,
     CONTENT_TEMPLATES,
     armor_class_of,
+    regional_template,
 )
 from asterion.domain.road import materialize_regional_equipment
 from asterion.infrastructure.db.models import (
@@ -492,7 +493,7 @@ async def test_real_veu_victory_gives_a_veu_piece(database, open_shops, monkeypa
 
 
 @pytest.mark.asyncio
-async def test_real_dungeon_legendary_is_the_one_of_that_dungeon(database, monkeypatch):
+async def test_real_dungeon_legendary_is_a_regional_piece(database, monkeypatch):
     from tests import test_dungeon_multiplayer as dungeon
 
     monkeypatch.setattr(
@@ -503,7 +504,9 @@ async def test_real_dungeon_legendary_is_the_one_of_that_dungeon(database, monke
         items = (
             await session.scalars(select(EquipmentItem).where(EquipmentItem.rarity == "Lendário"))
         ).all()
-    assert [(item.item_name, item.slot) for item in items] == [("Sudário Final", "Torso")] * 2
+    # Masmorra não tem mais Lendário próprio (autor, 2026-12-25): cai a peça da Região.
+    assert len(items) == 2
+    assert all(regional_template(item.payload["template_id"]).region_key == "tdo" for item in items)
 
 
 # ---------------------------------------------------------------------- migration 0082

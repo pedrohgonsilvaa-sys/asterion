@@ -190,3 +190,11 @@ O autor deixou a escolha com o Claude ("pode fazer o que você achar melhor").
 - As 12 peças de receita especial das masmorras foram desligadas: não caem nem se fabricam. Os 6 Encantamentos de Chefe continuam. Um conjunto novo fica para depois.
 - A arma "Faca" passa a se chamar "Adaga de Arremesso". Os IDs não mudam.
 - Precisão aparece como "PRE" em todas as telas. A chave gravada continua "PER".
+
+## 2026-12-25 — Conjuntos completos dos Flagelos
+
+- Cada Flagelo passa de 9 para 42 peças: as 20 armas, as 16 armaduras (Veste, Leve, Média e Pesada) e as 6 joias. Toda peça leva o nome do Flagelo ("Espada de Varkhenn", "Orbe de Varkhenn"). Substitui os nomes do §11 da especificação final.
+- Nenhum número novo: raridade, SW e custo da receita seguem a tabela por posição que já existia. Veste e Leve são do Curteiro; Média e Pesada, do Ferreiro, como nas peças regionais.
+- O sorteio continua igual para todas as peças do conjunto (agora 1 em 42). As 54 originais mantêm IDs e textos. A antiga "Guarda", cujo texto já descrevia um escudo, passa a ser o Escudo.
+- A Adaga de Arremesso tem tipo próprio nas telas.
+- Esta regra de nome substitui a exceção do "Relicário do Peso Suspenso" acima: o de Korvann agora é "Relicário de Korvann".

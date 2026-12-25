@@ -2,6 +2,8 @@
 
 # ruff: noqa: E501  (tabela de dados: uma linha por Receita)
 
+from asterion.domain.flagelo_catalog import TEMPLATES as FLAGELO_TEMPLATES
+
 RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     # --- Caminhante (Cinza) ---
     "Arma do Caminhante": ("Aço reto e sem ornamento, forjado com Ferro de Fuligem e um Resíduo do Ocaso que escureceu o fio. Foi feita para quem anda sozinho e não espera que a estrada o poupe. O peso se divide bem entre o punho e a lâmina, e a cinza do metal nunca sai por inteiro.", "Espada"),
@@ -235,3 +237,10 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Selo das Duas Versões": ("Um aro que guarda duas memórias do mesmo dia e as recusa reconciliar.", "Selo"),
     "Relicário do Retorno Impossível": ("Guarda um regresso que ninguém jamais completou.", "Relicário"),
 }
+# Conjuntos dos Flagelos: as 9 peças originais mantêm o texto do nome antigo; as novas usam o
+# texto comum do conjunto.
+for _piece in FLAGELO_TEMPLATES:
+    RECIPE_TEXTS[_piece.name] = RECIPE_TEXTS.get(
+        _piece.source_name or "",
+        ("Carrega um pedaço de " + _piece.flagelo_id.capitalize() + ", e ainda responde a ele.", _piece.slot),
+    )

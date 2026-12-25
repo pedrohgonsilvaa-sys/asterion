@@ -250,8 +250,8 @@ def test_canonical_registry_matches_all_22_contract_rows():
     canonical_row_ids = tuple(row[0] for row in _CANONICAL_WEAPON_ROWS)
     assert len(canonical_row_ids) == len(set(canonical_row_ids))
     # The 24 contract rows come first; the v1.0.0 base catalog (20 rows) follows, then the
-    # 18 weapons of O Despertar dos Flagelos (espec. final §10).
-    assert len(WEAPON_DEFINITIONS) == len(canonical_row_ids) + 20 + 18
+    # 120 weapons of O Despertar dos Flagelos (20 per set).
+    assert len(WEAPON_DEFINITIONS) == len(canonical_row_ids) + 20 + 120
     assert canonical_row_ids == expected_ids
     assert tuple(WEAPON_DEFINITIONS)[: len(expected_ids)] == expected_ids
     assert {
@@ -275,6 +275,7 @@ def test_weapon_form_vocabulary_is_closed_and_invalid_values_are_rejected():
     assert set(WEAPON_FORM_LABELS) == {
         "weapon.form.sword",
         "weapon.form.dagger",
+        "weapon.form.throwing_dagger",
         "weapon.form.axe",
         "weapon.form.hammer",
         "weapon.form.spear",

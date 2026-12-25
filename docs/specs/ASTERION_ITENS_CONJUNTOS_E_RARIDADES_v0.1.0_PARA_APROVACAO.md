@@ -22,7 +22,7 @@ O contrato de armas v1.2.0 hoje proíbe; esta decisão o substitui nesse ponto. 
 
 | Conjunto | Peças | Nome | Raridades |
 |---|---:|---|---|
-| Flagelo | 42 por Flagelo, 252 no total (hoje 54) | as 9 atuais mantêm o nome; as 33 novas seguem "Orbe de Varkhenn" | queda: 20% Raro, 60% Épico, 19% Lendário, 1% Mítico (tabela atual da Masmorra em Ruptura) |
+| Flagelo | 42 por Flagelo, 252 no total (**feito em 2026-12-25**) | todas seguem "Orbe de Varkhenn" | queda: 20% Raro, 60% Épico, 19% Lendário, 1% Mítico (tabela atual da Masmorra em Ruptura) |
 
 - As 20 armas, em todas as famílias: Espada, Montante, Adaga, Adaga de Arremesso, Chakram, Lâmina Dupla, Martelo, Marreta, Machado, Bardiche, Lança, Alabarda, Azagaia, Arco, Besta, Balestra, Cetro, Orbe, Cajado e Escudo.
 - "Receita difícil" (pedido do autor): hoje, 25% por morte do Flagelo para cada participante. Proposta: 10%.
@@ -86,6 +86,6 @@ Hoje, nas Terras do Ocaso (174 receitas): Resíduo 148, Ferro 144, Pó de Têmpe
 
 1. Runas e Encantamentos com 5 raridades.
 2. Arma na Secundária, com simulação de combate.
-3. Conjuntos dos Flagelos.
+3. Conjuntos dos Flagelos (peças feitas; faltam as raridades do sorteio e a chance da receita).
 4. Distribuição dos materiais.
 5. Consumíveis com raridade, com simulação.

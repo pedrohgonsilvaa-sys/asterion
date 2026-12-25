@@ -553,8 +553,8 @@ class CraftingService:
 
     @staticmethod
     def _result_bound(recipe, ingredients_bound: bool) -> bool:
-        """Bind do resultado: o do Crafting global (ingredientes vinculados) e, para os 54
-        equipamentos regionais do Flagelo, sempre Vinculado ao Adquirir (decisão do autor,
+        """Bind do resultado: o do Crafting global (ingredientes vinculados) e, para os
+        equipamentos dos Flagelos, sempre Vinculado ao Adquirir (decisão do autor,
         2026-11-25), sem depender do estado dos ingredientes."""
         if recipe.output_kind == "equipment" and recipe.recipe_id in TEMPLATES_BY_RECIPE:
             return True

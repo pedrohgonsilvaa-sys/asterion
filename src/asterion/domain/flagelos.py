@@ -136,7 +136,7 @@ class FlageloDefinition:
         return f"codex.flagelo.{self.flagelo_id}"
 
     def recipe_unlock_ids(self) -> tuple[str, ...]:
-        """As 9 Receitas especiais do Flagelo (espec. final §12)."""
+        """As Receitas especiais do Flagelo, uma por peça do conjunto."""
         return FLAGELO_RECIPES.get(self.flagelo_id, ())
 
 
@@ -372,7 +372,7 @@ FRAGMENT_NAMES = {
     region.flagelo.fragment_material_id: region.flagelo.fragment_name for region in REGIONS
 }
 
-# Espec. final §11–§12: 9 templates e 9 Receitas por Flagelo.
+# 42 templates e 42 Receitas por Flagelo (conjunto completo; autor, 2026-12-25).
 FLAGELO_RECIPES: dict[str, tuple[str, ...]] = dict(catalog.RECIPES_BY_FLAGELO)
 FLAGELO_EQUIPMENT_TEMPLATES: dict[str, tuple[str, ...]] = {
     flagelo_id: tuple(template.template_id for template in templates)
@@ -575,7 +575,7 @@ def equipment_winner(flagelo_key: str, eligible: Sequence) -> object | None:
 
 
 def equipment_template(flagelo_key: str, flagelo_id: str) -> str:
-    """Template do único equipamento da morte: 1/9 para cada um, duplicatas permitidas, sem
+    """Template do único equipamento da morte: 1/42 para cada um, duplicatas permitidas, sem
     pity (espec. final §6/§11). Determinístico pela ocorrência: retry sorteia o mesmo."""
     options = FLAGELO_EQUIPMENT_TEMPLATES[flagelo_id]
     return options[_draw(f"{flagelo_key}:equipment:template") % len(options)]
