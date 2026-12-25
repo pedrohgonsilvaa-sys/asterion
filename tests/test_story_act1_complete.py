@@ -195,6 +195,10 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
 
     assert "Metade do Pão" in await tap(data="tdo:explore")
     diary = await tap(data="story:diary")
+    # O Diário abre em "Antes da Vigília" (Ato 2); o Ato 1 concluído fica na página anterior.
+    assert "2/2" in diary and "Missão Atual" not in diary and "Antes" not in diary
+    assert "procure por ele perto do braseiro" in diary
+    diary = await tap("◀️ Anterior")
     assert "Missão Atual" not in diary and "Guardem a porta" in diary
 
     assert fights == (0 if choices is PEACEFUL else 6)

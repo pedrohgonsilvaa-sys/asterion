@@ -1,7 +1,7 @@
 """História principal em 6 atos: estados, escolhas e recompensas (regras puras).
 
 Fontes: ``docs/specs/ASTERION_HISTORIA_6_ATOS_ROTEIRO_PROPOSTA_2026-12-23.md`` e
-``docs/specs/ASTERION_HISTORIA_ATO_1_TELAS_PROPOSTA_2026-12-24.md`` (aprovados pelo Pedro).
+``docs/specs/ASTERION_HISTORIA_ATO_<n>_TELAS_PROPOSTA_*.md`` (aprovados pelo Pedro).
 
 O progresso é um nó em texto:
 
@@ -14,7 +14,16 @@ O progresso é um nó em texto:
 - ``meet:3``          Ansel aparece no próximo Desbravar;
 - ``done:3``          ato concluído.
 
-As marcas guardam o que o jogador fez. Escolha nunca muda XP, Coroas, item ou inimigo.
+Os números de tela se repetem entre os atos ("1.2" existe em todos): catálogo, cenas,
+respostas e variantes são sempre do ato em que o jogador está (``StoryState.act``). Um ato
+novo entra como dados: uma ficha em ``ACTS``, o catálogo ``story_act<n>.json`` e o covil.
+
+As marcas guardam o que o jogador fez e passam de um ato para o outro. As que controlam o
+jogo (cena do covil já vista, entrada em grupo) têm nome próprio em cada ato. Escolha nunca
+muda XP, Coroas, item ou inimigo.
+
+Passagem de ato: quem está em ``done:3`` e tem um ato seguinte programado vê o botão da tela
+0.1 no hub da Região nova; tocar nele grava o ato novo em ``offer:1``.
 """
 
 from __future__ import annotations
@@ -32,16 +41,11 @@ from asterion.domain.rounding import ceil_int
 FIND_PERCENT = 25  # cena da missão principal, por Desbravar
 FIND_GUARANTEED_AT = 8  # na 8ª exploração a cena aparece com certeza
 LAIR_PERCENT = 50  # covil do chefe, por Desbravar
+INTRO_SCREEN = "0.1"  # abertura do ato, no hub da Região (do Ato 2 em diante)
 LAIR_SCREEN = "3.2"
-LAIR_LABEL = {1: "🚪 Câmara do Poente"}
-
-ACT_REGION = {1: "tdo"}
-ACT_REGION_LABEL = {1: "Terras do Ocaso"}
-MISSIONS = {
-    1: ("Mãos na Fuligem", "1.1", "1.2"),
-    2: ("A Patrulha sem Voz", "2.1", "2.2"),
-    3: ("Câmara do Poente", "3.1", "3.2"),
-}  # missão -> (nome, conversa, primeira cena)
+ITEM_SCREEN = "3.7"
+FINAL_SCREEN = "3.8"
+MEET_SCREEN = "3.9"
 MISSION_EMOJI = "📕"
 
 # Tabela aprovada em 2026-12-24: nível de referência, fração de XP(n), fator de C(n).
@@ -63,6 +67,34 @@ class Option:
 
 
 @dataclass(frozen=True, slots=True)
+class Variant:
+    """Outra versão de uma tela, para quem tem todas as marcas pedidas."""
+
+    screen: str
+    needs: tuple[str, ...]
+    marks: tuple[str, ...] = ()  # marcas que só esta versão de resposta grava
+
+
+@dataclass(frozen=True, slots=True)
+class Act:
+    region: str
+    region_label: str
+    region_emoji: str
+    lair_label: str
+    lair_seen: str  # marca: já viu a cena de antes do chefe
+    lair_group: str  # marca: cruzou a entrada do covil em grupo
+    missions: dict[int, tuple[str, str, str]]  # missão -> (nome, conversa, primeira cena)
+    reports: dict[int, str]  # missão -> tela de entrega
+    paid: dict[int, str]  # missão -> tela de recompensa
+    scenes: dict[str, tuple[Option, ...]]
+    after: dict[str, str]  # cena -> nó seguinte
+    # tela -> versões, em ordem: vale a primeira com todas as marcas; nenhuma, a própria.
+    variants: dict[str, tuple[Variant, ...]]
+    # cena -> telas extras depois da resposta, em ordem (basta uma das marcas).
+    extras: dict[str, tuple[tuple[str, frozenset[str]], ...]]
+
+
+@dataclass(frozen=True, slots=True)
 class StoryState:
     act: int = 1
     node: str = "offer:1"
@@ -78,74 +110,240 @@ class StoryState:
         return self.node.partition(":")[2]
 
 
-SCENES: dict[str, tuple[Option, ...]] = {
-    "1.2": (
-        Option("🖐️ Tocar a Marca", "1.2A", fight=True),
-        Option("🔎 Contar as Marcas", "1.2B", ("contou",)),
-        Option("📣 Chamar por Joel", "1.2C", ("tessa_seguiu",)),
-    ),
-    "1.3": (
-        Option("💧 Dar Água", "1.3A", ("ouviu",)),
-        Option("🧣 Perguntar por Joel", "1.3B", ("hesitou",)),
-        Option("🧼 Limpar as Mãos", "1.3C", ("suspeita",), fight=True),
-    ),
-    "1.4": (
-        Option("🛤️ Seguir a Estrada", "1.4A", fight=True),
-        Option("🪨 Cortar pelas Pedras", "1.4B", ("bolsa",)),
-        Option("🏮 Acender o Lampião", "1.4C", ("vael",)),
-    ),
-    "2.2": (
-        # Quem aprendeu o passo com Vael vê a 2.2A, sem luta (``choose``).
-        Option("🦶 Entrar no Sulco", "2.2B", fight=True),
-        Option("⏳ Esperar a Ronda", "2.2C", ("lenco",)),
-        Option("🪨 Atirar uma Pedra", "2.2D", ("brann",), fight=True),
-    ),
-    "2.3": (
-        Option("🪢 Desfazer o Nó", "2.3A", ("no",)),
-        Option("🔪 Cortar a Corda", "2.3C", ("corda_cortada",), fight=True),
-        Option("👂 Escutar a Porta", "2.3B", ("arranhoes",)),
-    ),
-    "2.4": (
-        Option("📄 Abrir a Folha", "2.4A", ("folha", "suspeita")),
-        Option("🧥 Carregar Joel", "2.4B", ("tessa",), fight=True),
-        Option("🕯️ Cobrir o Rosto", "2.4C", ("rosto_coberto",)),
-    ),
-    # Antes do chefe: as três levam à mesma luta. ``linha`` = já viu a cena.
-    "3.3": (
-        Option("🦶 Parar na Linha", "3.3A", ("linha",)),
-        Option("🤲 Mostrar as Mãos", "3.3B", ("linha",)),
-        Option("🧣 Dizer um Nome", "3.3C", ("linha",)),
-    ),
-    # Escolha grande do Ato 1.
-    "3.5": (
-        Option("🔒 Fechar a Porta", "3.5A", ("porta_fechada",)),
-        Option("📝 Deixar Aberta", "3.5B", ("porta_aberta",)),
-        Option("🏮 Ouvir Tessa", "3.5C", ("porta_tessa",)),
-    ),
-}
-_LEARNED_STEP = Option("🦶 Entrar no Sulco", "2.2A")
-FIGHT_SCREENS = frozenset(
-    option.screen for options in SCENES.values() for option in options if option.fight
-)
 _AFTER_SCENE = {
     "1.2": "screen:1.3", "1.3": "screen:1.4", "1.4": "report:1",
     "2.2": "screen:2.3", "2.3": "screen:2.4", "2.4": "report:2",
     "3.3": "lair:3.2", "3.4": "screen:3.5", "3.5": "report:3",
 }
 
+_ACT1 = Act(
+    region="tdo",
+    region_label="Terras do Ocaso",
+    region_emoji="🌘",
+    lair_label="🚪 Câmara do Poente",
+    lair_seen="linha",
+    lair_group="em_grupo",
+    missions={
+        1: ("Mãos na Fuligem", "1.1", "1.2"),
+        2: ("A Patrulha sem Voz", "2.1", "2.2"),
+        3: ("Câmara do Poente", "3.1", "3.2"),
+    },
+    reports={1: "1.5", 2: "2.5", 3: "3.6"},
+    paid={1: "1.6", 2: "2.6", 3: FINAL_SCREEN},
+    scenes={
+        "1.2": (
+            Option("🖐️ Tocar a Marca", "1.2A", fight=True),
+            Option("🔎 Contar as Marcas", "1.2B", ("contou",)),
+            Option("📣 Chamar por Joel", "1.2C", ("tessa_seguiu",)),
+        ),
+        "1.3": (
+            Option("💧 Dar Água", "1.3A", ("ouviu",)),
+            Option("🧣 Perguntar por Joel", "1.3B", ("hesitou",)),
+            Option("🧼 Limpar as Mãos", "1.3C", ("suspeita",), fight=True),
+        ),
+        "1.4": (
+            Option("🛤️ Seguir a Estrada", "1.4A", fight=True),
+            Option("🪨 Cortar pelas Pedras", "1.4B", ("bolsa",)),
+            Option("🏮 Acender o Lampião", "1.4C", ("vael",)),
+        ),
+        "2.2": (
+            # Quem aprendeu o passo com Vael vê a 2.2A, sem luta (``variants``).
+            Option("🦶 Entrar no Sulco", "2.2B", fight=True),
+            Option("⏳ Esperar a Ronda", "2.2C", ("lenco",)),
+            Option("🪨 Atirar uma Pedra", "2.2D", ("brann",), fight=True),
+        ),
+        "2.3": (
+            Option("🪢 Desfazer o Nó", "2.3A", ("no",)),
+            Option("🔪 Cortar a Corda", "2.3C", ("corda_cortada",), fight=True),
+            Option("👂 Escutar a Porta", "2.3B", ("arranhoes",)),
+        ),
+        "2.4": (
+            Option("📄 Abrir a Folha", "2.4A", ("folha", "suspeita")),
+            Option("🧥 Carregar Joel", "2.4B", ("tessa",), fight=True),
+            Option("🕯️ Cobrir o Rosto", "2.4C", ("rosto_coberto",)),
+        ),
+        # Antes do chefe: as três levam à mesma luta. ``linha`` = já viu a cena.
+        "3.3": (
+            Option("🦶 Parar na Linha", "3.3A", ("linha",)),
+            Option("🤲 Mostrar as Mãos", "3.3B", ("linha",)),
+            Option("🧣 Dizer um Nome", "3.3C", ("linha",)),
+        ),
+        # Escolha grande do Ato 1.
+        "3.5": (
+            Option("🔒 Fechar a Porta", "3.5A", ("porta_fechada",)),
+            Option("📝 Deixar Aberta", "3.5B", ("porta_aberta",)),
+            Option("🏮 Ouvir Tessa", "3.5C", ("porta_tessa",)),
+        ),
+    },
+    after=_AFTER_SCENE,
+    variants={
+        "2.2B": (Variant("2.2A", ("vael",)),),
+        "2.5": (
+            Variant("2.5A", ("folha",)),
+            Variant("2.5B", ("tessa",)),
+            Variant("2.5C", ()),
+        ),
+        "1.6": (Variant("1.6B", ("bolsa",)),),
+    },
+    extras={
+        "1.3": (
+            ("1.3D", frozenset({"contou"})),
+            ("1.3E", frozenset({"tessa_seguiu"})),
+        ),
+        "2.4": (
+            ("2.4E", frozenset({"folha"})),
+            ("2.4D", frozenset({"no", "arranhoes", "suspeita"})),
+        ),
+    },
+)
+
+_A2_CORDAS = (
+    Option("👃 Perguntar do Cheiro", "1.3A", ("resina",)),
+    Option("🌿 Culpar as Raízes", "1.3B", ("raizes",)),
+    Option("🧥 Deixar o Casaco", "1.3C", ("faca",), fight=True),
+)
+_A2_CORDOEIRO = (
+    Option("🪑 Sentar e Esperar", "1.4A", ("orsk_livre",)),
+    Option("🪢 Pedir um Nó", "1.4B", ("orsk_livre",)),
+    Option("⛓️ Levar até Dara", "1.4C", ("orsk_expulso",)),
+)
+_A2_RAIZES = (
+    Option("🪓 Abrir a Estrada", "3.5A", ("estrada_aberta",)),
+    Option("📝 Copiar os Nomes", "3.5B", ("nomes_copiados",)),
+    Option("🧭 Contornar o Berço", "3.5C", ("berco_contornado",)),
+)
+
+_ACT2 = Act(
+    region="vde",
+    region_label="Vales dos Enforcados",
+    region_emoji="🪢",
+    lair_label="🌳 Berço da Matriarca",
+    lair_seen="a2_velha",
+    lair_group="a2_em_grupo",
+    missions={
+        1: ("Cordas na Névoa", "1.1", "1.2"),
+        2: ("Quem Dorme Embaixo", "2.1", "2.2"),
+        3: ("Berço da Matriarca", "3.1", "3.2"),
+    },
+    reports={1: "1.5", 2: "2.5", 3: "3.6"},
+    paid={1: "1.6", 2: "2.6", 3: FINAL_SCREEN},
+    scenes={
+        "1.2": (
+            Option("🪢 Puxar a Corda", "1.2A", fight=True),
+            Option("🔎 Examinar as Pontas", "1.2B", ("corte",)),
+            Option("📣 Atravessar Chamando", "1.2C", ("ponte",)),
+        ),
+        "1.3": _A2_CORDAS,
+        "1.3D": _A2_CORDAS,
+        "1.4": _A2_CORDOEIRO,
+        "1.4D": _A2_CORDOEIRO,
+        "2.2": (
+            Option("🗣️ Ler os Nomes", "2.2A", fight=True),
+            Option("🔎 Procurar Ilse", "2.2B", ("ilse",)),
+            Option("🏮 Aproximar a Lanterna", "2.2C"),
+        ),
+        "2.3": (
+            Option("🤲 Passar a Placa", "2.3A", ("confiou",)),
+            Option("✋ Encostar a Placa", "2.3B", fight=True),
+            Option("🧗 Buscar Outra Entrada", "2.3C", ("suspeita",)),
+        ),
+        "2.4": (
+            Option("📓 Levar o Caderno", "2.4A", ("caderno",)),
+            Option("🍂 Deixar Como Está", "2.4B", ("segredo",)),
+            Option("🔥 Queimar a Palha", "2.4C", ("fogo",), fight=True),
+        ),
+        "3.3": (
+            Option("🌿 Pousar a Arma", "3.3A", ("a2_velha",)),
+            Option("🗣️ Falar de Ilse", "3.3B", ("a2_velha",)),
+            Option("🌑 Ir pela Sombra", "3.3C", ("a2_velha",)),
+        ),
+        "3.5": _A2_RAIZES,
+        "3.5D": _A2_RAIZES,
+    },
+    after=_AFTER_SCENE,
+    variants={
+        # Conversa: a porta escolhida no Ato 1; com Tessa, o que se fez com Joel.
+        "1.1": (
+            Variant("1.1A", ("porta_fechada",)),
+            Variant("1.1B", ("porta_aberta",)),
+            Variant("1.1D", ("porta_tessa", "folha")),
+            Variant("1.1E", ("porta_tessa", "rosto_coberto")),
+            Variant("1.1C", ("porta_tessa",)),
+            Variant("1.1A", ()),
+        ),
+        "1.3": (Variant("1.3D", ("corte",)),),
+        "1.4": (Variant("1.4D", ("resina",)), Variant("1.4D", ("faca",))),
+        "1.4B": (Variant("1.4E", ("no",), ("suspeita",)),),
+        "1.5": (
+            Variant("1.5D", ("orsk_expulso", "raizes")),
+            Variant("1.5C", ("raizes",)),
+            Variant("1.5B", ("orsk_expulso",)),
+            Variant("1.5A", ()),
+        ),
+        "1.6": (Variant("1.6B", ("ponte",)),),
+        "2.5": (
+            Variant("2.5D", ("fogo",)),
+            Variant("2.5C", ("segredo",)),
+            Variant("2.5B", ("orsk_expulso",)),
+            Variant("2.5A", ()),
+        ),
+        "3.3B": (Variant("3.3D", ("ilse",)),),
+        "3.5": (Variant("3.5D", ("porta_tessa",)),),
+        "3.5C": (Variant("3.5E", ("orsk_expulso",)),),
+    },
+    extras={},
+)
+
+ACTS: dict[int, Act] = {1: _ACT1, 2: _ACT2}
+
+
+def act_of_region(region_key: str | None) -> int | None:
+    return next((number for number, act in ACTS.items() if act.region == region_key), None)
+
 
 @cache
-def _catalog() -> dict:
-    path = resources.files("asterion.domain") / "story_act1.json"
+def _catalog(act: int) -> dict:
+    path = resources.files("asterion.domain") / f"story_act{act}.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def screens() -> dict[str, dict]:
-    return _catalog()["screens"]
+def screens(act: int = 1) -> dict[str, dict]:
+    return _catalog(act)["screens"]
 
 
-def diary() -> dict[str, dict]:
-    return _catalog()["diary"]
+def diary(act: int = 1) -> dict[str, dict]:
+    return _catalog(act)["diary"]
+
+
+def variant(act: int, screen: str, marks: frozenset[str]) -> Variant:
+    """A versão da tela que vale para quem tem estas marcas."""
+    return next(
+        (v for v in ACTS[act].variants.get(screen, ()) if marks.issuperset(v.needs)),
+        Variant(screen, ()),
+    )
+
+
+def _versions(act: int, screen: str) -> tuple[str, ...]:
+    return (screen, *(v.screen for v in ACTS[act].variants.get(screen, ())))
+
+
+def accept_screens(act: int) -> frozenset[str]:
+    """Conversas com o botão Aceitar Missão."""
+    return frozenset(
+        s for _name, talk, _first in ACTS[act].missions.values() for s in _versions(act, talk)
+    )
+
+
+def report_screens(act: int) -> frozenset[str]:
+    return frozenset(s for base in ACTS[act].reports.values() for s in _versions(act, base))
+
+
+def paid_screens(act: int) -> frozenset[str]:
+    return frozenset(s for base in ACTS[act].paid.values() for s in _versions(act, base))
+
+
+def fight_screens(act: int) -> frozenset[str]:
+    return frozenset(o.screen for options in ACTS[act].scenes.values() for o in options if o.fight)
 
 
 def mission_of(state: StoryState) -> int:
@@ -153,8 +351,8 @@ def mission_of(state: StoryState) -> int:
     return int(state.value[0])
 
 
-def mission_title(mission: int) -> str:
-    return f"{MISSION_EMOJI} {MISSIONS[mission][0]}"
+def mission_title(mission: int, act: int = 1) -> str:
+    return f"{MISSION_EMOJI} {ACTS[act].missions[mission][0]}"
 
 
 def mission_rewards(act: int, mission: int) -> tuple[int, int]:
@@ -164,14 +362,35 @@ def mission_rewards(act: int, mission: int) -> tuple[int, int]:
     return xp, ceil_crowns(_REWARD_CROWNS[mission], level)
 
 
+def next_act(state: StoryState) -> int | None:
+    """O ato cuja abertura está esperando; None sem ato seguinte programado."""
+    following = state.act + 1
+    return following if state.kind == "done" and following in ACTS else None
+
+
+def begin_act(state: StoryState, act: int) -> StoryState:
+    if next_act(state) != act:
+        raise StoryError("no_new_act")
+    return StoryState(act, "offer:1", state.marks, 0)
+
+
 def scene_options(state: StoryState) -> tuple[Option, ...]:
-    return SCENES.get(state.value, ()) if state.kind == "screen" else ()
+    return ACTS[state.act].scenes.get(state.value, ()) if state.kind == "screen" else ()
 
 
 def accept(state: StoryState) -> StoryState:
     if state.kind != "offer":
         raise StoryError("not_offered")
-    return replace(state, node=f"find:{MISSIONS[mission_of(state)][2]}", misses=0)
+    first = ACTS[state.act].missions[mission_of(state)][2]
+    return replace(state, node=f"find:{first}", misses=0)
+
+
+def _enter(state: StoryState, node: str) -> StoryState:
+    """Vai para o nó; numa tela, na versão que vale para as marcas do jogador."""
+    kind, _, screen = node.partition(":")
+    if kind == "screen":
+        node = f"screen:{variant(state.act, screen, state.marks).screen}"
+    return replace(state, node=node)
 
 
 def search(state: StoryState, roll: int) -> StoryState:
@@ -182,7 +401,7 @@ def search(state: StoryState, roll: int) -> StoryState:
         found = roll < LAIR_PERCENT
         return replace(state, node=f"lair:{LAIR_SCREEN}") if found else state
     if roll < FIND_PERCENT or state.misses + 1 >= FIND_GUARANTEED_AT:
-        return replace(state, node=f"screen:{state.value}", misses=0)
+        return replace(_enter(state, f"screen:{state.value}"), misses=0)
     return replace(state, misses=state.misses + 1)
 
 
@@ -191,63 +410,53 @@ def choose(state: StoryState, index: int) -> StoryState:
     if not 0 <= index < len(options):
         raise StoryError("invalid_option")
     option = options[index]
-    if option.screen == "2.2B" and "vael" in state.marks:
-        option = _LEARNED_STEP
+    answer = variant(state.act, option.screen, state.marks)
     return replace(
-        state, node=f"screen:{option.screen}", marks=state.marks | frozenset(option.marks)
+        state,
+        node=f"screen:{answer.screen}",
+        marks=state.marks | frozenset(option.marks) | frozenset(answer.marks),
     )
 
 
-def _extra_after(scene: str, marks: frozenset[str]) -> str | None:
-    if scene == "1.3":
-        if "contou" in marks:
-            return "1.3D"
-        if "tessa_seguiu" in marks:
-            return "1.3E"
-    if scene == "2.4":
-        if "folha" in marks:
-            return "2.4E"
-        if marks & {"no", "arranhoes", "suspeita"}:
-            return "2.4D"
-    return None
-
-
-_EXTRAS = frozenset(("1.3D", "1.3E", "2.4D", "2.4E"))
-
-
 def needs_fight(state: StoryState) -> bool:
-    return state.kind == "screen" and state.value in FIGHT_SCREENS
+    return state.kind == "screen" and state.value in fight_screens(state.act)
 
 
 def proceed(state: StoryState, *, fight_won: bool = False) -> StoryState:
     """Sai de uma resposta ou tela extra. Resposta com luta só sai com a vitória."""
-    if state.kind != "screen" or state.value in SCENES:
+    act = ACTS[state.act]
+    if state.kind != "screen" or state.value in act.scenes:
         raise StoryError("nothing_to_continue")
     if needs_fight(state) and not fight_won:
         raise StoryError("fight_pending")
     scene = state.value[:3]
-    if state.value not in _EXTRAS and (extra := _extra_after(scene, state.marks)):
-        return replace(state, node=f"screen:{extra}")
-    return replace(state, node=_AFTER_SCENE[scene])
+    rules = act.extras.get(scene, ())
+    if state.value not in {screen for screen, _ in rules}:
+        extra = next((screen for screen, marks in rules if state.marks & marks), None)
+        if extra:
+            return replace(state, node=f"screen:{extra}")
+    return _enter(state, act.after[scene])
 
 
 def lair_ready(state: StoryState) -> bool:
-    """Já viu a cena da soleira: Solo e Grupo abrem a luta direto."""
-    return "linha" in state.marks
+    """Já viu a cena de antes da luta neste ato: Solo e Grupo abrem a luta direto."""
+    return ACTS[state.act].lair_seen in state.marks
 
 
 def enter_lair(state: StoryState, *, group: bool) -> StoryState:
-    """Cruza a soleira pela primeira vez: abre a cena de antes da luta."""
+    """Entra no covil pela primeira vez: abre a cena de antes da luta."""
     if state.kind != "lair" or lair_ready(state):
         raise StoryError("no_lair")
-    marks = state.marks | (frozenset({"em_grupo"}) if group else frozenset())
-    return replace(state, node="screen:3.3", marks=marks)
+    marks = state.marks
+    if group:
+        marks = marks | {ACTS[state.act].lair_group}
+    return _enter(replace(state, marks=marks), "screen:3.3")
 
 
 def lair_won(state: StoryState) -> StoryState | None:
     """O chefe caiu. None para quem só veio ajudar."""
     if state.kind in {"find", "lair", "screen"} and state.value[:3] in {"3.2", "3.3"}:
-        return replace(state, node="screen:3.4")
+        return _enter(state, "screen:3.4")
     return None
 
 
@@ -273,7 +482,7 @@ def meet_ansel(state: StoryState) -> StoryState:
 def diary_moment(state: StoryState) -> tuple[str, str, int | None, bool]:
     """(narração do ato, texto da missão, missão, ainda não aceita) do Diário.
 
-    Os dois primeiros são chaves de ``diary()``; missão None = ato concluído.
+    Os dois primeiros são chaves de ``diary(state.act)``; missão None = ato concluído.
     """
     if state.kind in {"meet", "done"}:
         return "done", "", None, False
@@ -289,19 +498,13 @@ def talk_screen(state: StoryState) -> str:
     """Tela do NPC para receber ou entregar a missão."""
     mission = mission_of(state)
     if state.kind == "offer":
-        return MISSIONS[mission][1]
-    if state.kind != "report":
+        base = ACTS[state.act].missions[mission][1]
+    elif state.kind == "report":
+        base = ACTS[state.act].reports[mission]
+    else:
         raise StoryError("nothing_to_say")
-    if mission == 1:
-        return "1.5"
-    if mission == 3:
-        return "3.6"
-    if "folha" in state.marks:
-        return "2.5A"
-    return "2.5B" if "tessa" in state.marks else "2.5C"
+    return variant(state.act, base, state.marks).screen
 
 
-def paid_screen(mission: int, marks: frozenset[str]) -> str:
-    if mission == 1:
-        return "1.6B" if "bolsa" in marks else "1.6"
-    return "2.6"
+def paid_screen(act: int, mission: int, marks: frozenset[str]) -> str:
+    return variant(act, ACTS[act].paid[mission], marks).screen

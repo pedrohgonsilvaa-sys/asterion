@@ -104,6 +104,10 @@ PHASE_TEXTS: dict[str, tuple[str, str]] = {
         '<i>O Retorno vem sem Ida. Ele não se aproxima: aparece, e o que ainda não aconteceu a você já aconteceu a ele, que já conhece o resultado.</i>',
         '<i>O Retorno vem sem Ida. Ele não se aproxima: aparece, e o que ainda não aconteceu ao grupo já aconteceu a ele, que já conhece o resultado.</i>',
     ),
+    "matriarca.lair.ii": (
+        '<i>A Matriarca recua até as folhas e crava as raízes na pedra. O zumbido sobe de tom. Pelas paredes, três raízes grossas incham de seiva e começam a levar força para ela.</i>',
+        '<i>A Matriarca recua até as folhas e crava as raízes na pedra. O zumbido sobe de tom. Pelas paredes, três raízes grossas incham de seiva e começam a levar força para ela.</i>',
+    ),
 }
 
 # Linha curta do Histórico (a descrição longa fica só na narração do topo). Vale para solo e grupo.
@@ -132,4 +136,5 @@ SHORT_LOG_TEXTS: dict[str, str] = {
     "confins.contradicoes.phase.iii": "Ela testemunha o que nunca vai acontecer.",
     "confins.arquivo.phase.ii": "Ele chega antes do golpe.",
     "confins.arquivo.phase.iii": "O Retorno vem sem Ida.",
+    "matriarca.lair.ii": "Três raízes passam a alimentar a Matriarca.",
 }

@@ -25,6 +25,7 @@ from asterion.application.progression import consolidate_character_level
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.application.weapon_proficiency import owned_families
 from asterion.domain import story
+from asterion.domain.region_hubs import REGION_HUBS
 from asterion.domain.story import StoryError, StoryState
 from asterion.domain.story_rewards import act_reward_items
 from asterion.infrastructure.db.models import (
@@ -56,6 +57,7 @@ class StoryView:
     screen: str
     version: int
     character_id: UUID
+    act: int = 1  # os números de tela se repetem entre os atos
     fight: bool = False
     options: tuple[tuple[int, str], ...] = ()  # (índice, rótulo), já embaralhadas
     rewards: tuple[int, int] | None = None  # (XP, Coroas) só na tela que acabou de pagar
@@ -87,7 +89,12 @@ def _view(character_id: UUID, row: StoryProgress) -> StoryView | None:
     # Ordem embaralhada, mas sempre a mesma para este personagem nesta cena.
     random.Random(f"{character_id}:{state.node}").shuffle(options)
     return StoryView(
-        state.value, row.state_version, character_id, story.needs_fight(state), tuple(options)
+        state.value,
+        row.state_version,
+        character_id,
+        state.act,
+        story.needs_fight(state),
+        tuple(options),
     )
 
 
@@ -108,17 +115,24 @@ def _store(session: AsyncSession, character_id: UUID, row: StoryProgress | None,
     return row
 
 
-async def fight_screen(session: AsyncSession, character_id: UUID, screen: str) -> bool:
+def _at_fight(state: StoryState, screen: str, act: int) -> bool:
+    return state.act == act and story.needs_fight(state) and state.value == screen
+
+
+async def fight_screen(
+    session: AsyncSession, character_id: UUID, screen: str, act: int = 1
+) -> bool:
     """O personagem está mesmo diante desta luta da história?"""
-    state = _state(await _row(session, character_id))
-    return story.needs_fight(state) and state.value == screen
+    return _at_fight(_state(await _row(session, character_id)), screen, act)
 
 
-async def advance_after_fight(session: AsyncSession, character_id: UUID, screen: str) -> None:
+async def advance_after_fight(
+    session: AsyncSession, character_id: UUID, screen: str, act: int = 1
+) -> None:
     """Vitória numa luta da história. Repetida ou fora de hora, não muda nada."""
     row = await _row(session, character_id)
     state = _state(row)
-    if story.needs_fight(state) and state.value == screen:
+    if _at_fight(state, screen, act):
         _store(session, character_id, row, story.proceed(state, fight_won=True))
 
 
@@ -166,26 +180,61 @@ class StoryService:
         from asterion.application.road import region_key_of
 
         world = await session.get(WorldState, character_id)
-        return world is not None and region_key_of(world.location) == story.ACT_REGION[act]
+        return world is not None and region_key_of(world.location) == story.ACTS[act].region
 
-    async def mission_button(self, actor: int) -> str | None:
-        """Nome da missão no menu do NPC, só quando há o que receber ou entregar."""
+    async def act(self, actor: int) -> int:
+        """Ato em que o jogador está."""
+        async with self.sessions() as session:
+            return _state(await session.scalar(self._row_of(actor))).act
+
+    async def mission_button(self, actor: int, region_key: str | None = None) -> str | None:
+        """Nome da missão no menu do NPC, só quando há o que receber ou entregar.
+
+        ``region_key``: Região do refúgio aberto; só o NPC do ato atual mostra a missão.
+        """
         if not is_enabled():
             return None
         async with self.sessions() as session:
             row = await session.scalar(self._row_of(actor))
         state = _state(row)
+        if region_key is not None and region_key != story.ACTS[state.act].region:
+            return None
         if state.kind not in {"offer", "report", "reward"}:
             return None
-        return story.mission_title(story.mission_of(state))
+        return story.mission_title(story.mission_of(state), state.act)
 
-    async def mission_offered(self, actor: int) -> bool:
-        """Há missão da história esperando ser aceita."""
+    async def visitor_button(self, actor: int, region_key: str) -> tuple[str, int] | None:
+        """(rótulo, ato) do botão provisório que abre um ato novo no hub da Região dele."""
+        if not is_enabled():
+            return None
+        async with self.sessions() as session:
+            row = await session.scalar(self._row_of(actor))
+        act = story.next_act(_state(row))
+        if act is None or story.ACTS[act].region != region_key:
+            return None
+        return story.screens(act)[story.INTRO_SCREEN]["title"], act
+
+    async def begin_act(self, actor: int, act: int) -> StoryView:
+        """Falou com quem esperava no hub: o ato novo começa, com a missão no NPC."""
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            following = story.begin_act(_state(row), act)
+            world = await session.get(WorldState, character.id)
+            hub = REGION_HUBS[story.ACTS[act].region].hub
+            if world is None or world.location != hub:
+                raise StoryError("far_away")
+            row = _store(session, character.id, row, following)
+            row.offers = None
+            return StoryView(story.INTRO_SCREEN, row.state_version, character.id, act)
+
+    async def mission_offered(self, actor: int, region_key: str) -> bool:
+        """Há missão da história esperando ser aceita com o NPC desta Região."""
         if not is_enabled():
             return False
         async with self.sessions() as session:
             row = await session.scalar(self._row_of(actor))
-        return _state(row).kind == "offer"
+        state = _state(row)
+        return state.kind == "offer" and story.ACTS[state.act].region == region_key
 
     async def talk(self, actor: int) -> StoryView:
         async with self.sessions.begin() as session:
@@ -194,7 +243,7 @@ class StoryService:
             version = row.state_version if row is not None else 0
             if state.kind == "reward":
                 return await self._reward_view(session, character, row)
-            return StoryView(story.talk_screen(state), version, character.id)
+            return StoryView(story.talk_screen(state), version, character.id, state.act)
 
     async def accept(self, actor: int, version: int) -> None:
         async with self.sessions.begin() as session:
@@ -218,7 +267,7 @@ class StoryService:
                     act_reward_items(
                         f"story:{state.act}:{character.id}",
                         state.act,
-                        story.ACT_REGION[state.act],
+                        story.ACTS[state.act].region,
                         character.character_class,
                         await owned_families(session, character.id),
                         await owned_armor_classes(session, character.id),
@@ -229,9 +278,10 @@ class StoryService:
             row = _store(session, character.id, row, following)
             await consolidate_character_level(session, character)
             return StoryView(
-                story.paid_screen(mission, state.marks),
+                story.paid_screen(state.act, mission, state.marks),
                 row.state_version,
                 character.id,
+                state.act,
                 rewards=(xp, crowns),
             )
 
@@ -258,7 +308,7 @@ class StoryService:
         items = tuple(
             [await self._item_view(session, character, offer) for offer in row.offers or ()]
         )
-        return StoryView("3.7", row.state_version, character.id, items=items)
+        return StoryView(story.ITEM_SCREEN, row.state_version, character.id, row.act, items=items)
 
     @staticmethod
     async def _item_view(session, character: Character, payload: dict) -> EquipmentItemView:
@@ -317,26 +367,49 @@ class StoryService:
             row.offers = None
             await consolidate_character_level(session, character)
             return StoryView(
-                "3.8", row.state_version, character.id, rewards=rewards, items=(shown,)
+                story.FINAL_SCREEN,
+                row.state_version,
+                character.id,
+                state.act,
+                rewards=rewards,
+                items=(shown,),
             )
 
     async def diary(self, actor: int) -> tuple[DiaryPage, ...]:
-        """Uma página por ato já aberto; vazio antes de aceitar a primeira missão."""
+        """Uma página por ato já aberto, do Ato 1 em diante; vazio antes da primeira missão.
+
+        Os atos anteriores aparecem concluídos. Com o ato atual concluído e o próximo ainda
+        por começar, entra a página "antes" do próximo.
+        """
         async with self.sessions() as session:
             row = await session.scalar(self._row_of(actor))
         if row is None:
             return ()
-        act_key, mission_key, mission, waiting = story.diary_moment(_state(row))
-        texts = story.diary()
-        return (
-            DiaryPage(
-                row.act,
-                story.ACT_REGION_LABEL[row.act],
-                texts[act_key]["act"],
-                story.MISSIONS[mission][0] if mission is not None else None,
-                texts[mission_key]["mission"] if mission_key and not waiting else None,
-            ),
+        state = _state(row)
+        pages = [self._page(number, "done") for number in range(1, state.act)]
+        act_key, mission_key, mission, waiting = story.diary_moment(state)
+        pages.append(
+            self._page(
+                state.act,
+                act_key,
+                story.ACTS[state.act].missions[mission][0] if mission is not None else None,
+                (
+                    story.diary(state.act)[mission_key]["mission"]
+                    if mission_key and not waiting
+                    else None
+                ),
+            )
         )
+        if (following := story.next_act(state)) is not None:
+            pages.append(self._page(following, "before"))
+        return tuple(pages)
+
+    @staticmethod
+    def _page(
+        act: int, moment: str, mission: str | None = None, objective: str | None = None
+    ) -> DiaryPage:
+        narration = story.diary(act)[moment]["act"]
+        return DiaryPage(act, story.ACTS[act].region_label, narration, mission, objective)
 
     async def current(self, actor: int) -> StoryView | None:
         """Tela aberta agora, ou None se a história espera o NPC ou o Desbravar."""
@@ -359,7 +432,7 @@ class StoryService:
                 await reconcile_character_vigor(session, character)
                 spend_action_vigor(character)
                 row = _store(session, character.id, row, story.meet_ansel(state))
-                return StoryView("3.9", row.state_version, character.id)
+                return StoryView(story.MEET_SCREEN, row.state_version, character.id, row.act)
             if state.kind != "find":
                 return None
             found = story.search(state, self._roll())
@@ -370,7 +443,7 @@ class StoryService:
             await reconcile_character_vigor(session, character)
             spend_action_vigor(character)
             if found.kind == "lair":
-                return StoryView(story.LAIR_SCREEN, row.state_version, character.id)
+                return StoryView(story.LAIR_SCREEN, row.state_version, character.id, row.act)
             return _view(character.id, row)
 
     async def lair_button(self, actor: int) -> str | None:
@@ -385,7 +458,7 @@ class StoryService:
                 or not await self._in_region(session, row.character_id, row.act)
             ):
                 return None
-            return story.LAIR_LABEL[row.act]
+            return story.ACTS[row.act].lair_label
 
     async def lair(self, actor: int) -> StoryView:
         """Tela de entrada do covil, pelo botão fixo."""
@@ -397,6 +470,7 @@ class StoryService:
                 story.LAIR_SCREEN,
                 row.state_version,
                 character.id,
+                row.act,
                 lair_ready=story.lair_ready(_state(row)),
             )
 
@@ -426,8 +500,11 @@ class StoryService:
             row = _store(session, character.id, row, following)
             if following.kind == "lair":
                 # A resposta da soleira já deixa o covil pronto: o Continuar dela abre a luta.
-                enter = "group" if "em_grupo" in chosen.marks else "solo"
-                return StoryView(chosen.value, row.state_version, character.id, enter=enter)
+                group = story.ACTS[chosen.act].lair_group in chosen.marks
+                enter = "group" if group else "solo"
+                return StoryView(
+                    chosen.value, row.state_version, character.id, chosen.act, enter=enter
+                )
             return _view(character.id, row)
 
     async def proceed(self, actor: int, version: int) -> StoryView | None:

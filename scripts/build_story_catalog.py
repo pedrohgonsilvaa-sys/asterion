@@ -1,4 +1,4 @@
-"""Gera o catálogo de telas do Ato 1 a partir do documento aprovado.
+"""Gera o catálogo de telas de cada ato a partir do documento aprovado.
 
 Uso:
     python scripts/build_story_catalog.py
@@ -14,9 +14,13 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "docs/specs/ASTERION_HISTORIA_ATO_1_TELAS_PROPOSTA_2026-12-24.md"
+SOURCES = {
+    1: ROOT / "docs/specs/ASTERION_HISTORIA_ATO_1_TELAS_PROPOSTA_2026-12-24.md",
+    2: ROOT / "docs/specs/ASTERION_HISTORIA_ATO_2_TELAS_PROPOSTA_2026-12-25.md",
+}
+# Os trechos do Diário do Ato 1 estão nos moldes.
 DIARY_SOURCE = ROOT / "docs/MOLDES_HISTORIA_6_ATOS.md"
-TARGET = ROOT / "src/asterion/domain/story_act1.json"
+TARGETS = {act: ROOT / f"src/asterion/domain/story_act{act}.json" for act in SOURCES}
 
 HEADING = re.compile(r"^#{2,3} (\d\.\d[A-Z]?) (.+)$", re.M)
 TITLE = re.compile(r"^\*\*(\S+) (.+?)\*\*$")
@@ -73,21 +77,34 @@ def build(text: str) -> dict[str, dict]:
 
 # Momento do Diário -> título do trecho no documento.
 DIARY_MOMENTS = {
-    "1": "#### 1ª missão",
-    "1.report": "### Missão 1, com Ansel salvo",
-    "2": "#### 2ª missão",
-    "2.report": "### Missão 2, com Joel encontrado",
-    "3": "#### 3ª missão, com o chefe de pé",
-    "3.report": "#### 3ª missão, com o chefe derrotado",
-    "done": "#### Ato concluído",
+    1: {
+        "1": "#### 1ª missão",
+        "1.report": "### Missão 1, com Ansel salvo",
+        "2": "#### 2ª missão",
+        "2.report": "### Missão 2, com Joel encontrado",
+        "3": "#### 3ª missão, com o chefe de pé",
+        "3.report": "#### 3ª missão, com o chefe derrotado",
+        "done": "#### Ato concluído",
+    },
+    2: {
+        "before": "### Antes da Vigília",
+        "waiting": "### Dara espera",
+        "1": "### Missão 1",
+        "1.report": "### Missão 1, com Orsk encontrado",
+        "2": "### Missão 2",
+        "2.report": "### Missão 2, com o acampamento encontrado",
+        "3": "### Missão 3, com o chefe de pé",
+        "3.report": "### Missão 3, com o chefe derrotado",
+        "done": "### Ato concluído",
+    },
 }
 
 
-def build_diary(text: str) -> dict[str, dict]:
+def build_diary(text: str, act: int = 1) -> dict[str, dict]:
     """Cada momento tem ``act`` (narração do ato) e/ou ``mission`` (o que fazer agora)."""
     lines = text.splitlines()
     diary = {}
-    for moment, heading in DIARY_MOMENTS.items():
+    for moment, heading in DIARY_MOMENTS[act].items():
         found, slot = {}, "act"
         for line in lines[lines.index(heading) + 1:]:
             if line.startswith("#"):
@@ -97,25 +114,26 @@ def build_diary(text: str) -> dict[str, dict]:
             elif line.startswith("_") and line.endswith("_"):
                 found[slot] = line[1:-1]
         diary[moment] = found
-    intro = lines[lines.index("**📖 Diário de Missões**") + 1:]
-    diary["intro"] = next(line[1:-1] for line in intro if line.startswith("_"))
+    if act == 1:  # a abertura do Diário é uma só, a dos moldes
+        intro = lines[lines.index("**📖 Diário de Missões**") + 1:]
+        diary["intro"] = next(line[1:-1] for line in intro if line.startswith("_"))
     return diary
 
 
-def build_all() -> dict:
-    act = SOURCE.read_text(encoding="utf-8")
-    return {
-        "screens": build(act),
-        "diary": build_diary(DIARY_SOURCE.read_text(encoding="utf-8") + "\n" + act),
-    }
+def build_all(act: int = 1) -> dict:
+    text = SOURCES[act].read_text(encoding="utf-8")
+    diary = DIARY_SOURCE.read_text(encoding="utf-8") + "\n" + text if act == 1 else text
+    return {"screens": build(text), "diary": build_diary(diary, act)}
 
 
 def main() -> None:
-    catalog = build_all()
-    TARGET.write_text(
-        json.dumps(catalog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-    )
-    print(f"{len(catalog['screens'])} telas em {TARGET.relative_to(ROOT)}")
+    for act, target in TARGETS.items():
+        catalog = build_all(act)
+        target.write_text(
+            json.dumps(catalog, ensure_ascii=False, indent=1) + "\n",
+            encoding="utf-8",
+        )
+        print(f"{len(catalog['screens'])} telas em {target.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

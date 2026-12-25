@@ -7,11 +7,11 @@ from aiogram.types import CallbackQuery, Message
 
 from asterion.application.dungeons import DungeonService
 from asterion.application.foreground import has_foreground_for_actor
-from asterion.application.road import REFUGE, RoadService
+from asterion.application.road import RoadService
 from asterion.application.story import StoryService, is_enabled
 from asterion.bot.creation_handlers import present
 from asterion.bot.dungeon_ui import render_dungeons
-from asterion.bot.refuge_ui import render_alda
+from asterion.bot.refuge_ui import render_region_npc
 from asterion.bot.road_ui import render_road
 from asterion.bot.story_ui import (
     FAR_AWAY,
@@ -20,8 +20,10 @@ from asterion.bot.story_ui import (
     render_story,
     render_story_item,
 )
+from asterion.domain import story
+from asterion.domain.region_hubs import REGION_HUBS, NpcRole
 from asterion.domain.story import StoryError
-from asterion.domain.story_lair import CAMARA_LAIR_ID
+from asterion.domain.story_lair import LAIR_ACT
 
 ACCEPTED = "📕 Missão aceita. Desbrave para seguir a história."
 
@@ -48,10 +50,21 @@ def story_router(
             return view
         return None
 
+    async def show_npc(query: CallbackQuery, actor: int) -> None:
+        """O NPC do ato: Alda no Ato 1, Dara no Ato 2."""
+        region = story.ACTS[await service.act(actor)].region
+        screen = render_region_npc(
+            region,
+            NpcRole.LEADER,
+            mission=await service.mission_button(actor, region),
+            offer=await service.mission_offered(actor, region),
+        )
+        await present(query.message, screen, images, edit=True)
+
     async def handle(query: CallbackQuery, actor: int, parts: list[str]) -> str | None:
         """Executa a ação e desenha a tela. Devolve um aviso para o alerta, se houver."""
         if parts[1] == "diary":
-            page = int(parts[2]) if len(parts) > 2 else 0
+            page = int(parts[2]) if len(parts) > 2 else None
             screen = render_diary(await service.diary(actor), page)
             await present(query.message, screen, images, edit=True)
             return None
@@ -61,17 +74,27 @@ def story_router(
             return None
         action = parts[1]
         if action == "lair":
-            if await service.lair_button(actor) is None:
-                view = await dungeons.detail(actor, CAMARA_LAIR_ID)
+            # ``story:lair`` sem número é o covil do Ato 1, como nos botões já enviados.
+            act = int(parts[2]) if len(parts) > 2 else 1
+            family = next((key for key, number in LAIR_ACT.items() if number == act), None)
+            if family is None:
+                raise StoryError("stale")
+            if await service.lair_button(actor) is None or await service.act(actor) != act:
+                view = await dungeons.detail(actor, family)
                 await present(query.message, render_dungeons(view), images, edit=True)
                 return None
             await present(
                 query.message, render_story(await service.lair(actor)), images, edit=True
             )
             return None
+        if action == "begin":
+            screen = render_story(await service.begin_act(actor, int(parts[2])))
+            await present(query.message, screen, images, edit=True)
+            return None
         if action in {"talk", "accept", "deliver", "item", "take"}:
             world = await road.resume(actor)
-            if world is None or world.location != REFUGE:
+            hub = REGION_HUBS[story.ACTS[await service.act(actor)].region].hub
+            if world is None or world.location != hub:
                 raise StoryError("far_away")
             if action == "talk":
                 screen = render_story(await service.talk(actor))
@@ -85,12 +108,10 @@ def story_router(
                 screen = render_story(await service.deliver(actor, int(parts[2])))
             else:
                 await service.accept(actor, int(parts[2]))
-                screen = render_alda(
-                    await service.mission_button(actor),
-                    offer=await service.mission_offered(actor),
-                )
+                await show_npc(query, actor)
+                return ACCEPTED
             await present(query.message, screen, images, edit=True)
-            return ACCEPTED if action == "accept" else None
+            return None
         if action == "next":
             view = await service.current(actor)
         elif action == "enter":
@@ -100,7 +121,7 @@ def story_router(
         elif action == "go":
             view = await service.proceed(actor, int(parts[2]))
             if view is not None and view.fight:
-                fight = await road.explore(actor, story_screen=view.screen)
+                fight = await road.explore(actor, story_screen=view.screen, story_act=view.act)
                 if fight is None:
                     return await road.explore_diagnosis(actor)
                 await show_road(query, fight)
@@ -108,16 +129,8 @@ def story_router(
         else:
             raise StoryError("stale")
         if view is None:
-            # A parte de fora acabou: falta voltar ao Refúgio e contar à Alda.
-            await present(
-                query.message,
-                render_alda(
-                    await service.mission_button(actor),
-                    offer=await service.mission_offered(actor),
-                ),
-                images,
-                edit=True,
-            )
+            # A parte de fora acabou: falta voltar ao refúgio e contar ao NPC do ato.
+            await show_npc(query, actor)
             return None
         await present(query.message, render_story(view), images, edit=True)
         return None
@@ -127,10 +140,16 @@ def story_router(
         if not is_enabled() or not isinstance(query.message, Message):
             await query.answer()
             return
+        parts = (query.data or "").split(":")
         try:
-            notice = await handle(query, query.from_user.id, (query.data or "").split(":"))
+            notice = await handle(query, query.from_user.id, parts)
         except StoryError as exc:
-            await query.answer(FAR_AWAY if str(exc) == "far_away" else STALE, show_alert=True)
+            message = STALE
+            if str(exc) == "far_away":
+                act = await service.act(query.from_user.id)
+                # A abertura de um ato ainda não começado avisa o lugar dele.
+                message = FAR_AWAY[int(parts[2]) if parts[1] == "begin" else act]
+            await query.answer(message, show_alert=True)
             return
         except (IndexError, ValueError):
             await query.answer(STALE, show_alert=True)

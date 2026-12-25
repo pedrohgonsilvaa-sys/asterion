@@ -54,7 +54,10 @@ SETS = {
     "vigilia": ("Conjunto da Vigília", "Loja da Arena, sempre Épico"),
 }
 ARMOR = {"veste": "Veste", "leve": "Leve", "media": "Média", "pesada": "Pesada"}
-RARITY_ORDER = ("Comum", "Raro", "Rara", "Épico", "Épica", "Lendário")
+RARITY_ORDER = (
+    "Comum", "Incomum", "Raro", "Rara", "Épico", "Épica",
+    "Lendário", "Lendária", "Mítico", "Mítica",
+)  # fmt: skip
 MATERIALS = {**MATERIAL_LABELS, **pf.MATERIAL_NAMES}
 
 warnings: dict[str, list[str]] = defaultdict(list)
@@ -222,7 +225,7 @@ for index, (key, region) in enumerate(REGIONS.items(), start=1):
     flagelo = [t for t in FLAGELO_TEMPLATES if t.region == key]
     rows = []
     for item, row in zip(flagelo, equipment_rows(flagelo, f"Flagelo: {region}"), strict=True):
-        rows.append((*row[:3], escape(item.rarity), row[3]))
+        rows.append((*row[:3], escape("Raro a " + item.craft_rarities[-1]), row[3]))
     out.append(
         block(
             f"Set do Flagelo {flagelo_region.flagelo.short_name}",

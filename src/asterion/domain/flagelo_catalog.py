@@ -31,16 +31,16 @@ CURTEIRO = "leatherworker"
 JOALHEIRO = "jeweler"
 
 # §10: slot → (raridade, SW, Ofício). O SW coincide com ``professions.SLOT_ECONOMY_SW``.
-SLOT_RULES: dict[str, tuple[str, int, str]] = {
-    "Principal": ("Épico", 2, FERREIRO),
-    "Secundária": ("Raro", 1, FERREIRO),
-    "2H": ("Lendário", 3, FERREIRO),
-    "Cabeça": ("Raro", 1, FERREIRO),
-    "Torso": ("Épico", 2, FERREIRO),
-    "Mãos": ("Raro", 1, CURTEIRO),
-    "Pés": ("Raro", 1, CURTEIRO),
-    "Acessório": ("Épico", 2, JOALHEIRO),
-    "Artefato": ("Lendário", 2, JOALHEIRO),
+SLOT_RULES: dict[str, tuple[int, str]] = {
+    "Principal": (2, FERREIRO),
+    "Secundária": (1, FERREIRO),
+    "2H": (3, FERREIRO),
+    "Cabeça": (1, FERREIRO),
+    "Torso": (2, FERREIRO),
+    "Mãos": (1, CURTEIRO),
+    "Pés": (1, CURTEIRO),
+    "Acessório": (2, JOALHEIRO),
+    "Artefato": (2, JOALHEIRO),
 }
 SLOT_ORDER = tuple(SLOT_RULES)
 
@@ -170,6 +170,9 @@ RECIPE_ID_NOTES = {
 }
 
 
+_RARITY_SUFFIX = {"Épico": "", "Lendário": ".lendario", "Mítico": ".mitico"}
+
+
 @dataclass(frozen=True, slots=True)
 class FlageloEquipmentTemplate:
     template_id: str
@@ -183,19 +186,24 @@ class FlageloEquipmentTemplate:
     source_name: str | None = None  # nome antigo das 9 peças originais (chave dos textos)
 
     @property
-    def rarity(self) -> str:
-        return SLOT_RULES[self.slot][0]
+    def craft_rarities(self) -> tuple[str, ...]:
+        """Raridades fabricáveis. Torso não tem Mítico (GDD §24.6: só 3 secundários)."""
+        return ("Épico", "Lendário") if self.slot == "Torso" else ("Épico", "Lendário", "Mítico")
+
+    def recipe_id_for(self, rarity: str) -> str:
+        """A Épica usa o id de sempre (é também o conhecimento aprendido); as outras, sufixo."""
+        return self.recipe_id + _RARITY_SUFFIX[rarity]
 
     @property
     def sw(self) -> int:
-        return SLOT_RULES[self.slot][1]
+        return SLOT_RULES[self.slot][0]
 
     @property
     def profession_id(self) -> str:
         """Como nas peças regionais: Veste e Leve são do Curteiro; Média e Pesada, do Ferreiro."""
         if self.armor_class is not None:
             return CURTEIRO if self.armor_class in {"veste", "leve"} else FERREIRO
-        return SLOT_RULES[self.slot][2]
+        return SLOT_RULES[self.slot][1]
 
     @property
     def grade(self) -> int:
@@ -512,7 +520,11 @@ def _templates() -> tuple[FlageloEquipmentTemplate, ...]:
 
 TEMPLATES: tuple[FlageloEquipmentTemplate, ...] = _templates()
 TEMPLATES_BY_ID = {template.template_id: template for template in TEMPLATES}
-TEMPLATES_BY_RECIPE = {template.recipe_id: template for template in TEMPLATES}
+TEMPLATES_BY_RECIPE = {
+    template.recipe_id_for(rarity): template
+    for template in TEMPLATES
+    for rarity in template.craft_rarities
+}
 TEMPLATES_BY_FLAGELO: dict[str, tuple[FlageloEquipmentTemplate, ...]] = {
     flagelo_id: tuple(t for t in TEMPLATES if t.flagelo_id == flagelo_id)
     for flagelo_id in FLAGELO_OF_REGION.values()
@@ -530,8 +542,8 @@ WEAPON_ROWS: tuple[tuple[str, str, str], ...] = tuple(
     if template.weapon_type_id is not None
 )
 RECIPE_TO_WEAPON_TYPE: dict[str, str] = {
-    template.recipe_id: template.weapon_type_id
-    for template in TEMPLATES
+    recipe_id: template.weapon_type_id
+    for recipe_id, template in TEMPLATES_BY_RECIPE.items()
     if template.weapon_type_id is not None
 }
 
@@ -539,22 +551,25 @@ RECIPE_TO_WEAPON_TYPE: dict[str, str] = {
 # ------------------------------------------------------------------ custo (§12)
 
 
-def recipe_cost_lines(template: FlageloEquipmentTemplate) -> tuple[tuple[str, int, bool], ...]:
+def recipe_cost_lines(
+    template: FlageloEquipmentTemplate, rarity: str
+) -> tuple[tuple[str, int, bool], ...]:
     """Custo global de Crafting por SW + 1 Fragmento do Flagelo × SW (§12).
 
-    Raro: 8 básicos + 4 Fragmentos de Aprimoramento; Épico: 10 básicos + 2 Catalisadores + 6
-    Fragmentos; Lendário: 14 básicos + 4 Catalisadores + 12 Fragmentos + 1 Núcleo; tudo × SW.
+    Épico: 10 básicos + 2 Catalisadores + 6 Fragmentos de Aprimoramento; Lendário: 14 básicos
+    + 4 Catalisadores + 12 Fragmentos + 1 Núcleo; Mítico: 20 básicos + 8 Catalisadores + 20
+    Fragmentos + 3 Núcleos (GDD §49.11); tudo × SW.
     Os básicos seguem a proporção das Receitas regionais do mesmo Ofício (Ferreiro: metal +
     quarto material 70/30; Curteiro: couro + erva 70/30; Joalheiro: metal + quarto material
     60/40), com o mesmo arredondamento de ``professions.recipe_materials``.
 
     Devolve ``(material_id, quantidade, transmite_bind)`` (mesma convenção do Crafting).
     """
-    rarity, sw = template.rarity, template.sw
+    sw = template.sw
     basics_per_sw, catalyst_per_sw, fragment_per_sw, nucleus_per_sw = {
-        "Raro": (8, 0, 4, 0),
         "Épico": (10, 2, 6, 0),
         "Lendário": (14, 4, 12, 1),
+        "Mítico": (20, 8, 20, 3),
     }[rarity]
     metal, leather, herb, fourth = REGION_BASICS[template.region]
     primary, secondary, ratio_tenths = {

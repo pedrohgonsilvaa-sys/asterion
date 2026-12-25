@@ -40,7 +40,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "asterion.bot" = ["creation_catalog.json"]
-"asterion.domain" = ["narrative_choices_catalog.json", "narrative_choices_prologue_catalog.json", "narrative_reactions_catalog.json", "story_act1.json"]
+"asterion.domain" = ["narrative_choices_catalog.json", "narrative_choices_prologue_catalog.json", "narrative_reactions_catalog.json", "story_act1.json", "story_act2.json"]
 
 [tool.pytest.ini_options]
 addopts = "-q"
