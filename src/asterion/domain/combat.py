@@ -2,7 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import InitVar, dataclass, field, replace
-from decimal import Decimal, localcontext
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import Any
 from uuid import UUID
 
@@ -5895,7 +5895,8 @@ def _perform(
             else D(1)
         )
         if damage > 0 and agility_factor != D(1):
-            damage = max(1, int(game_ceil(D(damage) * agility_factor)))
+            # Arredonda para o mais próximo: para cima, +2% num golpe de 8 viraria +12%.
+            damage = max(1, int((D(damage) * agility_factor).quantize(D(1), ROUND_HALF_UP)))
         direct_damage_before_final_reduction = damage
         interpor_effect = next(
             (

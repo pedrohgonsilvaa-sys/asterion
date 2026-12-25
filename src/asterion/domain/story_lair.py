@@ -25,12 +25,11 @@ CAMARA_LAIR_ID = "story.tdo.camara_poente"
 LAIR_ACT = {CAMARA_LAIR_ID: 1}
 _LAIR_BOSS = {CAMARA_LAIR_ID: (VIGIA_PARTIDO, 10)}
 # (HP, ATQ) por tamanho do grupo, 1 a 4: a escala canônica sozinha deixava o grupo sem risco.
-# O chefe é mais ágil que um monstro comum: o ATQ já desconta o que a AGI soma ao golpe dele.
 _LAIR_FACTORS = (
-    (Decimal("1.00"), Decimal("1.03")),
-    (Decimal("1.30"), Decimal("1.90")),
-    (Decimal("1.35"), Decimal("2.35")),
-    (Decimal("1.40"), Decimal("2.92")),
+    (Decimal("1.00"), Decimal("1.10")),
+    (Decimal("1.30"), Decimal("2.00")),
+    (Decimal("1.35"), Decimal("2.45")),
+    (Decimal("1.40"), Decimal("3.05")),
 )
 
 
