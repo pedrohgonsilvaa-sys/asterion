@@ -165,6 +165,7 @@ def test_nareth_grade_iii_consumables_and_special_recipe_costs_match_source():
         "consumable.vigor.nareth.iii": (ConsumableFamily.VIGOR, 10, 28),
         "consumable.protection.nareth.iii": (ConsumableFamily.PROTECTION, 6, 11),
         "consumable.dispeller.nareth.iii": (ConsumableFamily.DISPELLER, 10, 14),
+        "consumable.warding.nareth.iii": (ConsumableFamily.WARDING, 12, 17),
     }
     for item_id, (family, profession_level, crown_cost) in expected_consumables.items():
         item = consumable(item_id)
@@ -175,8 +176,6 @@ def test_nareth_grade_iii_consumables_and_special_recipe_costs_match_source():
         assert item.recipe.crown_cost == crown_cost
         recipe = RECIPE_BY_ID[f"recipe.nareth.alchemist.{item_id.removeprefix('consumable.')}"]
         assert recipe.output_id == item_id and recipe.grade == 3
-
-    assert consumable("consumable.warding.nareth.iii") is None
 
     relic = canonical_recipe("recipe.nareth.galerias.relicario_circuito_retornado")
     guard = canonical_recipe("recipe.nareth.observatorio.guarda_referencia")

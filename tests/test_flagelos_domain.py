@@ -129,7 +129,8 @@ def test_targets_are_deterministic_and_aoe_hits_everyone():
 def test_participation_points_count_only_real_results():
     assert fl.participation_points(fl.ParticipationMetrics()) == 0
     # Defender sem prevenção e cura só de overheal chegam aqui como zero.
-    assert not fl.is_eligible(fl.ParticipationMetrics(effective_damage=10, meaningful_effects=1))
+    assert not fl.is_eligible(fl.ParticipationMetrics())
+    assert fl.is_eligible(fl.ParticipationMetrics(effective_damage=1))
     assert fl.is_eligible(
         fl.ParticipationMetrics(effective_damage=1, defender_prevented_damage=1, barrier_absorbed=1)
     )

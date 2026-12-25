@@ -789,7 +789,7 @@ class CraftingService:
         elif recipe.output_kind in {"rune", "enchantment"}:
             family = recipe.output_family
             if recipe.output_kind == "enchantment" and recipe.name in ENCHANTMENT_FAMILIES:
-                family = recipe.name  # ex.: "Eco do Vigia Partido" usa a família "Marca da Fresta"
+                family = recipe.name
             if family is None or recipe.rarity is None:
                 raise CraftingRejected(CraftingErrorCode.UNKNOWN_RECIPE)
             # v1.4: o Encantamento é um item guardado na mesma pilha das Runas (``rune_stacks``),

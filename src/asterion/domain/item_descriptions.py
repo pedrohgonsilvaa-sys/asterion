@@ -175,13 +175,10 @@ def equipment_description(name: str | None, template_id: str | None = None) -> s
     Peça regional sem texto próprio usa o texto da forma da arma ou da posição. ``None``
     quando não há texto próprio nem origem conhecida.
     """
-    from asterion.domain.equipment_special import DUNGEON_LEGENDARY_BY_NAME
     from asterion.domain.regional_equipment import content_template, regional_template
     from asterion.domain.weapon_metadata import weapon_definition
 
     plain = re.sub(r"\s\+\d+$", "", name.strip()) if name else None
-    if (legendary := DUNGEON_LEGENDARY_BY_NAME.get(plain or "")) is not None:
-        return f"{legendary.description} Só cai nesta Masmorra: {legendary.dungeon_name}."
     text = _own_equipment_text(plain, template_id)
     template = regional_template(template_id) or content_template(template_id)
     if template is not None:

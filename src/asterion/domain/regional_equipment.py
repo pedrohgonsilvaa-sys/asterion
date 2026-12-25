@@ -45,7 +45,7 @@ WEAPON_NOUNS = {
     "espada": "Espada",
     "espada_de_guerra": "Montante",
     "adaga": "Adaga",
-    "adaga_de_arremesso": "Faca",
+    "adaga_de_arremesso": "Adaga de Arremesso",
     "chakram": "Chakram",
     "lamina_dupla": "Lâmina",
     "maca": "Martelo",

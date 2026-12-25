@@ -524,7 +524,8 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
         assert recipe.required_level == level
         # Recipe discovery is gated separately from equipment/enchantment output.
         assert recipe.unlock_id == recipe_id
-        assert recipe.creation_enabled is True  # v1.4: Encantamento agora é criado como item
+        # As peças de receita especial saíram do jogo em 2026-12-25; o Encantamento fica.
+        assert recipe.creation_enabled is (output_kind == "enchantment")
         assert recipe_crown_cost(recipe, 40) == expected_crowns
         assert {
             material.material_id: material.quantity

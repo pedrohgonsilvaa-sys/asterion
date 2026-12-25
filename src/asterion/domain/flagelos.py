@@ -48,8 +48,8 @@ VIGOR_COST = VIGOR_COST_PER_ACTION  # 1 por entrada (decisão de 2026-11-30; ant
 # senão um personagem parado ficaria na luta para sempre.
 INACTIVE_ROUNDS = 3
 
-# §12: participação (exceção autoral 1.4).
-PARTICIPATION_MIN = 3
+# §12: participação. Era 3; com 3, quem só atacava não recebia nada (autor, 2026-12-25).
+PARTICIPATION_MIN = 1
 
 # §14: recompensas (exceção autoral 1.3).
 XP_PERCENT = D("0.08")

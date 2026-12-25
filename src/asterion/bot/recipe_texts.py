@@ -70,6 +70,7 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Antídoto de Turfa": ("Tem gosto de terra molhada e de coisa velha, e corta o que corrompe.", "Consumível"),
     "Poção de Vigor dos Laços": ("Amarra o corpo ao que resta de força e o deixa de pé.", "Consumível"),
     "Preparado de Proteção Enredada": ("Esfregado na pele, forma uma casca fina como trama de raiz.", "Consumível"),
+    "Dissipador": ("Solta o que se enrolou no inimigo, nó por nó, até não sobrar proteção.", "Consumível"),
     # --- Consumíveis: Meridiano ---
     "Poção de Cura de Nareth": ("Receita de Nareth, medida gota a gota e entregue sem uma palavra.", "Consumível"),
     "Preparado de Purificação do Eixo": ("Gira no frasco em torno de um centro, até assentar limpo.", "Consumível"),
@@ -77,6 +78,7 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Poção de Vigor do Meridiano": ("Quem a bebe sente o chão firme e o caminho reto, só por um tempo.", "Consumível"),
     "Preparado de Proteção do Prumo": ("Endurece o corpo como um fio de prumo estica o que pende.", "Consumível"),
     "Dissipador de Referência": ("Desfaz o que se prendeu à pele, como quem apaga uma marca antiga.", "Consumível"),
+    "Preparado de Resguardo": ("Espalhado sobre a pele, espera o primeiro mal e o recebe no seu lugar.", "Consumível"),
     # --- Consumíveis: Dique ---
     "Poção de Cura da Salmoura": ("Salgada, ardida e honesta: quem a toma sabe que curou.", "Consumível"),
     "Preparado de Purificação dos Juncos": ("Coado em fibra de junco, escorre claro de um líquido sujo.", "Consumível"),
@@ -168,6 +170,7 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Máscara da Triagem Silenciosa": ("Quem a usa decide, sem dizer nada, quem ainda vale a pena salvar.", "Máscara"),
     "Peitoral do Fluxo Contido": ("Segura sob o ferro um rio que quer correr e ainda não recebeu licença.", "Peitoral"),
     "Continuidade do Colosso": ("O gesto que não termina, herdado de algo grande demais para cair de uma vez.", "Encantamento"),
+    "Relicário da Pedra-Lastro": ("Uma pedra presa no fundo pesa mais do que o estojo inteiro deveria pesar.", "Relicário"),
     "Relicário do Peso Suspenso": ("Uma carga pendurada no ar, que nenhuma corda visível sustenta.", "Relicário"),
     "Guarda da Ordem Profunda": ("Uma forma de defesa mais antiga que o Ocaso, ainda seguindo regras que ninguém conhece.", "Espada"),
     "Relicário da Entrada Duplicada": ("Uma porta com duas dobradiças, e ninguém sabe qual delas já cedeu.", "Relicário"),

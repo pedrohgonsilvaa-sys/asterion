@@ -173,3 +173,20 @@ Respostas do autor ao lote de perguntas (`docs/PENDENCIAS.md`). Cada item regist
 ### Dádiva Diária e Classificação (Pedro, 2026-12-25)
 - **D-PEND-17:** a Dádiva Diária vale por personagem, e não mais por conta (substitui o escopo "conta + servidor" do GDD §32.1). Personagem novo começa no Dia 1, mesmo que o anterior, apagado, já tenha resgatado no dia.
 - **D-PEND-18:** nas listas que usam o Nível, o Legado vem antes: Legado I no Nv. 1 fica acima de qualquer Nível sem Legado. O XP desempata.
+
+## 2026-12-25 — Recompensa do Flagelo
+
+- O mínimo para receber a recompensa do Flagelo cai de 3 para 1 ponto de participação: basta causar dano, curar, proteger ou aplicar um efeito. Substitui o §5 da especificação final dos Flagelos.
+- Na queda do Flagelo, cada participante premiado recebe uma mensagem privada com a recompensa, e o aviso no grupo da comunidade mostra a recompensa e quem levou o item do set.
+
+## 2026-12-25 — Conferência da lista de itens
+
+O autor deixou a escolha com o Claude ("pode fazer o que você achar melhor").
+
+- O relicário Raro da Pedreira do Contrapeso passa a se chamar "Relicário da Pedra-Lastro". "Relicário do Peso Suspenso" fica só para o Lendário do Flagelo Korvann. Substitui a decisão #49 dos Flagelos; os IDs não mudam.
+- A receita "Eco do Vigia Partido" passa a declarar o Encantamento de mesmo nome, que já era o entregue na fabricação. Atributo e valor não mudam.
+- "Dissipador" e "Preparado de Resguardo" ganham Região (pedido do autor): Vales dos Enforcados, Grau II, 10 Coroas; e Planícies de Nareth, Grau III, 17 Coroas. A escolha das Regiões foi do Claude: são as primeiras que ainda não tinham cada um. Taxas pela Escala nova §2.9. Substitui os Graus mínimos anteriores (III e IV). Os IDs mudaram, e ninguém tinha os itens.
+- Masmorra não entrega mais os 12 Lendários próprios: o sorteio Lendário dá a peça da Região. As definições e os efeitos saíram do código. Substitui a D-PEND-05 no que toca à Masmorra.
+- As 12 peças de receita especial das masmorras foram desligadas: não caem nem se fabricam. Os 6 Encantamentos de Chefe continuam. Um conjunto novo fica para depois.
+- A arma "Faca" passa a se chamar "Adaga de Arremesso". Os IDs não mudam.
+- Precisão aparece como "PRE" em todas as telas. A chave gravada continua "PER".

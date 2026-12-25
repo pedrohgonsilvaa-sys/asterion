@@ -240,6 +240,19 @@ def test_notice_texts_follow_the_approved_models():
         defeat = render_notice("defeat", NoticeView(region.region_id, 12, _RANKS))
         assert f"<b>{name} Derrotado</b>" in defeat and "Foram 12 os que ficaram" in defeat
         assert visible_length(spawn) <= CAPTION_LIMIT and visible_length(defeat) <= CAPTION_LIMIT
+        rewarded = render_notice(
+            "defeat",
+            NoticeView(
+                region.region_id,
+                12,
+                _RANKS,
+                {"xp": 20, "crowns": 13, "items": [{"name": "Couro Escoriado", "quantity": 1}]},
+                ("Ana", "LUA", "Elmo da Cinza Baixa", "Raro"),
+            ),
+        )
+        assert "<code>20 XP</code>" in rewarded and "<code>1 Couro Escoriado</code>" in rewarded
+        assert "🔵 <code>Elmo da Cinza Baixa</code> entregue a [LUA] Ana" in rewarded
+        assert visible_length(rewarded) <= CAPTION_LIMIT
     assert "Uma só pessoa ficou" in render_notice("defeat", NoticeView("tdo", 1))
 
 

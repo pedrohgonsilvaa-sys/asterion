@@ -714,7 +714,7 @@ async def test_postgres_expired_effect_callback_does_not_retarget_or_consume(dat
 @pytest.mark.asyncio
 async def test_postgres_dead_target_callback_does_not_retarget_or_consume(database):
     actor = 770311
-    item_id = "consumable.dispeller.iii"
+    item_id = "consumable.dispeller.vde.ii"
     service, view = await _combat(database, actor, {item_id: 1})
 
     def invalidate_selected_target(combat):
@@ -1015,7 +1015,7 @@ async def test_single_antidote_choice_skips_redundant_selection(database):
 @pytest.mark.asyncio
 async def test_postgres_dissipator_event_remains_stable_after_reapplication_and_reconnect(database):
     actor = 770705
-    item_id = "consumable.dispeller.iii"
+    item_id = "consumable.dispeller.vde.ii"
     service, initial = await _combat(database, actor, {item_id: 1})
 
     def add_buff(combat):

@@ -39,8 +39,8 @@ PROTECTION = next(
 )
 PURIFICATION = "consumable.purification"
 ANTIDOTE = "consumable.antidote.tdo.i"
-DISPELLER = "consumable.dispeller.iii"
-WARDING = "consumable.warding.iv"
+DISPELLER = "consumable.dispeller.vde.ii"
+WARDING = "consumable.warding.nareth.iii"
 
 
 async def _give(database, character_id, item_id=HEAL, quantity=3):
