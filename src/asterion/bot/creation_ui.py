@@ -118,7 +118,9 @@ def render(state: Creation) -> Screen:
     # Race/class detail steps ("race:<key>", "class:<key>") are built below
     # from the catalog, so they have no entry in SCREENS.
     text = SCREENS.get(step, "")
-    if step == "name":
+    if step == "intro":
+        rows = [[button("🛤️ Começar Jornada", "begin")]]
+    elif step == "name":
         # Same Nome screen in every case; only the instruction line changes.
         # Rejected names and internal reasons are never shown.
         if state.error == "format":
@@ -175,4 +177,6 @@ def render(state: Creation) -> Screen:
         image_key,
         InlineKeyboardMarkup(inline_keyboard=rows) if rows else None,
         "HTML",
+        # Sem arte própria (``cc.asterion``), a apresentação usa a da tela Nome.
+        fallback_image_key="name" if step == "intro" else None,
     )

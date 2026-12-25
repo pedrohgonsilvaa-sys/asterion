@@ -1690,7 +1690,8 @@ def art_cooldown_notice(state: Combat, action: str) -> str | None:
         if player is None or player.last_action != "defend":
             return None
         return "Defender está em tempo de recarga, falta 1 turno."
-    if not action.startswith("a") or action[1:] not in {"1", "2", "3"}:
+    # No Prólogo a Arte da Classe ainda não ocupa um espaço: a ação é a própria "art".
+    if action != "art" and (not action.startswith("a") or action[1:] not in {"1", "2", "3"}):
         return None
     active = (
         state.configuration_snapshot.get("active_arts", ())
@@ -1705,6 +1706,8 @@ def art_cooldown_notice(state: Combat, action: str) -> str | None:
         ),
         None,
     )
+    if action == "art":
+        art_id = action
     player = state.fighters.get("player")
     if art_id is None or player is None:
         return None
@@ -2417,7 +2420,7 @@ def _render_combat(view: CombatView) -> Screen:
         arts_in_cooldown = [
             key
             for key in player_actions
-            if key.startswith(("class_art.", "path_art."))
+            if (key == "art" or key.startswith(("class_art.", "path_art.")))
             and key not in available
             and player.cooldowns.get(key, 0) > player.opportunity
         ]
@@ -2449,7 +2452,10 @@ def _render_combat(view: CombatView) -> Screen:
             if remaining_turns > 0:
                 label = (
                     f"⏳{label} ({remaining_turns})"
-                    if duel_lines is not None or is_dungeon or is_trial
+                    if duel_lines is not None
+                    or is_dungeon
+                    or is_trial
+                    or view.context == "prologue"
                     else f"{label} · ⏳ {remaining_turns}T"
                 )
             hint = clean

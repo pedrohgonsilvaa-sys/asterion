@@ -104,20 +104,23 @@ EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
             ),
             crowd_found=(
                 (
-                    "A Expedição atravessou {route} até onde a estrada acaba. Ali, sob um arco "
+                    "A Expedição da Guilda {guild} atravessou {route} até onde a estrada acaba. "
+                    "Ali, sob um arco "
                     "que não protege nada, {boss} se ergue para guardá-lo.\n\n"
                     "Depois de dias de marcha, os expedicionários chegam devagar. A fuligem pesa "
                     "nos mantos, as correias rangem e ninguém desperdiça fôlego com palavras."
                 ),
                 (
-                    "O último marco da Expedição ficou para trás, e {route} se fecha num arco "
+                    "O último marco da Expedição da Guilda {guild} ficou para trás, e {route} se "
+                    "fecha num arco "
                     "sem muralha. {boss} desperta da cinza, como se nunca tivesse deixado o "
                     "posto.\n\n"
                     "Primeiro surgem as pegadas, depois os vultos. Os expedicionários avançam "
                     "ombro a ombro, lâminas soltas na bainha e rostos cobertos contra o pó."
                 ),
                 (
-                    "A Expedição alcançou o fim de {route}: um arco, e do outro lado não há "
+                    "A Expedição da Guilda {guild} alcançou o fim de {route}: um arco, e do outro "
+                    "lado não há "
                     "nada. Mesmo assim, {boss} não cede um passo.\n\n"
                     "Botas rachadas pela jornada, gargantas secas, mãos firmes. Os "
                     "expedicionários param diante da pedra e escutam a própria respiração antes "
@@ -199,19 +202,22 @@ EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
             ),
             crowd_found=(
                 (
-                    "A Expedição seguiu {route} entre cordas velhas e raízes. Na clareira das "
+                    "A Expedição da Guilda {guild} seguiu {route} entre cordas velhas e raízes. "
+                    "Na clareira das "
                     "placas, {boss} interrompe o entalhe e ergue a cabeça.\n\n"
                     "Os expedicionários entram sem cantar. Há musgo nas botas, arranhões nos "
                     "braços e um cuidado estranho em não dizer nenhum nome."
                 ),
                 (
-                    "No fim de {route}, a Expedição encontra uma clareira onde cada placa guarda "
+                    "No fim de {route}, a Expedição da Guilda {guild} encontra uma clareira onde "
+                    "cada placa guarda "
                     "um nome. {boss} já separa madeira nova.\n\n"
                     "A mata se abre aos puxões. Os expedicionários surgem com cipós presos ao "
                     "equipamento, armas em punho e os olhos longe das inscrições."
                 ),
                 (
-                    "Madeira raspa em madeira onde a Expedição termina {route}. É {boss}, "
+                    "Madeira raspa em madeira onde a Expedição da Guilda {guild} termina {route}. "
+                    "É {boss}, "
                     "curvado sobre mais um nome que não pretende devolver.\n\n"
                     "Um passo, depois silêncio. Os expedicionários chegam em fila estreita, "
                     "cortando o último nó, cansados demais para recuar e despertos demais para "
@@ -293,19 +299,22 @@ EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
             ),
             crowd_found=(
                 (
-                    "A Expedição conferiu cada marco de {route} até o chão virar um emaranhado "
+                    "A Expedição da Guilda {guild} conferiu cada marco de {route} até o chão "
+                    "virar um emaranhado "
                     "de riscos. No centro, {boss} desenha o caminho que falta.\n\n"
                     "A chegada é contida. Poeira nos mapas da jornada, bolhas nos pés e olhares "
                     "voltando para trás, só para saber se a estrada ainda existe."
                 ),
                 (
-                    "O horizonte da Expedição acaba num círculo riscado, no fim de {route}. Ali, "
+                    "O horizonte da Expedição da Guilda {guild} acaba num círculo riscado, no fim "
+                    "de {route}. Ali, "
                     "{boss} levanta a mão, e as distâncias deixam de obedecer.\n\n"
                     "Passo contado, passo repetido. Os expedicionários avançam em formação "
                     "fechada, cada arma apontada para um lado que já não se sabe se é norte."
                 ),
                 (
-                    "A Expedição descobriu quem torcia os caminhos de {route}. {boss} não se "
+                    "A Expedição da Guilda {guild} descobriu quem torcia os caminhos de {route}. "
+                    "{boss} não se "
                     "escondia: esperava, e agora traça a última linha sobre a planície.\n\n"
                     "Os cantis da viagem estão quase mudos, as capas estalam no vento. Os "
                     "expedicionários firmam os pés na borda do traço e se recusam a piscar."
@@ -386,19 +395,22 @@ EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
             ),
             crowd_found=(
                 (
-                    "A Expedição seguiu os tubos de {route} até o último tanque. A água vermelha "
+                    "A Expedição da Guilda {guild} seguiu os tubos de {route} até o último "
+                    "tanque. A água vermelha "
                     "incha, fica de pé e toma a forma de {boss}.\n\n"
                     "A passarela geme sob os passos cautelosos dos expedicionários. Botas "
                     "encharcadas, mantos pesados de lama e o gosto de ferro preso na boca."
                 ),
                 (
-                    "Todos os canos de {route} levaram a Expedição ao mesmo lugar. Lá, {boss} "
+                    "Todos os canos de {route} levaram a Expedição da Guilda {guild} ao mesmo "
+                    "lugar. Lá, {boss} "
                     "pulsa devagar, à espera de calor.\n\n"
                     "Vem primeiro o som de água rompida. Depois os expedicionários, vadeando em "
                     "silêncio, com o aço erguido acima do lodo."
                 ),
                 (
-                    "O ruído que acompanhou a Expedição sob o metal tinha dono. No fim de "
+                    "O ruído que acompanhou a Expedição da Guilda {guild} sob o metal tinha dono. "
+                    "No fim de "
                     "{route}, {boss} se levanta do tanque como uma ferida que aprendeu a "
                     "andar.\n\n"
                     "Pálidos pela longa jornada, os expedicionários apertam fivelas com dedos "
@@ -480,19 +492,22 @@ EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
             ),
             crowd_found=(
                 (
-                    "A Expedição seguiu os cabos de {route} até o salão onde todos se encontram. "
+                    "A Expedição da Guilda {guild} seguiu os cabos de {route} até o salão onde "
+                    "todos se encontram. "
                     "{boss} abre os olhos e solta uma das mãos.\n\n"
                     "Os expedicionários entram quase sem tocar o chão. Há poeira da subida nos "
                     "ombros, cordas gastas na cintura e medo de qualquer ruído."
                 ),
                 (
-                    "No fim de {route}, a Expedição descobre que não era uma coluna o que "
+                    "No fim de {route}, a Expedição da Guilda {guild} descobre que não era uma "
+                    "coluna o que "
                     "segurava a montanha. {boss} se move, e todo o teto reclama.\n\n"
                     "Os joelhos ardem da subida. Os expedicionários cruzam a entrada um passo "
                     "por vez, escudos baixos e armas presas para não cantarem cedo demais."
                 ),
                 (
-                    "Os cabos param de cantar quando a Expedição chega ao fim de {route}. Sob o "
+                    "Os cabos param de cantar quando a Expedição da Guilda {guild} chega ao fim "
+                    "de {route}. Sob o "
                     "peso da pedra, {boss} encara quem ousou ir tão longe.\n\n"
                     "O vento empurra os expedicionários para dentro. Mãos esfoladas, respiração "
                     "curta e nenhum olhar para o abismo que ficou atrás."

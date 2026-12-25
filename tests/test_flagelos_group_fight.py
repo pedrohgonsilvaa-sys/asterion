@@ -161,7 +161,10 @@ async def test_defeat_waits_for_the_end_and_becomes_the_victory(service, databas
             )
     lost = await _tick(service, ana, event.id)
     assert "Reerguer" in lost.screen.keyboard.inline_keyboard[0][0].text and lost.seconds
-    assert "💀" not in (await _tick(service, bia, event.id)).screen.text
+    # Quem segue de pé continua na luta e lê no Histórico que a Ana caiu.
+    fighting = (await _tick(service, bia, event.id)).screen
+    assert " caiu!" in fighting.text
+    assert "Reerguer" not in fighting.keyboard.inline_keyboard[0][0].text
 
     await _set(database, FlageloEvent, hp_current=1)
     round_ = await open_or_current(service, now)

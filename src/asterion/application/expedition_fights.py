@@ -53,7 +53,6 @@ from asterion.domain.expeditions import (
     outcome_after_boss,
     treasury_reward,
 )
-from asterion.domain.guilds import DEFAULT_GUILD_SYMBOL
 from asterion.domain.oath_rounds import (
     ROUND_WINDOW,
     add_stats,
@@ -793,7 +792,6 @@ class ExpeditionFights:
                 text=texts[kind],
                 guild_name=guild.name,
                 guild_tag=guild.tag,
-                guild_symbol=guild.symbol or DEFAULT_GUILD_SYMBOL,
                 starts_at=expedition.boss_starts_at,
                 result=ExpeditionResult(expedition.result) if kind != "found" else None,
                 members=entries if kind == "lost" else (),

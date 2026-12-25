@@ -216,7 +216,9 @@ class CreationService:
             )
         )
         if draft is None and create:
-            draft = CreationDraft(telegram_id=actor, server_id=self.server_id)
+            draft = CreationDraft(
+                telegram_id=actor, server_id=self.server_id, step="intro"
+            )
             session.add(draft)
             await session.flush()
         return draft
@@ -293,8 +295,10 @@ class CreationService:
                 .on_conflict_do_nothing()
                 .returning(CreationInput.update_id)
             )
-            if consumed is None or state.step != "name":
+            # Quem já manda o nome na tela de apresentação não precisa tocar em Começar.
+            if consumed is None or state.step not in {"intro", "name"}:
                 return state
+            state = replace(state, step="name")
             normalized = normalize_name(value)
             if normalized is None:
                 updated = replace(state, error="format", rejected_name=None)

@@ -69,7 +69,16 @@ async def test_dot_tick_is_credited_to_the_applier_after_leaving(database, appli
     assert tick > 0
     before = await _active(database)
     round_ = await open_or_current(service, T0)
+    # A tela mostra o efeito abaixo da vida: tipo, acúmulos e turnos.
+    assert (await service.combat_screen(b, now=T0)).boss_status.dots == (("burn", 1, 3),)
     await service.register_action(b, round_.round_number, "attack", now=T0)
+    # O Histórico guarda quem aplicou, mesmo fora da luta.
+    ticks = [
+        item
+        for item in (await service.combat_screen(b, now=T0)).history
+        if item["kind"] == "boss_dot"
+    ]
+    assert [(item["source"], item["amount"]) for item in ticks] == [(str(a_id), tick)]
     # Decisão de 2026-12-11: todos agiram, então a rodada já fechou na própria ação.
     assert not await service.resolve_round(round_.id, now=T0 + fl.DECISION_WINDOW)
     after = await _active(database)
