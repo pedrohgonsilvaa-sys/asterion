@@ -216,7 +216,17 @@ def _page_line(page: int, pages: int) -> str | None:
 
 def _name_line(position: int, emoji: str, name: str, tag: str | None) -> str:
     shown = f"[{tag}] {name}" if tag else name
-    return f"<b>#{position} · {emoji} {escape(shown)}</b>"
+    return f"#{position} {emoji} <b>{escape(shown)}</b>"
+
+
+def _character_lines(row) -> list[str]:
+    """Mesmo molde do Social: #N, Classe, nome e Nível; o Legado, se houver, vem abaixo."""
+    emoji = CLASS_EMOJI.get(row.character_class, "👤")
+    name = _name_line(row.position, emoji, row.name, row.guild_tag)
+    lines = [f"{name} · {mono(f'Nv. {row.level}')}"]
+    if row.legacy_level:
+        lines.append(f"🏛️ Legado {_roman(row.legacy_level)}")
+    return lines
 
 
 def render_level_board(
@@ -240,18 +250,7 @@ def render_level_board(
         origin = "l"
     listing = [
         "\n".join(
-            (
-                _name_line(
-                    row.position,
-                    CLASS_EMOJI.get(row.character_class, "👤"),
-                    row.name,
-                    row.guild_tag,
-                ),
-                # Molde 24: a linha do Legado só aparece para quem já tem Legado.
-                *([f"⭐ {mono(f'Legado {_roman(row.legacy_level)}')}"] if row.legacy_level else []),
-                f"📈 {mono(f'Nv. {row.level}')}",
-                f"✨ {mono(f'{number(row.total_xp)} XP')}",
-            )
+            (*_character_lines(row), f"✨ {mono(f'{number(row.total_xp)} XP')}")
         )
         for row in view.rows
     ]
@@ -279,14 +278,8 @@ def render_kills_board(view: LevelBoardView) -> Screen:
     listing = [
         "\n".join(
             (
-                _name_line(
-                    row.position,
-                    CLASS_EMOJI.get(row.character_class, "👤"),
-                    row.name,
-                    row.guild_tag,
-                ),
-                f"🐾 {mono(f'{number(row.kills)} ' + ('Abate' if row.kills == 1 else 'Abates'))}",
-                f"📈 {mono(f'Nv. {row.level}')}",
+                *_character_lines(row),
+                f"🐾 {mono(_plural(row.kills, 'Abate', 'Abates'))}",
             )
         )
         for row in view.rows
@@ -312,29 +305,24 @@ def _plural(value: int, one: str, many: str) -> str:
 
 
 def render_guild_board(view: GuildBoardView) -> Screen:
-    """Guildas: #N abre a página da Guilda; ao lado, inscrever, cancelar ou sair."""
+    """Guildas: #N abre a página da Guilda; ao lado, 📨 pede entrada, 🗑️ cancela, 🚪 sai."""
     listing, buttons = [], []
     for row in view.rows:
-        record = " · ".join(
-            (
-                _plural(row.wins, "Vitória", "Vitórias"),
-                _plural(row.draws, "Empate", "Empates"),
-                _plural(row.losses, "Derrota", "Derrotas"),
-            )
-        )
         listing.append(
             f"{_name_line(row.position, row.symbol, row.name, row.tag)}\n"
             f"👥 {mono(_plural(row.member_count, 'Membro', 'Membros'))}\n"
-            f"🏆 {mono(record)}"
+            f"🏆 {mono(_plural(row.wins, 'Vitória', 'Vitórias'))}\n"
+            f"🤝 {mono(_plural(row.draws, 'Empate', 'Empates'))}\n"
+            f"❌ {mono(_plural(row.losses, 'Derrota', 'Derrotas'))}"
         )
         key = pack(row.guild_id)
         line = [button(f"#{row.position} {row.symbol}", f"guild:page:{key}:r")]
         if row.is_own:
-            line.append(button("🚪 Sair", f"guild:leave:{key}"))
+            line.append(button("🚪", f"guild:leave:{key}"))
         elif row.pending_application is not None:
-            line.append(button("❌ Cancelar", f"guild:cancelapp:{pack(row.pending_application)}"))
+            line.append(button("🗑️", f"guild:cancelapp:{pack(row.pending_application)}"))
         elif row.can_apply:
-            line.append(button("📨 Inscrever", f"guild:apply:{key}"))
+            line.append(button("📨", f"guild:apply:{key}"))
         buttons.append(line)
     return _screen(
         blocks(

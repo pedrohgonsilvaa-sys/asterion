@@ -178,7 +178,7 @@ def test_level_board_shows_legacy_only_when_present():
         1,
         None,
     )
-    assert "⭐ <code>Legado I</code>\n📈 <code>Nv. 60</code>" in render_level_board(view).text
+    assert "<b>Malethra</b> · <code>Nv. 60</code>\n🏛️ Legado I\n✨" in render_level_board(view).text
     plain = LevelBoardView((LevelBoardRow(2, "Dasto", "vigia", 12, 2371, None),), 0, 1, None)
     assert "Legado" not in render_level_board(plain).text
 
@@ -199,8 +199,8 @@ def test_level_board_uses_one_block_per_adventurer():
         "estrada. Cada nível aqui custou noites mal dormidas, feridas mal fechadas e muita "
         "cinza no caminho. Os nomes do topo são os que o Refúgio mais ouve contar.</i>\n\n"
         "📄 <b>Página</b> · <code>1/10</code>\n\n📍 <b>Sua Posição</b> · <code>#42</code>\n\n"
-        "<b>#1 · 🛡️ [RSN] Cael</b>\n📈 <code>Nv. 34</code>\n✨ <code>412.880 XP</code>\n\n"
-        "<b>#2 · 🗡️ Lyra</b>\n📈 <code>Nv. 33</code>\n✨ <code>398.120 XP</code>"
+        "#1 🛡️ <b>[RSN] Cael</b> · <code>Nv. 34</code>\n✨ <code>412.880 XP</code>\n\n"
+        "#2 🗡️ <b>Lyra</b> · <code>Nv. 33</code>\n✨ <code>398.120 XP</code>"
     )
     assert _labels(screen) == [["▶️ Próxima"], *HOME]
     single = render_level_board(LevelBoardView((), 0, 1, None), character_class="vigia")
@@ -227,6 +227,11 @@ async def test_level_board_filters_by_class_and_race_and_finds_the_actor(databas
     assert [row.name for row in board.rows] == ["Bea", "Cai", "Ana"]
     assert board.own_position == 3 and board.pages == 1
     assert board.rows[0].total_xp == total_xp(40, 0)
+    async with database[1].begin() as session:
+        ana = await session.scalar(select(Character).where(Character.telegram_id == ANA))
+        ana.level, ana.legacy_level = 1, 1
+    # Legado I no Nv. 1 fica acima de qualquer Nível sem Legado.
+    assert [r.name for r in (await service.level_board(ANA)).rows] == ["Ana", "Bea", "Cai"]
     vigias = await service.level_board(BEA, character_class="vigia")
     assert [row.name for row in vigias.rows] == ["Cai"] and vigias.own_position is None
     velados = await service.level_board(CAI, race="velado")

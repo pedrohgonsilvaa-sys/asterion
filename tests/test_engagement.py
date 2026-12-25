@@ -32,6 +32,7 @@ from asterion.infrastructure.db.models import (
     AccountRiskFlag,
     Character,
     CharacterCosmetic,
+    DailyGiftClaim,
     MaterialStack,
     PromoRedemption,
     RecruitmentInvite,
@@ -213,7 +214,7 @@ async def test_full_cycle_totals_and_a_missed_day_only_waits(database):
 
 
 @pytest.mark.asyncio
-async def test_daily_progress_survives_character_deletion(database):
+async def test_new_character_starts_the_daily_gift_from_day_one(database):
     character_id = await _make(database, ANA, "Ana")
     service = DailyGiftService(database[1], SERVER)
     await service.claim(ANA, now=NOW)
@@ -233,7 +234,14 @@ async def test_daily_progress_survives_character_deletion(database):
                 max_hp=Decimal("100"),
             )
         )
+    view = await service.view(ANA, now=NOW)
+    assert (view.claimed_today, view.next_day, view.claimed_dates) == (False, 1, ())
+    first = await service.claim(ANA, now=NOW)
+    assert (first.day, first.already_claimed, first.granted.crowns) == (1, False, 10)
     assert (await service.claim(ANA, now=NOW)).already_claimed
+    async with database[1]() as session:
+        # O resgate do personagem apagado continua guardado no histórico.
+        assert await session.scalar(select(func.count()).select_from(DailyGiftClaim)) == 2
 
 
 async def _recruit_setup(database, recruit_level=1, recruit_created=NOW):

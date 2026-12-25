@@ -377,7 +377,7 @@ class PvpService:
     async def level_ranking(self, *, page: int = 0) -> LevelRankingView:
         """Ranking de Nível (decisão do autor 2026-11-26 §34.3), 50 por página.
 
-        Ordem: Nível atual, depois Legado, com ``character_id`` como desempate estável.
+        Ordem: Legado, depois Nível atual, com ``character_id`` como desempate estável.
         """
         page = max(0, page)
         async with self.sessions() as session:
@@ -387,7 +387,7 @@ class PvpService:
                     .outerjoin(ArenaProfile, ArenaProfile.character_id == Character.id)
                     .where(Character.server_id == self.server_id)
                     .order_by(
-                        Character.level.desc(), Character.legacy_level.desc(), Character.id
+                        Character.legacy_level.desc(), Character.level.desc(), Character.id
                     )
                     .offset(page * RANKING_PAGE_SIZE)
                     .limit(RANKING_PAGE_SIZE + 1)

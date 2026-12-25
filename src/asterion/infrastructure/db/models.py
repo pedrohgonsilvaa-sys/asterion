@@ -3619,18 +3619,25 @@ class ContentReport(Base):
 
 
 class DailyGiftClaim(Base):
-    """§32.1 one claim per account, server and daily cycle (the primary key)."""
+    """§32.1 one claim per character and daily cycle (decisão do Pedro, 25/12/2026).
+
+    Rows of deleted characters stay as history with ``character_id`` NULL.
+    """
 
     __tablename__ = "daily_gift_claims"
     __table_args__ = (
         CheckConstraint("claim_day BETWEEN 1 AND 7", name="ck_daily_gift_claim_day"),
+        UniqueConstraint("character_id", "cycle_date", name="uq_daily_gift_character_cycle"),
     )
 
-    telegram_id: Mapped[int] = mapped_column(
-        ForeignKey("accounts.telegram_id", ondelete="CASCADE"), primary_key=True
+    id: Mapped[UUID] = mapped_column(
+        Uuid, primary_key=True, default=uuid4, server_default=text("gen_random_uuid()")
     )
-    server_id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    cycle_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    telegram_id: Mapped[int] = mapped_column(
+        ForeignKey("accounts.telegram_id", ondelete="CASCADE"), nullable=False
+    )
+    server_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    cycle_date: Mapped[date] = mapped_column(Date, nullable=False)
     claim_day: Mapped[int] = mapped_column(Integer, nullable=False)
     character_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("characters.id", ondelete="SET NULL")

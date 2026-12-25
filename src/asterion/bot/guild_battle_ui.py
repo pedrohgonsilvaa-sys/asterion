@@ -467,8 +467,8 @@ def render_ranking(
     if shown:
         parts.append(
             "\n\n".join(
-                f"<b>#{row.position} {row.guild_symbol} "
-                f"{escape(f'[{row.guild_tag}] {row.guild_name}')}</b>\n"
+                f"#{row.position} {row.guild_symbol} "
+                f"<b>{escape(f'[{row.guild_tag}] {row.guild_name}')}</b>\n"
                 f"🏆 <code>{_record(row)}</code>"
                 for row in shown
             )
