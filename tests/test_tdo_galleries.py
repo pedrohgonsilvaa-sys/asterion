@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from asterion.application.dungeons import DungeonService
 from asterion.application.road import REGION, RUINS, RoadService
+from asterion.domain.balance import HARD_DUNGEON_SOLO
 from asterion.domain.combat import _enemy_action, _fighter_stat, _perform, act
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -217,7 +218,10 @@ def test_preceptor_aura_tracks_condutors_and_restore_is_once_per_encounter():
     conduits = (combat.fighters["conductor_1"], combat.fighters["conductor_2"])
     assert tuple(row.hp for row in conduits) == tuple(
         road_enemy_stats(
-            GUARD_CONDUCTOR, 9, None, StatMultipliers(D("0.30"), D(1), D(1), D(1))
+            GUARD_CONDUCTOR,
+            9,
+            None,
+            StatMultipliers(D("0.30") * HARD_DUNGEON_SOLO[0], HARD_DUNGEON_SOLO[1], D(1), D(1)),
         ).hp
         for _ in conduits
     )

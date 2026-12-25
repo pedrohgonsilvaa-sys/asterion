@@ -127,7 +127,7 @@ def test_lanterna_insone_only_in_the_first_three_turns():
     assert _entry(state)["per_bonus"] == 0
 
 
-def test_garra_funda_needs_damage_over_time():
+def test_garra_funda_needs_any_negative_effect():
     state = _combat(legendary.GARRA_FUNDA)
     assert _entry(state)["damage_power"] == 1
     engine.apply_dot_stacks(
@@ -136,8 +136,13 @@ def test_garra_funda_needs_damage_over_time():
     )  # fmt: skip
     assert _entry(state)["damage_power"] == D("1.12")
 
+    state = _combat(legendary.GARRA_FUNDA)
+    engine.apply_effect(
+        state, state.fighters["enemy"], Effect("lento", "agility", D("0.1"), 3, 0))
+    assert _entry(state)["damage_power"] == D("1.12")
 
-def test_primeiro_no_shortens_only_the_first_negative_effect():
+
+def test_primeiro_no_shortens_only_the_first_two_negative_effects():
     def slow(name, duration):
         return Effect(name, "agility", D("0.1"), duration, 0)
 
@@ -145,16 +150,23 @@ def test_primeiro_no_shortens_only_the_first_negative_effect():
     player = state.fighters["player"]
     engine.apply_effect(state, player, slow("curto", 1))  # 1 turno não gasta o Nó
     engine.apply_effect(state, player, slow("a", 3))
-    engine.apply_effect(state, player, slow("b", 3))
-    assert [effect.remaining for effect in player.effects] == [1, 1, 3]
+    for name in ("b", "c"):
+        engine.apply_effect(state, player, slow(name, 3))
+    assert [effect.remaining for effect in player.effects] == [1, 1, 1, 3]
 
     state = _combat(legendary.PRIMEIRO_NO)
-    for event in ("x", "y"):
+    for event in ("x", "y", "z"):
         engine.apply_dot_stacks(
             state, state.fighters["player"], kind=event, snapshots=[D(100)],
             source="e", duration=3, application_event=event,
         )  # fmt: skip
-    assert [dot.remaining for dot in state.dot_states["p"]] == [1, 3]
+    assert [dot.remaining for dot in state.dot_states["p"]] == [1, 1, 3]
+
+    state = _combat(legendary.PRIMEIRO_NO)
+    state.pvp_mode = True
+    for name in ("a", "b"):
+        engine.apply_effect(state, state.fighters["player"], slow(name, 3))
+    assert [effect.remaining for effect in state.fighters["player"].effects] == [1, 3]
 
 
 def test_passos_eternos_grows_to_six_points_of_evasion():

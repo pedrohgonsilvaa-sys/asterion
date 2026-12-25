@@ -6,7 +6,7 @@ varios niveis, abra varios comandos ao mesmo tempo. O resultado fica em JSON na 
 continua de onde parou.
 
 Uso: python scripts/calibrar_pvp.py classes|caminhos NIVEL [--passos 3] [--lutas 4]
-     [--motor guilda] --saida PASTA
+     [--motor guilda] [--style -1] --saida PASTA
 """
 
 from __future__ import annotations
@@ -67,7 +67,9 @@ def play_all(names, level: int, runs: int, motor: str, seed: str):
     for left, right in combinations(names, 2):
         for index in range(runs):
             score, *_ = duel(left, right, level, index, motor, seed, make)
-            margins[left, right].append(margin(index))
+            # Na Batalha de Guildas a margem e pequena e esconde quem vence: a vitoria tambem conta.
+            bonus = 0.15 * (2 * score - 1) if motor == "guilda" else 0
+            margins[left, right].append(margin(index) + bonus)
             points[left, right].append(score)
     return margins, points
 
@@ -90,11 +92,12 @@ def main() -> None:
     parser.add_argument("--lutas", type=int, default=4)
     parser.add_argument("--motor", choices=("arena", "guilda"), default="arena")
     parser.add_argument("--semente", default="cal")
+    parser.add_argument("--style", type=int, default=0, help="Talentos: 0/1/2; -1 mistura")
     parser.add_argument("--saida", type=Path, required=True)
     args = parser.parse_args()
     args.saida.mkdir(parents=True, exist_ok=True)
     names = tuple(CLASSES) if args.tipo == "classes" else tuple(PATH_CLASS)
-    set_build({})
+    set_build({"style": args.style})
     build_for(names, args.nivel, args.saida)
     watch_margin()
     path = args.saida / f"fator_{args.motor}_{args.tipo}_{args.nivel}.json"
@@ -109,7 +112,7 @@ def main() -> None:
     for _ in range(args.passos):
         step = len(history)
         factors = history[-1]
-        engine.pvp_damage = lambda cls, own, level, guild=False, f=factors: (
+        engine.pvp_damage = lambda cls, own, level, f=factors, **_: (
             balance.D(f"{f[own or cls]:.4f}"))
         table, _ = play_all(names, args.nivel, args.lutas, args.motor, f"{args.semente}{step}")
         found = skills(names, table)

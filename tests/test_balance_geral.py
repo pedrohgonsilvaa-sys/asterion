@@ -10,7 +10,17 @@ from uuid import UUID
 import pytest
 
 from asterion.application.road import RoadService
-from asterion.domain import balance, road, tdo_crypt, world_events
+from asterion.domain import (
+    altos_pedreira_dungeon,
+    balance,
+    expeditions,
+    nareth_dungeons,
+    oaths,
+    road,
+    tdo_crypt,
+    tdo_galleries,
+    world_events,
+)
 from asterion.domain.combat import act, allowed_actions, contra_ataque_ready
 from asterion.domain.combat_math import CombatRng, enemy_stats
 from asterion.domain.consumables import HEALING_POTION_BY_REGION
@@ -178,6 +188,10 @@ def test_pvp_factor_uses_the_level_and_the_path():
         for path, values in balance.GUILD_PATH_DAMAGE.items():
             assert balance.pvp_damage(None, path, level, guild=True) == values[index]
     assert set(balance.GUILD_PATH_DAMAGE) == set(balance.PVP_PATH_DAMAGE)
+    for index, level in enumerate(balance.PVP_PATH_LEVELS):
+        for path, values in balance.GUILD_DUEL_DAMAGE.items():
+            assert balance.pvp_damage(None, path, level, guild=True, duel=True) == values[index]
+    assert set(balance.GUILD_DUEL_DAMAGE) == set(balance.PVP_PATH_DAMAGE)
     assert balance.pvp_damage("vigia", None, 5, guild=True) == balance.pvp_damage("vigia", None, 5)
 
 
@@ -191,6 +205,18 @@ def test_veu_small_groups_and_solo_dungeons_have_their_own_scale():
     assert easier.hp < 1 and easier.attack < 1
     assert balance.solo_scale(balance.CRYPT_SOLO, 2).values() == (1, 1, 1, 1)
     assert crypt[0].hp < crypt[1].hp and crypt[0].attack < crypt[1].attack
+    for rooms in (
+        [tdo_galleries.gallery_encounter_specs(3, "stable", size, 9) for size in (1, 2)],
+        [altos_pedreira_dungeon.altos_pedreira_encounter_specs(3, "stable", n) for n in (1, 2)],
+        [
+            nareth_dungeons.nareth_dungeon_encounter_specs(
+                nareth_dungeons.NARETH_OBSERVATORY_FAMILY_ID, 3, "stable", size, 29)
+            for size in (1, 2)
+        ],
+    ):
+        alone, together = (room[0].stat_multipliers for room in rooms)
+        assert (alone.hp, alone.attack) == balance.HARD_DUNGEON_SOLO
+        assert (together.hp, together.attack) == (1, 1)
 
 
 def test_dungeon_enemies_grow_with_the_party_and_are_lighter_alone():
@@ -205,6 +231,18 @@ def test_field_reinforcement_starts_after_the_first_levels():
     assert balance.field_hp_factor(1) == balance.region_damage_factor(1) == 1
     assert balance.field_hp_factor(12) > 1
     assert balance.region_damage_factor(12) > 1
+
+
+def test_pvpve_has_its_own_factor_and_only_there():
+    assert set(balance.PVPVE_PATH_DAMAGE) <= set(balance.PVP_PATH_DAMAGE)
+    assert balance.pvpve_damage(None) == balance.pvpve_damage("atirador") == 1
+    assert balance.pvpve_damage("bastiao") > 1 > balance.pvpve_damage("invocador")
+
+
+def test_expedition_boss_level_leans_to_the_strongest_member():
+    assert expeditions.boss_level((30, 30, 30)) == 30
+    assert oaths.enemy_level((25, 37, 16)) == 26
+    assert expeditions.boss_level((25, 37, 16)) == 28
 
 
 def test_pvp_comeback_only_helps_whoever_is_behind():

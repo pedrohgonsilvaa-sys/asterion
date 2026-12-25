@@ -1,4 +1,5 @@
 from decimal import Decimal
+from math import ceil
 from uuid import uuid4
 
 import pytest
@@ -11,7 +12,7 @@ from asterion.application.knowledge_catalog import (
     CREATURE_PRESENTATION,
     LOCATION_LABELS,
 )
-from asterion.domain.balance import dungeon_scale
+from asterion.domain.balance import HARD_DUNGEON_SOLO, dungeon_scale
 from asterion.domain.combat import (
     _damage_aura_reduction,
     _enemy_action,
@@ -242,7 +243,7 @@ def test_nareth_preceptor_recalibrates_exactly_one_destroyed_beacon():
     assert action_id == "e0_recalibrar_baliza"
     assert _perform(combat, "preceptor", action_id)
     assert sum(beacon.hp > 0 for beacon in beacons) == 3
-    assert sum(beacon.hp == beacon.stats.hp * D("0.50") for beacon in beacons) == 1
+    assert sum(beacon.hp == ceil(beacon.stats.hp * D("0.50")) for beacon in beacons) == 1
     assert sum(beacon.hp == 0 for beacon in beacons) == 1
     assert combat.fighters["preceptor"].action_use_counts[action_id] == 1
 
@@ -272,6 +273,9 @@ def test_nareth_dungeon_bosses_use_global_dungeon_scaling_and_preserve_phase_ent
                 * hp_group
             )
             expected_attack_factor = profile.boss_attack_multiplier * attack_group
+            if size == 1 and family_id == NARETH_OBSERVATORY_FAMILY_ID:
+                expected_hp_factor *= HARD_DUNGEON_SOLO[0]
+                expected_attack_factor *= HARD_DUNGEON_SOLO[1]
             expected = road_enemy_stats(
                 creature,
                 creature.unlock_level,

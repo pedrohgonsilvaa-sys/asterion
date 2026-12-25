@@ -32,7 +32,7 @@ PLAN = {1: (132, 0.30), 2: (72, 0.35), 3: (60, 0.35)}
 
 def job(args):
     size, index, level, builds, factors, seed = args
-    engine.pvp_damage = lambda cls, own, lv, guild=False: balance.D(f"{factors[own]:.4f}")
+    engine.pvp_damage = lambda cls, own, lv, **_: balance.D(f"{factors[own]:.4f}")
     table = random.Random(seed + str(index)).sample(PATHS, 2 * size)
     left, right = table[:size], table[size:]
     return size, (left, right, *fight(left, right, level, builds, "guilda", 100, f"{seed}{index}"))
@@ -63,6 +63,10 @@ def main() -> None:
             ]
             rows: dict = {size: [] for size in PLAN}
             for size, row in pool.map(job, jobs, chunksize=4):
+                if size == 1:
+                    # No 1x1 a margem e pequena e esconde quem vence: a vitoria tambem conta.
+                    left, right, points, gap, length = row
+                    row = (left, right, points, gap + 0.15 * (2 * points - 1), length)
                 rows[size].append(row)
             found = dict.fromkeys(PATHS, 0.0)
             for size, (_, weight) in PLAN.items():

@@ -70,19 +70,34 @@ def build_of(path: str, level: int, gear: str, policy: str):
     return equipment, pick_arts(path, level, equipment, policy)
 
 
+MIXED = {"on": False}
+# Diferenca de nivel de cada jogador para o do meio, com --mistura.
+SPREAD = (0, 12, -9, 5, -5, 16, -3)
+
+
+def set_mixed(on: bool) -> None:
+    MIXED["on"] = on
+
+
+def party_levels(size: int, level: int) -> tuple[int, ...]:
+    if not MIXED["on"]:
+        return (level,) * size
+    return tuple(min(60, max(10, level + SPREAD[seat % len(SPREAD)])) for seat in range(size))
+
+
 def party_specs(size: int, level: int, policy: str, index: int, hp=None, gear="tipico"):
     specs = []
-    for seat in range(size):
+    for seat, own_level in enumerate(party_levels(size, level)):
         # Passo 5 nos 12 Caminhos: os grupos vizinhos misturam as Classes.
         path = PATHS[(index * 5 + seat * 3 + index // 12) % len(PATHS)]
         cls = PATH_CLASS[path]
-        equipment, arts = build_of(path, level, gear, policy)
-        full = stats_of(cls, level, equipment).hp
+        equipment, arts = build_of(path, own_level, gear, policy)
+        full = stats_of(cls, own_level, equipment).hp
         key = "player" if size == 1 else f"p{seat + 1}"
         current = full if hp is None else min(hp[seat], full)
         specs.append(
             road.PlayerCombatantSpec(
-                key, f"id-{seat}", key, cls, RACE, level, current if current > 0 else full,
+                key, f"id-{seat}", key, cls, RACE, own_level, current if current > 0 else full,
                 equipment, arts, active=current > 0,
             )
         )
@@ -207,10 +222,11 @@ def summary(combat, keys, won: bool, rounds: int):
 def oath(size, level, policy, index, gear):
     trial = oaths.OATH_TRIAL_CATALOG[index % len(oaths.OATH_TRIAL_CATALOG)]
     hp = None
-    potions, total = {}, 0
+    potions, total, middle = {}, 0, level
     for stage in (1, 2, 3):
         creature = trial.encounter(stage).creature
-        specs = party_specs(size, level, policy, index, hp, gear)
+        specs = party_specs(size, middle, policy, index, hp, gear)
+        level = oaths.enemy_level(tuple(spec.level for spec in specs))
         keys = [s.fighter_key for s in specs]
         potions = potions or dict.fromkeys(keys, POTIONS)
         enemy = road.CreatureCombatantSpec(
@@ -234,6 +250,7 @@ def oath(size, level, policy, index, gear):
 def expedition(size, level, policy, index, gear):
     creature = oaths.OATH_TRIAL_CATALOG[index % len(oaths.OATH_TRIAL_CATALOG)].encounter(3).creature
     specs = party_specs(size, level, policy, index, gear=gear)
+    level = expeditions.boss_level(tuple(spec.level for spec in specs))
     keys = [s.fighter_key for s in specs]
     enemy = road.CreatureCombatantSpec(
         creature, level, ENEMY, stat_multipliers=expeditions.boss_engine_multipliers(size)
@@ -302,8 +319,9 @@ DUNGEONS = (
 DIFFICULTY = {"now": "stable"}
 
 
-def set_difficulty(name: str) -> None:
+def set_options(name: str, mixed: bool) -> None:
     DIFFICULTY["now"] = name
+    set_mixed(mixed)
 
 
 def dungeon_specs(module, function, family, ordinal, size):
@@ -371,6 +389,8 @@ def main() -> None:
     parser.add_argument("--equip", choices=tuple(GEAR), default="tipico")
     parser.add_argument("--politicas", default="normal,bom")
     parser.add_argument("--processos", type=int, default=5)
+    parser.add_argument("--mistura", action="store_true",
+                        help="niveis diferentes no grupo (Juramento e Expedicao)")
     parser.add_argument(
         "--dificuldade", choices=("stable", "fractured", "rupture"), default="stable",
         help="so Masmorra; o jogo abre apenas a stable, as outras servem a entradas antigas",
@@ -388,7 +408,7 @@ def main() -> None:
     totals: dict = {}
     print("vitória | mortos | rodadas", flush=True)
     with ProcessPoolExecutor(
-        args.processos, initializer=set_difficulty, initargs=(args.dificuldade,)
+        args.processos, initializer=set_options, initargs=(args.dificuldade, args.mistura)
     ) as pool:
         for (mode, size, level, policy), rows in pool.map(job, jobs):
             win, dead, rounds = (sum(column) / len(rows) for column in zip(*rows, strict=True))

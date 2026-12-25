@@ -29,6 +29,7 @@ from asterion.domain.engagement import Bundle
 from asterion.domain.leveling import level_xp
 from asterion.domain.oaths import BOSS_BASE, GROUP_ATTACK_STEP, GROUP_HP_STEP, level_factor
 from asterion.domain.road import ARCHETYPE, CATEGORY, Creature
+from asterion.domain.rounding import ceil_int
 from asterion.domain.world_events import reward_xp as _fixed_percent_xp
 
 D = Decimal
@@ -260,6 +261,18 @@ def _group_scale(roster_size: int) -> StatMultipliers:
 # forte e tem menos HP que o do Juramento. Medir com ``scripts/sim_chefes.py``.
 BOSS_HP_FACTOR = D("0.75")
 BOSS_ATTACK_FACTOR = tuple(map(D, ("1.35", "1.75", "2.18", "2.40", "2.57", "2.68")))
+
+
+def boss_level(levels: tuple[int, ...]) -> int:
+    """The group's average level, pulled a sixth of the way to the strongest member.
+
+    With the plain average, one strong player carried any mixed group: 100% of wins against
+    62% to 71% for three players of the same level (``scripts/sim_chefes.py --mistura``).
+    """
+    if not levels:
+        raise ValueError("A Expedição needs at least one participant.")
+    average = D(sum(levels)) / len(levels)
+    return ceil_int(average + (max(levels) - average) / 6)
 
 
 def boss_stats(creature: Creature, level: int, roster_size: int) -> CombatStats:

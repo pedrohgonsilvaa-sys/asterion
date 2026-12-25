@@ -81,11 +81,12 @@ def test_one_round_resolves_one_action_of_each_fighter():
     assert encode(again) == encode(after)
 
 
-def test_a_fighter_who_falls_still_delivers_the_chosen_action():
+def test_a_fighter_who_falls_still_delivers_the_chosen_action_without_a_draw():
     state = _combat(1)
-    for fighter in state.fighters.values():
-        fighter.hp = D(1)
-    # Whoever is slower would never act in a turn-by-turn fight: here both blows count.
+    slow = min(state.fighters, key=lambda key: state.fighters[key].stat("agility"))
+    fast = next(key for key in state.fighters if key != slow)
+    state.fighters[slow].hp, state.fighters[fast].hp = D(2), D(1)
+    # Whoever is slower would never act in a turn-by-turn fight: here both blows land.
     for seed in range(30):
         state.rng_cursor = seed
         after = resolve_round(state, _attack_all(state))
@@ -95,7 +96,8 @@ def test_a_fighter_who_falls_still_delivers_the_chosen_action():
             break
     else:
         raise AssertionError("every blow was dodged")
-    assert all(fighter.hp == 0 for fighter in after.fighters.values())
+    # Both would fall: whoever began the round with more HP stays up, even if slower.
+    assert after.fighters[fast].hp == 0 and after.fighters[slow].hp == D(1)
     assert after.result and after.order == () and standing(after) == ()
 
 

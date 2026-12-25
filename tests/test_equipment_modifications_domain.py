@@ -254,7 +254,7 @@ def test_item_snapshot_freezes_two_handed_runes_and_enchantment_with_stages():
     contribution = equipment_stat_contribution(item)
     assert contribution.attack == D("43.8")
     assert contribution.rune_percent[1] == D("0.0035")
-    assert contribution.rune_points[7] == D("0.25")
+    assert contribution.rune_points[7] == D("0.50")  # Bloqueio vale em dobro
     assert contribution.enchantment_points[4] == D("1.00")
     frozen = EquipmentConfigurationSnapshot(7, (item,)).to_data("legacy")
     assert frozen["equipment"][0]["runes"]["B"]["bound"] is True

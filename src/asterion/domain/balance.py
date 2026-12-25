@@ -102,86 +102,93 @@ CONTRA_ATAQUE_BONUS = D("0.60")
 # --- PvP: potência do Dano Direto por Classe, só entre jogadores ---------------------------
 # Um valor por nível de PVP_LEVELS; entre dois níveis, varia aos poucos. As Classes ganham Artes
 # em níveis diferentes, então um número só não serve do Nv.1 ao Nv.60.
-PVP_LEVELS = (1, 5, 10, 15, 20, 30, 40, 50, 60)
+PVP_LEVELS = (1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60)
 PVP_CLASS_DAMAGE: dict[str, tuple[Decimal, ...]] = {
     "sentinela": (
-        D("1.06"), D("1.09"), D("1.18"), D("1.06"), D("0.96"), D("1.02"),
-        D("1.05"), D("1.12"), D("1.08"),
+        D("1.06"), D("1.09"), D("1.18"), D("1.06"), D("0.96"), D("1.11"),
+        D("1.02"), D("0.97"), D("1.05"), D("1.04"), D("1.12"), D("1.00"),
+        D("1.08"),
     ),
     "errante": (
         D("1.09"), D("0.82"), D("0.77"), D("0.91"), D("0.91"), D("0.91"),
-        D("0.82"), D("0.89"), D("0.97"),
+        D("0.91"), D("1.01"), D("0.82"), D("0.95"), D("0.89"), D("0.98"),
+        D("0.97"),
     ),
     "vigia": (
-        D("0.91"), D("0.99"), D("0.90"), D("0.97"), D("0.95"), D("0.94"),
-        D("0.86"), D("0.86"), D("0.85"),
+        D("0.91"), D("0.99"), D("0.90"), D("0.97"), D("0.95"), D("0.88"),
+        D("0.94"), D("0.92"), D("0.86"), D("0.91"), D("0.86"), D("0.86"),
+        D("0.85"),
     ),
     "tecelao": (
-        D("0.93"), D("0.96"), D("1.05"), D("0.96"), D("0.95"), D("0.95"),
-        D("1.07"), D("0.89"), D("0.97"),
+        D("0.93"), D("0.96"), D("1.05"), D("0.96"), D("0.95"), D("1.01"),
+        D("0.95"), D("0.98"), D("1.07"), D("0.94"), D("0.89"), D("1.02"),
+        D("0.97"),
     ),
     "oraculo": (
-        D("1.02"), D("1.06"), D("1.02"), D("1.04"), D("1.11"), D("1.05"),
-        D("1.10"), D("1.14"), D("1.06"),
+        D("1.02"), D("1.06"), D("1.02"), D("1.04"), D("1.11"), D("1.08"),
+        D("1.05"), D("0.97"), D("1.10"), D("1.05"), D("1.14"), D("1.03"),
+        D("1.06"),
     ),
     "luminar": (
-        D("1.00"), D("1.11"), D("1.15"), D("1.07"), D("1.14"), D("1.16"),
-        D("1.15"), D("1.15"), D("1.09"),
+        D("1.00"), D("1.11"), D("1.15"), D("1.07"), D("1.14"), D("1.05"),
+        D("1.16"), D("1.18"), D("1.15"), D("1.12"), D("1.15"), D("1.14"),
+        D("1.09"),
     ),
 }
 
 
 # Quem já escolheu Caminho usa este valor no lugar do da Classe (Nv. de PVP_PATH_LEVELS).
-# Medir com scripts/sim_caminhos.py --pvp; calibrar com scripts/calibrar_pvp.py.
+# Medir com scripts/sim_caminhos.py --pvp; calibrar com scripts/calibrar_pvp.py --style -1 (os três
+# estilos de Talento misturados: com um só, os outros ficavam até 20 pontos fora).
 PVP_PATH_LEVELS = (10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60)
 PVP_PATH_DAMAGE: dict[str, tuple[Decimal, ...]] = {
     "bastiao": (
-        D("1.11"), D("1.07"), D("1.07"), D("1.16"), D("1.16"), D("1.12"),
-        D("1.09"), D("1.14"), D("1.11"), D("1.21"), D("1.15"),
+        D("1.11"), D("1.07"), D("1.05"), D("1.16"), D("1.14"), D("1.13"),
+        D("1.08"), D("1.10"), D("1.07"), D("1.15"), D("1.10"),
     ),
     "devastador": (
-        D("1.04"), D("0.88"), D("0.86"), D("0.90"), D("0.88"), D("0.92"),
-        D("0.92"), D("0.92"), D("0.92"), D("1.00"), D("0.87"),
+        D("1.04"), D("0.87"), D("0.85"), D("0.91"), D("0.87"), D("0.93"),
+        D("0.93"), D("0.91"), D("0.89"), D("0.96"), D("0.85"),
     ),
     "carrasco": (
-        D("0.73"), D("0.98"), D("0.98"), D("0.75"), D("0.78"), D("0.78"),
-        D("0.78"), D("0.84"), D("0.77"), D("0.79"), D("0.77"),
+        D("0.73"), D("0.95"), D("0.99"), D("0.79"), D("0.79"), D("0.78"),
+        D("0.79"), D("0.85"), D("0.76"), D("0.80"), D("0.78"),
     ),
     "sabotador": (
-        D("0.75"), D("0.86"), D("0.87"), D("0.91"), D("0.92"), D("0.87"),
-        D("0.91"), D("0.83"), D("0.90"), D("0.87"), D("0.98"),
+        D("0.77"), D("0.88"), D("0.88"), D("0.88"), D("0.93"), D("0.89"),
+        D("0.94"), D("0.89"), D("0.92"), D("0.91"), D("1.03"),
     ),
     "atirador": (
-        D("0.93"), D("0.96"), D("0.88"), D("0.90"), D("0.87"), D("0.90"),
-        D("0.90"), D("0.87"), D("0.84"), D("0.88"), D("0.90"),
+        D("0.95"), D("0.96"), D("0.89"), D("0.88"), D("0.88"), D("0.90"),
+        D("0.91"), D("0.88"), D("0.85"), D("0.88"), D("0.89"),
     ),
     "rastreador": (
-        D("0.95"), D("1.01"), D("0.96"), D("0.89"), D("0.94"), D("0.96"),
-        D("0.93"), D("0.93"), D("0.96"), D("0.95"), D("1.02"),
+        D("0.94"), D("1.01"), D("0.96"), D("0.90"), D("0.97"), D("0.98"),
+        D("0.95"), D("0.94"), D("0.96"), D("0.97"), D("1.01"),
     ),
     "conjurador": (
-        D("1.10"), D("0.97"), D("0.98"), D("0.97"), D("0.95"), D("0.93"),
-        D("0.93"), D("0.92"), D("0.90"), D("0.91"), D("0.90"),
+        D("1.11"), D("0.94"), D("0.97"), D("0.98"), D("0.93"), D("0.93"),
+        D("0.91"), D("0.91"), D("0.89"), D("0.92"), D("0.89"),
     ),
     "runico": (
-        D("1.15"), D("1.08"), D("1.15"), D("1.16"), D("1.11"), D("0.98"),
-        D("1.06"), D("1.11"), D("1.12"), D("1.06"), D("1.14"),
+        D("1.12"), D("1.10"), D("1.17"), D("1.14"), D("1.10"), D("1.00"),
+        D("1.06"), D("1.12"), D("1.15"), D("1.06"), D("1.15"),
     ),
     "agoureiro": (
-        D("1.03"), D("1.01"), D("1.06"), D("1.08"), D("1.05"), D("1.09"),
-        D("1.06"), D("1.12"), D("1.07"), D("0.96"), D("0.98"),
+        D("1.01"), D("1.05"), D("1.03"), D("1.08"), D("1.05"), D("1.07"),
+        D("1.08"), D("1.11"), D("1.09"), D("0.99"), D("0.99"),
     ),
     "invocador": (
-        D("1.02"), D("1.07"), D("1.04"), D("1.14"), D("1.10"), D("1.09"),
-        D("1.10"), D("1.05"), D("1.08"), D("1.14"), D("1.16"),
+        D("1.01"), D("1.07"), D("1.03"), D("1.12"), D("1.09"), D("1.08"),
+        D("1.10"), D("1.06"), D("1.09"), D("1.14"), D("1.18"),
     ),
     "guardiao": (
-        D("1.17"), D("1.13"), D("1.15"), D("1.24"), D("1.23"), D("1.30"),
-        D("1.30"), D("1.22"), D("1.32"), D("1.29"), D("1.19"),
+        D("1.19"), D("1.12"), D("1.17"), D("1.23"), D("1.23"), D("1.27"),
+        D("1.24"), D("1.20"), D("1.31"), D("1.27"), D("1.20"),
     ),
     "inquisidor": (
-        D("1.16"), D("1.01"), D("1.07"), D("1.03"), D("1.11"), D("1.16"),
-        D("1.13"), D("1.14"), D("1.14"), D("1.07"), D("1.03"),
+        D("1.14"), D("1.00"), D("1.07"), D("1.02"), D("1.12"), D("1.13"),
+        D("1.09"), D("1.10"), D("1.14"), D("1.04"), D("1.04"),
     ),
 }
 
@@ -198,43 +205,96 @@ def _by_level(values: tuple[Decimal, ...], anchors: tuple[int, ...], level: int)
 # --- Batalha de Guildas: fatores próprios, porque a rodada dela é outra (todas as ações contam) e
 # a maior parte das lutas é 2x2 e 3x3. Medir com scripts/sim_times.py; calibrar com
 # scripts/calibrar_batalha.py. Quem não tem Caminho usa o fator de Classe da Arena.
-GUILD_PATH_LEVELS = (10, 20, 35, 50, 60)
+GUILD_PATH_LEVELS = (10, 20, 30, 40, 50, 60)
 GUILD_PATH_DAMAGE: dict[str, tuple[Decimal, ...]] = {
     "bastiao": (
-        D("1.20"), D("1.03"), D("1.13"), D("1.08"), D("1.11"),
+        D("1.18"), D("1.05"), D("1.13"), D("1.04"), D("1.10"), D("1.06"),
     ),
     "devastador": (
-        D("1.08"), D("0.88"), D("0.94"), D("0.85"), D("0.85"),
+        D("1.11"), D("0.87"), D("0.89"), D("0.89"), D("0.89"), D("0.86"),
     ),
     "carrasco": (
-        D("0.74"), D("0.95"), D("0.83"), D("0.77"), D("0.78"),
+        D("0.73"), D("0.97"), D("0.84"), D("0.78"), D("0.77"), D("0.80"),
     ),
     "sabotador": (
-        D("0.80"), D("0.91"), D("0.92"), D("0.93"), D("1.03"),
+        D("0.77"), D("0.90"), D("0.99"), D("0.98"), D("0.92"), D("1.00"),
     ),
     "atirador": (
-        D("0.95"), D("0.96"), D("0.95"), D("0.94"), D("0.99"),
+        D("0.99"), D("0.95"), D("0.93"), D("0.94"), D("0.93"), D("0.99"),
     ),
     "rastreador": (
-        D("0.98"), D("1.00"), D("1.00"), D("0.87"), D("1.07"),
+        D("0.98"), D("1.00"), D("0.99"), D("0.97"), D("0.88"), D("1.11"),
     ),
     "conjurador": (
-        D("0.90"), D("0.99"), D("0.74"), D("0.93"), D("0.87"),
+        D("0.89"), D("0.98"), D("0.74"), D("0.90"), D("0.88"), D("0.86"),
     ),
     "runico": (
-        D("0.92"), D("1.15"), D("1.05"), D("1.13"), D("1.11"),
+        D("0.95"), D("1.16"), D("1.15"), D("1.07"), D("1.12"), D("1.10"),
     ),
     "agoureiro": (
-        D("1.11"), D("1.03"), D("1.10"), D("1.09"), D("0.97"),
+        D("1.10"), D("1.05"), D("1.08"), D("1.12"), D("1.08"), D("0.99"),
     ),
     "invocador": (
-        D("1.10"), D("0.99"), D("1.09"), D("1.10"), D("1.17"),
+        D("1.09"), D("1.03"), D("1.06"), D("1.09"), D("1.12"), D("1.11"),
     ),
     "guardiao": (
-        D("1.17"), D("1.11"), D("1.28"), D("1.33"), D("1.13"),
+        D("1.19"), D("1.08"), D("1.18"), D("1.26"), D("1.29"), D("1.18"),
     ),
     "inquisidor": (
-        D("1.17"), D("1.04"), D("1.10"), D("1.11"), D("1.02"),
+        D("1.18"), D("1.00"), D("1.12"), D("1.05"), D("1.14"), D("1.01"),
+    ),
+}
+# O duelo da Batalha de Guildas (1x1, o Campeão) tem a sua: sozinho, o rápido não ganha nada por
+# agir antes, porque toda ação conta. Níveis de PVP_PATH_LEVELS; calibrar com
+# scripts/calibrar_pvp.py caminhos NIVEL --motor guilda.
+GUILD_DUEL_DAMAGE: dict[str, tuple[Decimal, ...]] = {
+    "bastiao": (
+        D("1.12"), D("1.02"), D("1.02"), D("1.13"), D("1.10"), D("1.08"),
+        D("1.05"), D("1.05"), D("1.05"), D("1.13"), D("1.08"),
+    ),
+    "devastador": (
+        D("1.07"), D("0.84"), D("0.86"), D("0.89"), D("0.88"), D("0.92"),
+        D("0.91"), D("0.90"), D("0.88"), D("0.94"), D("0.83"),
+    ),
+    "carrasco": (
+        D("0.74"), D("1.01"), D("1.00"), D("0.78"), D("0.82"), D("0.83"),
+        D("0.85"), D("0.85"), D("0.79"), D("0.84"), D("0.83"),
+    ),
+    "sabotador": (
+        D("0.78"), D("0.90"), D("0.90"), D("0.89"), D("0.91"), D("0.92"),
+        D("0.96"), D("0.88"), D("0.93"), D("0.88"), D("1.01"),
+    ),
+    "atirador": (
+        D("0.93"), D("1.00"), D("0.93"), D("0.93"), D("0.91"), D("0.90"),
+        D("0.96"), D("0.91"), D("0.88"), D("0.90"), D("0.95"),
+    ),
+    "rastreador": (
+        D("0.98"), D("1.06"), D("0.99"), D("0.96"), D("1.02"), D("0.99"),
+        D("0.95"), D("1.00"), D("0.97"), D("0.99"), D("1.06"),
+    ),
+    "conjurador": (
+        D("1.03"), D("0.93"), D("0.99"), D("0.95"), D("0.97"), D("0.93"),
+        D("0.90"), D("0.91"), D("0.91"), D("0.94"), D("0.85"),
+    ),
+    "runico": (
+        D("1.09"), D("1.03"), D("1.17"), D("1.08"), D("1.11"), D("1.00"),
+        D("1.01"), D("1.10"), D("1.15"), D("1.05"), D("1.12"),
+    ),
+    "agoureiro": (
+        D("1.06"), D("1.05"), D("1.02"), D("1.11"), D("1.04"), D("1.06"),
+        D("1.07"), D("1.14"), D("1.03"), D("0.95"), D("0.94"),
+    ),
+    "invocador": (
+        D("1.05"), D("1.09"), D("1.01"), D("1.12"), D("1.07"), D("1.07"),
+        D("1.08"), D("1.04"), D("1.07"), D("1.17"), D("1.17"),
+    ),
+    "guardiao": (
+        D("1.14"), D("1.11"), D("1.12"), D("1.21"), D("1.18"), D("1.25"),
+        D("1.23"), D("1.16"), D("1.29"), D("1.25"), D("1.21"),
+    ),
+    "inquisidor": (
+        D("1.13"), D("1.00"), D("1.04"), D("1.04"), D("1.07"), D("1.14"),
+        D("1.11"), D("1.14"), D("1.16"), D("1.04"), D("1.04"),
     ),
 }
 # Quem cai antes de agir ainda dá o golpe que escolheu, mas mais fraco: com o golpe inteiro, de 32%
@@ -243,9 +303,16 @@ GUILD_FALLEN_DAMAGE = D("0.50")
 
 
 def pvp_damage(
-    character_class: str | None, path: str | None, level: int, *, guild: bool = False
+    character_class: str | None,
+    path: str | None,
+    level: int,
+    *,
+    guild: bool = False,
+    duel: bool = False,
 ) -> Decimal:
     """Fator do Dano Direto entre jogadores, no nível de quem ataca: o do Caminho ou o da Classe."""
+    if guild and duel and path in GUILD_DUEL_DAMAGE:
+        return _by_level(GUILD_DUEL_DAMAGE[path], PVP_PATH_LEVELS, level)
     if guild and path in GUILD_PATH_DAMAGE:
         return _by_level(GUILD_PATH_DAMAGE[path], GUILD_PATH_LEVELS, level)
     if path in PVP_PATH_DAMAGE:
@@ -253,6 +320,25 @@ def pvp_damage(
     if character_class in PVP_CLASS_DAMAGE:
         return _by_level(PVP_CLASS_DAMAGE[character_class], PVP_LEVELS, level)
     return D(1)
+
+
+# PvPvE do Desbravar: cada um entra com a vida que tem, e a luta dura 6 rodadas em vez de 9. Quem
+# precisa de tempo para carregar (Sentinela) perdia 3 de cada 4. Multiplica o fator do Caminho.
+# Medir com scripts/sim_times.py --motor arena --vida 40.
+PVPVE_PATH_DAMAGE: dict[str, Decimal] = {
+    "bastiao": D("1.19"),
+    "devastador": D("1.16"),
+    "carrasco": D("1.04"),
+    "invocador": D("0.92"),
+    "agoureiro": D("0.95"),
+    "inquisidor": D("0.95"),
+    "guardiao": D("0.92"),
+    "runico": D("0.98"),
+}
+
+
+def pvpve_damage(path: str | None) -> Decimal:
+    return PVPVE_PATH_DAMAGE.get(path or "", D(1))
 
 
 # Cura e Barreira entre jogadores: parte do valor normal. Com mais que isso, as lutas passavam
@@ -286,6 +372,10 @@ EVENT_ATTACK_CAP = D("0.60")
 # jogo começa com 20 a 30 jogadores no total. Com 5 juntos, 60% do HP.
 # Medir com tests/veu_balance.py.
 VEU_SMALL_GROUP_HP = D("0.40")
+# Flagelo: até 5 lutadores, HP normal; cada lutador a mais soma 15% do HP base. Sem isso, com 15
+# jogadores ele caía em 5 minutos. Medir com tests/flagelo_balance.py.
+FLAGELO_BASE_PLAYERS = 5
+FLAGELO_HP_PER_EXTRA_PLAYER = D("0.15")
 GROUP_MAX_PLAYERS = 4
 
 
@@ -303,6 +393,8 @@ DUNGEON_BOSS = (
 # ninguém tem Caminho, e a Cisterna era a mais fácil de todas.
 CRYPT_SOLO = (D("0.88"), D("0.80"))
 CISTERN_SOLO = (D("1.08"), D("1.14"))
+# Galerias do Vigia, Observatório e Pedreira: sozinho, até quem jogava bem perdia metade das vezes.
+HARD_DUNGEON_SOLO = (D("0.96"), D("0.95"))
 # As Contradições (a última Masmorra) eram a mais dura em qualquer tamanho de grupo.
 CONTRADICTIONS = StatMultipliers(D("0.97"), D("0.95"), D(1), D(1))
 
@@ -328,6 +420,11 @@ def player_scale(players: int) -> StatMultipliers:
         hp = D(players) ** EVENT_HP_EXPONENT
         attack = D(1) + min(EVENT_ATTACK_CAP, EVENT_ATTACK_STEP * extra)
     return StatMultipliers(hp, attack, D(1), D(1))
+
+
+def flagelo_hp_factor(players: int) -> Decimal:
+    """Multiplica o HP base do Flagelo pelo número de quem já causou dano a ele."""
+    return D(1) + FLAGELO_HP_PER_EXTRA_PLAYER * max(0, players - FLAGELO_BASE_PLAYERS)
 
 
 def veu_small_group_hp(players: int) -> Decimal:

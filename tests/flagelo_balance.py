@@ -40,9 +40,11 @@ from asterion.application.flagelos import CONSUMABLE_LIMIT_PER_FIGHT
 from asterion.domain import flagelos as fl
 from asterion.domain import veu_combat as vc
 from asterion.domain.arts import SENTINEL_ART_IDS, SENTINEL_ART_LEVELS
+from asterion.domain.balance import flagelo_hp_factor
 from asterion.domain.class_trials import sentinel_player_actions
 from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.road import materialize_equipment
+from asterion.domain.rounding import game_ceil
 from asterion.domain.talents import (
     IMPLEMENTED_TALENT_LEVELS,
     TALENT_CATEGORIES,
@@ -90,7 +92,7 @@ OUTLIER_LOW, OUTLIER_HIGH = D("0.67"), D("1.50")  # fração da mediana dos seis
 
 def _name(level: int, index: int) -> str:
     letters = "abcdefghijklmnopqrstuvwxyz"
-    return "Med" + letters[level // 10 % 26] + letters[index // 26 % 26] + letters[index % 26]
+    return "Med" + letters[level // 5 % 26] + letters[index // 26 % 26] + letters[index % 26]
 
 
 @dataclass(frozen=True, slots=True)
@@ -354,25 +356,31 @@ def simulate(
     *,
     kit=None,
     max_rounds: int = MAX_ROUNDS,
+    group: tuple[Profile, ...] = (),
 ) -> Result:
+    """``group``: um perfil por participante, para grupos de níveis misturados."""
     boss = region.flagelo
     code = boss.flagelo_id
     kit = kit or fl.kit
-    max_hp = boss.hp
+    max_hp = int(game_ceil(D(boss.hp) * flagelo_hp_factor(participants)))
     unit = vc.EnemyUnit(
         code, D(max_hp), D(max_hp), D(boss.attack),
         D(boss.defense), agility=D(boss.agility),
     )
     ids = [uuid5(_NS, f"{code}|{index}") for index in range(participants)]
 
-    def fresh() -> vc.PlayerUnit:
+    own = {i: group[at] if group else profile for at, i in enumerate(ids)}
+
+    def fresh(character_id: UUID) -> vc.PlayerUnit:
+        profile = own[character_id]
         return vc.PlayerUnit(
-            ids[0], D(profile.max_hp), D(profile.max_hp), profile.defense, evasion=profile.evasion
+            character_id, D(profile.max_hp), D(profile.max_hp), profile.defense,
+            evasion=profile.evasion,
         )
 
-    players = {i: dataclasses.replace(fresh(), character_id=i) for i in ids}
+    players = {i: fresh(i) for i in ids}
     # Recargas por jogador: rodada a partir da qual cada Arte (e a Poção) volta a servir.
-    art_ready = {i: [0] * len(profile.arts) for i in ids}
+    art_ready = {i: [0] * len(own[i].arts) for i in ids}
     potion_ready = dict.fromkeys(ids, 0)
     # Limite de consumíveis por luta (decisão do autor, 2026-12-11): 3 Poções por luta.
     potion_left = dict.fromkeys(ids, CONSUMABLE_LIMIT_PER_FIGHT)
@@ -385,8 +393,8 @@ def simulate(
     for number in range(1, max_rounds + 1):
         for character_id, back in list(returns_at.items()):
             if number >= back:
-                players[character_id] = dataclasses.replace(fresh(), character_id=character_id)
-                art_ready[character_id] = [0] * len(profile.arts)
+                players[character_id] = fresh(character_id)
+                art_ready[character_id] = [0] * len(own[character_id].arts)
                 potion_ready[character_id] = 0
                 potion_left[character_id] = CONSUMABLE_LIMIT_PER_FIGHT
                 del returns_at[character_id]
@@ -398,7 +406,7 @@ def simulate(
         targets = fl.choose_targets(chosen, present, fl.seed_for(f"{code}|{participants}", number))
         intents = []
         for character_id in present:
-            player = players[character_id]
+            player, profile = players[character_id], own[character_id]
             player.defense = (
                 profile.defense_def_debuffed
                 if any(e.stat == "defense" for e in player.effects)
