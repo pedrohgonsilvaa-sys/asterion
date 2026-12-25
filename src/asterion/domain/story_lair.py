@@ -15,6 +15,7 @@ from asterion.domain.combat import Combat
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
+    VDE_MATRIARCH,
     VIGIA_PARTIDO,
     CreatureCombatantSpec,
     PlayerCombatantSpec,
@@ -22,15 +23,24 @@ from asterion.domain.road import (
 )
 
 CAMARA_LAIR_ID = "story.tdo.camara_poente"
-LAIR_ACT = {CAMARA_LAIR_ID: 1}
-_LAIR_BOSS = {CAMARA_LAIR_ID: (VIGIA_PARTIDO, 10)}
+BERCO_LAIR_ID = "story.vde.berco_matriarca"
+LAIR_ACT = {CAMARA_LAIR_ID: 1, BERCO_LAIR_ID: 2}
+_LAIR_BOSS = {CAMARA_LAIR_ID: (VIGIA_PARTIDO, 10), BERCO_LAIR_ID: (VDE_MATRIARCH, 20)}
 # (HP, ATQ) por tamanho do grupo, 1 a 4: a escala canônica sozinha deixava o grupo sem risco.
-_LAIR_FACTORS = (
-    (Decimal("1.00"), Decimal("1.10")),
-    (Decimal("1.30"), Decimal("2.00")),
-    (Decimal("1.35"), Decimal("2.45")),
-    (Decimal("1.40"), Decimal("3.05")),
-)
+_LAIR_FACTORS = {
+    CAMARA_LAIR_ID: (
+        (Decimal("1.00"), Decimal("1.10")),
+        (Decimal("1.30"), Decimal("2.00")),
+        (Decimal("1.35"), Decimal("2.45")),
+        (Decimal("1.40"), Decimal("3.05")),
+    ),
+    BERCO_LAIR_ID: (
+        (Decimal("1.00"), Decimal("1.10")),
+        (Decimal("1.404"), Decimal("2.16")),
+        (Decimal("1.593"), Decimal("2.891")),
+        (Decimal("1.792"), Decimal("3.904")),
+    ),
+}
 
 
 def is_lair(family_id: str | None) -> bool:
@@ -42,7 +52,7 @@ def lair_encounter_specs(
 ) -> tuple[CreatureCombatantSpec, ...]:
     boss, level = _LAIR_BOSS[family_id]
     scale = campaign_boss_multipliers(initial_group_size)
-    hp, attack = _LAIR_FACTORS[initial_group_size - 1]
+    hp, attack = _LAIR_FACTORS[family_id][initial_group_size - 1]
     factors = StatMultipliers(scale.hp * hp, scale.attack * attack, Decimal(1), Decimal(1))
     return (CreatureCombatantSpec(boss, level, "enemy", stat_multipliers=factors),)
 
