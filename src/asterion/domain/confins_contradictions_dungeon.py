@@ -152,7 +152,7 @@ def confins_contradicoes_enemy_rewards(
 ) -> tuple[tuple[str, int, str], ...]:
     return tuple(
         (spec.creature.creature_id, spec.level, spec.creature.category)
-        for spec in confins_contradicoes_encounter_specs(ordinal, "stable", 1)
+        for spec in confins_contradicoes_encounter_specs(ordinal, 1)
         if spec.required_for_victory
     )
 

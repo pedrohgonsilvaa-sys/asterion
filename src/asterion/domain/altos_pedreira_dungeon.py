@@ -135,7 +135,7 @@ def _dungeon_boss_scale(group_size: int) -> StatMultipliers:
 def altos_pedreira_enemy_rewards(ordinal: int) -> tuple[tuple[str, int, str], ...]:
     return tuple(
         (spec.creature.creature_id, spec.level, spec.creature.category)
-        for spec in altos_pedreira_encounter_specs(ordinal, "stable", 1)
+        for spec in altos_pedreira_encounter_specs(ordinal, 1)
         if spec.required_for_victory
     )
 

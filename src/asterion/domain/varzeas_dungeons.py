@@ -272,7 +272,7 @@ def create_varzeas_dungeon_combat(
 def varzeas_dungeon_enemy_rewards(
     family_id: str, ordinal: int, reference_level: int
 ) -> tuple[tuple[str, int, str], ...]:
-    specs = varzeas_dungeon_encounter_specs(family_id, ordinal, "stable", 1, reference_level)
+    specs = varzeas_dungeon_encounter_specs(family_id, ordinal, 1, reference_level)
     return tuple(
         (spec.creature.creature_id, reference_level, spec.creature.category)
         for spec in specs
