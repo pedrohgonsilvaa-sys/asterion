@@ -226,14 +226,14 @@ def _own_rank_lines(
 def _competitor(row: RankingRow) -> str:
     """Nome → Elo → Renome em três linhas seguidas (regra crítica do MD §5 e §15)."""
     return (
-        f"<b>#{row.position}</b> · {class_emoji(row.character_class)} "
+        f"#{row.position} {class_emoji(row.character_class)} "
         f"<b>{escape(_tag_name(row.guild_tag, row.name))}</b>\n"
         f"{elo_emoji(row.elo)} <code>{escape(row.elo)}</code>\n"
         f"⭐ <code>{_number(row.renome)} Renome</code>"
     )
 
 
-def _player_buttons(rows, origin: str) -> list[list[InlineKeyboardButton]]:
+def player_buttons(rows, origin: str) -> list[list[InlineKeyboardButton]]:
     """Só dos outros jogadores: #N abre o perfil, 👥 convida e 🤝/💔 mexe na amizade."""
     buttons = []
     for row in rows:
@@ -359,7 +359,7 @@ def render_ranking(view: RankingView) -> Screen:
         "\n\n".join(part for part in parts if part),
         "menu.classificacao_vigilia",
         _keyboard(
-            *_player_buttons(view.highlights, "k"),
+            *player_buttons(view.highlights, "k"),
             _nav("pvp:rank", view.page, view.pages),
             [_button("🏛️ Salão da Vigília", "pvp:hall")],
             _BACK_VIGIL,
@@ -384,7 +384,7 @@ def render_hall(view: HallView) -> Screen:
         )
         if view.rows:
             parts.append("\n\n".join(_competitor(row) for row in view.rows))
-        rows.extend(_player_buttons(view.rows, "h"))
+        rows.extend(player_buttons(view.rows, "h"))
         rows.append(_nav("pvp:hall", view.page, view.pages))
     else:
         parts.append("<i>Nenhuma Crônica encerrada ainda.</i>")
@@ -844,8 +844,8 @@ def render_level_ranking(view) -> Screen:
             detail += f" · <code>Legado {roman(row.legacy_level)}</code>"
         emoji = elo_emoji(row.elo)
         lines.append(
-            f"<b>#{row.position} {CLASS_EMOJI.get(row.character_class, '👤')} "
-            f"{escape(_tag_name(row.guild_tag, row.name))}</b>\n"
+            f"#{row.position} {CLASS_EMOJI.get(row.character_class, '👤')} "
+            f"<b>{escape(_tag_name(row.guild_tag, row.name))}</b>\n"
             f"{f'{emoji} ' if emoji else ''}{detail}"
         )
     if lines:

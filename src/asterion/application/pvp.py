@@ -319,7 +319,7 @@ def _utcnow(now: datetime | None) -> datetime:
     return now or datetime.now(UTC)
 
 
-async def _friend_ids(session, character_id: UUID) -> set[UUID]:
+async def friend_ids(session, character_id: UUID) -> set[UUID]:
     rows = await session.execute(
         select(Friendship.character_a, Friendship.character_b).where(
             or_(
@@ -377,7 +377,7 @@ class PvpService:
     async def level_ranking(self, *, page: int = 0) -> LevelRankingView:
         """Ranking de Nível (decisão do autor 2026-11-26 §34.3), 50 por página.
 
-        Ordem: Nível atual, depois Legado, com ``character_id`` como desempate estável.
+        Ordem: Legado, depois Nível atual, com ``character_id`` como desempate estável.
         """
         page = max(0, page)
         async with self.sessions() as session:
@@ -387,7 +387,7 @@ class PvpService:
                     .outerjoin(ArenaProfile, ArenaProfile.character_id == Character.id)
                     .where(Character.server_id == self.server_id)
                     .order_by(
-                        Character.level.desc(), Character.legacy_level.desc(), Character.id
+                        Character.legacy_level.desc(), Character.level.desc(), Character.id
                     )
                     .offset(page * RANKING_PAGE_SIZE)
                     .limit(RANKING_PAGE_SIZE + 1)
@@ -438,7 +438,7 @@ class PvpService:
                 )
             ).all()
             tags = await guild_tags_of(session, [profile.character_id for profile, _, _ in rows])
-            friends = await _friend_ids(session, character.id)
+            friends = await friend_ids(session, character.id)
             highlights = tuple(
                 RankingRow(
                     page * RANK_PAGE_SIZE + index,
@@ -601,7 +601,7 @@ class PvpService:
                 session, [entry.subject_id for entry, _ in entries if entry.subject_id]
             )
             me = None if actor is None else await self._require_character(session, actor)
-            friends = set() if me is None else await _friend_ids(session, me.id)
+            friends = set() if me is None else await friend_ids(session, me.id)
             rows = tuple(
                 RankingRow(
                     entry.position,

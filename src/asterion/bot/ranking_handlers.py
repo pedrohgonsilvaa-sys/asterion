@@ -12,6 +12,8 @@ from asterion.bot.ranking_ui import (
     render_class_picker,
     render_elo_board,
     render_empty_category,
+    render_guild_board,
+    render_kills_board,
     render_level_board,
     render_race_picker,
     render_ranking_root,
@@ -55,7 +57,13 @@ def ranking_router(
             await show(query, render_level_board(view, race=parts[1]))
         elif kind == "r":
             await show(query, render_race_picker())
-        elif kind in ("m", "f", "a", "g"):
+        elif kind == "a":
+            page = _page(parts[1] if len(parts) > 1 else None)
+            await show(query, render_kills_board(await service.kills_board(actor, page=page)))
+        elif kind == "g":
+            page = _page(parts[1] if len(parts) > 1 else None)
+            await show(query, render_guild_board(await service.guild_board(actor, page=page)))
+        elif kind in ("m", "f"):
             await show(query, render_empty_category(kind))
         elif kind == "e":
             try:

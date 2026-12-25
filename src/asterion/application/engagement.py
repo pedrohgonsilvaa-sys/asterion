@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -93,8 +94,8 @@ class DailyGiftService:
         cycle = daily_consumable_cycle(now or datetime.now(UTC))
         async with self.sessions() as session:
             character = await self._character(session, actor)
-            claimed = await session.get(DailyGiftClaim, (actor, self.server_id, cycle))
-            total = await self._claim_count(session, actor)
+            claimed = await self._claim_of(session, character.id, cycle)
+            total = await self._claim_count(session, character.id)
             region = await session.scalar(
                 select(WorldState.region).where(WorldState.character_id == character.id)
             )
@@ -105,10 +106,7 @@ class DailyGiftService:
             if done:
                 rows = await session.scalars(
                     select(DailyGiftClaim.cycle_date)
-                    .where(
-                        DailyGiftClaim.telegram_id == actor,
-                        DailyGiftClaim.server_id == self.server_id,
-                    )
+                    .where(DailyGiftClaim.character_id == character.id)
                     .order_by(DailyGiftClaim.cycle_date.desc())
                     .limit(done)
                 )
@@ -116,15 +114,15 @@ class DailyGiftService:
             return DailyGiftView(_next_day(total), claimed is not None, region, dates)
 
     async def claim(self, actor: int, *, now: datetime | None = None) -> DailyGiftResult:
-        """§32.1: idempotent per account, server and daily cycle; a missed day only waits."""
+        """§32.1: idempotent per character and daily cycle; a missed day only waits."""
         now = now or datetime.now(UTC)
         cycle = daily_consumable_cycle(now)
         async with self.sessions.begin() as session:
             character = await self._character(session, actor, lock=True)
-            existing = await session.get(DailyGiftClaim, (actor, self.server_id, cycle))
+            existing = await self._claim_of(session, character.id, cycle)
             if existing is not None:
                 return DailyGiftResult(existing.claim_day, True, None)
-            day = _next_day(await self._claim_count(session, actor))
+            day = _next_day(await self._claim_count(session, character.id))
             session.add(
                 DailyGiftClaim(
                     telegram_id=actor,
@@ -140,12 +138,20 @@ class DailyGiftService:
             )
             return DailyGiftResult(day, False, granted)
 
-    async def _claim_count(self, session, actor: int) -> int:
+    @staticmethod
+    async def _claim_of(session, character_id: UUID, cycle: date) -> DailyGiftClaim | None:
+        return await session.scalar(
+            select(DailyGiftClaim).where(
+                DailyGiftClaim.character_id == character_id, DailyGiftClaim.cycle_date == cycle
+            )
+        )
+
+    @staticmethod
+    async def _claim_count(session, character_id: UUID) -> int:
         return int(
             await session.scalar(
                 select(func.count(DailyGiftClaim.cycle_date)).where(
-                    DailyGiftClaim.telegram_id == actor,
-                    DailyGiftClaim.server_id == self.server_id,
+                    DailyGiftClaim.character_id == character_id
                 )
             )
             or 0

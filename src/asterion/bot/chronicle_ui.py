@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -21,7 +22,7 @@ from asterion.bot.benefits_ui import granted_lines
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.flavor_ui import with_flavor
-from asterion.bot.ui_format import points_text
+from asterion.bot.ui_format import back_home, points_text
 from asterion.domain.calendar_cycles import next_daily_reset, next_new_vigil
 from asterion.domain.chronicle import (
     CHAPTER_COUNT,
@@ -455,8 +456,13 @@ def vote_notice(option: Outcome) -> str:
 # --------------------------------------------------------------------- Trilha
 
 
+PASS_TEXT = (
+    "Libera a camada Premium da Trilha desta Crônica, inclusive nos Marcos já alcançados."
+)
+
+
 def render_trail(view: TrackView, result: ClaimResult | None = None) -> Screen:
-    lines = ["🧭 Trilha da Crônica", ""]
+    lines = []
     if result is not None:
         lines.append(f"Resgatado: {len(result.milestones)} recompensa(s).")
         lines.extend(granted_lines(result.granted))
@@ -464,7 +470,6 @@ def render_trail(view: TrackView, result: ClaimResult | None = None) -> Screen:
         lines.append("")
     lines.append(f"Pontos · {view.points}/{MAX_POINTS} · Marco {view.milestones}/{MILESTONE_COUNT}")
     lines.append(f"Repetíveis · {view.repeatable_points}/{view.repeatable_cap}")
-    lines.append(f"Passe da Crônica · {'ativo' if view.premium else 'inativo'}")
     upcoming = [m for m in sorted(FREE_TRACK) if m > view.milestones][:3]
     if upcoming:
         lines.extend(["", "Próximos Marcos Livres"])
@@ -481,9 +486,17 @@ def render_trail(view: TrackView, result: ClaimResult | None = None) -> Screen:
     rows = []
     if view.claimable and view.can_claim:
         rows.append([_button("Resgatar Disponíveis", "cr:trail:claim")])
+    rows.append([_button("📜 Passe da Crônica", "pay:pass")])
+    rows.append([_button("🧾 Meus Pedidos", "pay:orders:pass")])
     rows.append([_button("🌌 Crônica", "cr:root")])
-    rows.append([_button("← Benefícios", "bn:root")])
-    return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
+    rows.extend(back_home("bn:root"))
+    text = (
+        "🧭 <b>Trilha da Crônica</b>\n\n"
+        f"{escape(chr(10).join(lines))}\n\n"
+        f"📜 <b>Passe da Crônica</b> · <code>{'Ativo' if view.premium else 'Inativo'}</code>\n\n"
+        f"<i>{escape(PASS_TEXT)}</i>"
+    )
+    return Screen(text, _IMAGE, _keyboard(rows), "HTML")
 
 
 # ------------------------------------------------------------ Salão da Vigília

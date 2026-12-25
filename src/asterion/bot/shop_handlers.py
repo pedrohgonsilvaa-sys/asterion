@@ -18,7 +18,7 @@ from asterion.bot.shop_ui import (
     render_shop,
     render_terms,
 )
-from asterion.domain.payments import PRODUCTS
+from asterion.domain.payments import CHRONICLE_PASS, PATRON, PRODUCTS
 
 
 def shop_router(payments: PaymentService, images: dict[str, str]) -> Router:
@@ -36,7 +36,11 @@ def shop_router(payments: PaymentService, images: dict[str, str]) -> Router:
         elif data == "pay:pass":
             await show(query, render_pass(await payments.shop(actor)))
         elif data == "pay:orders":
-            await show(query, render_orders(await payments.orders(actor), datetime.now(UTC)))
+            orders = await payments.orders(actor, product=PATRON)
+            await show(query, render_orders(orders, datetime.now(UTC)))
+        elif data == "pay:orders:pass":
+            orders = await payments.orders(actor, product=CHRONICLE_PASS)
+            await show(query, render_orders(orders, datetime.now(UTC), CHRONICLE_PASS))
         elif len(parts) == 3 and parts[1] == "t" and parts[2] in PRODUCTS:
             price = payments.config.price(parts[2])
             if price is None or payments.provider is None:

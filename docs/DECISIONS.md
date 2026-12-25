@@ -169,3 +169,7 @@ Respostas do autor ao lote de perguntas (`docs/PENDENCIAS.md`). Cada item regist
 - **D-PEND-14:** a Sila compra itens não vinculados a 25% do valor de referência, arredondado para cima. Para o que se fabrica, a referência é 1,5× (materiais × P + taxa da receita); P por região é o da D-PEND-07, Fragmento vale 2× P e Catalisador 4× P. Vale para Materiais, Runas, Encantamentos, Receitas (mesmo valor do item que ensinam) e as poções de Vigor, Proteção, Dissipador e Resguardo. Cura, Antídoto e Purificação seguem a D-PEND-09.
 - **D-PEND-15:** não se vende item vestido, vinculado, travado, favoritado, aprimorado ou com Runa ou Encantamento, nem Núcleo, material especial ou de Flagelo, nem peça Lendária ou Mítica.
 - **D-PEND-16:** o estoque de equipamentos da Sila é de 3 unidades de cada, renovado a cada dia.
+
+### Dádiva Diária e Classificação (Pedro, 2026-12-25)
+- **D-PEND-17:** a Dádiva Diária vale por personagem, e não mais por conta (substitui o escopo "conta + servidor" do GDD §32.1). Personagem novo começa no Dia 1, mesmo que o anterior, apagado, já tenha resgatado no dia.
+- **D-PEND-18:** nas listas que usam o Nível, o Legado vem antes: Legado I no Nv. 1 fica acima de qualquer Nível sem Legado. O XP desempata.

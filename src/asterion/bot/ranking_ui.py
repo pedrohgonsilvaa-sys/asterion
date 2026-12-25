@@ -1,8 +1,7 @@
 """Classificação (auditoria visual, Fase C3 §24, seção O e 2ª revisão §7).
 
-Só o molde visual; a regra completa entra na Fase E4. Entram as listas que já têm dados
-no jogo: Nível, Classe, Raça e Elo (Classificação da Vigília). Guildas, Abates,
-Flagelos e Masmorras ainda não têm fonte de dados e ficam de fora até a Fase E4.
+Listas com dados: Nível, Classe, Raça, Elo (Classificação da Vigília), Abates (Desbravar)
+e Guildas (Ranking de Batalhas). Flagelos e Masmorras ainda mostram só o molde vazio.
 """
 
 from __future__ import annotations
@@ -10,8 +9,9 @@ from __future__ import annotations
 from html import escape
 
 from asterion.application.pvp import RankingView
-from asterion.application.ranking import LevelBoardView
+from asterion.application.ranking import GuildBoardView, LevelBoardView
 from asterion.bot.creation_ui import RACE_CONTENT, Screen
+from asterion.bot.guilds_ui import pack
 from asterion.bot.ui_format import (
     back_home,
     blocks,
@@ -27,6 +27,7 @@ from asterion.bot.ui_format import (
     pairs,
 )
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL, RACE_LABEL
+from asterion.domain.arena import PLACEMENT_MATCHES
 from asterion.domain.creation import CLASSES, RACES
 
 IMAGE = "menu.classificacao"
@@ -42,8 +43,6 @@ _ROMAN = ("", "I", "II", "III", "IV", "V")
 EMPTY_CATEGORIES = {
     "m": ("🗝️", "Masmorras"),
     "f": ("🐉", "Flagelos"),
-    "a": ("⚔️", "Abates"),
-    "g": ("🏰", "Guildas"),
 }
 EMPTY_CATEGORY_TEXT = (
     "Nenhum aventureiro ainda chegou até aqui. O ranking permanece vazio, aguardando os "
@@ -126,7 +125,34 @@ RACE_BOARDS = {
         "dia, e ninguém ainda conseguiu apagá-lo.",
     ),
 }
-EMPTY = "🚫 Nenhum aventureiro classificado ainda."
+KILLS_TITLE = "⚔️ Classificação de Abates"
+KILLS_TEXT = (
+    "Os caçadores mais incansáveis de Asterion. Cada número aqui é uma criatura a menos "
+    "rondando as estradas, e o Refúgio dorme um pouco mais tranquilo por causa deles."
+)
+GUILDS_TITLE = "🏰 Classificação das Guildas"
+GUILDS_TEXT = (
+    "As Guildas que mais se destacaram em Asterion. Uma bandeira só sobe até aqui quando "
+    "muita gente decide carregá-la junto e vence batalhas lado a lado."
+)
+# Lista vazia: aviso em itálico, sem emoji, dizendo como entrar nela.
+EMPTY = (
+    "Nenhum aventureiro foi classificado aqui ainda. O primeiro a seguir por este caminho "
+    "abrirá a lista, e o nome dele ficará no topo até que alguém o alcance."
+)
+EMPTY_ELO = (
+    "Nenhum aventureiro foi classificado ainda. Para entrar nesta lista, termine as "
+    f"{PLACEMENT_MATCHES} partidas de Colocação na Arena da Vigília: é nelas que o seu Elo é "
+    "definido. O primeiro a concluir abre a Classificação."
+)
+EMPTY_KILLS = (
+    "Nenhuma criatura foi abatida ainda. Vença lutas no Desbravar, sozinho ou em Grupo, e "
+    "cada criatura derrotada contará para o seu nome nesta lista."
+)
+EMPTY_GUILDS = (
+    "Nenhuma Guilda foi fundada ainda. A primeira bandeira erguida em Asterion abrirá esta "
+    "lista."
+)
 
 
 def _screen(text: str, rows) -> Screen:
@@ -190,37 +216,41 @@ def _page_line(page: int, pages: int) -> str | None:
 
 def _name_line(position: int, emoji: str, name: str, tag: str | None) -> str:
     shown = f"[{tag}] {name}" if tag else name
-    return f"<b>#{position} · {emoji} {escape(shown)}</b>"
+    return f"#{position} {emoji} <b>{escape(shown)}</b>"
+
+
+def _character_lines(row) -> list[str]:
+    """Mesmo molde do Social: #N, Classe, nome e Nível; o Legado, se houver, vem abaixo."""
+    emoji = CLASS_EMOJI.get(row.character_class, "👤")
+    name = _name_line(row.position, emoji, row.name, row.guild_tag)
+    lines = [f"{name} · {mono(f'Nv. {row.level}')}"]
+    if row.legacy_level:
+        lines.append(f"🏛️ Legado {_roman(row.legacy_level)}")
+    return lines
 
 
 def render_level_board(
     view: LevelBoardView, *, character_class: str | None = None, race: str | None = None
 ) -> Screen:
     """Nível geral, de uma Classe ou de uma Raça: um bloco por aventureiro."""
+    from asterion.bot.pvp_ui import player_buttons
+
     if character_class is not None:
         title, text = CLASS_BOARDS[character_class]
         heading = f"{CLASS_EMOJI[character_class]} {title}"
         callback, parent = f"rk:c:{character_class}", "rk:c"
+        origin = f"c{list(CLASSES).index(character_class)}"
     elif race is not None:
         title, text = RACE_BOARDS[race]
         heading = f"{_race_emoji(race)} {title}"
         callback, parent = f"rk:r:{race}", "rk:r"
+        origin = f"r{list(RACES).index(race)}"
     else:
         heading, text, callback, parent = LEVEL_TITLE, LEVEL_TEXT, "rk:lv", "rk:root"
+        origin = "l"
     listing = [
         "\n".join(
-            (
-                _name_line(
-                    row.position,
-                    CLASS_EMOJI.get(row.character_class, "👤"),
-                    row.name,
-                    row.guild_tag,
-                ),
-                # Molde 24: a linha do Legado só aparece para quem já tem Legado.
-                *([f"⭐ {mono(f'Legado {_roman(row.legacy_level)}')}"] if row.legacy_level else []),
-                f"📈 {mono(f'Nv. {row.level}')}",
-                f"✨ {mono(f'{number(row.total_xp)} XP')}",
-            )
+            (*_character_lines(row), f"✨ {mono(f'{number(row.total_xp)} XP')}")
         )
         for row in view.rows
     ]
@@ -235,15 +265,84 @@ def render_level_board(
             narrative(text),
             page_info,
             position_info,
-            "\n\n".join(listing) if listing else EMPTY,
+            "\n\n".join(listing) if listing else narrative(EMPTY),
         ),
-        [nav, *back_home(parent)],
+        [*player_buttons(view.rows, origin), nav, *back_home(parent)],
+    )
+
+
+def render_kills_board(view: LevelBoardView) -> Screen:
+    """Abates no Desbravar (molde O.6)."""
+    from asterion.bot.pvp_ui import player_buttons
+
+    listing = [
+        "\n".join(
+            (
+                *_character_lines(row),
+                f"🐾 {mono(_plural(row.kills, 'Abate', 'Abates'))}",
+            )
+        )
+        for row in view.rows
+    ]
+    return _screen(
+        blocks(
+            f"<b>{escape(KILLS_TITLE)}</b>",
+            narrative(KILLS_TEXT),
+            _page_line(view.page, view.pages),
+            field("📍", "Sua Posição", f"#{view.own_position}") if view.own_position else None,
+            "\n\n".join(listing) if listing else narrative(EMPTY_KILLS),
+        ),
+        [
+            *player_buttons(view.rows, "a"),
+            page_nav(view.page, view.pages, lambda page: f"rk:a:{page}"),
+            *back_home("rk:root"),
+        ],
+    )
+
+
+def _plural(value: int, one: str, many: str) -> str:
+    return f"{number(value)} {one if value == 1 else many}"
+
+
+def render_guild_board(view: GuildBoardView) -> Screen:
+    """Guildas: #N abre a página da Guilda; ao lado, 📨 pede entrada, 🗑️ cancela, 🚪 sai."""
+    listing, buttons = [], []
+    for row in view.rows:
+        listing.append(
+            f"{_name_line(row.position, row.symbol, row.name, row.tag)}\n"
+            f"👥 {mono(_plural(row.member_count, 'Membro', 'Membros'))}\n"
+            f"🏆 {mono(_plural(row.wins, 'Vitória', 'Vitórias'))}\n"
+            f"🤝 {mono(_plural(row.draws, 'Empate', 'Empates'))}\n"
+            f"❌ {mono(_plural(row.losses, 'Derrota', 'Derrotas'))}"
+        )
+        key = pack(row.guild_id)
+        line = [button(f"#{row.position} {row.symbol}", f"guild:page:{key}:r")]
+        if row.is_own:
+            line.append(button("🚪", f"guild:leave:{key}"))
+        elif row.pending_application is not None:
+            line.append(button("🗑️", f"guild:cancelapp:{pack(row.pending_application)}"))
+        elif row.can_apply:
+            line.append(button("📨", f"guild:apply:{key}"))
+        buttons.append(line)
+    return _screen(
+        blocks(
+            f"<b>{escape(GUILDS_TITLE)}</b>",
+            narrative(GUILDS_TEXT),
+            _page_line(view.page, view.pages),
+            field("📍", "Sua Guilda", f"#{view.own_position}") if view.own_position else None,
+            "\n\n".join(listing) if listing else narrative(EMPTY_GUILDS),
+        ),
+        [
+            *buttons,
+            page_nav(view.page, view.pages, lambda page: f"rk:g:{page}"),
+            *back_home("rk:root"),
+        ],
     )
 
 
 def render_elo_board(view: RankingView) -> Screen:
     """Elo: os dados da Classificação da Vigília, no molde das outras listas."""
-    from asterion.bot.pvp_ui import elo_emoji
+    from asterion.bot.pvp_ui import elo_emoji, player_buttons
 
     listing = [
         "\n".join(
@@ -274,7 +373,7 @@ def render_elo_board(view: RankingView) -> Screen:
             f"<b>{escape(ELO_TITLE)}</b>",
             narrative(ELO_TEXT),
             info,
-            "\n\n".join(listing) if listing else EMPTY,
+            "\n\n".join(listing) if listing else narrative(EMPTY_ELO),
         ),
-        [nav, *back_home("rk:root")],
+        [*player_buttons(view.highlights, "e"), nav, *back_home("rk:root")],
     )

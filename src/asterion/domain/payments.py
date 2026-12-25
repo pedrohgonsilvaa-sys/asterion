@@ -66,7 +66,8 @@ PATRON_COSMETIC_IDS = frozenset(cosmetic_id for cosmetic_id, _, _ in PATRON_COSM
 REFUND_WINDOW = timedelta(days=7)
 REFUND_FLAG_THRESHOLD = 2
 
-TERMS_VERSION = "2026-11-11"
+# Muda sempre que o preço ou o texto dos termos mudar: botões antigos deixam de valer.
+TERMS_VERSION = "2026-12-24"
 
 _NSU_PREFIX = "ast1"
 _SERVER = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
