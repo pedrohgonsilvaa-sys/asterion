@@ -191,11 +191,11 @@ def granted_html(granted: Granted) -> list[str]:
 
 
 def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> Screen:
-    """Dádiva Diária (Fase C3 §26): um dia por bloco; ✅ resgatado, ❌ ainda não."""
+    """Dádiva Diária (Fase C3 §26): um dia por bloco; ✅ resgatado, ⬜️ ainda não."""
     days = []
     for index, bundle in enumerate(DAILY_GIFT, start=1):
         done = index <= len(view.claimed_dates)
-        mark = "✅" if done else "❌"
+        mark = "✅" if done else "⬜️"
         lines = [f"{mark} <b>Dia {index}</b>", *_bundle_lines(bundle, view.region)]
         if done:
             lines.append(f"📆 Resgatado em {view.claimed_dates[index - 1]:%d/%m}")

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.consumables import daily_consumable_cycle
 from asterion.application.item_escrow import return_to_owner
 from asterion.domain.engagement import DAILY_GIFT, Bundle, bundle_materials, material_name
+from asterion.domain.oaths import region_for_level
 from asterion.infrastructure.db.models import Character, DailyGiftClaim, WorldState
 
 
@@ -39,7 +40,7 @@ class Granted:
 class DailyGiftView:
     next_day: int
     claimed_today: bool
-    # Região atual: define os materiais e o Pó de Têmpera de cada dia (None = Prólogo).
+    # Região da faixa de nível: define os materiais e o Pó de Têmpera (nunca aparece na tela).
     region: str | None = None
     # Datas (ciclos) dos dias já resgatados na rodada atual: o item i é o Dia i+1.
     claimed_dates: tuple[date, ...] = ()
@@ -96,9 +97,7 @@ class DailyGiftService:
             character = await self._character(session, actor)
             claimed = await self._claim_of(session, character.id, cycle)
             total = await self._claim_count(session, character.id)
-            region = await session.scalar(
-                select(WorldState.region).where(WorldState.character_id == character.id)
-            )
+            region = region_for_level(character.level)
             done = total % len(DAILY_GIFT)
             if done == 0 and total > 0 and claimed is not None:
                 done = len(DAILY_GIFT)
@@ -134,7 +133,11 @@ class DailyGiftService:
                 )
             )
             granted = await grant_bundle(
-                session, character, DAILY_GIFT[day - 1], f"benefit:daily:{cycle.isoformat()}"
+                session,
+                character,
+                DAILY_GIFT[day - 1],
+                f"benefit:daily:{cycle.isoformat()}",
+                region=region_for_level(character.level),
             )
             return DailyGiftResult(day, False, granted)
 
