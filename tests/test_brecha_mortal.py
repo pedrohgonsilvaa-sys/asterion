@@ -616,7 +616,7 @@ def test_brecha_mortal_detail_combat_hud_keep_equipped_action_context():
     resolved = act(state, BRECHA_ID, target_id="enemy")
     line = event_line(resolved, _event(resolved), viewer_key="player")
     assert "Brecha Mortal" not in line
-    assert "PER da ação · +10%" in line
+    assert "PRE da ação · +10%" in line
 
 
 @pytest.mark.asyncio

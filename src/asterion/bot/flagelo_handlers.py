@@ -23,8 +23,10 @@ from aiogram.exceptions import (
 from aiogram.filters import CommandStart
 from aiogram.types import CallbackQuery, Message
 
+from asterion.application.account import private_notice_allowed
 from asterion.application.flagelos import (
     NOTICE_TOPIC,
+    REWARD_TOPIC,
     CombatScreen,
     FlageloError,
     FlageloService,
@@ -50,6 +52,7 @@ from asterion.bot.flagelo_ui import (
 )
 from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.bot.media import resolve_asset_file
+from asterion.bot.telegram_outbox import OutboundTelegram, send_outbox_message
 from asterion.domain import flagelos as fl
 
 logger = logging.getLogger(__name__)
@@ -468,4 +471,37 @@ def register_flagelo_notices(
     return deliver
 
 
-__all__ = ["community_target", "flagelo_router", "notice_target", "register_flagelo_notices"]
+def register_flagelo_rewards(service: FlageloService):
+    """Liga ``flagelo.reward_notice``: a tela Flagelo Derrotado chega como mensagem privada.
+
+    Vai para todo participante pago, com a tela da luta aberta ou não. Respeita a preferência
+    de avisos de Eventos do jogador.
+    """
+
+    async def deliver(payload: Mapping[str, Any], *, bot: Any = None) -> None:
+        actor = int(payload["telegram_id"])
+        if not await private_notice_allowed(service.sessions, service.server_id, actor, "events"):
+            return
+        try:
+            outcome = await service.outcome(actor, UUID(str(payload["event_id"])))
+        except FlageloError as error:  # personagem apagado depois da luta
+            raise PermanentOutboxError(f"flagelo reward: {error.code}") from error
+        if outcome is None or not outcome.reward:
+            return
+        screen = render_outcome(outcome)
+        message = OutboundTelegram(
+            actor, screen.text, "", reply_markup=screen.keyboard, parse_mode=screen.parse_mode
+        )
+        await send_outbox_message(message.payload(), bot=bot)
+
+    OUTBOX_HANDLERS[REWARD_TOPIC] = deliver
+    return deliver
+
+
+__all__ = [
+    "community_target",
+    "flagelo_router",
+    "notice_target",
+    "register_flagelo_notices",
+    "register_flagelo_rewards",
+]

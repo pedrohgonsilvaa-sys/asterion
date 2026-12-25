@@ -30,7 +30,11 @@ from asterion.bot.expedition_handlers import (
     expedition_notice_target,
     register_expedition_notices,
 )
-from asterion.bot.flagelo_handlers import notice_target, register_flagelo_notices
+from asterion.bot.flagelo_handlers import (
+    notice_target,
+    register_flagelo_notices,
+    register_flagelo_rewards,
+)
 from asterion.bot.guild_battle_handlers import (
     guild_battle_notice_target,
     register_guild_battle_notices,
@@ -193,6 +197,7 @@ def build_round_scheduler() -> AsyncIOScheduler:
         *notice_target(settings),
         lambda: get_settings().creation_images,
     )
+    register_flagelo_rewards(flagelos)
 
     scheduler.add_job(
         flagelos.tick,

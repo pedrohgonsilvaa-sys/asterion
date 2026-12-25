@@ -100,7 +100,7 @@ _DEFINITIONS = (
         "🎯",
         "Precisão",
         "Mira Perfeita",
-        "Até 4 Miras no alvo; cada Mira concede +3% PER e 4 Miras também "
+        "Até 4 Miras no alvo; cada Mira concede +3% PRE e 4 Miras também "
         "concedem +6% CRIT.",
         D("-.01"),
         D(".07"),

@@ -12,7 +12,6 @@ Modos:
 - evolucao: grau +0 a +10 e Comum a Mitico, contra Raro +3;
 - talentos: cada Talento sozinho contra nenhum Talento;
 - artes: 48 trios sorteados por Caminho; mostra quanto a luta melhora quando a Arte esta no trio;
-- lendarios: cada efeito Lendario na arma, contra nenhum.
 
 Uso: python scripts/sim_variantes.py MODO LUTAS [--niveis 30,60] [--semente b] [--processos 8]
 """
@@ -33,7 +32,6 @@ import sim_pvp
 from sim_caminhos import ELITE
 from sim_desbravar import damage_arts, known_arts, play, potions_for, region_of, road
 from sim_jogador_real import loadout, pick_arts
-from sim_lendarios import EFFECTS, with_effect
 from sim_pvp import fight, set_build
 from sim_subatributos import FOCUS, build, component, reshape
 
@@ -130,9 +128,6 @@ def variants(mode, path, level):
     base = (usual, arts, BASE_RACE)
     if mode == "racas":
         return base, {race: (usual, arts, race) for race in RACES}
-    if mode == "lendarios":
-        return base, {name: (with_effect(usual, value), arts, BASE_RACE)
-                      for name, value in EFFECTS.items()}
     if mode == "espaco":
         found = {}
         for name in FOCUS:
@@ -210,8 +205,7 @@ def line(rows) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("modo", choices=("racas", "espaco", "evolucao", "talentos", "artes",
-                                         "lendarios"))
+    parser.add_argument("modo", choices=("racas", "espaco", "evolucao", "talentos", "artes"))
     parser.add_argument("lutas", type=int)
     parser.add_argument("--niveis", default="30,60")
     parser.add_argument("--caminhos", default="")

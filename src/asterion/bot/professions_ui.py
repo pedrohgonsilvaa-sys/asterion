@@ -24,6 +24,7 @@ from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_modifications import displayed_potency, enchantment_potency_for
+from asterion.domain.flagelo_catalog import TEMPLATES_BY_ID as FLAGELO_TEMPLATES_BY_ID
 from asterion.domain.item_descriptions import (
     CONSUMABLE_DESCRIPTIONS,
     consumable_origin,
@@ -152,6 +153,10 @@ def _recipe_icon_rarity(recipe: RecipeDefinition) -> str:
 def recipe_tipo(recipe: RecipeDefinition) -> str:
     """Tipo do produto: o texto aprovado ou, no catálogo regional, a arma ou a Classe."""
     template = regional_template(recipe.output_id)
+    if piece := FLAGELO_TEMPLATES_BY_ID.get(recipe.output_id or ""):
+        if weapon := weapon_definition(piece.weapon_type_id):
+            return weapon.form_label
+        template = piece
     if template is None:
         return RECIPE_TEXTS.get(recipe.name, ("", ""))[1]
     if weapon := weapon_definition(getattr(template, "weapon_type_id", None)):

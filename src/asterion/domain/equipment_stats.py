@@ -22,7 +22,6 @@ from asterion.domain.equipment_modifications import (
     rune_family_attribute,
     rune_potency_for,
 )
-from asterion.domain.legendary_effects import equipped_legendaries, legendary_id_of
 from asterion.domain.regional_equipment import (
     ARMOR_CLASS_BONUS,
     ARMOR_CLASSES,
@@ -170,7 +169,6 @@ class EquippedItemSnapshot:
     enchantment: InstalledComponent | None = None
     runes: tuple[tuple[str, InstalledComponent], ...] = ()
     armor_class: str | None = None
-    legendary_id: str | None = None
 
     def to_data(self) -> dict[str, Any]:
         data = {
@@ -193,8 +191,6 @@ class EquippedItemSnapshot:
         }
         if self.item_slot == "2H":
             data["runes"] = {key: value.to_data() for key, value in self.runes}
-        if self.legendary_id is not None:
-            data["special_effect_id"] = self.legendary_id
         return data
 
 
@@ -206,11 +202,6 @@ class EquipmentConfigurationSnapshot:
     items: tuple[EquippedItemSnapshot, ...] = ()
     selected_path: str | None = None
     talent_choices: tuple[tuple[int, str], ...] = ()
-
-    @property
-    def legendary_ids(self) -> tuple[str, ...]:
-        """Efeitos dos Lendários de masmorra equipados."""
-        return equipped_legendaries(self.items)
 
     def contribution(self) -> EquipmentStatContribution:
         slots: set[EquipmentSlot] = set()
@@ -377,7 +368,6 @@ def item_snapshot_from_persisted(
         enchantment=enchantment,
         runes=runes,
         armor_class=armor_class,
-        legendary_id=legendary_id_of(payload),
     )
 
 

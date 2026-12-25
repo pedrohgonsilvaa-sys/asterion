@@ -140,7 +140,7 @@ def render_attributes(view: AttributesView) -> Screen:
         f"⚔️ ATQ · {_format_number(view.attack)}",
         f"🛡️ DEF · {_format_number(view.defense)}",
         f"💨 AGI · {_format_number(view.agility)}",
-        f"🗡️ PER · {_format_number(view.perception)}",
+        f"🗡️ PRE · {_format_number(view.perception)}",
         "",
         f"💥 Crítico · {_format_number(view.critical)}%",
         f"💨 Esquiva · {_format_number(view.evasion)}%",

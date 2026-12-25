@@ -15,6 +15,7 @@ from asterion.domain.flagelo_catalog import WEAPON_ROWS as _FLAGELO_WEAPON_ROWS
 WEAPON_FORM_LABELS = {
     "weapon.form.sword": "Espada",
     "weapon.form.dagger": "Adaga",
+    "weapon.form.throwing_dagger": "Adaga de Arremesso",
     "weapon.form.axe": "Machado",
     "weapon.form.hammer": "Martelo",
     "weapon.form.spear": "Lança",
@@ -395,7 +396,7 @@ _BASE_WEAPON_ROWS = (
     (
         "weapon.type.base.adaga_de_arremesso",
         "Adaga de Arremesso",
-        "weapon.form.dagger",
+        "weapon.form.throwing_dagger",
         "weapon.hands.one",
         "weapon.slot.main_only",
         ("weapon.compat.ranged",),
@@ -529,8 +530,16 @@ _BASE_WEAPON_ROWS = (
         (),
     ),
 )
-# O Despertar dos Flagelos (espec. final §10): 18 armas com metadata explícita.
-_ALL_WEAPON_ROWS = (*_CANONICAL_WEAPON_ROWS, *_BASE_WEAPON_ROWS, *_FLAGELO_WEAPON_ROWS)
+# O Despertar dos Flagelos: as 20 armas de cada conjunto copiam a arma base do mesmo tipo.
+_BASE_ROW_BY_ID = {row[0]: row for row in _BASE_WEAPON_ROWS}
+_ALL_WEAPON_ROWS = (
+    *_CANONICAL_WEAPON_ROWS,
+    *_BASE_WEAPON_ROWS,
+    *(
+        (weapon_id, name, *_BASE_ROW_BY_ID[base_id][2:])
+        for weapon_id, name, base_id in _FLAGELO_WEAPON_ROWS
+    ),
+)
 _CANONICAL_WEAPON_IDS = frozenset(row[0] for row in _ALL_WEAPON_ROWS)
 WEAPON_DEFINITIONS = MappingProxyType(
     {

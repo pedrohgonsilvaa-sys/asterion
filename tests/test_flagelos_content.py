@@ -1,4 +1,4 @@
-"""O Despertar dos Flagelos — conteúdo final: 54 templates, 54 Receitas, custos, armas,
+"""O Despertar dos Flagelos — conteúdo final: 252 templates e Receitas, custos, armas,
 materialização, Bestiário/Códice e esquiva global no lote (sem banco)."""
 
 from __future__ import annotations
@@ -15,12 +15,16 @@ from asterion.domain import flagelo_lore as lore
 from asterion.domain import flagelos as fl
 from asterion.domain import veu_combat as vc
 from asterion.domain.economy import crowns_per_level
+from asterion.domain.equipment_nouns import WEAPON_NOUNS
+from asterion.domain.equipment_texts import equipment_description as equipment_text
+from asterion.domain.item_descriptions import equipment_description
 from asterion.domain.professions import (
     MATERIAL_NAMES,
     RECIPE_BY_ID,
     recipe_crown_cost,
     recipe_materials,
 )
+from asterion.domain.regional_equipment import armor_class_of
 from asterion.domain.road import materialize_equipment
 from asterion.domain.rounding import ceil_int
 from asterion.domain.weapon_metadata import (
@@ -136,28 +140,48 @@ SLOT_SPEC = {
 # ------------------------------------------------------------------ catálogo
 
 
-def test_54_templates_in_spec_order_with_names_slots_and_rarity():
-    assert len(cat.TEMPLATES) == 54
-    assert tuple(t.name for t in cat.TEMPLATES) == SPEC_NAMES
-    assert [t.number for t in cat.TEMPLATES] == list(range(1, 55))
-    assert len({t.template_id for t in cat.TEMPLATES}) == 54
+ORIGINALS = tuple(t for t in cat.TEMPLATES if t.source_name)
+
+
+def test_each_flagelo_has_the_full_set_named_after_it():
+    assert len(cat.TEMPLATES) == 252
+    assert [t.number for t in cat.TEMPLATES] == list(range(1, 253))
+    assert len({t.template_id for t in cat.TEMPLATES}) == 252
+    assert len({t.name for t in cat.TEMPLATES}) == 252
     for template in cat.TEMPLATES:
         rarity, sw, profession = SLOT_SPEC[template.slot]
+        if template.armor_class:
+            light = template.armor_class in {"veste", "leve"}
+            profession = "leatherworker" if light else "blacksmith"
         assert (template.rarity, template.sw, template.profession_id) == (rarity, sw, profession)
-    assert Counter(t.slot for t in cat.TEMPLATES) == {slot: 6 for slot in SLOT_SPEC}
+        assert armor_class_of(slot=template.slot, template_id=template.template_id) == (
+            template.armor_class
+        )
     for flagelo_id, templates in cat.TEMPLATES_BY_FLAGELO.items():
-        assert len(templates) == 9, flagelo_id
-        assert tuple(t.slot for t in templates) == tuple(SLOT_SPEC)
+        assert len(templates) == 42, flagelo_id
+        boss = fl.FLAGELOS_BY_ID[flagelo_id].flagelo.short_name
+        assert all(t.name.endswith(f" de {boss}") for t in templates)
+        assert {t.weapon_slug for t in templates if t.weapon_slug} == set(WEAPON_NOUNS)
+        assert Counter(t.armor_class for t in templates if t.armor_class) == {
+            "veste": 4, "leve": 4, "media": 4, "pesada": 4,
+        }  # fmt: skip
 
 
-def test_54_recipes_with_the_spec_ids_one_per_template():
-    expected = [rid for ids in SPEC_RECIPE_IDS.values() for rid in ids]
-    assert [t.recipe_id for t in cat.TEMPLATES] == expected
-    assert len(set(expected)) == 54
+def test_the_54_original_pieces_keep_their_ids_slots_and_texts():
+    assert {t.source_name for t in ORIGINALS} == set(SPEC_NAMES) and len(ORIGINALS) == 54
+    assert Counter(t.slot for t in ORIGINALS) == {slot: 6 for slot in SLOT_SPEC}
+    for template in ORIGINALS:
+        own = equipment_text(template.source_name, template.template_id)
+        assert own and equipment_description(template.name, template.template_id).startswith(own)
+
+
+def test_recipes_with_the_spec_ids_one_per_template():
+    for region, ids in SPEC_RECIPE_IDS.items():
+        assert {t.recipe_id for t in ORIGINALS if t.region == region} == set(ids)
     flagelo_recipes = [
         r for r in RECIPE_BY_ID.values() if r.recipe_id.startswith("recipe.flagelo.")
     ]
-    assert len(flagelo_recipes) == 54
+    assert len(flagelo_recipes) == 252
     for template in cat.TEMPLATES:
         recipe = RECIPE_BY_ID[template.recipe_id]
         assert recipe.unlock_id == template.recipe_id  # só aparece depois de descoberta
@@ -167,9 +191,10 @@ def test_54_recipes_with_the_spec_ids_one_per_template():
         assert recipe.rarity == template.rarity and recipe.sw == template.sw
         assert recipe.profession_id == template.profession_id
         assert recipe.grade == template.grade
-    for region, ids in SPEC_RECIPE_IDS.items():
-        flagelo_id = cat.FLAGELO_OF_REGION[region]
-        assert fl.FLAGELOS_BY_ID[flagelo_id].flagelo.recipe_unlock_ids() == ids
+    for flagelo_id, templates in cat.TEMPLATES_BY_FLAGELO.items():
+        assert fl.FLAGELOS_BY_ID[flagelo_id].flagelo.recipe_unlock_ids() == tuple(
+            t.recipe_id for t in templates
+        )
 
 
 def test_grade_and_profession_requirement_follow_the_global_tables():
@@ -215,7 +240,7 @@ def test_recipe_cost_is_the_global_formula_times_sw_plus_flagelo_fragment(
 
 
 def test_basic_split_uses_the_regional_profession_proportion():
-    tdo = {t.slot: t for t in cat.TEMPLATES if t.region == "tdo"}
+    tdo = {t.slot: t for t in ORIGINALS if t.region == "tdo"}
     smith = recipe_materials(RECIPE_BY_ID[tdo["Principal"].recipe_id], 10)
     assert [(m.material_id, m.quantity) for m in smith[:2]] == [
         ("material.tdo.ferro_de_fuligem", 14),
@@ -286,47 +311,28 @@ def test_legendary_nucleus_is_the_second_dungeon_core_and_fragments_are_named():
 # ------------------------------------------------------------------ armas
 
 
-def test_weapon_metadata_is_explicit_and_canonical():
-    forms = {
-        "tdo": "weapon.form.hammer",
-        "vde": "weapon.form.sword",
-        "nareth": "weapon.form.bow",
-        "varzeas": "weapon.form.hammer",
-        "altos": "weapon.form.hammer",
-        "confins": "weapon.form.bow",
-    }
+def test_weapons_copy_the_base_weapon_of_the_same_type():
     weapons = [t for t in cat.TEMPLATES if t.slot in {"Principal", "Secundária", "2H"}]
-    assert len(weapons) == 18
+    assert len(weapons) == 120
     for template in weapons:
         definition = WEAPON_DEFINITIONS[template.weapon_type_id]
+        base_id = f"weapon.type.base.{template.weapon_slug}"
+        base = WEAPON_DEFINITIONS[base_id]
         assert definition.item_name == template.name
-        assert definition.persisted_item_slot == template.slot
+        assert definition.persisted_item_slot == template.slot == base.persisted_item_slot
+        assert (definition.weapon_form, definition.handedness) == (
+            base.weapon_form,
+            base.handedness,
+        )
+        assert definition.compatibility_tags == base.compatibility_tags
         assert weapon_type_id_for_recipe(template.recipe_id) == template.weapon_type_id
         identity = weapon_identity_for_type(template.weapon_type_id)
+        assert identity == weapon_identity_for_type(base_id)
         assert WEAPON_IDENTITIES[identity].handedness == definition.handedness
-        if template.slot == "Principal":
-            assert (definition.weapon_form, definition.handedness) == (
-                "weapon.form.sword",
-                "weapon.hands.one",
-            )
-            assert definition.compatibility_tags == {"weapon.compat.melee"}
-        elif template.slot == "Secundária":
-            assert (definition.weapon_form, definition.handedness) == (
-                "weapon.form.dagger",
-                "weapon.hands.one",
-            )
-        else:
-            assert definition.weapon_form == forms[template.region]
-            assert definition.handedness == "weapon.hands.two"
-            expected = (
-                {"weapon.compat.bow", "weapon.compat.ranged"}
-                if forms[template.region].endswith("bow")
-                else {"weapon.compat.melee"}
-            )
-            assert definition.compatibility_tags == expected
-    # Armadura sem classe mecânica e sem metadata de arma.
+    throwing = next(t for t in weapons if t.weapon_slug == "adaga_de_arremesso")
+    assert WEAPON_DEFINITIONS[throwing.weapon_type_id].form_label == "Adaga de Arremesso"
     for template in cat.TEMPLATES:
-        if template.slot not in {"Principal", "Secundária", "2H"}:
+        if template not in weapons:
             assert template.weapon_type_id is None
 
 
@@ -357,11 +363,11 @@ def test_every_template_materializes_at_plus_zero_with_the_global_materializer(t
         )
 
 
-def test_equipment_template_is_uniform_one_in_nine_with_duplicates():
+def test_equipment_template_is_uniform_one_in_42_with_duplicates():
     for flagelo_id in fl.FLAGELO_EQUIPMENT_TEMPLATES:
-        draws = Counter(fl.equipment_template(f"evt{i}", flagelo_id) for i in range(9000))
+        draws = Counter(fl.equipment_template(f"evt{i}", flagelo_id) for i in range(21_000))
         assert set(draws) == set(fl.FLAGELO_EQUIPMENT_TEMPLATES[flagelo_id])
-        assert all(800 < count < 1200 for count in draws.values()), draws
+        assert all(380 < count < 620 for count in draws.values()), draws
     # Mesmo evento sorteia o mesmo template (retry/restart); eventos diferentes podem repetir.
     assert fl.equipment_template("evt", "varkhenn") == fl.equipment_template("evt", "varkhenn")
 
@@ -377,7 +383,7 @@ def test_recipe_discovery_is_one_uniform_unknown_and_none_when_all_known():
     total = sum(hits.values())
     assert 0.23 < total / 20_000 < 0.27
     assert set(hits) == set(unknown)
-    assert all(abs(count - total / 9) < total / 9 * 0.2 for count in hits.values())
+    assert all(abs(count - total / 42) < total / 42 * 0.4 for count in hits.values())
     assert fl.recipe_roll("evt", character, []) is None
 
 

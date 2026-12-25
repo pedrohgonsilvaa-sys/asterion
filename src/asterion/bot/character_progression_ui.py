@@ -110,11 +110,11 @@ _TALENT_STAT_EMOJI = {
     "ATQ": "⚔️",
     "DEF": "🛡️",
     "AGI": "💨",
-    "PER": "🎯",
+    "PRE": "🎯",
     "CRIT": "💥",
     "Esquiva": "⚡️",
 }
-_TALENT_STAT_GAIN = re.compile(r"\+\d+(?:,\d+)?% (HP|ATQ|DEF|AGI|PER|CRIT|Esquiva)\b")
+_TALENT_STAT_GAIN = re.compile(r"\+\d+(?:,\d+)?% (HP|ATQ|DEF|AGI|PRE|CRIT|Esquiva)\b")
 # Sem atributo ganho: o emoji vem do que o Talento mexe (v1.4). A ordem importa.
 _TALENT_EFFECT_KEYWORDS = (
     (re.compile(r"recebido|dano de DoT|magnitude"), "🛡️"),
@@ -238,7 +238,7 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
     )
 
 
-_TALENT_SIMPLE_GAIN = re.compile(r"^\+\d+(?:,\d+)?% (?:HP|ATQ|DEF|AGI|PER|CRIT|Esquiva|Bloqueio)$")
+_TALENT_SIMPLE_GAIN = re.compile(r"^\+\d+(?:,\d+)?% (?:HP|ATQ|DEF|AGI|PRE|CRIT|Esquiva|Bloqueio)$")
 # Efeitos curtos e objetivos que cabem no cartão (v1.5); o resto fica na descrição.
 TALENT_CARD_EFFECTS = {
     "talent.tecelao.trama_duradoura": "Duração da Trama (2T → 3T)",
@@ -527,7 +527,7 @@ def _effect_lines(effects) -> list[str]:
         "attack": "ATQ",
         "defense": "DEF",
         "agility": "AGI",
-        "per": "PER",
+        "per": "PRE",
         "crit": "CRIT",
         "evasion": "Esquiva",
         "block": "Bloqueio",
@@ -696,7 +696,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 "🛡️ Com Retaliação ativa no início da ação · "
-                f"+{modifier.magnitude:g}% PER"
+                f"+{modifier.magnitude:g}% PRE"
             )
         elif (
             modifier.condition.kind == "class_resource_at_least"
@@ -713,7 +713,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 "🎯 Contra alvo com DoT ou Debuff normal válido no início da ação · "
-                f"+{modifier.magnitude:g}% PER"
+                f"+{modifier.magnitude:g}% PRE"
             )
         elif (
             modifier.condition.kind == "target_has_normal_debuff"
@@ -768,10 +768,10 @@ def _art_mechanics_lines(action) -> list[str]:
             lines.append(f"🎯 Consome {resource_use.consume} Miras do alvo {timing}")
     if action.per_bonus_if_target_poisoned:
         lines.append(
-            f"🎯 Contra alvo Envenenado · +{action.per_bonus_if_target_poisoned:g}% PER"
+            f"🎯 Contra alvo Envenenado · +{action.per_bonus_if_target_poisoned:g}% PRE"
         )
     if action.actor_per_bonus:
-        lines.append(f"🎯 PER na ação · +{action.actor_per_bonus:g}%")
+        lines.append(f"🎯 PRE na ação · +{action.actor_per_bonus:g}%")
     if action.self_barrier_debuff_magnitude_reduction:
         lines.append(
             "🛡️ Barreira reduz em "
@@ -969,7 +969,7 @@ def _extra_line_html(line: str) -> str:
 
 _STAT_NAMES = (
     (re.compile(r"\bCRIT\b"), "Crítico"),
-    (re.compile(r"\bPER\b"), "Precisão"),
+    (re.compile(r"\b(?:PER|PRE)\b"), "Precisão"),
 )
 # Rótulos de linhas que só repetem números que a descrição da Arte já conta por extenso.
 _REDUNDANT_LABELS = (

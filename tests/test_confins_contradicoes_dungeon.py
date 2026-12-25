@@ -1,6 +1,6 @@
 from copy import deepcopy
 from decimal import ROUND_CEILING, Decimal
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import func, select
@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from asterion.application.bestiary import (
     CONFINS_CONTRADICOES_BOSS_MASTERY,
 )
-from asterion.application.crafting import CraftingService
+from asterion.application.crafting import CraftingErrorCode, CraftingRejected, CraftingService
 from asterion.application.dungeons import (
     CONFINS_CONTRADICOES_FAMILY_ID,
     DUNGEON_FAMILIES,
@@ -478,9 +478,7 @@ async def _clear_chamber_run(
 
 
 @pytest.mark.asyncio
-async def test_confins_contradicoes_recipe_craft_uses_canonical_weapon_metadata_postgres(
-    database,
-):
+async def test_confins_contradicoes_special_recipe_is_off_and_takes_nothing_postgres(database):
     actor = 992_107
     character_id = await _seed_active_professions(database, actor, "blacksmith", "alchemist")
     await _set_profession_level(database, character_id, "blacksmith", 15)
@@ -507,48 +505,22 @@ async def test_confins_contradicoes_recipe_craft_uses_canonical_weapon_metadata_
             )
         )
     service = CraftingService(database[1], "ocaso")
-    preview = await service.preview(actor, CONFINS_CONTRADICOES_RECIPE_UNLOCK)
-    assert preview is not None
-    assert preview.item_level == 60 and preview.crown_cost == 50
-    assert {item.material_id: item.required for item in preview.ingredients} == {
-        "material.confins.ferro_baliza": 7,
-        "material.confins.po_referencia": 3,
-        "material.tdo.catalisador_elite_vi": 2,
-        "material.tdo.fragmento_aprimoramento_vi": 6,
-        CONFINS_CONTRADICOES_CORE_ID: 1,
-    }
-    crafted = await service.commit(actor, preview.receipt_id)
-    repeated = await service.commit(actor, preview.receipt_id)
-    assert crafted is not None and repeated is not None
-    equipment_item_id = crafted.output_payload["equipment_item_id"]
-    assert repeated.output_payload["equipment_item_id"] == equipment_item_id
-    assert (
-        crafted.output_payload["equipment"]["weapon_type_id"]
-        == "equipment.confins.special.guarda_duas_versoes"
-    )
-    assert crafted.output_payload["equipment"]["slot"] == "Secundária"
-    assert crafted.output_payload["equipment"]["enhancement"] == 0
+    # Peça de receita especial desligada (autor, 2026-12-25): nem quem conhece a Receita fabrica.
+    with pytest.raises(CraftingRejected) as rejected:
+        await service.preview(actor, CONFINS_CONTRADICOES_RECIPE_UNLOCK)
+    assert rejected.value.code == CraftingErrorCode.UNKNOWN_RECIPE
 
     async with database[1]() as session:
         character = await session.get(Character, character_id)
-        equipment = await session.get(EquipmentItem, UUID(equipment_item_id))
-        assert character is not None and character.crowns == 4_950
-        assert equipment is not None
-        assert equipment.rarity == "Épico"
-        assert equipment.slot == "Secundária" and equipment.item_level == 60
-        assert equipment.payload["weapon_type_id"] == (
-            "equipment.confins.special.guarda_duas_versoes"
-        )
-        assert equipment.payload["slot"] == "Secundária"
-        assert "weapon_family" not in equipment.payload
+        assert character is not None and character.crowns == 5_000
+        assert await session.scalar(
+            select(func.count(MaterialStack.id)).where(
+                MaterialStack.character_id == character_id,
+            )
+        ) == 5
         assert await session.scalar(
             select(func.count(EquipmentItem.id)).where(
                 EquipmentItem.character_id == character_id,
                 EquipmentItem.source_key.like("craft:%:equipment"),
-            )
-        ) == 1
-        assert await session.scalar(
-            select(func.count(MaterialStack.id)).where(
-                MaterialStack.character_id == character_id,
             )
         ) == 0
