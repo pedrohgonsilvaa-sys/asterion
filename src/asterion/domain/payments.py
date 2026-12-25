@@ -25,7 +25,7 @@ class Product:
 
 PRODUCTS: dict[str, Product] = {
     PATRON: Product(PATRON, "p", "Patrono de Asterion"),
-    CHRONICLE_PASS: Product(CHRONICLE_PASS, "c", "Passe da Crônica"),
+    CHRONICLE_PASS: Product(CHRONICLE_PASS, "c", "Trilha Premium"),
 }
 _PRODUCT_BY_CODE = {product.code: product for product in PRODUCTS.values()}
 
@@ -67,7 +67,7 @@ REFUND_WINDOW = timedelta(days=7)
 REFUND_FLAG_THRESHOLD = 2
 
 # Muda sempre que o preço ou o texto dos termos mudar: botões antigos deixam de valer.
-TERMS_VERSION = "2026-12-24"
+TERMS_VERSION = "2026-12-25"
 
 _NSU_PREFIX = "ast1"
 _SERVER = re.compile(r"^[A-Za-z0-9_-]{1,64}$")

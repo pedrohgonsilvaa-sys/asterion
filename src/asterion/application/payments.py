@@ -572,8 +572,8 @@ class PaymentService:
                     }
                     text = (
                         f"✅ Pagamento confirmado: {product.name}.\n\n"
-                        "A camada Premium da Trilha está liberada, inclusive nos Marcos já "
-                        "alcançados. Resgate em Benefícios › Trilha da Crônica."
+                        "Os Marcos Premium estão liberados, inclusive os já alcançados. "
+                        "Resgate em Benefícios › Trilha da Crônica."
                     )
         except ChronicleError as error:
             order.grant_error = error.args[0][:64] if error.args else "grant_failed"

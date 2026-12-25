@@ -14,7 +14,6 @@ from asterion.bot.shop_ui import (
     error_text,
     render_checkout,
     render_orders,
-    render_pass,
     render_shop,
     render_terms,
 )
@@ -30,11 +29,11 @@ def shop_router(payments: PaymentService, images: dict[str, str]) -> Router:
 
     async def dispatch(query: CallbackQuery, actor: int) -> None:
         data = query.data or ""
+        if data == "pay:pass":  # botão de mensagens antigas
+            data = f"pay:t:{CHRONICLE_PASS}"
         parts = data.split(":")
         if data == "pay:root":
             await show(query, render_shop(await payments.shop(actor)))
-        elif data == "pay:pass":
-            await show(query, render_pass(await payments.shop(actor)))
         elif data == "pay:orders":
             orders = await payments.orders(actor, product=PATRON)
             await show(query, render_orders(orders, datetime.now(UTC)))
@@ -45,6 +44,12 @@ def shop_router(payments: PaymentService, images: dict[str, str]) -> Router:
             price = payments.config.price(parts[2])
             if price is None or payments.provider is None:
                 raise PaymentError("payments_disabled")
+            if parts[2] == CHRONICLE_PASS:
+                shop = await payments.shop(actor)
+                if shop.pass_active:
+                    raise PaymentError("chronicle_pass_active")
+                if not shop.pass_open:
+                    raise PaymentError("chronicle_pass_closed")
             await show(query, render_terms(parts[2], price, payments.config.link_minutes))
         elif len(parts) == 4 and parts[1] == "b":
             # The accepted terms version travels in the button: old buttons fail.

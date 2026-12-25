@@ -20,6 +20,7 @@ from asterion.bot.chronicle_ui import (
     render_encounter,
     render_hall,
     render_here,
+    render_milestones,
     render_readings,
     render_talk,
     render_trail,
@@ -124,6 +125,8 @@ def chronicle_router(
                 await show(query, render_vote(view, vote_notice(Outcome(option))))
             case ["cr", "trail"]:
                 await show(query, render_trail(await service.track(actor)))
+            case ["cr", "trail", ("free" | "premium") as track, page] if page.isdecimal():
+                await show(query, render_milestones(await service.track(actor), track, int(page)))
             case ["cr", "trail", "claim"]:
                 result = await service.claim(actor)
                 await show(query, render_trail(await service.track(actor), result))

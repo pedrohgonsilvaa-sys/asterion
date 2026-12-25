@@ -17,12 +17,13 @@ from asterion.application.chronicle import (
 )
 from asterion.application.chronicle_activities import ActionView, ReadingsView, TalkView
 from asterion.application.chronicle_encounters import EncounterActionView, EncounterResultView
+from asterion.application.cosmetic_catalog import COSMETICS_BY_ID, RARITY_EMOJI
 from asterion.application.prologue import CombatView
-from asterion.bot.benefits_ui import granted_lines
+from asterion.bot.benefits_ui import granted_html
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.flavor_ui import with_flavor
-from asterion.bot.ui_format import back_home, points_text
+from asterion.bot.ui_format import back_home, page_bounds, page_nav, points_text
 from asterion.domain.calendar_cycles import next_daily_reset, next_new_vigil
 from asterion.domain.chronicle import (
     CHAPTER_COUNT,
@@ -94,19 +95,34 @@ def _when(moment: datetime) -> str:
 _BACK = [_button("← Crônica", "cr:root")]
 
 
-def reward_text(reward: TrackReward) -> str:
-    parts = []
+_COSMETIC_EMOJI = {"title": "🎖️", "frame": "🖼️", "appearance": "👘"}
+
+
+def _mono(text: str) -> str:
+    return f"<code>{escape(text)}</code>"
+
+
+def _number(value: int) -> str:
+    return f"{value:,}".replace(",", ".")
+
+
+def reward_lines(reward: TrackReward) -> list[str]:
+    """Recompensas de um Marco, uma por linha.
+
+    O material exato depende da Região do personagem no resgate; aqui vale o nome geral.
+    """
+    lines = []
     if reward.crowns:
-        parts.append(f"{reward.crowns} Coroas")
+        lines.append(f"🪙 {_mono(f'{_number(reward.crowns)} Coroas')}")
     if reward.basics:
-        parts.append(f"{reward.basics} Materiais Básicos")
+        lines.append(f"📦 {_mono(f'{reward.basics} Materiais Básicos')}")
     if reward.fragments:
-        parts.append(f"{reward.fragments} Fragmentos")
+        noun = "Pó de Têmpera" if reward.fragments == 1 else "Pós de Têmpera"
+        lines.append(f"✨ {_mono(f'{reward.fragments} {noun}')}")
     if reward.cosmetic_id:
         cosmetic = CHRONICLE_COSMETICS_BY_ID[reward.cosmetic_id]
-        noun = {"title": "Título", "frame": "Moldura", "appearance": "Aparência"}
-        parts.append(f"{noun[cosmetic.cosmetic_type]} {cosmetic.name}")
-    return " + ".join(parts)
+        lines.append(f"{_COSMETIC_EMOJI[cosmetic.cosmetic_type]} {_mono(cosmetic.name)}")
+    return lines
 
 
 # ------------------------------------------------------------------- Crônica
@@ -201,7 +217,7 @@ def render_chronicle(view: ChronicleView) -> Screen:
     if view.claimable:
         lines.append(f"🎁 {view.claimable} recompensa(s) para resgatar")
     rows.append([_button("Trilha da Crônica", "cr:trail")])
-    rows.append([_button("← Benefícios", "bn:root")])
+    rows.append([_button("← Eventos", "wev:hub")])
     return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
 
 
@@ -456,47 +472,130 @@ def vote_notice(option: Outcome) -> str:
 # --------------------------------------------------------------------- Trilha
 
 
-PASS_TEXT = (
-    "Libera a camada Premium da Trilha desta Crônica, inclusive nos Marcos já alcançados."
+TRAIL_TEXT = (
+    "Cada passo na Crônica deixa uma marca. Cumpra objetivos, conclua capítulos e repita "
+    "atividades da Crônica para ganhar pontos. A cada 100 pontos, você alcança um Marco."
 )
+PREMIUM_TEXT = (
+    "Os Marcos Gratuitos são de todos. A Trilha Premium libera também os Marcos Premium "
+    "desta Crônica, inclusive os já alcançados."
+)
+KEEPSAKE_TEXT = (
+    "Lembranças de quem seguiu o Eco. Cada Marco alcançado libera um cosmético, que continua "
+    "seu após o fim da Crônica."
+)
+FREE_TRACK_TEXT = (
+    "A estrada cobra de todos, mas também devolve. A cada dois Marcos, a Crônica separa "
+    "Coroas, materiais ou uma lembrança de quem esteve aqui quando as pedras voltaram a "
+    "falar. Não é preciso ter a Trilha Premium: basta seguir o Eco e somar pontos."
+)
+PREMIUM_TRACK_TEXT = (
+    "Nem todo Eco deixa só poeira. A cada quatro Marcos, quem tem a Trilha Premium recebe um "
+    "Título, uma Moldura ou uma Aparência desta Crônica. São marcas de quem ouviu o pulso e "
+    "seguiu em frente, sem nenhuma vantagem em combate."
+)
+MARKS_TEXT = "✅ Resgatado · 🟨 Disponível · ⬜️ Não alcançado"
+MILESTONES_PER_PAGE = 5
+_BUY = ("🛒 Comprar Trilha", "pay:t:chronicle_pass")
+
+
+def _progress(view: TrackView) -> str:
+    return (
+        f"⭐ <b>Pontos</b> · {_mono(f'{_number(view.points)}/{_number(MAX_POINTS)}')}\n"
+        f"🚩 <b>Marco</b> · {_mono(f'{view.milestones}/{MILESTONE_COUNT}')}\n"
+        f"🔁 <b>Repetíveis</b> · "
+        f"{_mono(f'{_number(view.repeatable_points)}/{_number(view.repeatable_cap)}')}"
+    )
+
+
+def _premium_status(view: TrackView) -> str:
+    emoji, status = ("🟢", "Ativo") if view.premium else ("🔴", "Inativo")
+    return f"{emoji} <b>Trilha Premium</b> · {_mono(status)}"
+
+
+def _premium_cosmetics() -> str:
+    blocks = []
+    for milestone, reward in sorted(PREMIUM_TRACK.items()):
+        cosmetic = COSMETICS_BY_ID[reward.cosmetic_id]
+        blocks.append(
+            f"{_COSMETIC_EMOJI[cosmetic.cosmetic_type]} <b>Marco {milestone}</b>\n"
+            f"{RARITY_EMOJI[cosmetic.rarity]} {_mono(cosmetic.name)}"
+        )
+    return "\n\n".join(blocks)
+
+
+def _claimed_text(result: ClaimResult) -> str:
+    kinds = {item.name: item.cosmetic_type for item in CHRONICLE_COSMETICS_BY_ID.values()}
+    lines = granted_html(result.granted)
+    lines.extend(f"{_COSMETIC_EMOJI[kinds[name]]} {_mono(name)}" for name in result.cosmetics)
+    return "\n".join(["✅ <b>Recompensas Resgatadas</b>", *lines])
 
 
 def render_trail(view: TrackView, result: ClaimResult | None = None) -> Screen:
-    lines = []
-    if result is not None:
-        lines.append(f"Resgatado: {len(result.milestones)} recompensa(s).")
-        lines.extend(granted_lines(result.granted))
-        lines.extend(f"🎖️ {name}" for name in result.cosmetics)
-        lines.append("")
-    lines.append(f"Pontos · {view.points}/{MAX_POINTS} · Marco {view.milestones}/{MILESTONE_COUNT}")
-    lines.append(f"Repetíveis · {view.repeatable_points}/{view.repeatable_cap}")
-    upcoming = [m for m in sorted(FREE_TRACK) if m > view.milestones][:3]
-    if upcoming:
-        lines.extend(["", "Próximos Marcos Livres"])
-        lines.extend(
-            f"▫️ Marco {m} · {m * MILESTONE_STEP} pts · {reward_text(FREE_TRACK[m])}"
-            for m in upcoming
-        )
-    premium = [m for m in sorted(PREMIUM_TRACK) if m > view.milestones][:2]
-    if premium:
-        lines.extend(["", "Próximos Marcos Premium"])
-        lines.extend(f"▫️ Marco {m} · {reward_text(PREMIUM_TRACK[m])}" for m in premium)
-    if view.claimable:
-        lines.extend(["", f"🎁 Disponíveis para resgate: {len(view.claimable)}"])
     rows = []
     if view.claimable and view.can_claim:
-        rows.append([_button("Resgatar Disponíveis", "cr:trail:claim")])
-    rows.append([_button("📜 Passe da Crônica", "pay:pass")])
+        rows.append([_button("✨ Resgatar Disponíveis", "cr:trail:claim")])
+    rows.append([_button("🎁 Marcos Gratuitos", "cr:trail:free:0")])
+    rows.append([_button("💎 Marcos Premium", "cr:trail:premium:0")])
+    if not view.premium:
+        rows.append([_button(*_BUY)])
     rows.append([_button("🧾 Meus Pedidos", "pay:orders:pass")])
-    rows.append([_button("🌌 Crônica", "cr:root")])
     rows.extend(back_home("bn:root"))
-    text = (
-        "🧭 <b>Trilha da Crônica</b>\n\n"
-        f"{escape(chr(10).join(lines))}\n\n"
-        f"📜 <b>Passe da Crônica</b> · <code>{'Ativo' if view.premium else 'Inativo'}</code>\n\n"
-        f"<i>{escape(PASS_TEXT)}</i>"
+    # Logo após o resgate, o que chegou ocupa o lugar da lista de cosméticos: as duas juntas
+    # passam do limite da legenda de foto do Telegram.
+    detail = (
+        [f"<i>{escape(KEEPSAKE_TEXT)}</i>", _premium_cosmetics()]
+        if result is None
+        else [_claimed_text(result)]
+    )
+    text = "\n\n".join(
+        [
+            "📜 <b>Trilha da Crônica</b>",
+            f"<i>{escape(TRAIL_TEXT)}</i>",
+            _progress(view),
+            _premium_status(view),
+            f"<i>{escape(PREMIUM_TEXT)}</i>",
+            *detail,
+        ]
     )
     return Screen(text, _IMAGE, _keyboard(rows), "HTML")
+
+
+def render_milestones(view: TrackView, track: str, page: int = 0) -> Screen:
+    """Marcos Gratuitos (``free``) ou Marcos Premium (``premium``), 5 por página."""
+    free = track == "free"
+    table = FREE_TRACK if free else PREMIUM_TRACK
+    title = "🎁 <b>Marcos Gratuitos</b>" if free else "💎 <b>Marcos Premium</b>"
+    page, pages, start = page_bounds(len(table), page, MILESTONES_PER_PAGE)
+    locked = not free and not view.premium
+    blocks = []
+    for milestone in sorted(table)[start : start + MILESTONES_PER_PAGE]:
+        if locked:
+            mark = "🔒"
+        elif (track, milestone) in view.claimed:
+            mark = "✅"
+        elif (track, milestone) in view.claimable:
+            mark = "🟨"
+        else:
+            mark = "⬜️"
+        goal = f"{_number(milestone * MILESTONE_STEP)}/{_number(MAX_POINTS)}"
+        header = f"{mark} <b>Marco {milestone}</b> · {_mono(goal)}"
+        blocks.append("\n".join([header, *reward_lines(table[milestone])]))
+    parts = [
+        title,
+        f"<i>{escape(FREE_TRACK_TEXT if free else PREMIUM_TRACK_TEXT)}</i>",
+        _progress(view),
+        _premium_status(view),
+        f"📄 <b>Página</b> · {_mono(f'{page + 1}/{pages}')}",
+        *blocks,
+    ]
+    if not locked:
+        parts.append(f"<i>{MARKS_TEXT}</i>")
+    rows = [page_nav(page, pages, lambda number: f"cr:trail:{track}:{number}")]
+    if locked:
+        rows.append([_button(*_BUY)])
+    rows.extend(back_home("cr:trail"))
+    return Screen("\n\n".join(parts), _IMAGE, _keyboard(rows), "HTML")
 
 
 # ------------------------------------------------------------ Salão da Vigília

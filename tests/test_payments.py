@@ -174,7 +174,7 @@ def test_link_url_from_unknown_response_shape():
 
 def test_terms_and_buttons():
     text = terms_text(PATRON, 1490, 60)
-    assert "📄 <b>Termos do Patrono de Asterion</b>" in text and "R$ 14,90" in text
+    assert "🛒 <b>Comprar Patrono</b>" in text and "R$ 14,90" in text
     assert "⏳ <b>Duração</b> · <code>30 dias</code>" in text
     screen = render_terms(CHRONICLE_PASS, 2490, 60)
     buttons = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
