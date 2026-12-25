@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
@@ -1585,6 +1585,8 @@ class DungeonService:
                 )
             lobby.status = "started"
             lobby.run_id = run.id
+            for row in members:
+                row.status = "left"  # daqui em diante quem vale é o DungeonRunMember
             lobby.state_version += 1
             run_member = await session.scalar(
                 select(DungeonRunMember).where(
@@ -4567,6 +4569,23 @@ class DungeonService:
         run, _member = await self._active_run(session, character.id)
         if run is not None:
             return "foreground"
+        # Salas que já começaram ou fecharam não prendem ninguém. A entrada já
+        # libera os membros; isto solta os que ficaram presos em salas antigas.
+        await session.execute(
+            update(DungeonLobbyMember)
+            .where(
+                DungeonLobbyMember.character_id == character.id,
+                DungeonLobbyMember.status.in_(
+                    ("invited", *OPEN_LOBBY_MEMBER_STATUSES, *LEGACY_LOBBY_MEMBER_STATUSES)
+                ),
+                DungeonLobbyMember.lobby_id.in_(
+                    select(DungeonLobby.id).where(
+                        DungeonLobby.status.not_in(("forming", *LEGACY_LOBBY_STATUSES))
+                    )
+                ),
+            )
+            .values(status="left")
+        )
         lobby_membership = select(DungeonLobbyMember.character_id).where(
             DungeonLobbyMember.character_id == character.id,
             DungeonLobbyMember.status.in_(("invited", *OPEN_LOBBY_MEMBER_STATUSES)),
