@@ -1,7 +1,7 @@
 """Classificação (auditoria visual, Fase C3 §24/O/7): listas de Nível, Classe e Raça.
 
 Só o molde visual: a regra completa da Classificação entra na Fase E4. A ordem é a do
-Ranking de Nível que já existia (Nível, depois Legado), com o XP acumulado como
+Pedro (25/12/2026): Legado primeiro, depois Nível, com o XP acumulado como
 desempate antes do ``id`` estável. Cinco aventureiros por página.
 """
 
@@ -112,19 +112,19 @@ class RankingService:
         if race is not None:
             filters.append(Character.race == race)
         order = (
-            Character.level.desc(),
             Character.legacy_level.desc(),
+            Character.level.desc(),
             Character.xp.desc(),
             Character.id,
         )
         return await self._character_board(actor, filters, order, page)
 
     async def kills_board(self, actor: int, *, page: int = 0) -> LevelBoardView:
-        """Abates no Desbravar; o Nível desempata (molde O.6). Sem abate, fica de fora."""
+        """Abates no Desbravar; Legado e Nível desempatam. Sem abate, fica de fora."""
         order = (
             Character.road_kills.desc(),
-            Character.level.desc(),
             Character.legacy_level.desc(),
+            Character.level.desc(),
             Character.xp.desc(),
             Character.id,
         )

@@ -257,7 +257,7 @@ def test_ranking_screen():
         "⭐ <b>Renome</b> · <code>1.420</code>\n"
         "📈 <b>Posição</b> · <code>#128</code>\n\n"
         "📜 <b>Crônica Atual</b>\n\n"
-        "<b>#1</b> · 🗡️ <b>Alfa</b>\n"
+        "#1 🗡️ <b>Alfa</b>\n"
         "👑 <code>Regente</code>\n"
         "⭐ <code>3.482 Renome</code>"
     )
@@ -278,7 +278,7 @@ def test_hall_screen_pages_by_chronicle():
     screen = render_hall(HallView(3, 4, rows, 2, 4))
     head = "📄 <b>Página</b> · <code>3/4</code>\n\n📜 <b>Crônica III</b> · <code>Encerrada</code>"
     assert head in screen.text
-    assert "<b>#10</b> · 🔮 <b>N10</b>\n🔥 <code>Brasa II</code>\n⭐ <code>990 Renome</code>" in (
+    assert "#10 🔮 <b>N10</b>\n🔥 <code>Brasa II</code>\n⭐ <code>990 Renome</code>" in (
         screen.text
     )
     assert _labels(screen) == ["◀️ Anterior", "▶️ Próxima", "↩️ Retornar", "🏠 Menu Principal"]

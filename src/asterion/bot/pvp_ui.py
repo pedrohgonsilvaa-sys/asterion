@@ -226,7 +226,7 @@ def _own_rank_lines(
 def _competitor(row: RankingRow) -> str:
     """Nome → Elo → Renome em três linhas seguidas (regra crítica do MD §5 e §15)."""
     return (
-        f"<b>#{row.position}</b> · {class_emoji(row.character_class)} "
+        f"#{row.position} {class_emoji(row.character_class)} "
         f"<b>{escape(_tag_name(row.guild_tag, row.name))}</b>\n"
         f"{elo_emoji(row.elo)} <code>{escape(row.elo)}</code>\n"
         f"⭐ <code>{_number(row.renome)} Renome</code>"
@@ -844,8 +844,8 @@ def render_level_ranking(view) -> Screen:
             detail += f" · <code>Legado {roman(row.legacy_level)}</code>"
         emoji = elo_emoji(row.elo)
         lines.append(
-            f"<b>#{row.position} {CLASS_EMOJI.get(row.character_class, '👤')} "
-            f"{escape(_tag_name(row.guild_tag, row.name))}</b>\n"
+            f"#{row.position} {CLASS_EMOJI.get(row.character_class, '👤')} "
+            f"<b>{escape(_tag_name(row.guild_tag, row.name))}</b>\n"
             f"{f'{emoji} ' if emoji else ''}{detail}"
         )
     if lines:

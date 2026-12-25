@@ -67,7 +67,7 @@ async def test_kills_board_orders_and_has_player_buttons(database):
     assert [(row.name, row.kills) for row in view.rows] == [("Bea", 1204), ("Ana", 4)]
     assert view.own_position == 2
     screen = render_kills_board(view)
-    assert "🐾 <code>1.204 Abates</code>\n📈 <code>Nv. 30</code>" in screen.text
+    assert "<b>Bea</b> · <code>Nv. 30</code>\n🐾 <code>1.204 Abates</code>" in screen.text
     bea = ids[BEA].hex
     # A própria pessoa não recebe botões.
     assert _callbacks(screen)[:2] == [
@@ -113,7 +113,11 @@ async def test_guild_board_order_and_buttons(database):
     view = await service.guild_board(BEA)
     assert [row.name for row in view.rows] == ["Rosas", "Bruma", "Cinzas"]
     screen = render_guild_board(view)
-    assert "🏆 <code>1 Vitória · 0 Empates · 0 Derrotas</code>" in screen.text
+    assert (
+        "🏆 <code>1 Vitória</code>\n🤝 <code>0 Empates</code>\n❌ <code>0 Derrotas</code>"
+    ) in screen.text
+    assert "#1 🏰 <b>[RSN] Rosas</b>\n" in screen.text
+    assert screen.keyboard.inline_keyboard[0][1].text == "📨"
     rows = _callbacks(screen)
     assert all(len(data) <= 64 for row in rows for data in row)
     assert [row[1].rsplit(":", 1)[0] for row in rows[:2]] == ["guild:apply", "guild:apply"]
