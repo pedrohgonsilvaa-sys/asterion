@@ -1,7 +1,7 @@
 # Balanceamento geral, 6ª fase (2026-12-25)
 
-**Situação:** implementado no ramo `feat/balanceamento-geral-5` (v1.133). Não publicado.
-Continua `BALANCEAMENTO_GERAL_2026-12-25_FASE5.md` e já contém os PRs 488 a 492 (Poções v1.132 e Refúgio).
+**Situação:** implementado no ramo `feat/balanceamento-geral-5` (v1.135). Não publicado.
+Continua `BALANCEAMENTO_GERAL_2026-12-25_FASE5.md` e já contém os PRs 488 a 494 (Poções v1.132, Refúgio, Ato 2 e itens de Flagelo).
 
 ## 1. O que mudou
 
@@ -123,6 +123,8 @@ Expedição e Juramento com 4 jogadores, covil no Nv. 10 e Desbravar em grupo fo
 
 **Erro achado e corrigido nesta remedição:** a Agilidade arredondava o golpe do monstro sempre para cima. Com golpes pequenos, +2% virava +12%, e a Masmorra 1 sozinho caía de 71% para 8% de vitória. Agora arredonda para o valor mais próximo.
 
+**Matriarca do Berço (Ato 2, chefe novo da main; 32 lutas por caso):** igual à main. Nv. 18 sozinho, 66/94 para 62/94; com 2, 78/91 para 84/88; com 4, 97/88 para 97/94. No Nv. 20, 100% nos dois.
+
 **Provação de Classe (12 lutas por caso):** normal 58 a 100%, bom 83 a 100%.
 
 **Eventos da Crônica (`compasso`, 12 eventos, 1 e 5 jogadores, 6 lutas por caso):** 100% de vitória, cerca de 1 queda por jogador.
@@ -154,7 +156,7 @@ Expedição e Juramento com 4 jogadores, covil no Nv. 10 e Desbravar em grupo fo
 | Ruptura do Véu | medido e mudado |
 | Eventos mundiais comuns | medido |
 | Eventos mundiais, versão da Crônica (`compasso`) | medido |
-| Expedição, Juramento, covil da história | medido |
+| Expedição, Juramento, covil da história e Matriarca do Berço | medido |
 | Provação de Classe | medido |
 | Lutas da Crônica I | medido e mudado |
 | Chefes de campanha das Regiões | medido; nenhuma luta do jogo os usa hoje |
