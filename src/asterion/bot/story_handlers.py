@@ -54,7 +54,10 @@ def story_router(
         """O NPC do ato: Alda no Ato 1, Dara no Ato 2."""
         region = story.ACTS[await service.act(actor)].region
         screen = render_region_npc(
-            region, NpcRole.LEADER, mission=await service.mission_button(actor, region)
+            region,
+            NpcRole.LEADER,
+            mission=await service.mission_button(actor, region),
+            offer=await service.mission_offered(actor, region),
         )
         await present(query.message, screen, images, edit=True)
 

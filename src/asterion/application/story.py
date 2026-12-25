@@ -227,6 +227,15 @@ class StoryService:
             row.offers = None
             return StoryView(story.INTRO_SCREEN, row.state_version, character.id, act)
 
+    async def mission_offered(self, actor: int, region_key: str) -> bool:
+        """Há missão da história esperando ser aceita com o NPC desta Região."""
+        if not is_enabled():
+            return False
+        async with self.sessions() as session:
+            row = await session.scalar(self._row_of(actor))
+        state = _state(row)
+        return state.kind == "offer" and story.ACTS[state.act].region == region_key
+
     async def talk(self, actor: int) -> StoryView:
         async with self.sessions.begin() as session:
             character, row = await self._locked(session, actor)

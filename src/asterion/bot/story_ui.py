@@ -46,9 +46,10 @@ _NPC = {1: "alda veyr", 2: "dara venn"}
 _FALLBACK_IMAGE = {(1, "2.4"): "p5_a_porta_do_poente.v02.jpg",
                    (1, "3.9"): "p1_vozes_na_estrada.v04.jpg"}
 DIARY_LABEL = "📖 Diário de Missões"
+# Fala do Oren (decisão do autor 2026-12-25).
 DIARY_EMPTY = (
-    "As páginas ainda estão em branco. No Refúgio do Ocaso, Alda procura quem possa sair "
-    "pela estrada e fazer uma pergunta."
+    "— Suas páginas ainda estão em branco. Vá procurar a Alda no Refúgio do Ocaso: ela precisa "
+    "de alguém que possa sair pela estrada e fazer uma pergunta."
 )
 DIARY_WAITING = "Alda espera por você no Refúgio do Ocaso. Fale com ela para saber o que vem agora."
 
@@ -130,7 +131,7 @@ def render_diary(pages: tuple[DiaryPage, ...], page: int | None = None) -> Scree
     title = f"<b>{DIARY_LABEL}</b>"
     intro = f"<i>{escape(story.diary()['intro'], quote=False)}</i>"
     if not pages:
-        parts, rows = [title, intro, f"<i>{escape(DIARY_EMPTY, quote=False)}</i>"], []
+        parts, rows = [title, intro, escape(DIARY_EMPTY, quote=False)], []
     else:
         if page is None:
             page = len(pages) - 1
@@ -150,7 +151,7 @@ def render_diary(pages: tuple[DiaryPage, ...], page: int | None = None) -> Scree
         rows = [
             [item] for item in page_nav(page, len(pages), lambda target: f"story:diary:{target}")
         ]
-    rows.extend(back_home("adv:hub"))
+    rows.extend(back_home("refuge:oren"))
     return Screen(blocks(*parts), npc_key("oren cal"), keyboard(*rows), "HTML")
 
 

@@ -74,16 +74,17 @@ def test_every_refuge_offers_what_ocaso_offers(key, monkeypatch):
     hub = REGION_HUBS[key]
     adventure = _buttons(render_adventure(key))
     assert adventure[f"{hub.emoji} {hub.hub}"] == "refuge:local"
-    # Decisão do autor 2026-12-24: o Braseiro fica na ⛰️ Aventura, não no refúgio.
-    assert adventure[f"🔥 {BRAZIER_DETAILS[hub.brazier_id][1]}"] == "refuge:brazier"
+    assert "refuge:brazier" not in adventure.values()
     local = refuge_ui.render_refuge_local(key)
     assert hub.hub in local.text and len(local.text) <= 1024
     callbacks = set(_buttons(local).values())
     assert {"character:professions", "adv:hub"} <= callbacks
-    assert "refuge:brazier" not in callbacks
+    # Decisão do autor 2026-12-25: o Braseiro fica no refúgio.
+    assert _buttons(local)[f"🔥 {BRAZIER_DETAILS[hub.brazier_id][1]}"] == "refuge:brazier"
+    assert all(len(row) == 1 for row in local.keyboard.inline_keyboard)
     found = set()
     for callback in callbacks:
-        if callback in {"adv:hub", "menu:back", "character:professions"}:
+        if callback in {"adv:hub", "menu:back", "character:professions", "refuge:brazier"}:
             continue
         screen = refuge_ui.render_region_npc(key, NpcRole(callback.removeprefix("refuge:")))
         assert len(screen.text) <= 1024, (key, callback, len(screen.text))
@@ -95,7 +96,7 @@ def test_every_refuge_offers_what_ocaso_offers(key, monkeypatch):
     )
     assert brazier.image_key == hub.brazier_id
     assert BRAZIER_DETAILS[hub.brazier_id][1] in brazier.text
-    assert "adv:hub" in _buttons(brazier).values()
+    assert "refuge:local" in _buttons(brazier).values()
 
 
 @pytest.mark.parametrize("key", OTHERS)
@@ -162,4 +163,4 @@ def test_story_mission_stays_with_the_act_leader_and_diary_is_in_every_refuge():
         assert "story:diary" in _buttons(registrar).values()
         plain = refuge_ui.render_region_npc(key, NpcRole.REGISTRAR)
         assert "story:diary" not in _buttons(plain).values()
-        assert "story:diary" in _buttons(render_adventure(key, diary=True)).values()
+        assert "story:diary" not in _buttons(render_adventure(key)).values()
