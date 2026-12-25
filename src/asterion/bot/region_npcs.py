@@ -49,11 +49,7 @@ class RegionRefuge:
     artisan: Artisan
 
     def npc(self, role: NpcRole) -> RegionNpc | None:
-        found = next((row for row in self.npcs if row.role is role), None)
-        if found is None and role is NpcRole.MENTOR:
-            # Sem Mentor próprio, a referência de Caminhos da Região acumula a função.
-            return self.npc(NpcRole.TRAINER)
-        return found
+        return next((row for row in self.npcs if row.role is role), None)
 
 
 R = NpcRole
@@ -79,6 +75,7 @@ REFUGES: dict[str, RegionRefuge] = {
                     "Ela aponta para o vale, onde as raízes cortam a estrada.",
                     "— Atalho que sempre funcionou já me levou gente boa. Descanse, confira o "
                     "que carrega e saia por onde eu disser que dá para sair.",
+                    "— E se quiser trabalho, os pedidos do vale passam por mim.",
                 ),
                 True,
             ),
@@ -86,12 +83,11 @@ REFUGES: dict[str, RegionRefuge] = {
                 R.REGISTRAR, "🖋️ Iven", "🖋️ Iven, o Registrador dos Vales", "iven raal",
                 (
                     "Iven alinha três placas riscadas a carvão e compara as marcas, sem pressa. "
-                    "Ao lado, um mural guarda pedidos presos com cera, protegidos da umidade.",
+                    "Ao lado, placas antigas descansam presas com cera, protegidas da umidade.",
                     "— Duas pessoas viram a mesma raiz em lugares diferentes. Anotei as duas "
                     "versões. Uma testemunha assustada ainda pode estar certa.",
                     "Ele vira uma folha limpa na sua direção.",
-                    "— Os pedidos do vale estão no mural. Traga o que viu, e não o que acha que "
-                    "eu quero ouvir.",
+                    "— Traga o que viu, e não o que acha que eu quero ouvir.",
                 ),
             ),
             RegionNpc(
@@ -143,19 +139,19 @@ REFUGES: dict[str, RegionRefuge] = {
                     "Ela prende o lenço contra o vento e indica o portão.",
                     "— Rota óbvia é a que ninguém conferiu. Se achar um marco fora do lugar, "
                     "volte e me conte antes de seguir por ele.",
+                    "— O que a planície precisa passa por mim. Se quer serviço, veja os pedidos.",
                 ),
                 True,
             ),
             RegionNpc(
                 R.REGISTRAR, "🖋️ Talen", "🖋️ Talen, o Cartógrafo Técnico", "talen orm",
                 (
-                    "Talen deixa o fio de prumo parar sozinho antes de marcar o papel. Na "
-                    "parede, pedidos do Posto dividem espaço com levantamentos corrigidos.",
+                    "Talen deixa o fio de prumo parar sozinho antes de marcar o papel. Na parede, "
+                    "levantamentos corrigidos se sobrepõem uns aos outros.",
                     "— Este mapa está errado. Fui eu que fiz. Assinei a correção com o mesmo "
                     "nome.",
                     "Ele enrola a folha e a guarda no tubo certo.",
-                    "— O que a planície precisa está no mural. Traga medida, e não impressão. Se "
-                    "tiver só a impressão, diga que é uma.",
+                    "— Traga medida, e não impressão. Se tiver só a impressão, diga que é uma.",
                 ),
             ),
             RegionNpc(
@@ -207,6 +203,7 @@ REFUGES: dict[str, RegionRefuge] = {
                     "Ela enxuga as mãos no casaco encerado.",
                     "— Água não escolhe culpado, então aqui ninguém escolhe. Descanse. Se ouvir "
                     "o sino três vezes, suba.",
+                    "— Se quiser ajudar, os pedidos do Porto estão comigo.",
                 ),
                 True,
             ),
@@ -214,12 +211,11 @@ REFUGES: dict[str, RegionRefuge] = {
                 R.REGISTRAR, "🖋️ Ilyan", "🖋️ Ilyan, o Pesquisador das Várzeas", "ilyan korr",
                 (
                     "Ilyan copia uma placa corroída, letra por letra, e deixa em branco as que "
-                    "não consegue ler. Atrás dele, os pedidos do Porto secam num varal.",
+                    "não consegue ler. Atrás dele, cópias recentes secam num varal.",
                     "— Aqui dizia para que serviu. Aqui, no que virou. São duas coisas, e quase "
                     "todo mundo só me pergunta de quem foi a culpa.",
                     "Ele pousa a pena.",
-                    "— Os pedidos estão ali. Se encontrar um registro, traga inteiro. O que "
-                    "falta também conta.",
+                    "— Se encontrar um registro, traga inteiro. O que falta também conta.",
                 ),
             ),
             RegionNpc(
@@ -269,17 +265,19 @@ REFUGES: dict[str, RegionRefuge] = {
                     "Ele guarda as folhas no estojo, uma por vez.",
                     "— O Concordato decidia muito e lembrava pouco. Se alguém lhe contar que "
                     "aquela época foi gloriosa, pergunte quem carregava a pedra.",
+                    "— Se procura o que fazer, os pedidos do Abrigo ficam comigo.",
                 ),
             ),
             RegionNpc(
                 R.REGISTRAR, "🖋️ Sel", "🖋️ Sel, a Leitora de Ordens", "sel ardan",
                 (
-                    "Sel lê uma ordem gasta, vira a folha e procura a data. Não encontra. "
-                    "Carimba o verso e a coloca numa pilha separada.",
+                    "Sel lê uma ordem gasta, vira a folha e procura a data. Não encontra. Carimba "
+                    "o verso e a coloca numa pilha separada.",
                     "— Ordem sem data ainda manda em muita gente por aqui. Eu prefiro saber quem "
                     "escreveu e quando deixou de valer.",
-                    "Ela aponta para o mural, com pedidos em fileiras exatas.",
-                    "— Estes têm data, nome e motivo. São os que merecem o seu tempo.",
+                    "Ela aponta para as estantes, com pastas em fileiras exatas.",
+                    "— Aqui só entra o que tem data, nome e motivo. Se trouxer um registro, traga "
+                    "os três.",
                 ),
                 True,
             ),
@@ -331,6 +329,7 @@ REFUGES: dict[str, RegionRefuge] = {
                     "Ela escuta, e só então relaxa os ombros.",
                     "— Não é desconfiança de você. É de mim. Aqui, ninguém sai sem que duas "
                     "pessoas saibam por onde.",
+                    "— Se vai sair, leve um dos pedidos do Refúgio. Eu anoto qual.",
                 ),
                 True,
             ),
@@ -342,9 +341,9 @@ REFUGES: dict[str, RegionRefuge] = {
                     "cera. Nenhum deles foi riscado.",
                     "— Um diz que a ponte existe. O outro diz que nunca existiu. Guardei juntos, "
                     "para que discutam entre si.",
-                    "Ele indica o mural com um gesto gentil.",
-                    "— Os pedidos estão ali. Se o que encontrar não combinar com o papel, não "
-                    "conserte nada. Só me conte.",
+                    "Ele indica a prateleira com um gesto gentil.",
+                    "— Se o que encontrar não combinar com o papel, não conserte nada. Só me "
+                    "conte.",
                 ),
             ),
             RegionNpc(
@@ -369,19 +368,6 @@ REFUGES: dict[str, RegionRefuge] = {
                     "— Ninguém enlouquece sozinho enquanto eu estiver de pé. Mas leve um destes "
                     "por garantia.",
                 ),
-            ),
-            RegionNpc(
-                R.MENTOR, "🎖️ Eris", "🎖️ Eris, a Herdeira dos Registros", "eris val",
-                (
-                    "Eris encara duas folhas oficiais, com selos perfeitos e conclusões "
-                    "contrárias. Demora a perceber que você chegou.",
-                    "— Passei a vida achando que o documento certo resolveria tudo. As duas são "
-                    "verdadeiras. Eu conferi.",
-                    "Ela dobra as folhas com cuidado e respira fundo.",
-                    "— Rever o que se sabia dói mais do que não saber. Se veio pôr à prova o que "
-                    "aprendeu, está no lugar certo.",
-                ),
-                True,
             ),
         ),
         Artisan("⚒️ Ofícios", "O artesão", "⚒️ <b>Oficina do Último Refúgio</b>", None),

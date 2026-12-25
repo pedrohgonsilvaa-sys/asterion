@@ -115,18 +115,21 @@ def test_refuge_local_uses_refuge_art_and_lists_services():
     assert screen.image_key == location_key(REFUGE)
     assert screen.image_key != REGION_HUBS["tdo"].brazier_id
     assert _labels(screen) == [
-        ["🧭 Alda", "🖋️ Oren"],
-        ["⚔️ Darian", "⚒️ Thorin"],
-        ["🧪 Sila", "🎖️ Vael"],
+        ["🧭 Alda, a Guardiã do Refúgio"],
+        ["🖋️ Oren, o Cronista das Cinzas"],
+        ["⚔️ Darian, o Mestre de Armas"],
+        ["⚒️ Thorin, o Mestre dos Ofícios"],
+        ["🧪 Sila, a Alquimista"],
+        ["🔥 Braseiro do Refúgio"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
     # Fase C2: o Refúgio volta à ⛰️ Aventura (antes disparava um Desbravar).
     # Decisão do autor 2026-12-02: Thorin substitui Edran e Torren; Corvin sai.
-    # Decisão do autor 2026-12-24: o Braseiro saiu deste menu e foi para a ⛰️ Aventura.
+    # Decisão do autor 2026-12-25: o Braseiro volta ao Refúgio.
     assert _callbacks(screen) == [
         "refuge:alda", "refuge:oren", "refuge:darian", "character:professions",
-        "refuge:sila", "refuge:vael", "adv:hub", "menu:back",
+        "refuge:sila", "refuge:brazier", "adv:hub", "menu:back",
     ]
     assert "Dádiva" not in screen.text and "Travessia" not in screen.text
 
