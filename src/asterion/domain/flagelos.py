@@ -21,7 +21,6 @@ from decimal import Decimal
 from asterion.domain import flagelo_catalog as catalog
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
-from asterion.domain.rounding import ceil_int
 from asterion.domain.veu_bestiary import ActionKind, VeuAction
 from asterion.domain.vigor import VIGOR_COST_PER_ACTION
 from asterion.domain.world_events import PARTICIPANT_CAP as _WORLD_EVENT_PARTICIPANT_CAP
@@ -46,16 +45,8 @@ VIGOR_COST = VIGOR_COST_PER_ACTION  # 1 por entrada (decisão de 2026-11-30; ant
 
 # GDD §49 (PvE compartilhado): 3 oportunidades seguidas sem ação marcam inatividade. O
 # Flagelo tira o combatente inativo do combate (conta como saída, com a reentrada de 1 min),
-# senão um personagem parado pausaria o escalonamento para sempre.
+# senão um personagem parado ficaria na luta para sempre.
 INACTIVE_ROUNDS = 3
-
-# §8: escalonamento por abandono (exceção autoral 1.2).
-SCALING_INTERVAL = timedelta(minutes=15)
-HP_STEP = D("0.08")
-ATQ_STEP = D("0.03")
-HP_CAP = D("0.80")
-ATQ_CAP = D("0.30")
-MAX_SCALING_STEPS = 10
 
 # §12: participação (exceção autoral 1.4).
 PARTICIPATION_MIN = 3
@@ -177,8 +168,8 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Varkhenn, o Flagelo das Cinzas",
             "Varkhenn",
             10,
-            2_640,  # meta soulslike (2026-12-11): era 3.841; V4 (3.070) x0,86 -> 2.640
-            75,  # 2026-12-24: era 62 (personagem típico, mortes com 20)
+            790,  # era 2_640; grupos de 5 (2026-12-24)
+            56,  # era 75
             9,
             8,
             (
@@ -211,8 +202,8 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Nharvek, o Flagelo dos Laços",
             "Nharvek",
             20,
-            4_450,  # era 7.066; V4 (5.300) x0,84 -> 4.450
-            127,  # 2026-12-24: era 98 (personagem típico, mortes com 20)
+            1_340,  # era 4_450; grupos de 5 (2026-12-24)
+            95,  # era 127
             13,
             11,
             (
@@ -238,8 +229,8 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Azharel, o Flagelo do Meridiano",
             "Azharel",
             30,
-            7_190,  # era 9.340; V4 (9.340) x0,77 -> 7.190
-            181,  # 2026-12-24: era 146 (personagem típico, mortes com 20)
+            2_160,  # era 7_190; grupos de 5 (2026-12-24)
+            136,  # era 181
             22,
             22,
             (
@@ -273,8 +264,8 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Hemrath, o Flagelo Rubro",
             "Hemrath",
             40,
-            10_125,  # era 14.159; V4 (15.575) x0,65 -> 10.125
-            270,  # 2026-12-24: era 241 (personagem típico, mortes com 20)
+            3_040,  # era 10_125; grupos de 5 (2026-12-24)
+            203,  # era 270
             31,
             32,
             (
@@ -317,8 +308,8 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Korvann, o Flagelo do Contrapeso",
             "Korvann",
             50,
-            17_050,  # era 27.682; V4 (22.146) x0,77 -> 17.050
-            440,  # 2026-12-24: era 380 (personagem típico, mortes com 20)
+            5_120,  # era 17_050; grupos de 5 (2026-12-24)
+            330,  # era 440
             66,
             43,
             (
@@ -355,8 +346,8 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Vaelith, o Flagelo da Fratura",
             "Vaelith",
             60,
-            30_210,  # era 38.241; V4 (38.241) x0,79 -> 30.210
-            720,  # 2026-12-24: era 597 (personagem típico, mortes com 20)
+            9_060,  # era 30_210; grupos de 5 (2026-12-24)
+            540,  # era 720
             88,
             88,
             (
@@ -423,50 +414,6 @@ def apply_points(current: int, points: int, *, frozen: bool) -> tuple[int, int]:
 def percent(points: int) -> int:
     """Percentual derivado da quantidade absoluta (§4.1), arredondado para baixo."""
     return max(0, min(100, points * 100 // THRESHOLD))
-
-
-# ------------------------------------------------------------------ escalonamento
-
-
-@dataclass(frozen=True, slots=True)
-class Scaling:
-    steps: int
-    hp_bonus: Decimal
-    atq_bonus: Decimal
-
-
-def scaling_for_steps(steps: int) -> Scaling:
-    steps = max(0, min(MAX_SCALING_STEPS, steps))
-    return Scaling(steps, min(HP_CAP, HP_STEP * steps), min(ATQ_CAP, ATQ_STEP * steps))
-
-
-def due_steps(
-    current_steps: int, idle_since: datetime | None, now: datetime, active_combatants: int
-) -> int:
-    """Passos devidos: 1 a cada 15 min completos sem ninguém em combate (§8).
-
-    ``idle_since`` é o início da ausência atual (ou o último passo aplicado). Com alguém em
-    combate o escalonamento fica pausado e nada é devido.
-    """
-    if active_combatants > 0 or idle_since is None or current_steps >= MAX_SCALING_STEPS:
-        return 0
-    elapsed = now - idle_since
-    if elapsed < SCALING_INTERVAL:
-        return 0
-    return min(MAX_SCALING_STEPS - current_steps, int(elapsed // SCALING_INTERVAL))
-
-
-def _round(value: Decimal) -> int:
-    """Baseline v2.0 §1: atributo estático final fecha uma vez com ceil."""
-    return ceil_int(value)
-
-
-def effective_max_hp(base_hp: int, hp_bonus: Decimal) -> int:
-    return _round(D(base_hp) * (D(1) + hp_bonus))
-
-
-def effective_attack(base_attack: int, atq_bonus: Decimal) -> int:
-    return _round(D(base_attack) * (D(1) + atq_bonus))
 
 
 # ------------------------------------------------------------------ IA

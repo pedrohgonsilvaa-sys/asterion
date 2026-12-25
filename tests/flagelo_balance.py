@@ -5,8 +5,7 @@ Não existe simulador de combate paralelo. A medição reaproveita o que o jogo 
 - dano, vida, Defesa e Esquiva do jogador: ``FlageloRoundSimulator.prepare`` (o motor de
   combate real, sobre um personagem persistido no PostgreSQL), medido uma vez por Flagelo;
 - rodada: ``veu_combat.resolve_batch`` com o kit, o nível e a esquiva global dos Flagelos;
-- IA, alvos, escalonamento e arredondamento: ``domain/flagelos`` (``choose_action``,
-  ``choose_targets``, ``scaling_for_steps``, ``effective_max_hp``, ``effective_attack``).
+- IA e alvos: ``domain/flagelos`` (``choose_action``, ``choose_targets``).
 
 Só dados: nenhum valor de jogo é alterado e nenhum buff/nerf é aplicado. Tudo é semeado por
 texto (sem ``random``/relógio), então duas execuções dão exatamente o mesmo relatório.
@@ -18,8 +17,7 @@ Raro +1 no Nv.10), Caminho Bastião, um Talento por degrau implementado, três A
 rodada: Defender quando o Flagelo anuncia a Preparada; Poção quando falta ao menos o valor da
 cura; senão a Arte de maior dano fora de recarga; senão Atacar. Morto, volta depois da
 reentrada de 1 minuto (``REENTRY_DELAY`` ÷ ``TURN_SECONDS`` = 2 rodadas de 30 s) com vida
-cheia. O Flagelo começa cheio no escalonamento medido (0, 5 ou 10 passos): o escalonamento real
-não cura, então é um teto para o TTK.
+cheia. O Flagelo começa cheio.
 
 Simplificações declaradas: Poção limitada a 3 por luta (decisão do autor); Artes só de dano
 (sem Muralha Breve, Firmeza nem o −DEF da Quebra-Postura); Retaliação e Proteção não entram.
@@ -64,10 +62,9 @@ from asterion.infrastructure.db.models import (
 D = Decimal
 _NS = UUID(int=0xF1A6E105)
 
-# Lançamento: 20 a 30 jogadores, no mínimo ~10 por luta (autor, 2026-12-11).
-PARTICIPANT_COUNTS = (10, 20, 30)
-SCALING_STEPS = (0, 5, 10)
-ABLATION_COUNT = 10
+# O jogo começa com 20 a 30 jogadores no total, cerca de 5 por luta (autor, 2026-12-24).
+PARTICIPANT_COUNTS = (5, 10, 20)
+ABLATION_COUNT = 5
 REENTRY_ROUNDS = int(fl.REENTRY_DELAY.total_seconds() // fl.TURN_SECONDS)  # 60 s ÷ 30 s = 2
 POTION_ITEM_ID = "consumable.heal"
 POTION_COOLDOWN = 2  # o Consumível só volta na 2ª oportunidade seguinte (combat.py)
@@ -331,7 +328,6 @@ def kit_variant(
 class Result:
     flagelo_id: str
     participants: int
-    steps: int
     killed: bool
     rounds: int  # rodadas de relógio (TURN_SECONDS = 30 s) até a morte, inclusive as vazias
     boss_hp: int
@@ -356,17 +352,15 @@ def simulate(
     profile: Profile,
     participants: int,
     *,
-    steps: int = 0,
     kit=None,
     max_rounds: int = MAX_ROUNDS,
 ) -> Result:
     boss = region.flagelo
     code = boss.flagelo_id
     kit = kit or fl.kit
-    scaling = fl.scaling_for_steps(steps)
-    max_hp = fl.effective_max_hp(boss.hp, scaling.hp_bonus)
+    max_hp = boss.hp
     unit = vc.EnemyUnit(
-        code, D(max_hp), D(max_hp), D(fl.effective_attack(boss.attack, scaling.atq_bonus)),
+        code, D(max_hp), D(max_hp), D(boss.attack),
         D(boss.defense), agility=D(boss.agility),
     )
     ids = [uuid5(_NS, f"{code}|{index}") for index in range(participants)]
@@ -383,7 +377,7 @@ def simulate(
     # Limite de consumíveis por luta (decisão do autor, 2026-12-11): 3 Poções por luta.
     potion_left = dict.fromkeys(ids, CONSUMABLE_LIMIT_PER_FIGHT)
     returns_at: dict[UUID, int] = {}
-    result = Result(code, participants, steps, False, 0, max_hp)
+    result = Result(code, participants, False, 0, max_hp)
     by_action: dict[str, dict[str, int]] = defaultdict(
         lambda: {"uses": 0, "damage": 0, "dodged": 0}
     )
@@ -427,7 +421,7 @@ def simulate(
             [vc.EnemyDecisionData(code, chosen.key, tuple(targets), chosen.prepared)],
             kit=kit,
             level=boss.level,
-            evasion_seed=f"{code}|{participants}|{steps}|{number}",
+            evasion_seed=f"{code}|{participants}|0|{number}",
         )
         taken = sum(outcome.damage_taken.values())
         dodged = sum(outcome.dodged_by_character.values())
@@ -544,7 +538,6 @@ def isolated_action(
 class Report:
     profiles: dict[str, Profile]
     ttk: dict[tuple[str, int], Result]
-    scaling: dict[tuple[str, int, int], Result]
     ablation: dict[tuple[str, str], Result]
     isolated: dict[tuple[str, str], dict]
     prepared_defended: dict[str, dict]
@@ -558,13 +551,6 @@ def build(profiles: dict[str, Profile]) -> Report:
         (r.flagelo.flagelo_id, n): simulate(r, profiles[r.flagelo.flagelo_id], n)
         for r in regions
         for n in PARTICIPANT_COUNTS
-    }
-    scaling = {
-        (r.flagelo.flagelo_id, ABLATION_COUNT, s): simulate(
-            r, profiles[r.flagelo.flagelo_id], ABLATION_COUNT, steps=s
-        )
-        for r in regions
-        for s in SCALING_STEPS
     }
     ablations = {
         "base": {},
@@ -601,7 +587,7 @@ def build(profiles: dict[str, Profile]) -> Report:
         )
         for r in regions
     }
-    report = Report(profiles, ttk, scaling, ablation, isolated, defended, def_debuffed)
+    report = Report(profiles, ttk, ablation, isolated, defended, def_debuffed)
     report.outliers = find_outliers(report)
     return report
 
@@ -675,7 +661,7 @@ def render(report: Report) -> str:
     )
     add("Política: Defender na Preparada; Poção se falta ao menos a cura; senão a Arte de maior")
     add("dano fora de recarga; senão Atacar. Poção: 3 por luta (decisão do autor).")
-    add("O Flagelo começa cheio em cada escalonamento medido.")
+    add("O Flagelo começa cheio.")
     add("")
     add("## Perfil do participante (motor real)")
     add("")
@@ -695,7 +681,7 @@ def render(report: Report) -> str:
         arts = "; ".join(f"{a.art_id.rsplit('.', 1)[-1]} {a.damage} · {a.cooldown}" for a in p.arts)
         add(f"| {names[code]} | {p.heal} | {arts} |")
     add("")
-    add("## 1. TTK (minutos, sem escalonamento)")
+    add("## 1. TTK (minutos)")
     add("")
     add("| N | " + " | ".join(names[c] for c in codes) + " |")
     add("|---:|" + "---:|" * len(codes))
@@ -818,21 +804,10 @@ def render(report: Report) -> str:
         )
     add("")
     hemrath = report.ablation[("hemrath", "base")]
-    add("### Restituição Rubra (Hemrath, N = 10)")
+    add("### Restituição Rubra (Hemrath, N = 5)")
     add("")
     uses = hemrath.by_action.get("restituicao_rubra", {}).get("uses", 0)
     add(f"- usos: {uses} (máximo 3); curado no total: {hemrath.healed} de {hemrath.boss_hp} HP.")
-    add("")
-    add(f"## 6. Escalonamento por abandono (N = {ABLATION_COUNT})")
-    add("")
-    add("| Flagelo | " + " | ".join(f"{s} passos" for s in SCALING_STEPS) + " | Δ 10 passos |")
-    add("|---|" + "---:|" * (len(SCALING_STEPS) + 1))
-    for code in codes:
-        rows = [report.scaling[(code, ABLATION_COUNT, s)] for s in SCALING_STEPS]
-        first, last = rows[0].ttk_minutes, rows[-1].ttk_minutes
-        delta = "—" if first is None or last is None else f"{(last / first - 1) * 100:+.1f}%"
-        cells = " | ".join(f"{_min(r.ttk_minutes)} min · {r.deaths}☠" for r in rows)
-        add(f"| {names[code]} | {cells} | {delta} |")
     add("")
     add("## Outliers detectados")
     add("")

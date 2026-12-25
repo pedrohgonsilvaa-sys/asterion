@@ -305,7 +305,7 @@ def test_antevisao_defensiva_uses_barrier_caps_and_does_not_survive_expiration()
         owner,
         applier_id="phase-source",
         effect_definition_id="barrier.phase",
-        value=D(500),
+        value=D(1000),
         duration=1,
         applied_opportunity=owner.opportunity,
     )

@@ -384,3 +384,12 @@ class CombatRng:
                 self.cursor += 1
                 return value % denominator < numerator
             attempt += 1
+
+    def spread(self, width: Decimal, purpose: str) -> Decimal:
+        """A factor drawn evenly from ``1 - width`` to ``1 + width`` (201 steps).
+
+        It keeps the cursor still, so the hit and critical rolls stay the same.
+        """
+        seed = f"{self.combat_id}:{self.cursor}:{purpose}:spread"
+        step = int.from_bytes(sha256(seed.encode()).digest()) % 201 - 100
+        return D(1) + width * step / 100

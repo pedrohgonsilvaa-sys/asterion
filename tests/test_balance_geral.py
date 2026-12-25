@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from decimal import Decimal as D
 from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
 
 from asterion.application.road import RoadService
-from asterion.domain import balance, road, world_events
+from asterion.domain import balance, road, tdo_crypt, world_events
 from asterion.domain.combat import act, allowed_actions, contra_ataque_ready
-from asterion.domain.combat_math import enemy_stats
+from asterion.domain.combat_math import CombatRng, enemy_stats
 from asterion.domain.consumables import HEALING_POTION_BY_REGION
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_modifications import displayed_potency
@@ -171,6 +172,25 @@ def test_pvp_factor_uses_the_level_and_the_path():
         for path, values in balance.PVP_PATH_DAMAGE.items():
             assert balance.pvp_damage(None, path, level) == values[index]
     assert balance.pvp_damage(None, None, 30) == 1
+    # Com Caminho, vale só o fator do Caminho, e a Batalha de Guildas tem a tabela dela.
+    assert balance.pvp_damage("vigia", "atirador", 30) == balance.pvp_damage(None, "atirador", 30)
+    for index, level in enumerate(balance.GUILD_PATH_LEVELS):
+        for path, values in balance.GUILD_PATH_DAMAGE.items():
+            assert balance.pvp_damage(None, path, level, guild=True) == values[index]
+    assert set(balance.GUILD_PATH_DAMAGE) == set(balance.PVP_PATH_DAMAGE)
+    assert balance.pvp_damage("vigia", None, 5, guild=True) == balance.pvp_damage("vigia", None, 5)
+
+
+def test_veu_small_groups_and_solo_dungeons_have_their_own_scale():
+    assert balance.veu_small_group_hp(20) == balance.veu_small_group_hp(200) == 1
+    assert balance.veu_small_group_hp(5) == D("0.60")
+    sizes = [balance.veu_small_group_hp(size) for size in range(1, 21)]
+    assert sizes == sorted(sizes) and sizes[0] > D("0.45")
+    crypt = [tdo_crypt.encounter_specs(5, "stable", size)[0].stat_multipliers for size in (1, 2)]
+    easier = balance.solo_scale(balance.CRYPT_SOLO, 1)
+    assert easier.hp < 1 and easier.attack < 1
+    assert balance.solo_scale(balance.CRYPT_SOLO, 2).values() == (1, 1, 1, 1)
+    assert crypt[0].hp < crypt[1].hp and crypt[0].attack < crypt[1].attack
 
 
 def test_dungeon_enemies_grow_with_the_party_and_are_lighter_alone():
@@ -185,3 +205,20 @@ def test_field_reinforcement_starts_after_the_first_levels():
     assert balance.field_hp_factor(1) == balance.region_damage_factor(1) == 1
     assert balance.field_hp_factor(12) > 1
     assert balance.region_damage_factor(12) > 1
+
+
+def test_pvp_comeback_only_helps_whoever_is_behind():
+    assert balance.pvp_comeback(D("0.5"), D(1)) == 1 + balance.PVP_COMEBACK / 2
+    assert balance.pvp_comeback(D(1), D("0.5")) == 1
+    assert balance.pvp_comeback(D(1), D(1)) == 1
+
+
+def test_pvp_spread_stays_in_range_and_keeps_the_other_rolls():
+    combat_id = UUID(int=7)
+    factors = []
+    for cursor in range(400):
+        rng = CombatRng(combat_id, cursor)
+        factors.append(rng.spread(D("0.20"), "golpe"))
+        assert rng.cursor == cursor
+    assert min(factors) >= D("0.80") and max(factors) <= D("1.20")
+    assert abs(sum(factors) / len(factors) - 1) < D("0.02")

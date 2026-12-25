@@ -43,7 +43,7 @@ Véu e do motor continuam verdes):
 | # | Tema | Classe | Comportamento |
 |---|---|---|---|
 | 1 | Sem deadline; vivo até a morte | B | `flagelo_events.status = active` até a morte |
-| 2 | Escalonamento por abandono | B | 15 min completos sem combatente: +8% HP Máx/+3% ATQ, teto 10 passos; não cura |
+| 2 | Escalonamento por abandono | B | 15 min completos sem combatente: +8% HP Máx/+3% ATQ, teto 10 passos; não cura. **Revogado em 2026-12-24 por decisão do Pedro: não há mais reforço** |
 | 3 | 0 Vigor; `0,50×C + 3 básicos + 1 Fragmento` | B | `flagelos.reward_bundle` + Fragmento próprio |
 | 4 | 3 Participation Points | B | `flagelos.is_eligible` |
 | 5 | Arredondamento das Coroas | A | `round_10` global (meio-par): Nv.10 → 120 Coroas |

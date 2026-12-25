@@ -4405,6 +4405,27 @@ class CreatureCombatantSpec:
     initially_inactive: bool = False
 
 
+def with_scale(
+    specs: tuple[CreatureCombatantSpec, ...], scale: StatMultipliers
+) -> tuple[CreatureCombatantSpec, ...]:
+    """The same enemies with their stats also multiplied by ``scale``."""
+    neutral = StatMultipliers(D(1), D(1), D(1), D(1))
+    return tuple(
+        replace(
+            item,
+            stat_multipliers=StatMultipliers(
+                *(
+                    own * extra
+                    for own, extra in zip(
+                        (item.stat_multipliers or neutral).values(), scale.values(), strict=True
+                    )
+                )
+            ),
+        )
+        for item in specs
+    )
+
+
 @dataclass(frozen=True)
 class PlayerCombatantSpec:
     """One dungeon party member with a frozen individual combat setup."""

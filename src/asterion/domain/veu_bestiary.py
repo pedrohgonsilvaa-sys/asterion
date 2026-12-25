@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 
+from asterion.domain.balance import veu_small_group_hp
 from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stats
 from asterion.domain.road import ARCHETYPE, CATEGORY
 from asterion.domain.world_events import phase_scale
@@ -466,5 +467,7 @@ def creature_stats(creature_: VeuCreature, participants: int) -> CombatStats:
         CATEGORY[creature_.category.value],
         ARCHETYPE[creature_.engine_archetype],
         phase_scale(participants),
-        StatMultipliers(hp_factor, attack_factor, D(1), D(1)),
+        StatMultipliers(
+            hp_factor * veu_small_group_hp(participants), attack_factor, D(1), D(1)
+        ),
     )

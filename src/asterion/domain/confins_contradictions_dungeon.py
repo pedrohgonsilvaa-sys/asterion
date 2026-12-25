@@ -6,6 +6,7 @@ from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
+from asterion.domain.balance import CONTRADICTIONS
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.confins_arquivo_dungeon import _dungeon_boss_scale
@@ -21,6 +22,7 @@ from asterion.domain.road import (
     PlayerCombatantSpec,
     create_creature_party_combat,
     creature_for,
+    with_scale,
 )
 
 D = Decimal
@@ -79,6 +81,15 @@ _AFFIRMATION_PLATE = Creature(
 
 
 def confins_contradicoes_encounter_specs(
+    ordinal: int, difficulty: str, initial_group_size: int
+) -> tuple[CreatureCombatantSpec, ...]:
+    return tuple(
+        item if item.passive else with_scale((item,), CONTRADICTIONS)[0]
+        for item in _room_specs(ordinal, difficulty, initial_group_size)
+    )
+
+
+def _room_specs(
     ordinal: int, difficulty: str, initial_group_size: int
 ) -> tuple[CreatureCombatantSpec, ...]:
     if ordinal == 1:

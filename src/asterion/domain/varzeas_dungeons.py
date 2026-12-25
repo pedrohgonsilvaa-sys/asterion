@@ -6,7 +6,12 @@ from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
-from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
+from asterion.domain.balance import (
+    CISTERN_SOLO,
+    GROUP_ATTACK_STEP,
+    GROUP_HP_STEP,
+    solo_scale,
+)
 from asterion.domain.combat import ActionEffect, Combat, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.dungeons import DIFFICULTIES
@@ -23,6 +28,7 @@ from asterion.domain.road import (
     CreatureCombatantSpec,
     PlayerCombatantSpec,
     create_creature_party_combat,
+    with_scale,
 )
 
 D = Decimal
@@ -116,21 +122,31 @@ def varzeas_dungeon_encounter_specs(
                 ),
             )
     elif family_id == VARZEAS_CISTERN_FAMILY_ID:
-        if ordinal in {1, 3}:
-            return (CreatureCombatantSpec(VARZEAS_HEMARIS_WARDEN, reference_level, "enemy"),)
-        if ordinal == 2:
-            return (CreatureCombatantSpec(VARZEAS_DUNGEON_CONDUCTOR, reference_level, "enemy"),)
-        if ordinal == 4:
-            return (CreatureCombatantSpec(VARZEAS_DUNGEON_EXECUTOR, reference_level, "enemy"),)
-        if ordinal == 5:
-            return (
-                CreatureCombatantSpec(
-                    VARZEAS_DUNGEON_TRANSFER_HEART,
-                    reference_level,
-                    "enemy",
-                    stat_multipliers=_boss_scale(difficulty, initial_group_size),
-                ),
-            )
+        return with_scale(
+            _cistern_specs(ordinal, difficulty, initial_group_size, reference_level),
+            solo_scale(CISTERN_SOLO, initial_group_size),
+        )
+    raise ValueError("Várzeas dungeon encounter ordinal must be between 1 and 5.")
+
+
+def _cistern_specs(
+    ordinal: int, difficulty: str, initial_group_size: int, reference_level: int
+) -> tuple[CreatureCombatantSpec, ...]:
+    if ordinal in {1, 3}:
+        return (CreatureCombatantSpec(VARZEAS_HEMARIS_WARDEN, reference_level, "enemy"),)
+    if ordinal == 2:
+        return (CreatureCombatantSpec(VARZEAS_DUNGEON_CONDUCTOR, reference_level, "enemy"),)
+    if ordinal == 4:
+        return (CreatureCombatantSpec(VARZEAS_DUNGEON_EXECUTOR, reference_level, "enemy"),)
+    if ordinal == 5:
+        return (
+            CreatureCombatantSpec(
+                VARZEAS_DUNGEON_TRANSFER_HEART,
+                reference_level,
+                "enemy",
+                stat_multipliers=_boss_scale(difficulty, initial_group_size),
+            ),
+        )
     raise ValueError("Várzeas dungeon encounter ordinal must be between 1 and 5.")
 
 

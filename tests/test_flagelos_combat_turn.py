@@ -23,6 +23,7 @@ def _event(**overrides) -> SimpleNamespace:
         "hp_current": 15_545,
         "hp_scaling_bonus": Decimal(0),
         "atq_scaling_bonus": Decimal(0),
+        "abandonment_steps": 0,
     }
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -32,26 +33,33 @@ def test_rebase_moves_a_live_flagelo_to_the_current_balance_keeping_hp_fraction(
     event = _event()
     assert _rebase_to_definition(event) is True
     definition = fl.FLAGELOS_BY_ID["varkhenn"].flagelo
-    assert event.base_hp == definition.hp == 2_640
-    assert event.max_hp == 2_640
+    assert event.base_hp == definition.hp == 790
+    assert event.max_hp == 790
     assert event.attack == definition.attack
-    # 15.545 de 63.108 (24,6%) vira 650 de 2.640: a fração da luta é preservada.
-    assert event.hp_current == 650
+    # 15.545 de 63.108 (24,6%) vira 194 de 790: a fração da luta é preservada.
+    assert event.hp_current == 194
     # Já alinhado: nada a fazer.
     assert _rebase_to_definition(event) is False
 
 
-def test_rebase_keeps_the_scaling_already_earned():
-    scaling = fl.scaling_for_steps(2)
-    event = _event(
-        max_hp=0,
-        hp_current=0,
-        hp_scaling_bonus=scaling.hp_bonus,
-        atq_scaling_bonus=scaling.atq_bonus,
-    )
-    _rebase_to_definition(event)
-    assert event.max_hp == fl.effective_max_hp(2_640, scaling.hp_bonus)
-    assert event.hp_current == 0
+def test_a_flagelo_boosted_by_the_old_rule_goes_back_to_normal():
+    definition = fl.FLAGELOS_BY_ID["varkhenn"].flagelo
+    base = {
+        "base_hp": definition.hp,
+        "base_atq": definition.attack,
+        "base_def": definition.defense,
+        "base_agi": definition.agility,
+        "max_hp": 1_422,
+        "attack": 73,
+        "hp_scaling_bonus": Decimal("0.80"),
+        "atq_scaling_bonus": Decimal("0.30"),
+        "abandonment_steps": 10,
+    }
+    event = _event(**base, hp_current=600)
+    assert _rebase_to_definition(event) is True
+    assert (event.max_hp, event.attack, event.hp_current) == (790, definition.attack, 600)
+    assert (event.abandonment_steps, event.hp_scaling_bonus, event.atq_scaling_bonus) == (0, 0, 0)
+    assert _rebase_to_definition(event) is False
 
 
 def _screen(**overrides) -> CombatScreen:
