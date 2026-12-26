@@ -192,7 +192,7 @@ def equipment_description(name: str | None, template_id: str | None = None) -> s
     if text is None:
         return None
     origin = _equipment_origin(plain, template_id)
-    return f"{text} {origin}" if origin and "Vem d" not in text else text
+    return f"{text} {origin}" if origin else text
 
 
 def consumable_origin(consumable_id: str | None) -> str | None:

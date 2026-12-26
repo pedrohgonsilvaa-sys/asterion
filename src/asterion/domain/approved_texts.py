@@ -11,14 +11,14 @@ from __future__ import annotations
 
 # Runa (nome exibido) → (emoji, descrição)
 RUNE_TEXTS: dict[str, tuple[str, str]] = {
-    "Ferrão de Brasa": ("🔥", "Uma farpa de brasa presa no engaste, ainda quente de um fogo que ninguém viu acender. Vem das Terras do Ocaso. Quem a carrega sente cada golpe sair mais pesado."),
+    "Ferrão de Brasa": ("🔥", "Uma farpa de brasa presa no engaste, ainda quente de um fogo que ninguém viu acender. Foi colhida na fuligem das Terras do Ocaso. Quem a carrega sente cada golpe sair mais pesado."),
     "Lápide Cinzenta": ("🛡️", "Pedra lisa e fria, cortada de uma lápide sem nome nas Terras do Ocaso. Quem a porta sente o corpo firme, como se o Ocaso o tivesse ensinado a aguentar o que vem."),
-    "Rastro do Andarilho": ("👣", "Marca gasta de passos que seguiram adiante quando outros ficaram para trás. Vem da terra queimada do Ocaso. Quem a leva pisa mais leve, como quem já aprendeu a não ser alcançado."),
-    "Olho da Fresta": ("👁️", "Um olho entalhado que espia por uma fresta entre a fuligem e o resto do mundo. Vem das Terras do Ocaso. Quem a porta enxerga o ponto fraco do inimigo meio instante antes dos outros."),
+    "Rastro do Andarilho": ("👣", "Marca gasta de passos que seguiram adiante quando outros ficaram para trás. A terra queimada do Ocaso ainda guarda pegadas iguais. Quem a leva pisa mais leve, como quem já aprendeu a não ser alcançado."),
+    "Olho da Fresta": ("👁️", "Um olho entalhado que espia por uma fresta entre a fuligem e o resto do mundo. Aprendeu a vigiar nas Terras do Ocaso, onde piscar custa caro. Quem a porta enxerga o ponto fraco do inimigo meio instante antes dos outros."),
     "Agouro Rubro": ("🩸", "Um sinal vermelho que os velhos do Ocaso diziam anunciar o golpe certo. Não promete sorte alguma. Dá a quem a porta a sensação de que a lâmina vai encontrar o lugar fundo."),
     "Lume Teimoso": ("❤️", "Uma chama pequena que se recusa a apagar, mesmo sem lenha. Nasceu no Ocaso. Quem a porta sente o corpo resistir além do que deveria."),
-    "Sombra Esquiva": ("🌫️", "Uma sombra que chega um passo antes do dono e sai do caminho primeiro. Vem das Terras do Ocaso. Quem a porta sente os golpes passarem de raspão."),
-    "Portão de Fuligem": ("🚪", "Um portão pequeno, negro de fuligem, que se fecha na hora em que o golpe chega. Vem do Ocaso, onde sobreviver começa por saber se fechar. Quem a porta sente uma guarda que não cede."),
+    "Sombra Esquiva": ("🌫️", "Uma sombra que chega um passo antes do dono e sai do caminho primeiro. Nasceu entre a cinza das Terras do Ocaso. Quem a porta sente os golpes passarem de raspão."),
+    "Portão de Fuligem": ("🚪", "Um portão pequeno, negro de fuligem, que se fecha na hora em que o golpe chega. No Ocaso, sobreviver começa por saber se fechar. Quem a porta sente uma guarda que não cede."),
     "Acúleo": ("🗡️", "Um espinho duro, arrancado de um tronco que o Vale já tinha dado por morto. Ainda fere, e fere melhor quando bem engastado. Quem o porta sente a ponta mais pesada em cada ataque."),
     "Carapaça Velha": ("🪵", "Casca grossa de árvore antiga dos Vales, endurecida por estações que ninguém contou. Quem a porta sente-se coberto por algo que já resistiu a muito mais."),
     "Salto das Copas": ("🐿️", "Um fio de resina e folha seca, de quem aprendeu a se mover por cima das raízes dos Vales. Quem a porta sente o corpo leve e ágil, como se o chão nunca fosse o único caminho."),
@@ -37,31 +37,31 @@ RUNE_TEXTS: dict[str, tuple[str, str]] = {
     "Tenda Antiga": ("⛺", "Retalho de uma tenda de viajantes que atravessaram Nareth e não voltaram todos. Ainda guarda um pouco de abrigo, e quem o porta sente-se menos exposto."),
     "Miragem": ("🏜️", "Uma imagem trêmula de um corpo que não está onde parece estar, nascida em Nareth. Quem a porta sente o inimigo errar o lugar e acertar o ar."),
     "Muro de Eixo": ("🏛️", "Um trecho de muro do eixo de Nareth, o ponto de que todo o resto depende. Quem o porta sente-se sólido, e o primeiro impacto não o faz ceder fácil."),
-    "Rompe-Dique": ("🪓", "Uma cunha de ferro feita para arrombar o dique quando a água já passou do limite. Vem das Várzeas, onde tudo o que foi contido acaba saindo de uma vez. Quem a porta sente a pressão acumulada pronta para estourar."),
-    "Comporta": ("🚧", "Uma comporta de metal escurecido, forjada para segurar a água por mais tempo do que deveria. Vem das Várzeas, onde resistir é questão de contenção. Quem a porta se sente um muro que ainda não cedeu."),
+    "Rompe-Dique": ("🪓", "Uma cunha de ferro feita para arrombar o dique quando a água já passou do limite. Nas Várzeas, tudo o que foi contido acaba saindo de uma vez. Quem a porta sente a pressão acumulada pronta para estourar."),
+    "Comporta": ("🚧", "Uma comporta de metal escurecido, forjada para segurar a água por mais tempo do que deveria. Nas Várzeas, resistir é questão de contenção. Quem a porta se sente um muro que ainda não cedeu."),
     "Junco Ligeiro": ("🎋", "Um junco fino que se curva com a correnteza e volta inteiro. Cresce nas Várzeas, onde quem cede no momento certo não quebra. Quem o porta se move leve, sem lutar contra a água."),
     "Lanceta": ("💉", "Uma lâmina pequena de triagem, usada para decidir onde cortar e onde poupar. Quem a porta sente a frieza de escolher o ponto exato do golpe."),
     # Ajuste aprovado: sem atribuição cultural às Várzeas.
     "Sangria": ("🩸", "O corte de emergência, feito quando já não há outra saída. Quem a porta sente um golpe raro, mas fundo quando acerta."),
-    "Sutura": ("🧵", "Um fio grosso, passado pela carne aberta para fechar o que o golpe abriu. Vem das Várzeas, onde aguentar é remendar a tempo. Quem a porta sente o corpo se costurar de volta durante a luta."),
+    "Sutura": ("🧵", "Um fio grosso, passado pela carne aberta para fechar o que o golpe abriu. Nas Várzeas, aguentar é remendar a tempo. Quem a porta sente o corpo se costurar de volta durante a luta."),
     "Correnteza": ("🌊", "A água que corre pela margem e não deixa o golpe firmar no mesmo lugar. Quem a porta escorre entre os ataques, sempre um passo fora de alcance."),
     "Eclusa": ("⚙️", "Uma eclusa de engrenagem pesada, que abre e fecha no tempo certo. Quem a porta sente o golpe bater no ferro e não passar."),
     # --- Grau V (Altos Cinéreos), textos aprovados pelo autor ---
-    "Contrapeso Mudo": ("⚖️", "Um peso de basalto preso a um cabo curto, pendurado para equilibrar uma carga que já não existe. Vem dos Altos, onde o que cai de um lado sobe do outro. Quem o porta sente o equilíbrio voltar a seu favor."),
+    "Contrapeso Mudo": ("⚖️", "Um peso de basalto preso a um cabo curto, pendurado para equilibrar uma carga que já não existe. Nos Altos, o que cai de um lado sobe do outro. Quem o porta sente o equilíbrio voltar a seu favor."),
     "Contraforte Velho": ("🧱", "Um trecho de pedra escorada na rocha, como os nichos antigos onde o Abrigo do Peso se segura. Quem o porta resiste porque o resto da estrutura resiste junto."),
     "Cornija Estreita": ("🌉", "Uma lasca de borda de rocha, estreita como as trilhas da Escarpa da Cinza. Quem a porta aprende a andar onde só cabe um passo e sente o equilíbrio firme sob os pés."),
     "Leitura de Carga": ("📖", "Uma placa riscada com marcas de prioridade, lida pelos Leitores de Ordem antes de cada passagem. Quem a porta enxerga qual ponto aguenta e qual vai ceder."),
     "Cabo Tenso": ("🪢", "Um trecho de cabo esticado até o limite, que canta antes de ceder. Quem o porta sente o instante exato em que a tensão chega ao máximo e o golpe deve cair."),
-    "Nicho do Peso": ("🏔️", "Um nicho de pedra escavado num contraforte, estreito, mas fundo o bastante para esconder um corpo do vento. Vem do Abrigo do Peso, onde o que protege também sustenta. Quem o porta se sente abrigado e firme."),
+    "Nicho do Peso": ("🏔️", "Um nicho de pedra escavado num contraforte, estreito, mas fundo o bastante para esconder um corpo do vento. No Abrigo do Peso, o que protege também sustenta. Quem o porta se sente abrigado e firme."),
     "Vento da Escarpa": ("🌬️", "Um sopro frio que desce pelos paredões da Escarpa da Cinza e leva a cinza embora. Quem o porta sai do caminho antes de o golpe chegar."),
     "Escora Firme": ("🛡️", "Uma viga de pedra e ferro encaixada na parede para segurar o que pende. Não ataca nem se move: apenas não cede. Quem a porta sente a firmeza de quem não vai cair."),
     # --- Grau VI (Confins do Véu), textos aprovados pelo autor ---
     "Marco Duplo": ("📍", "Uma placa de referência cravada em dois pontos ao mesmo tempo, com a mesma marca nos dois. Quem a porta golpeia na linha que os dois marcos concordam em chamar de reta."),
-    "Resguardo Conferido": ("🛡️", "Uma placa de verificação pregada duas vezes, com a mesma marca nas duas. Vem dos Confins, onde o que foi conferido por mais de uma testemunha aguenta mais. Quem a porta se sente guardado por uma certeza dupla."),
+    "Resguardo Conferido": ("🛡️", "Uma placa de verificação pregada duas vezes, com a mesma marca nas duas. Nos Confins, o que foi conferido por mais de uma testemunha aguenta mais. Quem a porta se sente guardado por uma certeza dupla."),
     "Passo Verificado": ("🥾", "A marca de um passo que foi dado e conferido depois, na ida e na volta. Quem a porta cruza trechos em que a estrada e a memória discordam, sem perder o rumo."),
     "Testemunha Dupla": ("👁️", "Um registro assinado por duas testemunhas que não se conheciam. Quem o porta confia no que vê, porque alguém, em outro lugar, viu o mesmo."),
     "Fenda do Limiar": ("⚡", "Uma falha estreita num fragmento de pedra, de onde a estabilidade do lugar já cedeu. O golpe que acerta ali encontra o ponto mais fraco que o objeto tinha. Não é um portal."),
-    "Estado Mantido": ("🕯️", "Um objeto que continua o mesmo, apesar de os registros dizerem que ele já deveria ter mudado. Vem dos Confins, onde permanecer é uma forma de resistir. Quem o porta sente a teimosia do que não se desfaz."),
+    "Estado Mantido": ("🕯️", "Um objeto que continua o mesmo, apesar de os registros dizerem que ele já deveria ter mudado. Nos Confins, permanecer é uma forma de resistir. Quem o porta sente a teimosia do que não se desfaz."),
     "Rota Ausente": ("🌫️", "Um pedaço de mapa que mostra um caminho onde a fundação não confirma nenhum. O golpe procura o alvo onde ele estava registrado, e o alvo já não está lá."),
     "Volta Conferida": ("↩️", "A marca de uma equipe que saiu e voltou, anotada nos dois registros. Quem a porta sente o golpe bater no que já foi confirmado e não passar."),
 }
@@ -83,7 +83,7 @@ CONSUMABLE_TEXTS: dict[str, tuple[str, str]] = {
 MATERIAL_TEXTS: dict[str, tuple[str, str, str]] = {
     # --- Terras do Ocaso ---
     "material.tdo.ferro_de_fuligem": ("Ferro de Fuligem", "🧲", "Ferro bruto, enegrecido pela fuligem das Terras do Ocaso. Recolhido de sucata e ruínas da região, ainda guarda o cheiro de fogo antigo. Serve de matéria-prima para a forja, como nas peças de Fuligem do Ferreiro."),
-    "material.tdo.couro_escoriado": ("Couro Escoriado", "🐗", "Couro curtido pelo uso e marcado por arranhões fundos. Vem das criaturas que rondam as Terras do Ocaso. Conserva resistência suficiente para os trabalhos de couro."),
+    "material.tdo.couro_escoriado": ("Couro Escoriado", "🐗", "Couro curtido pelo uso e marcado por arranhões fundos. Foi tirado das criaturas que rondam as Terras do Ocaso. Conserva resistência suficiente para os trabalhos de couro."),
     "material.tdo.erva_cinzenta": ("Erva Cinzenta", "🌾", "Erva pálida, colhida em solo coberto de cinza nas Terras do Ocaso. Cresce onde pouca coisa resiste. Entra no preparo de remédios e no ofício de alquimia."),
     "material.tdo.residuo_ocaso": ("Resíduo do Ocaso", "⚱️", "Resíduo condensado das forças que atravessam as Terras do Ocaso. Ele é recolhido ao fim da jornada pela região, até nos destroços do Prólogo. Complementa o ferro e outros materiais nos trabalhos de ofício."),
     "material.tdo.catalisador_elite_i": ("Catalisador de Elite I", "🧪", "Componente raro, extraído de criaturas formidáveis das Terras do Ocaso. Não se encontra nos adversários comuns. Serve de catalisador em trabalhos de forja avançados."),
@@ -93,7 +93,7 @@ MATERIAL_TEXTS: dict[str, tuple[str, str, str]] = {
     "material.tdo.nucleo_vigia_partido": ("Olho Partido", "👁️", "Um disco de vidro escuro, trincado ao meio, que parece olhar mesmo quebrado. Uma rachadura o atravessa como uma pálpebra mal fechada. Os guardas do Refúgio o chamam de resto de uma vigília que não terminou. Núcleo do Vigia Partido, Chefe regional das Terras do Ocaso, retirado da Câmara do Poente quando ele cai. O Vigia é um complexo de guarda e contenção. O núcleo não indica quem ou o que era."),
     # --- Vales dos Enforcados ---
     "material.vde.ferro_enredado": ("Ferro Enredado", "🔩", "Ferro bruto, preso entre raízes e cordas apodrecidas nos Vales dos Enforcados. Sai da terra úmida marcado pelo ambiente. Ainda serve para trabalhos de forja."),
-    "material.vde.couro_musgoso": ("Couro Musgoso", "🧤", "Couro curtido pelo uso e coberto de musgo nos Vales dos Enforcados. Vem das criaturas da região, que vivem entre troncos e umidade. Conserva resistência suficiente para os trabalhos de couro."),
+    "material.vde.couro_musgoso": ("Couro Musgoso", "🧤", "Couro curtido pelo uso e coberto de musgo nos Vales dos Enforcados. As criaturas que o vestiam vivem entre troncos e umidade. Conserva resistência suficiente para os trabalhos de couro."),
     "material.vde.erva_de_turfa": ("Erva de Turfa", "🍀", "Erva escura, colhida na turfa encharcada dos Vales dos Enforcados. Brota em terreno difícil, onde o chão engole quem pisa errado. Serve ao preparo de remédios e ao ofício de alquimia."),
     "material.vde.resina_enredada": ("Resina Enredada", "🍯", "Resina espessa, colhida de plantas retorcidas dos Vales dos Enforcados. Escorre devagar e gruda em tudo o que toca. Pode ser usada em preparos e acabamentos."),
     "material.vde.catalisador_elite_ii": ("Catalisador de Elite II", "⚗️", "Componente raro, extraído de criaturas formidáveis dos Vales dos Enforcados. Poucos adversários o carregam. Serve de catalisador em trabalhos de forja avançados."),
@@ -103,7 +103,7 @@ MATERIAL_TEXTS: dict[str, tuple[str, str, str]] = {
     "material.vde.nucleo_no_antigo": ("Nó Vivo", "🪢", "Um nó de raiz e fio antigo, apertado de um modo que ninguém consegue repetir. Desatá-lo não parece possível, e cortá-lo parece errado. Continua firme, como se ainda houvesse carga a segurar. Núcleo do Santuário do Nó Antigo, estrutura asteriana semiafundada e invadida por raízes. Santuário é nome moderno e não prova nada religioso. Sai de dentro, depois do Guardião do Nó Antigo."),
     # --- Planícies de Nareth ---
     "material.nareth.bronze_de_marco": ("Bronze de Marco", "🥉", "Bronze resistente, recolhido de marcos e estruturas antigas das Planícies de Nareth. O tempo o escureceu, mas não o venceu. Pode ser fundido para trabalhos de forja."),
-    "material.nareth.couro_de_horizonte": ("Couro de Horizonte", "🐂", "Couro curtido pelo vento e pelas longas distâncias das Planícies de Nareth. Vem das criaturas que cruzam a região aberta. Conserva resistência suficiente para os trabalhos de couro."),
+    "material.nareth.couro_de_horizonte": ("Couro de Horizonte", "🐂", "Couro curtido pelo vento e pelas longas distâncias das Planícies de Nareth. Foi tirado das criaturas que cruzam a região aberta. Conserva resistência suficiente para os trabalhos de couro."),
     "material.nareth.erva_de_vento": ("Erva de Vento", "🌾", "Erva fina e seca, colhida ao vento das Planícies de Nareth. Vergam sem quebrar, mesmo nos ventos mais duros. Serve ao preparo de remédios e ao ofício de alquimia."),
     "material.nareth.po_de_eixo": ("Pó de Eixo", "🪨", "Pó fino, recolhido de ruínas e estruturas antigas das Planícies de Nareth. Resta de peças que um dia giraram. Pode ser aproveitado em trabalhos de ofício."),
     "material.nareth.catalisador_elite_iii": ("Catalisador de Elite III", "🔮", "Componente raro, extraído de criaturas formidáveis das Planícies de Nareth. Poucos adversários o carregam. Serve de catalisador em trabalhos de forja avançados."),
@@ -113,7 +113,7 @@ MATERIAL_TEXTS: dict[str, tuple[str, str, str]] = {
     "material.nareth.nucleo_arconte_invertido": ("Coroa Invertida", "🔻", "Um aro de metal escuro, com as pontas voltadas para dentro. Cabe numa cabeça só se for virado ao contrário. As marcas gravadas no aro concordam e discordam entre si. Núcleo do Arconte Invertido, Chefe regional das Planícies de Nareth, retirado da Câmara do Arconte, centro de coordenação hoje ocupado por referências contraditórias."),
     # --- Várzeas Carmesins ---
     "material.varzeas.ferro_de_salmoura": ("Ferro de Salmoura", "⚓", "Ferro bruto, corroído pela salmoura das Várzeas Carmesins. Sai do lodo marcado pelo ambiente de onde foi recolhido. Ainda serve para trabalhos de forja."),
-    "material.varzeas.couro_de_varzea": ("Couro de Várzea", "🐊", "Couro curtido pelo uso e pela umidade das Várzeas Carmesins. Vem das criaturas que vivem no terreno alagado. Conserva resistência suficiente para os trabalhos de couro."),
+    "material.varzeas.couro_de_varzea": ("Couro de Várzea", "🐊", "Couro curtido pelo uso e pela umidade das Várzeas Carmesins. Foi tirado das criaturas que vivem no terreno alagado. Conserva resistência suficiente para os trabalhos de couro."),
     "material.varzeas.junco_ferruginoso": ("Junco Ferruginoso", "🎋", "Junco fibroso, avermelhado como ferrugem, colhido em terrenos encharcados das Várzeas Carmesins. Cresce em água que mancha tudo o que toca. Serve a diferentes trabalhos artesanais."),
     "material.varzeas.soro_antigo": ("Soro Antigo", "🧫", "Líquido espesso, guardado há muito tempo nas Várzeas Carmesins. Seu tempo de espera o deixou denso e escuro. Pode ser aproveitado em preparos de alquimia."),
     "material.varzeas.catalisador_elite_iv": ("Catalisador de Elite IV", "💉", "Componente raro, extraído de criaturas formidáveis das Várzeas Carmesins. Poucos adversários o carregam. Serve de catalisador em trabalhos de forja avançados."),
@@ -123,7 +123,7 @@ MATERIAL_TEXTS: dict[str, tuple[str, str, str]] = {
     "material.varzeas.nucleo_matriz_rubra": ("Pulso Rubro", "🫀", "Um nódulo de metal e membrana, com batidas lentas que se sentem na palma da mão. O ritmo é regular demais para ser de carne. Quem o carrega o guarda longe da pele. Núcleo da Matriz Rubra, Chefe regional das Várzeas Carmesins, tirado da Câmara da Matriz, instalação biotécnica que continuou operando sem supervisão. Não indica sangue nem vampirismo."),
     # --- Altos Cinéreos ---
     "material.altos.ferro_contrapeso": ("Ferro de Contrapeso", "⚙️", "Ferro bruto, tirado de contrapesos e estruturas dos Altos Cinéreos. Carrega a marca do ambiente de onde foi recolhido. Ainda serve para trabalhos de forja."),
-    "material.altos.couro_escarpa": ("Couro de Escarpa", "🐐", "Couro curtido pelo uso e pelas pedras das escarpas dos Altos Cinéreos. Vem das criaturas que vivem nas alturas da região. Conserva resistência suficiente para os trabalhos de couro."),
+    "material.altos.couro_escarpa": ("Couro de Escarpa", "🐐", "Couro curtido pelo uso e pelas pedras das escarpas dos Altos Cinéreos. Foi tirado das criaturas que vivem nas alturas da região. Conserva resistência suficiente para os trabalhos de couro."),
     "material.altos.liquen_pedreira": ("Líquen de Pedreira", "🍄", "Líquen áspero, arrancado das pedras da pedreira dos Altos Cinéreos. Gruda na rocha e cede só a quem insiste. Pode ser aproveitado em preparos de alquimia."),
     "material.altos.cinza_basalto": ("Cinza de Basalto", "🌋", "Cinza fina, recolhida de terrenos marcados pelo fogo e pela pedra nos Altos Cinéreos. Resta do basalto que a região guarda. Serve a diferentes ofícios."),
     "material.special.altos.core.colosso_cinereo": ("Peito do Colosso", "🗿", "Um bloco de basalto e metal de dobradiças enferrujadas, grande demais para uma mão só. Está frio e é mais pesado do que parece. Por dentro, ainda guarda a marca de uma carga que ele distribuía. Núcleo do Colosso Cinéreo, Chefe regional dos Altos Cinéreos, retirado do Coração do Colosso, núcleo estrutural que distribuía cargas e protegia sistemas nas falhas regionais. Um por personagem."),
@@ -133,7 +133,7 @@ MATERIAL_TEXTS: dict[str, tuple[str, str, str]] = {
     "material.tdo.fragmento_aprimoramento_v": ("Pó de Têmpera V", "⭐", "Lasca de poder condensado, moída até virar pó fino. É o Pó de Têmpera da Região dos Altos Cinéreos. Serve para reforçar equipamentos durante o Aprimoramento."),
     # --- Confins do Véu ---
     "material.confins.ferro_baliza": ("Ferro de Baliza", "🚩", "Ferro bruto, tirado de balizas e marcos dos Confins do Véu. Guarda a marca do ambiente de onde foi recolhido. Ainda serve para trabalhos de forja."),
-    "material.confins.couro_marcha": ("Couro de Marcha", "🥾", "Couro curtido pelo uso e por longas marchas nos Confins do Véu. Vem das criaturas que percorrem a região. Conserva resistência suficiente para os trabalhos de couro."),
+    "material.confins.couro_marcha": ("Couro de Marcha", "🥾", "Couro curtido pelo uso e por longas marchas nos Confins do Véu. Foi tirado das criaturas que percorrem a região. Conserva resistência suficiente para os trabalhos de couro."),
     "material.confins.musgo_limiar": ("Musgo de Limiar", "🫧", "Musgo recolhido em locais úmidos e sombrios, junto ao limiar dos Confins do Véu. Cresce onde a luz chega pouco. Serve de base para preparos de alquimia."),
     "material.confins.po_referencia": ("Pó de Referência", "📜", "Pó fino, recolhido de ruínas e estruturas antigas dos Confins do Véu. Resta de coisas que serviam de guia. Pode ser aproveitado em trabalhos de ofício."),
     "material.tdo.catalisador_elite_vi": ("Catalisador de Elite VI", "🌀", "Componente raro, extraído de criaturas formidáveis dos Confins do Véu. Poucos adversários o carregam. Serve de catalisador em trabalhos de forja avançados."),

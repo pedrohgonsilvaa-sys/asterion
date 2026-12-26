@@ -137,7 +137,7 @@ def test_origin_is_inside_the_description():
 
     for template in REGIONAL_TEMPLATES:
         text = equipment_description(template.display_name, template.template_id)
-        assert "Vem d" in text or any(text.endswith(p) for p in _ORIGIN_PHRASES.values())
+        assert any(text.endswith(p) for p in _ORIGIN_PHRASES.values())
     for item in TEMPLATES:
         assert "Flagelo" in equipment_description(item.name, item.template_id)
     for item in CONSUMABLE_CATALOG.values():
