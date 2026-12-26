@@ -122,7 +122,7 @@ def test_next_act_opens_only_after_the_previous_one_is_done():
     begun = story.begin_act(done, 2)
     assert (begun.act, begun.node, begun.misses) == (2, "offer:1", 0)
     assert begun.marks == done.marks
-    for state in (StoryState(1, "meet:3"), begun, StoryState(2, "done:3")):
+    for state in (StoryState(1, "meet:3"), begun, StoryState(max(story.ACTS), "done:3")):
         assert story.next_act(state) is None
         with pytest.raises(StoryError):
             story.begin_act(state, 2)

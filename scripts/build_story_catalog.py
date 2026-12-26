@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
     1: ROOT / "docs/specs/ASTERION_HISTORIA_ATO_1_TELAS_PROPOSTA_2026-12-24.md",
     2: ROOT / "docs/specs/ASTERION_HISTORIA_ATO_2_TELAS_PROPOSTA_2026-12-25.md",
+    3: ROOT / "docs/specs/ASTERION_HISTORIA_ATO_3_TELAS_PROPOSTA_2026-12-25.md",
 }
 # Os trechos do Diário do Ato 1 estão nos moldes.
 DIARY_SOURCE = ROOT / "docs/MOLDES_HISTORIA_6_ATOS.md"
@@ -93,6 +94,17 @@ DIARY_MOMENTS = {
         "1.report": "### Missão 1, com Orsk encontrado",
         "2": "### Missão 2",
         "2.report": "### Missão 2, com o acampamento encontrado",
+        "3": "### Missão 3, com o chefe de pé",
+        "3.report": "### Missão 3, com o chefe derrotado",
+        "done": "### Ato concluído",
+    },
+    3: {
+        "before": "### Antes do Posto",
+        "waiting": "### Nera espera",
+        "1": "### Missão 1",
+        "1.report": "### Missão 1, com Brisa encontrada",
+        "2": "### Missão 2",
+        "2.report": "### Missão 2, com a sala encontrada",
         "3": "### Missão 3, com o chefe de pé",
         "3.report": "### Missão 3, com o chefe derrotado",
         "done": "### Ato concluído",

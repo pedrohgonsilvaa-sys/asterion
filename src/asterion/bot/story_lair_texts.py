@@ -1,6 +1,6 @@
 """Textos da luta no covil (abertura, derrota, saída). Mesmo formato dos das Masmorras."""
 
-from asterion.domain.story_lair import BERCO_LAIR_ID, CAMARA_LAIR_ID
+from asterion.domain.story_lair import ARCONTE_LAIR_ID, BERCO_LAIR_ID, CAMARA_LAIR_ID
 
 
 def _i(*paragraphs: str) -> str:
@@ -41,6 +41,24 @@ _A2_WAKE = (
 _A2_LATE = _i(
     "Você demorou demais. Ela perdeu o interesse, deu a volta sobre si mesma e deitou. A luta "
     "terá de recomeçar do início."
+)
+
+# Câmara do Arconte (Ato 3), do documento aprovado em 25/12/2026.
+_A3_ENTRY = _i(
+    "As linhas do piso estalam, e o Arconte já se volta para medir."
+)
+_A3_WON = _i(
+    "O último golpe parte a chapa do rosto entre os dois riscos. O Arconte tenta medir a "
+    "própria queda, pousa a régua no chão, ajusta um dedo para a esquerda e não termina o "
+    "ajuste."
+)
+_A3_WAKE = (
+    "Você acorda na soleira, com um risco de giz do ombro ao tornozelo. No fundo do salão, "
+    "o Arconte apaga uma linha e a refaz."
+)
+_A3_LATE = _i(
+    "Você demorou demais. Ele terminou a conta sem contar com você, apagou tudo e começou "
+    "outra. A luta terá de recomeçar do início."
 )
 
 LAIR_TEXTS = {
@@ -155,6 +173,62 @@ LAIR_TEXTS = {
             ),
         },
     },
+    ARCONTE_LAIR_ID: {
+        "openings": {
+            1: {
+                "solo": (
+                    _i(
+                        "O Arconte encosta a ponta da régua na sua bota e traça dali uma "
+                        "linha até a própria base. Não gosta do ângulo. Recolhe o manto, "
+                        "ergue o braço e começa a corrigir."
+                    ),
+                ),
+                "group": (
+                    _i(
+                        "A régua passa por vocês, um depois do outro, procurando quem está "
+                        "mais fora do lugar. O Arconte risca um traço no chão para cada "
+                        "par de botas. Nenhum traço combina com os outros."
+                    ),
+                ),
+            }
+        },
+        "entry": {"solo": _A3_ENTRY, "group": _A3_ENTRY},
+        "brazier": {"solo": "", "group": ""},
+        "completed": {"solo": _A3_WON, "group": _A3_WON},
+        "defeat_final": {
+            "solo": _i(
+                "A régua desce e põe você em cima da linha, deitando o seu corpo no "
+                "comprimento certo. A pedra fria é a última coisa medida.",
+                _A3_WAKE,
+            ),
+            "group": _i(
+                "O último de vocês cai atravessado sobre os três riscos. O Arconte alinha "
+                "os corpos pelos pés, um ao lado do outro, confere e se afasta.",
+                _A3_WAKE,
+            ),
+        },
+        "expired": {"solo": _A3_LATE, "group": _A3_LATE},
+        "abandon": {
+            "solo": _i(
+                "A porta está às suas costas. Se você sair agora, ele apaga o que mediu, e "
+                "a luta vai recomeçar do início quando você voltar."
+            ),
+            "group": _i(
+                "A porta está às suas costas. Se você sair agora, os outros continuam sem "
+                "você, e o que acontecer neste salão já não será seu."
+            ),
+        },
+        "left": {
+            "solo": _i(
+                "Você recua sem virar o corpo, pisando onde já pisou. A régua acompanha a "
+                "sua bota até a soleira. Ali o Arconte perde o interesse e apaga o traço."
+            ),
+            "group": _i(
+                "Você recua até a soleira. Lá dentro a luta continua, e a cada golpe da "
+                "régua o chão vibra sob os seus pés."
+            ),
+        },
+    },
 }
 LAIR_CLOSED = {
     CAMARA_LAIR_ID: (
@@ -164,5 +238,9 @@ LAIR_CLOSED = {
     BERCO_LAIR_ID: (
         "A câmara continua morna. O zumbido sobe pela pedra, e o monte coberto de folhas não "
         "se mexe."
+    ),
+    ARCONTE_LAIR_ID: (
+        "O salão está quieto. As linhas continuam no chão, quase se encontrando, e ninguém "
+        "as apaga."
     ),
 }

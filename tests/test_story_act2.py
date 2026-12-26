@@ -218,8 +218,11 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
     assert "Pão Dormido" in await tap(data="tdo:explore")
     assert (await _row(sessions, character_id)).node == "done:3"
     diary = await tap(data="story:diary")
-    assert "2/2" in diary and "Missão Atual" not in diary and "Não cortem" in diary
-    assert "1/2" in await tap("◀️ Anterior")
+    # Com o Ato 3 programado, a última página é o "antes" dele; o Ato 2 concluído é a 2ª.
+    assert "3/3" in diary and "Ato 3" in diary and "Missão Atual" not in diary
+    diary = await tap("◀️ Anterior")
+    assert "2/3" in diary and "Missão Atual" not in diary and "Não cortem" in diary
+    assert "1/3" in await tap("◀️ Anterior")
     await tap(data="refuge:local")
     assert "🍞 Ansel" not in labels()
 
