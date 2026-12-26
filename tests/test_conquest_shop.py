@@ -122,8 +122,8 @@ def test_content_sets_are_complete_and_say_where_they_come_from():
     names = set()
     for key, origin in (
         ("veu", "Ruptura do Véu"),
-        ("vigilia", "loja da Arena"),
-        ("estandarte", "loja da Guilda"),
+        ("vigilia", "Loja da Arena"),
+        ("estandarte", "Loja da Guilda"),
     ):
         assert len(CONTENT_TEMPLATES[key]) == 42
         for template in CONTENT_TEMPLATES[key]:

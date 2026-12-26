@@ -134,7 +134,7 @@ SELL_QUESTION = (
     "do balcão não volta de graça."
 )
 # Pedidos de quantidade digitada no chat (itálico, como pede o autor).
-CHAT_BUY_PROMPT = "Envie no chat quantas unidades quer comprar. Assim que enviar, a compra é feita."
+CHAT_BUY_PROMPT = "Envie no chat quantas unidades quer comprar. Depois é só confirmar."
 CHAT_SELL_PROMPT = (
     "Envie no chat a quantidade que deseja vender. Assim que enviar, a venda é feita."
 )
@@ -193,6 +193,23 @@ def _shop_screen(text: str, *rows, back_to: str = CB_SHOP) -> Screen:
 
 def _emoji(family: ConsumableFamily) -> str:
     return CONSUMABLE_EMOJI.get(family, "🧪")
+
+
+def render_shop_buy_confirm(
+    view: ShopView, name: str, quantity: int, price: int, confirm: str, cancel: str
+) -> Screen:
+    """Confirmação da compra: o toque no botão permite o aviso com OK do Telegram."""
+    assert len(confirm.encode()) <= 64, confirm
+    text = blocks(
+        "🛒 <b>Confirmar Compra</b>",
+        "\n".join(
+            [
+                f"📦 <b>{escape(name)}</b> · {mono(str(quantity))}",
+                f"🪙 <b>Total</b> · {mono(f'{number(price * quantity)} Coroas')}",
+            ]
+        ),
+    )
+    return _shop_screen(text, [button("✅ Confirmar", confirm)], back_to=cancel)
 
 
 def _consumable(view: ShopView, consumable_id: str) -> ShopConsumable | None:

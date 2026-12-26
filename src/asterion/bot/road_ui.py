@@ -878,6 +878,7 @@ def render_passage_discovery(view: RoadView) -> Screen:
         f"fio de fumaça marca {hub.hub}, onde alguém ainda mantém o fogo aceso. Agora o "
         "caminho é seu, e o Mapa o levará até lá quando você quiser."
     )
+    xp = sum(int(v.replace(".", "")) for v in _XP_IN_RECEIPT.findall(view.result_text or ""))
     text = blocks(
         "🗺️ <b>Passagem</b>",
         f"<i>{first}</i>",
@@ -885,6 +886,7 @@ def render_passage_discovery(view: RoadView) -> Screen:
         "\n".join(
             [
                 "🎁 <b>Recompensas:</b>", "",
+                *([f"✨ <code>{xp} XP</code>"] if xp else []),
                 f"{hub.emoji} <code>{region_name}</code>",
                 f"{hub.emoji} <code>{hub.hub}</code>",
             ]

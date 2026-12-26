@@ -68,7 +68,7 @@ def test_rune_texts_cover_grades_one_to_four_with_the_approved_adjustments():
 
 def test_rune_description_and_emoji_fall_back_for_unknown_runes():
     assert rune_description("Olho da Fresta") == (
-        f"{RUNE_TEXTS['Olho da Fresta'][1]} {RUNE_ORIGIN}"
+        f"{RUNE_TEXTS['Olho da Fresta'][1]}{RUNE_ORIGIN}"
     )
     assert rune_emoji("Olho da Fresta") == "👁️"
     assert rune_emoji("Runa da Fresta") == "👁️"  # nome antigo gravado
