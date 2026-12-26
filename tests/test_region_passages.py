@@ -117,7 +117,7 @@ async def test_desbravar_finds_the_passage_on_a_roll_below_five_percent(database
     view = await road.explore(ACTOR)
 
     assert view is not None and view.kind == "exploration"
-    assert view.result_text == passage_text("vde")
+    assert view.result_text == passage_text("vde") + "\n✨ XP · 20"
     assert view.result_id == "explore.passage.vde"
     assert await _passages(database, character_id) == ["vde"]
     # Braseiro de chegada concedido no Nv. 1, sem trava de nível.
@@ -149,7 +149,7 @@ async def test_found_passage_is_not_drawn_again(database, monkeypatch):
     _no_throttle(monkeypatch)
     characters, road = await _seed_hunters(database, 1)
     first = await road.explore(ACTOR)
-    assert first.result_text == passage_text("vde")
+    assert first.result_text == passage_text("vde") + "\n✨ XP · 20"
     await road.acknowledge_result(ACTOR, first.attempt_id)
 
     second = await road.explore(ACTOR)
@@ -283,17 +283,17 @@ async def test_passage_chain_reaches_the_next_passage(database, monkeypatch):
     characters, road = await _seed_hunters(database, 1)
 
     to_vde = await road.explore(ACTOR)
-    assert to_vde.result_text == passage_text("vde")
+    assert to_vde.result_text == passage_text("vde") + "\n✨ XP · 20"
     await road.acknowledge_result(ACTOR, to_vde.attempt_id)
     assert (await road.travel_map_region(ACTOR, "vde")).location == VDE_VIGILIA
 
     to_nareth = await road.explore(ACTOR)
-    assert to_nareth.result_text == passage_text("nareth")
+    assert to_nareth.result_text == passage_text("nareth") + "\n✨ XP · 32"
     await road.acknowledge_result(ACTOR, to_nareth.attempt_id)
     assert (await road.travel_map_region(ACTOR, "nareth")).location == NARETH_POSTO_LABEL
 
     to_varzeas = await road.explore(ACTOR)
-    assert to_varzeas.result_text == passage_text("varzeas")
+    assert to_varzeas.result_text == passage_text("varzeas") + "\n✨ XP · 44"
     assert sorted(await _passages(database, characters[ACTOR])) == [
         "nareth",
         "varzeas",

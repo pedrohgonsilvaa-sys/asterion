@@ -50,6 +50,7 @@ MINE_EMPTY_TEXT = (
     "continua esperando."
 )
 ABANDONED_TEXT = "Contrato abandonado."
+CLAIMED_TEXT = "Recompensas recebidas."
 
 ERROR_MESSAGES = {
     "disabled": "Os Contratos ainda não estão disponíveis.",
@@ -102,15 +103,16 @@ def _emoji(view: ContractView) -> str:
 
 
 def _heading(view: ContractView) -> str:
+    return f"{_emoji(view)} <b>{escape(view.definition.name)}</b>"
+
+
+def _status(view: ContractView) -> str:
     done = view.state in (COMPLETED, CLAIMED)
-    return f"{'✅' if done else _emoji(view)} <b>{escape(view.definition.name)}</b>"
+    return f"🟩 {mono('Concluído')}" if done else f"⬜ {mono('Incompleto')}"
 
 
 def _entry_button(view: ContractView, action: str) -> InlineKeyboardButton:
-    done = view.state in (COMPLETED, CLAIMED)
-    return _button(
-        f"{'✅' if done else _emoji(view)} {view.definition.name}", f"ctr:{action}:{_ref(view)}"
-    )
+    return _button(f"{_emoji(view)} {view.definition.name}", f"ctr:{action}:{_ref(view)}")
 
 
 def _rewards(view: ContractView) -> str:
@@ -196,7 +198,12 @@ def render_detail(view: ContractView) -> Screen:
 def render_contract(view: ContractView) -> Screen:
     if view.state in (COMPLETED, CLAIMED):
         text = blocks(_heading(view), narrative(view.definition.description), _rewards(view))
-        return _screen(text, back_home("ctr:m"), view.definition.region)
+        actions = (
+            [_button("✅ Concluir", f"ctr:c:{_ref(view)}")] if view.state == COMPLETED else []
+        )
+        return _screen(
+            text, [*column(*actions), *back_home("ctr:m")], view.definition.region
+        )
     return _contract_screen(view, _button("❌ Abandonar", f"ctr:x:{_ref(view)}"))
 
 
@@ -206,7 +213,7 @@ def render_mine(views: tuple[ContractView, ...]) -> Screen:
         narrative(MINE_TEXT if views else MINE_EMPTY_TEXT),
         *(
             f"{_heading(view)}\n🎯 {escape(view.definition.creature_name)} · "
-            f"{mono(f'{view.progress}/{view.target}')}"
+            f"{mono(f'{view.progress}/{view.target}')}\n{_status(view)}"
             for view in views
         ),
     )

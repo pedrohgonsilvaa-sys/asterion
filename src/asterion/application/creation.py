@@ -27,8 +27,12 @@ from asterion.domain.creation import (
     normalize_name,
 )
 from asterion.domain.equipment import assign_equipment_instance_id, assignment_for_item_slot
-from asterion.domain.regional_equipment import ARMOR_SLOTS, regional_armor_templates
-from asterion.domain.road import materialize_equipment, materialize_regional_equipment
+from asterion.domain.regional_equipment import (
+    ARMOR_SLOTS,
+    regional_armor_templates,
+    regional_weapon_templates,
+)
+from asterion.domain.road import materialize_regional_equipment
 from asterion.domain.vigor import max_vigor_for
 from asterion.domain.weapon_proficiency import (
     INITIAL_PROFICIENCY,
@@ -127,12 +131,17 @@ async def seed_starting_loadout(
         .on_conflict_do_nothing()
     )
     weapon_key = f"creation:{character_id}:starting_weapon"
-    weapon = materialize_equipment(
+    weapon_template = next(
+        t
+        for t in regional_weapon_templates(STARTING_ARMOR_REGION)
+        if t.weapon_type_id == STARTING_WEAPON_TYPE_IDS[character_class]
+    )
+    weapon = materialize_regional_equipment(
         weapon_key,
         STARTING_WEAPON_RARITY,
         STARTING_WEAPON_LEVEL,
+        weapon_template.template_id,
         bound=True,
-        weapon_type_id=STARTING_WEAPON_TYPE_IDS[character_class],
     )
     await _seed_equipped_piece(session, character_id, weapon_key, weapon)
 

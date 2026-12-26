@@ -15,13 +15,15 @@ from asterion.application.npc_shop import (
     ShopView,
 )
 from asterion.bot.creation_handlers import present
+from asterion.bot.inventory_ui import CONSUMABLE_DESCRIPTIONS_MARKED
 from asterion.bot.npc_shop_ui import (
-    BUY_DONE,
     EQUIPMENT_FILTERS,
     REJECTION_TEXT,
     SELL_DONE,
     SELL_FILTERS,
+    equipment_flavor,
     equipment_page_of,
+    render_shop_buy_confirm,
     render_shop_buy_quantity,
     render_shop_consumables,
     render_shop_equipment,
@@ -44,7 +46,7 @@ from asterion.bot.ui_format import number
 from asterion.domain.npc_shop import shop_consumables, shop_equipment
 
 # Ações que mudam Coroas ou itens: fora do Refúgio mostram popup.
-MUTATING = {"bb", "bx", "sv", "se", "sx"}
+MUTATING = {"bb", "bq", "bx", "sv", "se", "sx"}
 # Pedidos de quantidade digitada no chat. ``bb``/``bx``/``se`` só atendem mensagens antigas.
 PROMPT_BUY = "shop:bqty"
 PROMPT_SELL = "shop:sqty"
@@ -79,11 +81,6 @@ def _known_consumable(view: ShopView, consumable_id: str):
         ),
         None,
     )
-
-
-def _consumable_name(view: ShopView, consumable_id: str) -> str:
-    entry = _known_consumable(view, consumable_id)
-    return entry.name if entry is not None else "este item"
 
 
 def _equipment_index(view: ShopView, token: str) -> int | None:
@@ -166,7 +163,7 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             return
 
         target, page, notice, filter_index = await _act(
-            service, query, view, action, arg, qty, token
+            service, query, view, action, arg, qty, token, parts
         )
         if target is None:
             # Coroas insuficientes: só o popup, sem mensagem editada embaixo.
@@ -263,14 +260,16 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             PROMPTS.follow(actor, prompt)
             return
-        outcome = await service.buy_consumable(actor, cid, quantity)
-        if outcome.ok:
-            view = await service.view(actor) or view
-            screen = render_shop_consumables(view, BUY_DONE)
-        else:
-            notice = REJECTION_TEXT.get(outcome.reason, "Compra não realizada.")
-            screen = render_shop_buy_quantity(view, cid, notice)
-            PROMPTS.follow(actor, prompt)
+        entry = _known_consumable(view, cid)
+        screen = render_shop_buy_confirm(
+            view,
+            entry.name,
+            CONSUMABLE_DESCRIPTIONS_MARKED.get(entry.family.value),
+            quantity,
+            entry.price,
+            f"shop:bb:{cid}:{quantity}",
+            "shop:c",
+        )
         await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
 
     async def _buy_typed_equipment(
@@ -286,19 +285,22 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         quantity = _typed_quantity(message.text)
         if quantity is None or not 1 <= quantity <= STACK_LIMIT:
             notice = REJECTION_TEXT[ShopRejected.INVALID_QUANTITY]
-        else:
-            entry = shop_equipment(view.region_key)[index]
-            outcome = await service.buy_equipment(actor, entry.template_id, quantity)
-            if outcome.ok:
-                view = await service.view(actor) or view
-                page = equipment_page_of(view.region_key, index, filter_index)
-                screen = render_shop_equipment(view, page, BUY_DONE, filter_index)
-                await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
-                return
-            notice = REJECTION_TEXT.get(outcome.reason, "Compra não realizada.")
-        screen = render_shop_equipment_detail(view, index, notice, filter_index)
+            screen = render_shop_equipment_detail(view, index, notice, filter_index)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
+            PROMPTS.follow(actor, prompt)
+            return
+        entry = shop_equipment(view.region_key)[index]
+        page = equipment_page_of(view.region_key, index, filter_index)
+        screen = render_shop_buy_confirm(
+            view,
+            entry.display_name,
+            equipment_flavor(view, entry),
+            quantity,
+            entry.price,
+            f"shop:bq:{index}:{quantity}:{filter_index}:{view.region_key}",
+            f"shop:e:{page}:{filter_index}",
+        )
         await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
-        PROMPTS.follow(actor, prompt)
 
     async def _sell_typed_equipment(
         message: Message, prompt: PendingPrompt, view: ShopView
@@ -416,6 +418,7 @@ async def _act(
     arg: str,
     qty: int,
     token: str = "",
+    parts: list[str] | None = None,
 ):
     """Executa compra ou venda.
 
@@ -423,7 +426,6 @@ async def _act(
     """
     actor = query.from_user.id
     outcome: ShopOutcome | None = None
-    name = ""
     target = "root"
     page = _page(arg) if action in {"c", "e", "s"} else 0
     filter_index = _filter(token) if action in {"e", "bx"} else 0
@@ -431,9 +433,18 @@ async def _act(
         filter_index = _sell_filter(token)
 
     if action == "bb":
-        name = _consumable_name(view, arg)
         outcome = await service.buy_consumable(actor, arg, qty)
         target = "consumables"
+    elif action == "bq":
+        # shop:bq:<índice>:<quantidade>:<filtro>:<região>
+        index = _equipment_index(view, arg)
+        target = "equipment"
+        extra = (parts or [])[4:] + ["", ""]
+        filter_index = _filter(extra[0])
+        if index is not None and extra[1] == view.region_key:
+            entry = shop_equipment(view.region_key)[index]
+            outcome = await service.buy_equipment(actor, entry.template_id, qty)
+            page = equipment_page_of(view.region_key, index, filter_index)
     elif action == "bx":
         index = _equipment_index(view, arg)
         target = "equipment"
@@ -441,7 +452,6 @@ async def _act(
         # Região o mesmo índice seria outro item, com outro preço.
         if index is not None and view.region_key == "tdo":
             entry = shop_equipment(view.region_key)[index]
-            name = entry.display_name
             outcome = await service.buy_equipment(actor, entry.template_id)
             page = equipment_page_of(view.region_key, index, filter_index)
     elif action == "sv":
@@ -464,28 +474,25 @@ async def _act(
         outcome is not None
         and not outcome.ok
         and outcome.reason in {ShopRejected.SOLD_OUT, ShopRejected.INSUFFICIENT_STOCK}
-        and action == "bb"
+        and action in {"bb", "bq"}
     ):
-        popup = (
-            f"{name} está esgotado."
-            if outcome.reason is ShopRejected.SOLD_OUT
-            else f"Estoque insuficiente de {name} para essa quantidade."
-        )
-        await query.answer(popup, show_alert=True)
+        await query.answer("Compra recusada.", show_alert=True)
         return None, 0, None, 0
 
     if outcome is not None and not outcome.ok and outcome.reason is not None:
-        if outcome.reason is ShopRejected.NOT_ENOUGH_CROWNS and action in {"bb", "bx"}:
-            await query.answer(
-                f"Você não tem Coroas suficientes para comprar {name}.", show_alert=True
-            )
+        if outcome.reason is ShopRejected.NOT_ENOUGH_CROWNS and action in {"bb", "bq", "bx"}:
+            await query.answer("Compra recusada.", show_alert=True)
             return None, 0, None, 0
         notice = REJECTION_TEXT[outcome.reason]
-        await query.answer(localize_text(notice, view.region_key), show_alert=True)
+        popup = "Compra recusada." if action in {"bb", "bq", "bx"} else notice
+        await query.answer(localize_text(popup, view.region_key), show_alert=True)
         return target, page, notice, filter_index
     if outcome is not None and outcome.ok:
-        # Aviso no topo da mensagem de Telegram (toast), como pede o autor.
-        await query.answer(BUY_DONE if action in {"bb", "bx"} else SELL_DONE)
+        # Compra: aviso com botão OK. Venda: aviso no topo que some sozinho.
+        if action in {"bb", "bq", "bx"}:
+            await query.answer("Compra concluída.", show_alert=True)
+        else:
+            await query.answer(SELL_DONE)
     else:
         await query.answer()
     return target, page, None, filter_index
