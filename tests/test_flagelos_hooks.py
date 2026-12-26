@@ -85,7 +85,7 @@ async def test_desbravar_contributes_once_per_attempt(database, monkeypatch):
 async def test_contract_completion_contributes_two_in_the_contract_region(database):
     await _seed(database, A)
     service = _service(database)
-    view = await complete_caca(database, service)
+    await complete_caca(database, service)
     assert await _contributions(database, A, "contract") == []  # só ao tocar em Concluir
     done = (await service.mine(A, now=datetime.now(UTC)))[0]
     await service.claim(A, done.instance_id, done.version)
