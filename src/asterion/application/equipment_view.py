@@ -246,8 +246,7 @@ class EquipmentViewService:
                 assignment = assignment_for_item_slot(row.slot)
                 if assignment is None or assignment.slot != target:
                     continue
-                if row.item_level > character.level:
-                    continue
+                # Acima do nível também aparece: o toque em equipar avisa o nível exigido.
                 try:
                     item_view = await self._item_view(session, row, None, character.level)
                 except EquipmentViewUnavailable:
