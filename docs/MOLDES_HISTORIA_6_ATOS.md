@@ -30,7 +30,7 @@ Alda > missão (1) > cenas (2 e 3) > covil (4) > Alda > entrega (5)
 ## MOLDE 0 — MENU DA ALDA (a tela que já existe, com um botão novo)
 (imagem da Alda e a conversa atual dela, sem mudar nada)
 
-[ 📕 Mãos na Fuligem ]\
+[ 🖐️ Mãos na Fuligem ]\
 [ ↩️ Retornar ]\
 [ 🏠 Menu Principal ]
 
@@ -39,7 +39,7 @@ Obs.: o botão só aparece quando há missão para receber ou para entregar.
 ## MOLDE 1 — CONVERSA
 (imagem da Alda)
 
-**📕 Mãos na Fuligem**
+**🖐️ Mãos na Fuligem**
 
 _O tinteiro ainda rola quando você chega à mesa. A tinta já tomou metade do livro de contas e pinga no chão. Do outro lado, uma mulher com casaco de carroceira mantém as duas mãos espalmadas na madeira, com os dedos pretos até a segunda junta. Alda vira o livro de lado para escorrer e fala sem erguer os olhos._
 
@@ -140,7 +140,7 @@ Obs.: as masmorras ficam iguais, com Solo e Grupo um abaixo do outro.
 ## MOLDE 5 — ENTREGA (o jogador volta à Alda e toca no botão da missão)
 (imagem da Alda)
 
-**📕 Câmara do Poente**
+**🌇 Câmara do Poente**
 
 _Alda reconhece os seus passos e larga a pena antes de você chegar à mesa. A mancha de tinta continua ali, esfregada com areia até ficar parda. Ela olha as suas botas, depois olha por cima do seu ombro, para quem veio e para quem falta. Não pergunta por Joel. Puxa um banco com o pé e enche um copo._
 
@@ -161,7 +161,7 @@ _Ela sopra a tinta e espera secar. Depois fecha o livro, se levanta e destranca 
 ## MOLDE 6 — RECOMPENSA (abre depois de Concluir Missão)
 (imagem da Alda)
 
-**📕 Câmara do Poente**
+**🌇 Câmara do Poente**
 
 _Três coisas esperam sobre a mesa, embrulhadas em pano grosso e amarradas com barbante. Uma fez a madeira ranger quando Alda a pousou; outra caberia no seu bolso. O pano cheira a óleo e a baú fechado. Só uma vai com você, e as outras voltam para a prateleira._
 
@@ -213,7 +213,7 @@ Obs.: Retornar volta para as 3 opções. O item só é entregue no
 ## MOLDE 8 — RECOMPENSA FINAL (fecha a missão)
 (imagem da Alda)
 
-**📕 Câmara do Poente**
+**🌇 Câmara do Poente**
 
 _O barbante cede, e Alda recolhe os outros dois embrulhos sem comentar a sua escolha. A peça está mais fria que a sala e esquenta aos poucos na sua mão. Alguém cuidou dela por muito tempo: dá para ver onde o pano passou mais vezes._
 
@@ -285,7 +285,7 @@ do Ato 2, e tudo recomeça no Molde 1.
 
 **📖 Diário de Missões**
 
-_Oren guarda o seu livro separado dos outros, com uma fita marcando a última página escrita. Nas margens há perguntas que ele ainda não fez a você. Algumas linhas foram raspadas e refeitas, porque a estrada desmentiu a primeira versão._
+_Alda guarda o seu livro separado dos outros, com uma fita marcando a última página escrita. Nas margens há perguntas que ele ainda não fez a você. Algumas linhas foram raspadas e refeitas, porque a estrada desmentiu a primeira versão._
 
 📄 **Página** · `1/4`
 

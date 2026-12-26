@@ -7,14 +7,13 @@ serviços existentes; aqui só há apresentação.
 
 from __future__ import annotations
 
-import re
 from decimal import Decimal
 from html import escape
 
 from asterion.bot.armor_trainer_ui import ARMOR_ALL_SCENE
 from asterion.bot.asset_catalog import location_key, npc_key
 from asterion.bot.creation_ui import Screen
-from asterion.bot.region_npcs import REFUGES, RegionNpc, localize_text
+from asterion.bot.region_npcs import REFUGES, localize_text
 from asterion.bot.ui_format import (
     HP_FILL,
     back,
@@ -41,7 +40,6 @@ CB_BRAZIER = "refuge:brazier"
 CB_REST = "refuge:rest"
 CB_DARIAN = "refuge:darian"
 CB_ALDA = "refuge:alda"
-CB_OREN = "refuge:oren"
 CB_SILA = "refuge:sila"
 CB_SHOP = "shop:root"
 CB_HUD = "menu:back"
@@ -54,7 +52,7 @@ CB_WAREHOUSE = "warehouse:root:refuge"
 REFUGE_TEXT = (
     "Muros remendados com pedra de ruína seguram o vento e a cinza do lado de fora. No "
     "centro, o braseiro nunca se apaga, e à volta dele o abrigo trabalha sem pressa: o "
-    "martelo de Thorin, a pena de Oren, o tilintar dos frascos de Sila.\n\n"
+    "martelo de Darian, o tilintar dos frascos de Sila.\n\n"
     "Aqui ninguém pergunta de onde você veio, só se pretende voltar para a estrada. "
     "Há quem durma sentado, de armas ao colo, e quem encare o fogo em silêncio, contando "
     "os que não voltaram. O Refúgio não promete nada além de calor, pedra firme e uma "
@@ -74,9 +72,8 @@ BRAZIER_RECOVERED_TEXT = (
 )
 # Decisão do autor 2026-11-29: título em negrito. Botões levam só o primeiro nome.
 # Decisão do autor 2026-12-02: narração em itálico e fala em texto normal.
-DARIAN = "⚔️ Darian, o Mestre de Armas"
+DARIAN = "⚔️ Darian, o Veterano"
 ALDA = "🧭 Alda, a Guardiã do Refúgio"
-OREN = "🖋️ Oren, o Cronista das Cinzas"
 SILA = "🧪 Sila, a Alquimista"
 
 # Cada fala é (narração, fala): narração em texto normal, fala em itálico.
@@ -115,20 +112,6 @@ ALDA_OFFER_LINES = (
         "esquecer."
     ),
 )
-OREN_LINES = (
-    (
-        "Oren não ergue a pena de imediato. Termina a linha que escrevia, sopra a tinta e só "
-        "então olha para você, por cima de uma pilha de registros amarelados. Atrás dele, estantes "
-        "tortas guardam volumes amarrados com barbante."
-    ),
-    "— Todo viajante que passa por aquela porta vira uma linha nestes livros. E o que a estrada "
-    "conta, eu também anoto.",
-    "Ele vira algumas páginas, marcadas por nomes riscados e datas que ninguém mais lembra.",
-    (
-        "— Alguns viram capítulos. Outros, só uma nota à margem. Volte inteiro e eu me certifico "
-        "de que a sua história não se perca nas cinzas."
-    ),
-)
 SILA_LINES = (
     (
         "Sila confere o rótulo de um frasco contra a luz da lamparina e o devolve à "
@@ -159,17 +142,11 @@ def _regional_refuge(region_key: str, visitor: tuple[str, int] | None = None) ->
     order = (NpcRole.LEADER, NpcRole.REGISTRAR, NpcRole.TRAINER)
     people = [
         *(npc for role in order for npc in refuge.npcs if npc.role is role),
-        refuge.artisan,
         *(npc for npc in refuge.npcs if npc.role not in order),
     ]
     # Decisão do autor 2026-12-25: um NPC por linha, com o nome completo, e o Braseiro aqui.
     rows = column(
-        *(
-            button(person.title, f"refuge:{person.role.value}")
-            if isinstance(person, RegionNpc)
-            else button(re.sub(r"</?b>", "", person.title), CB_PROFESSIONS)
-            for person in people
-        ),
+        *(button(person.title, f"refuge:{person.role.value}") for person in people),
         button(f"🔥 {brazier_label(region_key)}", "refuge:brazier"),
     )
     if visitor is not None:
@@ -205,9 +182,7 @@ def render_refuge_local(
     # Retornar volta à ⛰️ Aventura (antes chamava ``tdo:explore`` e disparava um Desbravar).
     rows = column(
         button(ALDA, CB_ALDA),
-        button(OREN, CB_OREN),
         button(DARIAN, CB_DARIAN),
-        button("⚒️ Thorin, o Mestre dos Ofícios", CB_PROFESSIONS),
         button(SILA, CB_SILA),
         button(f"🔥 {brazier_label('tdo')}", "refuge:brazier"),
     )
@@ -274,6 +249,7 @@ def render_darian(
     all_done: bool = False,
     *,
     shield: bool = True,
+    professions: bool = False,
     region_key: str = "tdo",
 ) -> Screen:
     """Darian: treinamento de armas, armaduras e escudos.
@@ -297,8 +273,10 @@ def render_darian(
             if key in done
             for line in DARIAN_CATEGORY_SCENES[key]
         )
-    # Decisão do autor 2026-12-25: as Provações de Classe ficam com o treinador.
-    trainings.append(button("🎖️ Provações de Classe", CB_PATH))
+    # Decisão do autor 2026-12-26: a escolha dos Ofícios começa aqui; feita, eles passam
+    # para o menu Personagem.
+    if professions:
+        trainings.append(button("⚒️ Ofícios", CB_PROFESSIONS))
     if region_key in REFUGES:
         trainer = REFUGES[region_key].npc(NpcRole.TRAINER)
         # As cenas de Darian passam para a voz do treinador da Região.
@@ -334,12 +312,10 @@ def render_region_npc(
     *,
     mission: str | None = None,
     offer: bool = False,
-    diary: bool = False,
 ) -> Screen:
     """NPC de refúgio pela função, em qualquer Região (treinador: ``render_darian``).
 
-    ``mission``: missão da história, no líder da Região do ato (Alda, Dara). ``diary``: botão
-    do Diário de Missões no registrador de qualquer Região.
+    ``mission``: missão da história, no líder da Região do ato (Alda, Dara).
     """
     from asterion.application.contracts import is_enabled
 
@@ -347,7 +323,7 @@ def render_region_npc(
         if role is NpcRole.LEADER:
             return render_alda(mission, offer=offer)
         if role is NpcRole.REGISTRAR:
-            return render_oren(diary=diary)
+            return render_refuge_local()  # botões já enviados
         return {
             NpcRole.TRAINER: render_darian,
             NpcRole.MERCHANT: render_sila,
@@ -363,8 +339,8 @@ def render_region_npc(
                 else []
             ),
             *([button("📜 Contratos", "ctr:root")] if is_enabled() else []),
+            button("🎖️ Provações de Classe", CB_PATH),
         ],
-        NpcRole.REGISTRAR: [button("📖 Diário de Missões", "story:diary")] if diary else [],
         NpcRole.MERCHANT: [button("🛒 Loja de Suprimentos", CB_SHOP)],
     }.get(npc.role, [])
     return _npc(npc.title, npc.lines, npc_key(npc.portrait), *buttons)
@@ -381,15 +357,10 @@ def render_alda(mission: str | None = None, *, offer: bool = False) -> Screen:
     buttons = [
         *([button(mission, "story:talk")] if mission else []),
         *([button("📜 Contratos", "ctr:root")] if is_enabled() else []),
+        button("🎖️ Provações de Classe", CB_PATH),
     ]
     lines = ALDA_OFFER_LINES if offer else ALDA_LINES
     return _npc(ALDA, lines, npc_key("alda veyr"), *buttons)
-
-
-def render_oren(*, diary: bool = False) -> Screen:
-    """``diary``: botão do Diário de Missões, com a história em 6 atos ligada."""
-    buttons = [button("📖 Diário de Missões", "story:diary")] if diary else []
-    return _npc(OREN, OREN_LINES, npc_key("oren cal"), *buttons)
 
 
 def render_sila() -> Screen:

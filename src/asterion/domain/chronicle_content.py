@@ -87,7 +87,7 @@ REGIONS: tuple[RegionInfo, ...] = (
         1,
         "Refúgio do Ocaso",
         "Alda Veyr",
-        "Oren Cal",
+        "Alda Veyr",
         (ROAD_LOCATION, CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION),
     ),
     RegionInfo(

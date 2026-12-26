@@ -18,6 +18,7 @@ from asterion.application.legacy import (
     LegacyActionRejected,
     LegacyService,
 )
+from asterion.application.professions import ProfessionService
 from asterion.application.prologue import PrologueService
 from asterion.application.recipe_items import RecipeLearnError, learn_recipe
 from asterion.application.road import (
@@ -30,7 +31,6 @@ from asterion.application.road import (
     region_key_of,
 )
 from asterion.application.story import StoryService
-from asterion.application.story import is_enabled as story_enabled
 from asterion.application.tdo_explore import TdoExploreService
 from asterion.application.warehouse import WarehouseRejected, WarehouseService
 from asterion.application.world import WorldService
@@ -53,6 +53,7 @@ from asterion.bot.map_ui import LOCKED_NOTICE, MAP_GO_PREFIX
 from asterion.bot.map_ui import render_map as render_map_screen
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.refuge_ui import (
+    REFUGE_IMAGE_KEY,
     render_darian,
     render_refuge_brazier,
     render_refuge_local,
@@ -153,6 +154,7 @@ def world_router(
     trainers: tuple | None = None,
     story: StoryService | None = None,
     starter: GroupStarter | None = None,
+    professions: ProfessionService | None = None,
 ) -> Router:
     router = Router(name="world")
     router.message.filter(F.chat.type == "private")
@@ -631,7 +633,14 @@ def world_router(
             screen = await refuge_brazier_screen(query.from_user.id, view)
         elif data in ("refuge:darian", "refuge:vael"):  # vael: botões já enviados
             done, all_done, shield = await trainings_done(query.from_user.id)
-            screen = render_darian(done, all_done, shield=shield, region_key=region_key)
+            home = await professions.view(query.from_user.id) if professions else None
+            screen = render_darian(
+                done,
+                all_done,
+                shield=shield,
+                region_key=region_key,
+                professions=home is not None and not home.configured,
+            )
         elif data == "refuge:local":
             visitor = (
                 await story.visitor_button(query.from_user.id, region_key) if story else None
@@ -645,8 +654,7 @@ def world_router(
                 region_key, NpcRole.LEADER, mission=mission, offer=offer
             )
         elif data == "refuge:oren":
-            diary = story is not None and story_enabled()
-            screen = render_region_npc(region_key, NpcRole.REGISTRAR, diary=diary)
+            screen = render_region_npc(region_key, NpcRole.REGISTRAR)
         else:
             screen = render_region_npc(region_key, NpcRole(data.removeprefix("refuge:")))
         await present(query.message, screen, images, edit=True)
@@ -1586,9 +1594,8 @@ def world_router(
         if not isinstance(query.message, Message):
             return
         screen = Screen(
-            "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
-            "Não há uma missão disponível para conversar no momento.",
-            "oren_cal",
+            "Refúgio do Ocaso · Terras do Ocaso\n\nNão há ninguém nesta mesa agora.",
+            REFUGE_IMAGE_KEY,
             InlineKeyboardMarkup(
                 inline_keyboard=[
                     [InlineKeyboardButton(text="← Menu", callback_data="world:local")]

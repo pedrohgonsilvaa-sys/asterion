@@ -91,7 +91,7 @@ def test_each_option_shows_only_its_own_reaction_without_npc_memory():
             line = legitimate_reaction(node, hook, _choice(node.choice_id, other))
             if other == option_id:
                 assert line is not None and line.speaker == speaker and line.draft
-                assert line.text.startswith(("Alda ", "Oren "))
+                assert line.text.startswith("Alda ")
             else:
                 assert line is None
         # no choice, another choice or a backfilled character: no invented reaction

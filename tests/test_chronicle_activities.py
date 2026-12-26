@@ -132,7 +132,7 @@ async def test_talk_needs_the_hub_and_pays_once(database):
     assert error.value.code == "chronicle_not_here"
     await _move(database, REFUGE)
     first = await service.talk(ANA, 1, 1, now=WEEK1)
-    assert first.completed_now and first.npc == "Oren Cal" and "Oren Cal" in first.text
+    assert first.completed_now and first.npc == "Alda Veyr" and "Alda Veyr" in first.text
     second = await service.talk(ANA, 1, 1, now=WEEK1)
     assert not second.completed_now
     assert await _points(database) == 50
@@ -162,7 +162,7 @@ async def test_resonance_ignores_regions_above_the_character_level(database):
     talk = await _service(
         database, **{OCASO: ROAD_LOCATION, VALES: VDE_GARGANTA_LOCATION}
     ).talk(ANA, 1, 1, now=WEEK1)
-    assert talk.npc == "Oren Cal"
+    assert talk.npc == "Alda Veyr"
 
 
 

@@ -133,6 +133,6 @@ async def test_legacy_oren_entry_without_available_missions_has_local_exit(datab
         for row in response.reply_markup.inline_keyboard
         for button in row
     ]
-    assert "Não há uma missão disponível" in response.text
+    assert "Não há ninguém nesta mesa" in response.text
     assert callbacks == ["world:local"]
 

@@ -30,12 +30,11 @@ def test_inventory_lists_ten_items_and_has_enchantment_and_recipe_sections():
     assert "✨ Encantamentos" in texts and "📖 Receitas" in texts
 
 
-def test_talent_effect_is_bold_inside_the_italic_description():
+def test_talent_description_is_italic_without_bold():
     effect, narrative = TALENT_TEXTS["talent.sentinela.aco_desperto"]
     html = _talent_description_html(effect, narrative)
     assert html.startswith("<i>") and html.endswith("</i>")
-    assert "<b>Concede +3% ATQ.</b>" in html
-    assert "<b>Algo" not in html
+    assert "Concede +3% ATQ." in html and "<b>" not in html
 
 
 def test_arts_have_no_label_colon_and_area_target():
