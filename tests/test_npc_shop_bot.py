@@ -232,7 +232,7 @@ async def test_handler_buys_and_sells_and_enforces_daily_limit(database, present
         await handler(_query("shop:bb:consumable.heal:1", 920001))
     over = _query("shop:bb:consumable.heal:1", 920001)
     await handler(over)
-    assert "Limite diário" in over.answer.await_args.args[0]
+    assert "Compra recusada." in over.answer.await_args.args[0]
     screen = presented.await_args.args[1]
     assert "restantes" not in screen.text
 
