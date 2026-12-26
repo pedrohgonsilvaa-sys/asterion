@@ -62,7 +62,7 @@ def test_couro_escoriado_detail_follows_the_spec():
     screen = render_material_detail(_couro())
     assert screen.text == (
         "🐗 <b>Couro Escoriado</b>\n\n"
-        "<i>Couro curtido pelo uso e marcado por arranhões fundos. Vem das criaturas que "
+        "<i>Couro curtido pelo uso e marcado por arranhões fundos. Foi tirado das criaturas que "
         "rondam as Terras do Ocaso. Conserva resistência suficiente para os trabalhos de "
         "couro. Fica áspero ao toque e cheira a poeira e sangue seco. Os curtidores do Refúgio "
         "o reconhecem pelas cicatrizes antes de perguntar de que bicho veio.</i>\n\n"

@@ -312,6 +312,7 @@ def _equipment_facts(snapshot: dict, rarity: str | None, quantity_line: str | No
     facts = []
     level = snapshot.get("item_level")
     if isinstance(level, int) and 1 <= level <= 60:
+        facts.append(field("📈", "Nível", str(level)))
         facts.append(field("✨", "Grau", roman(equipment_grade(level))))
     facts.append(field(rarity_emoji(rarity), "Raridade", label))
     if quantity_line:
