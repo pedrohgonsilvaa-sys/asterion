@@ -15,13 +15,11 @@ from asterion.application.npc_shop import (
     ShopView,
 )
 from asterion.bot.creation_handlers import present
-from asterion.bot.inventory_ui import CONSUMABLE_DESCRIPTIONS_MARKED
 from asterion.bot.npc_shop_ui import (
     EQUIPMENT_FILTERS,
     REJECTION_TEXT,
     SELL_DONE,
     SELL_FILTERS,
-    equipment_flavor,
     equipment_page_of,
     render_shop_buy_confirm,
     render_shop_buy_quantity,
@@ -263,8 +261,6 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         entry = _known_consumable(view, cid)
         screen = render_shop_buy_confirm(
             view,
-            entry.name,
-            CONSUMABLE_DESCRIPTIONS_MARKED.get(entry.family.value),
             quantity,
             entry.price,
             f"shop:bb:{cid}:{quantity}",
@@ -293,8 +289,6 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         page = equipment_page_of(view.region_key, index, filter_index)
         screen = render_shop_buy_confirm(
             view,
-            entry.display_name,
-            equipment_flavor(view, entry),
             quantity,
             entry.price,
             f"shop:bq:{index}:{quantity}:{filter_index}:{view.region_key}",

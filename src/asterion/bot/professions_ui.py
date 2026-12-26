@@ -445,7 +445,7 @@ def render_craft_preview(view: CraftPreviewView, active_filter: str, page: int) 
         }.get(recipe.output_kind, "Consumível")
         lines.append(f"{recipe.rarity} · {escape(output_label)}")
     if view.item_level is not None:
-        lines.append(f"📈 Nível do Item · {view.item_level}")
+        lines.append(f"📈 Nível · {view.item_level}")
     if recipe.output_kind == "enchantment":
         potency = enchantment_potency_for(
             recipe.output_family or "", recipe.rarity or "", recipe.grade

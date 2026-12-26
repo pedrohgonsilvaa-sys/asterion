@@ -156,6 +156,7 @@ def render_detail(view: ConquestShopView, index: int, notice: str | None = None)
     if offer.kind == "equipment":
         description = equipment_description(offer.name, offer.key)
         lines += [
+            field("📈", "Nível", str(view.level)),
             field("✨", "Grau", roman(equipment_grade(view.level))),
             field("🟣", "Raridade", "Épico"),
             field("🔒", "Vínculo", "Vinculado"),
