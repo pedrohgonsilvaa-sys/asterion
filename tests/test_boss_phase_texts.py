@@ -22,7 +22,7 @@ def _view(triggered, solo=True, triggers=TRIGGERS):
 
 
 def test_texts_have_solo_and_group_italic():
-    assert len(PHASE_TEXTS) == 25
+    assert len(PHASE_TEXTS) == 26
     for solo, group in PHASE_TEXTS.values():
         assert solo.startswith("<i>") and solo.endswith("</i>")
         assert group.startswith("<i>") and group.endswith("</i>")

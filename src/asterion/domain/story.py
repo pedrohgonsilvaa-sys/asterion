@@ -54,6 +54,9 @@ MISSION_EMOJIS = {
     "Cordas na Névoa": "🌫️",
     "Quem Dorme Embaixo": "💤",
     "Berço da Matriarca": "🌳",
+    "A Vila Apagada": "🏚️",
+    "O Prumo Torto": "📐",
+    "Câmara do Arconte": "🧭",
 }
 
 # Tabela aprovada em 2026-12-24: nível de referência, fração de XP(n), fator de C(n).
@@ -302,7 +305,111 @@ _ACT2 = Act(
     extras={},
 )
 
-ACTS: dict[int, Act] = {1: _ACT1, 2: _ACT2}
+_A3_APRENDIZ = (
+    Option("🗺️ Abrir o Mapa", "1.4A", ("brisa_exposta",)),
+    Option("✏️ Entregar o Lápis", "1.4B", ("brisa_ajuda",)),
+    Option("📐 Falar com Talen", "1.4C", ("talen_deve",)),
+)
+_A3_OBSERVATORIO = (
+    Option("🚶 Seguir o Prumo", "2.2A"),
+    Option("✋ Segurar o Fio", "2.2B", fight=True),
+    Option("👁️ Fechar os Olhos", "2.2C"),
+)
+_A3_LIVRO = (
+    Option("📓 Comparar a Letra", "2.3A", ("suspeita",)),
+    Option("📖 Ler as Medições", "2.3B", ("medicoes",)),
+    Option("📚 Levar o Livro", "2.3C", ("livro",), fight=True),
+)
+_A3_FOGUEIRA = (
+    Option("⚖️ Perguntar quem Paga", "2.4A", ("limite",)),
+    Option("🔥 Dizer que Faria", "2.4B", ("espelho",)),
+    Option("🍞 Perguntar da Perda", "2.4C", ("casa",)),
+)
+_A3_LINHAS = (
+    Option("📏 Parar na Linha", "3.3A", ("a3_medida",)),
+    Option("🦶 Pisar Fora", "3.3B", ("a3_medida",)),
+    Option("🗣️ Dizer o Lugar", "3.3C", ("a3_medida",)),
+)
+
+_ACT3 = Act(
+    region="nareth",
+    region_label="Planícies de Nareth",
+    region_emoji="🌾",
+    lair_label="🧭 Câmara do Arconte",
+    lair_seen="a3_medida",
+    lair_group="a3_em_grupo",
+    missions={
+        1: ("A Vila Apagada", "1.1", "1.2"),
+        2: ("O Prumo Torto", "2.1", "2.2"),
+        3: ("Câmara do Arconte", "3.1", "3.2"),
+    },
+    reports={1: "1.5", 2: "2.5", 3: "3.6"},
+    paid={1: "1.6", 2: "2.6", 3: FINAL_SCREEN},
+    scenes={
+        "1.2": (
+            Option("🧵 Esticar um Cordel", "1.2A", ("cordel",)),
+            Option("🧮 Pedir a Conta", "1.2B", ("chute",)),
+            Option("🛞 Seguir os Sulcos", "1.2C", fight=True),
+        ),
+        "1.3": (
+            Option("🪜 Descer ao Poço", "1.3A", fight=True),
+            Option("❓ Perguntar da Ajuda", "1.3B", ("raspado",)),
+            Option("🚶 Levar os Fortes", "1.3C", ("segunda_viagem",)),
+        ),
+        "1.4": _A3_APRENDIZ,
+        "1.4D": _A3_APRENDIZ,
+        "2.2": _A3_OBSERVATORIO,
+        "2.2D": _A3_OBSERVATORIO,
+        "2.3": _A3_LIVRO,
+        "2.3D": _A3_LIVRO,
+        "2.4": _A3_FOGUEIRA,
+        "2.4D": _A3_FOGUEIRA,
+        "3.3": _A3_LINHAS,
+        "3.3D": _A3_LINHAS,
+        # Escolha grande do Ato 3.
+        "3.5": (
+            Option("📣 Falar na Praça", "3.5A", ("verdade_praca",)),
+            Option("🕯️ Lacrar a Folha", "3.5B", ("verdade_lacrada",)),
+            Option("🧭 Chamar as Rotas", "3.5C", ("verdade_rotas",)),
+        ),
+    },
+    after=_AFTER_SCENE,
+    variants={
+        # Conversa: o que o jogador fez com Joel no Ato 1.
+        "1.1": (
+            Variant("1.1B", ("folha",)),
+            Variant("1.1C", ("rosto_coberto",)),
+            Variant("1.1A", ()),
+        ),
+        "1.4": (Variant("1.4D", ("raspado",)),),
+        "1.4A": (Variant("1.4E", ("raspado",)),),
+        "1.5": (
+            Variant("1.5D", ("berco_contornado", "orsk_expulso")),
+            Variant("1.5C", ("berco_contornado",)),
+            Variant("1.5B", ("nomes_copiados",)),
+            Variant("1.5A", ()),
+        ),
+        "2.1": (Variant("2.1B", ("orsk_expulso",)), Variant("2.1A", ())),
+        "2.2": (Variant("2.2D", ("cordel",)),),
+        "2.2C": (Variant("2.2E", ("brisa_ajuda",)),),
+        "2.3": (Variant("2.3D", ("suspeita",)),),
+        "2.4": (Variant("2.4D", ("chute",)),),
+        "2.5": (Variant("2.5B", ("livro",)), Variant("2.5A", ())),
+        "3.1": (
+            Variant("3.1A", ("brisa_ajuda",)),
+            Variant("3.1B", ("brisa_exposta",)),
+            Variant("3.1C", ()),
+        ),
+        "3.3": (Variant("3.3D", ("medicoes",)),),
+        "3.5A": (Variant("3.5D", ("talen_deve",)),),
+        "3.5B": (Variant("3.5E", ("talen_deve",)),),
+        "3.5C": (Variant("3.5F", ("talen_deve",)),),
+        "3.6": (Variant("3.6B", ("segunda_viagem",)), Variant("3.6A", ())),
+    },
+    extras={},
+)
+
+ACTS: dict[int, Act] = {1: _ACT1, 2: _ACT2, 3: _ACT3}
 
 
 def act_of_region(region_key: str | None) -> int | None:

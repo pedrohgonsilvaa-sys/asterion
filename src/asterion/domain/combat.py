@@ -5872,7 +5872,7 @@ def _perform(
         )
         damage = (
             direct_damage(
-                actor.stat("attack"),
+                _fighter_stat(state, actor_id, "attack"),
                 damage_coefficient,
                 D(
                     target_path.get(
@@ -5890,7 +5890,9 @@ def _perform(
         )
         # Agilidade: o golpe de um monstro pega de raspão em quem é mais ágil que o normal.
         agility_factor = (
-            agility_damage(target.level, target.stat("agility"), actor.stat("agility"))
+            agility_damage(
+                target.level, target.stat("agility"), _fighter_stat(state, actor_id, "agility")
+            )
             if direct_eligible and target.character_class and not actor.character_class
             else D(1)
         )
@@ -6047,7 +6049,7 @@ def _perform(
         damage_without_defender = damage
         if target.defending and direct_eligible:
             damage_without_defender = direct_damage(
-                actor.stat("attack"),
+                _fighter_stat(state, actor_id, "attack"),
                 damage_coefficient,
                 D(
                     target_path.get(

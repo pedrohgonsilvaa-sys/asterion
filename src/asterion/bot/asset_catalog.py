@@ -24,7 +24,7 @@ from asterion.domain import story
 from asterion.domain.creation import CLASSES, GENDERS, RACES
 from asterion.domain.expedition_catalog import EXPEDITION_ROUTE_CATALOG
 from asterion.domain.road import CREATURE_CATALOG
-from asterion.domain.story_lair import BERCO_LAIR_ID, CAMARA_LAIR_ID
+from asterion.domain.story_lair import ARCONTE_LAIR_ID, BERCO_LAIR_ID, CAMARA_LAIR_ID
 from asterion.domain.veu_bestiary import VEU_CREATURES
 from asterion.domain.visuals import VISUALS, visual_art_key
 
@@ -273,13 +273,16 @@ def npc_key(name: str) -> str:
 
 
 # Pasta das artes de cada ato da história (em ``assets/missions`` e ``assets/maps``).
-_STORY_FOLDERS = {1: "terras do ocaso", 2: "vales dos enforcados"}
+_STORY_FOLDERS = {1: "terras do ocaso", 2: "vales dos enforcados", 3: "planicies de nareth"}
 # (ato, tela) -> (arte definitiva, o que usar enquanto ela não existe). O arquivo definitivo,
 # posto em ``assets/missions/<pasta>`` ou ``assets/npcs/<pasta>``, entra sozinho.
 _PLACA = "placa_antiga.v01.jpg"
 _RAIZ = "a2_a_raiz_dos_nomes.v01.jpg"
 _NOMES = "s12_os_nomes_presos_a_madeira.v04.jpg"
 _DARA = "npc:dara venn"
+_NERA = "npc:nera voss"
+_POCOS = ("a3_tres_pocos.v01.jpg", "s15_sob_o_mesmo_ceu.v01.jpg")
+_BRISA = ("retrato_brisa_kol.v01.jpg", "p17_medir_o_que_permanece.v01.jpg")
 _STORY_NEW_ART: dict[tuple[int, str], tuple[str, str]] = {
     (1, "3.4"): (_PLACA, "p6_o_vigia_partido.v02.jpg"),
     (2, "0.1"): ("retrato_ansel_tarn.v01.jpg", "vigilia.v01.jpg"),
@@ -296,6 +299,14 @@ _STORY_NEW_ART: dict[tuple[int, str], tuple[str, str]] = {
         for s in ("1.4", "1.4A", "1.4B", "1.4C", "1.4D", "1.4E")
     },
     (2, "item"): ("a2_os_tres_volumes.v01.jpg", _DARA),
+    (3, "0.1"): ("retrato_ansel_tarn.v01.jpg", "posto.v01.jpg"),
+    **{(3, s): ("retrato_tessa_marn.v01.jpg", _NERA) for s in ("1.1A", "1.1B", "1.1C")},
+    **{(3, s): ("retrato_tessa_marn.v01.jpg", _NERA) for s in ("1.5C", "1.5D")},
+    **{(3, s): _POCOS for s in ("1.3", "1.3A", "1.3B", "1.3C")},
+    **{(3, s): _BRISA for s in ("1.4A", "1.4B", "1.4E", "2.2E", "3.1B")},
+    (3, "1.4C"): ("talen_orm.jpg", "npc:talen orm"),
+    (3, "3.4"): (_PLACA, "p18_o_arconte_invertido.v04.jpg"),
+    (3, "item"): ("a3_os_tres_volumes.v01.jpg", _NERA),
 }
 
 
@@ -921,6 +932,9 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
     berco_art = "missions/vales dos enforcados/p12_a_matriarca_das_raizes.v02.jpg"
     if (base / berco_art).is_file():
         images[BERCO_LAIR_ID] = f"file:{berco_art}"
+    arconte_art = "missions/planicies de nareth/p18_o_arconte_invertido.v04.jpg"
+    if (base / arconte_art).is_file():
+        images[ARCONTE_LAIR_ID] = f"file:{arconte_art}"
     for act, folder in _STORY_FOLDERS.items():
         # História em 6 atos: cada cena usa um arquivo exato, o que o roteiro escolheu.
         for screen in story.screens(act).values():

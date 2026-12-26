@@ -222,7 +222,10 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
     assert "Pão Dormido" in await tap(data="tdo:explore")
     assert (await _row(sessions, character_id)).node == "done:3"
     diary = await tap(data="story:diary:main")
-    assert re.search(r"(\d+)/\1<", diary) and "Missão Atual" not in diary and "Não cortem" in diary
+    # Com o Ato 3 programado, a última página é o "antes" dele; o fim do Ato 2 é a anterior.
+    assert re.search(r"(\d+)/\1<", diary) and "Ato 3" in diary and "Missão Atual" not in diary
+    diary = await tap("◀️ Anterior")
+    assert "Ato 2" in diary and "Missão Atual" not in diary and "Não cortem" in diary
     assert "Página" in await tap("◀️ Anterior")
     await tap(data="refuge:local")
     assert "🍞 Ansel" not in labels()

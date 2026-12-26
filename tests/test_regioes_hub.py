@@ -154,11 +154,11 @@ def test_desbravar_places_have_pvpve_and_their_own_words():
 
 
 def test_story_mission_stays_with_the_act_leader_and_diary_is_in_every_refuge():
-    """Só as Regiões com ato de história (Ocaso e Vales) mostram a missão no líder."""
+    """Só as Regiões com ato de história (Ocaso, Vales e Nareth) mostram a missão no líder."""
 
     for key in REGION_HUBS:
         leader = refuge_ui.render_region_npc(key, NpcRole.LEADER, mission="Missão")
-        assert ("story:talk" in _buttons(leader).values()) is (key in ("tdo", "vde"))
+        assert ("story:talk" in _buttons(leader).values()) is (key in ("tdo", "vde", "nareth"))
         assert "character:path" in _buttons(leader).values()
         plain = refuge_ui.render_region_npc(key, NpcRole.REGISTRAR)
         assert "story:diary" not in _buttons(plain).values()
