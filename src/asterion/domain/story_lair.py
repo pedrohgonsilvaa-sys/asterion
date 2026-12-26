@@ -10,12 +10,14 @@ from __future__ import annotations
 from decimal import Decimal
 from uuid import UUID
 
+from asterion.domain.altos_colossus import configure_colossus_lair
 from asterion.domain.campaign_combat import campaign_boss_multipliers
 from asterion.domain.combat import Combat
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.nareth_bosses import configure_archon_lair
 from asterion.domain.road import (
+    CAMPAIGN_BOSS_CREATURES,
     NARETH_ARCONTE_INVERTIDO,
     VARZEAS_CAMPAIGN_BOSSES,
     VDE_MATRIARCH,
@@ -31,12 +33,23 @@ CAMARA_LAIR_ID = "story.tdo.camara_poente"
 BERCO_LAIR_ID = "story.vde.berco_matriarca"
 ARCONTE_LAIR_ID = "story.nareth.camara_arconte"
 MATRIZ_LAIR_ID = "story.varzeas.camara_matriz"
-LAIR_ACT = {CAMARA_LAIR_ID: 1, BERCO_LAIR_ID: 2, ARCONTE_LAIR_ID: 3, MATRIZ_LAIR_ID: 4}
+COLOSSO_LAIR_ID = "story.altos.coracao_colosso"
+LAIR_ACT = {
+    CAMARA_LAIR_ID: 1,
+    BERCO_LAIR_ID: 2,
+    ARCONTE_LAIR_ID: 3,
+    MATRIZ_LAIR_ID: 4,
+    COLOSSO_LAIR_ID: 5,
+}
+_COLOSSUS = next(
+    c for c in CAMPAIGN_BOSS_CREATURES if c.creature_id == "boss.altos.colosso_cinereo"
+)
 _LAIR_BOSS = {
     CAMARA_LAIR_ID: (VIGIA_PARTIDO, 10),
     BERCO_LAIR_ID: (VDE_MATRIARCH, 20),
     ARCONTE_LAIR_ID: (NARETH_ARCONTE_INVERTIDO, 30),
     MATRIZ_LAIR_ID: (VARZEAS_CAMPAIGN_BOSSES[0], 40),
+    COLOSSO_LAIR_ID: (_COLOSSUS, 50),
 }
 # (HP, ATQ) por tamanho do grupo, 1 a 4: a escala canônica sozinha deixava o grupo sem risco.
 _LAIR_FACTORS = {
@@ -63,6 +76,12 @@ _LAIR_FACTORS = {
         (Decimal("1.35"), Decimal("2.41")),
         (Decimal("1.50"), Decimal("2.77")),
         (Decimal("1.55"), Decimal("2.98")),
+    ),
+    COLOSSO_LAIR_ID: (
+        (Decimal("1.14"), Decimal("0.90")),
+        (Decimal("1.28"), Decimal("1.53")),
+        (Decimal("1.45"), Decimal("1.78")),
+        (Decimal("1.45"), Decimal("2.05")),
     ),
 }
 
@@ -118,6 +137,8 @@ def create_lair_combat(
         configure_archon_lair(state)
     elif family_id == MATRIZ_LAIR_ID:
         configure_matrix_lair(state)
+    elif family_id == COLOSSO_LAIR_ID:
+        configure_colossus_lair(state)
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "dungeon": {
             "family_id": family_id,

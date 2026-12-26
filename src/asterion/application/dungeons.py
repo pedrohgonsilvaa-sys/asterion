@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from importlib import import_module
+from importlib.util import find_spec
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
@@ -28,6 +29,7 @@ from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import grant_recipe_item
 from asterion.application.road import (
+    ALTOS_ABRIGO,
     CHARNECA,
     NARETH_POSTO,
     RUINS,
@@ -221,6 +223,7 @@ from asterion.domain.story_lair import (
     ARCONTE_LAIR_ID,
     BERCO_LAIR_ID,
     CAMARA_LAIR_ID,
+    COLOSSO_LAIR_ID,
     LAIR_ACT,
     MATRIZ_LAIR_ID,
     create_lair_combat,
@@ -831,6 +834,28 @@ LAIR_FAMILIES = {
         region_display="Várzeas Carmesins",
         encounter_count=1,
     ),
+    COLOSSO_LAIR_ID: DungeonFamily(
+        COLOSSO_LAIR_ID,
+        "Coração do Colosso",
+        "",
+        ALTOS_ABRIGO,
+        "Abrigo do Peso",
+        "",
+        "",
+        "",
+        "story:lair:",
+        "dungeon_story_lair_encounter",
+        "story-1.0",
+        GALLERIES_RULESET_VERSION,
+        50,
+        "codex.location.coracao_do_colosso",
+        "material.special.altos.core.colosso_cinereo",
+        "Peito do Colosso",
+        "recipe.altos.colosso.continuidade",
+        "",
+        region_display="Altos Cinéreos",
+        encounter_count=1,
+    ),
 }
 # Prêmio do chefe de cada ato: criatura do marco de XP e nome da receita na tela.
 _LAIR_PRIZES = {
@@ -838,6 +863,7 @@ _LAIR_PRIZES = {
     2: ("matriarca_raizes", "Seiva da Matriarca"),
     3: ("arconte_invertido", "Calibração do Arconte"),
     4: ("matriz_rubra", "Regulação da Matriz"),
+    5: ("boss.altos.colosso_cinereo", "Continuidade do Colosso"),
 }
 ALL_FAMILIES = DUNGEON_FAMILIES | LAIR_FAMILIES
 
@@ -3028,8 +3054,10 @@ class DungeonService:
             await consolidate_character_level(session, character)
             # Feitos da Região do ato: ``<região>_feats.reconcile_<região>_feats``.
             region = story.ACTS[act].region
-            feats = import_module(f"asterion.application.{region}_feats")
-            await getattr(feats, f"reconcile_{region}_feats")(session, character)
+            # Os Altos ainda não têm módulo de Feitos regionais.
+            if find_spec(f"asterion.application.{region}_feats"):
+                feats = import_module(f"asterion.application.{region}_feats")
+                await getattr(feats, f"reconcile_{region}_feats")(session, character)
         progress.update(
             completed=True,
             reward_lines_by_character=reward_lines,

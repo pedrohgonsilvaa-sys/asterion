@@ -284,6 +284,13 @@ CODEX_ENTRIES = (
         200,
         "location.altos.coracao_colosso",
     ),
+    CodexPresentation(
+        "codex.location.coracao_do_colosso",
+        "Coração do Colosso",
+        "regions",
+        201,
+        "location.altos.coracao_colosso",
+    ),
     CodexPresentation("codex.figure.iven_raal", "Iven Raal", "figures", 30),
     CodexPresentation("codex.mystery.o_no_antigo", "O Nó Antigo", "mysteries", 50),
     CodexPresentation(
