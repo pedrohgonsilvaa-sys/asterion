@@ -1860,7 +1860,7 @@ EQUIPMENT_CATALOG = (
     ("Relicário de Cinzas", "Artefato", None),
 )
 # Explicit per-template Nv.60 cores. Baseline v2.0 (escala FINAL §2.5): Escudo HP16 DEF6.
-TEMPLATE_CORE60 = {"weapon.type.base.escudo": {"HP": 16, "DEF": 6}}
+SHIELD_CORE60 = {"HP": 16, "DEF": 6}
 RARITY_SECONDARIES = {"Comum": 0, "Raro": 1, "Épico": 2, "Lendário": 3, "Mítico": 4}
 RUNE_FAMILIES = (("Brasa", "ATQ"), ("Pedra", "DEF"), ("Caminhante", "AGI"), ("Fresta", "PER"), ("Presságio", "CRIT"), ("Persistência", "HP"), ("Desvio", "Esquiva"), ("Guarda", "Bloqueio"))
 # Baseline v2.0 (escala FINAL §2.5): Núcleo(slot, n) = ceil(Núcleo60 × G(n)) por linha.
@@ -1870,7 +1870,10 @@ CORE60 = {"Principal": {"ATQ": 16}, "Secundária": {"ATQ": 6, "DEF": 4}, "2H": {
 def equipment_core(slot: str, level: int, weapon_type_id: str | None = None) -> dict[str, int]:
     """Núcleo da peça no nível: ceil por linha (escala FINAL §1.3 e §2.5)."""
     g = growth(level)
-    core60 = TEMPLATE_CORE60.get(weapon_type_id or "", CORE60[slot])
+    # Vale para todo Escudo, também os dos Flagelos, que têm tipo de arma próprio.
+    definition = weapon_definition(weapon_type_id) if weapon_type_id else None
+    shield = definition is not None and definition.weapon_form == "weapon.form.shield"
+    core60 = SHIELD_CORE60 if shield else CORE60[slot]
     return {attribute: ceil_int(D(value) * g) for attribute, value in core60.items()}
 
 def _stable_draw(seed: str, purpose: str, modulo: int) -> int:

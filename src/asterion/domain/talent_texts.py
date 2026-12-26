@@ -193,8 +193,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Quanto mais o Vigia entende o alvo, menos lugares restam para ele esconder suas fraquezas. Com 2 ou mais Miras no alvo, você causa +5% de Dano Direto.',
     ),
     'talent.vigia.recuo_instintivo': (
-        'primeira vez ≤40% HP → +20% DEF 3T',
-        'Quando o perigo alcança o Vigia, o corpo recua antes que a mente ordene. O espaço ganho basta para reorganizar a defesa. Na primeira vez que o seu HP cai para 40% ou menos, você ganha +20% DEF por 3 turnos.',
+        'primeira vez ≤60% HP → +30% DEF 4T',
+        'Quando o perigo alcança o Vigia, o corpo recua antes que a mente ordene. O espaço ganho basta para reorganizar a defesa. Na primeira vez que o seu HP cai para 60% ou menos, você ganha +30% DEF por 4 turnos.',
     ),
     'talent.vigia.visao_persistente': (
         'ao trocar de alvo, preserva 1 Mira no anterior por 1T',
@@ -409,8 +409,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Quando a decisão já está tomada, o Luminar concentra sua força no instante em que o julgamento deixa de ser palavra e vira consequência. O Dano Direto fortalecido pelo Julgamento ganha +4% de potência.',
     ),
     'talent.luminar.cura_prudente': (
-        'Cura em alvo ≤60% HP +15%',
-        'O Luminar sabe quando uma vida precisa de cuidado imediato e dirige sua força a quem está mais perto do limite. Curas em alvos com HP em 60% ou menos ficam 15% mais fortes.',
+        'Cura em alvo ≤60% HP +25%',
+        'O Luminar sabe quando uma vida precisa de cuidado imediato e dirige sua força a quem está mais perto do limite. Curas em alvos com HP em 60% ou menos ficam 25% mais fortes.',
     ),
     'talent.luminar.ciclo_luminoso': (
         'primeiro Fulgor/Julgamento que expira sem uso renova 1T',
@@ -425,8 +425,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Uma proteção ativa firma a postura do Luminar enquanto a luz ainda o envolve. Enquanto você tiver uma Barreira, ganha +10% DEF.',
     ),
     'talent.luminar.fluxo_restaurador': (
-        'Cura efetiva consumindo Fulgor → alvo +10% DEF 2T',
-        'Uma cura bem dirigida não termina quando a ferida fecha. Ela deixa no corpo a força para resistir ao próximo impacto. Quando uma Cura consome o Fulgor, o alvo ganha +10% DEF por 2 turnos.',
+        'Cura ou Barreira consumindo Fulgor → alvo +10% DEF 2T',
+        'Uma cura bem dirigida não termina quando a ferida fecha. Ela deixa no corpo a força para resistir ao próximo impacto. Quando uma Cura ou Barreira consome o Fulgor, o alvo ganha +10% DEF por 2 turnos.',
     ),
     'talent.luminar.sentenca_solar': (
         '+8% Dano Direto contra alvo ≤35% HP',

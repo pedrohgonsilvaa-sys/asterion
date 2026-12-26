@@ -1532,7 +1532,7 @@ def action_target_ids(
 
 # Aberto ao Defender um golpe Preparado; vale até a próxima vez do personagem.
 CONTRA_ATAQUE_KEY = "contra_ataque"
-# Marca quem luta no PvPvE do Desbravar, que tem um fator próprio (balance.PVPVE_PATH_DAMAGE).
+# Marca quem luta no PvPvE do Desbravar, que tem um fator próprio (balance.pvpve_damage).
 PVPVE_KEY = "pvpve"
 _CLASS_MECHANIC_STATE_KEYS = (
     "luminar_state",
@@ -2812,7 +2812,7 @@ def _grant_vigia_recuo_instintivo(
         fighter.character_class != "vigia"
         or not _has_talent(fighter, "recuo_instintivo")
         or fighter.stats.hp <= ZERO
-        or fighter.hp > fighter.stats.hp * D("0.40")
+        or fighter.hp > fighter.stats.hp * D("0.60")
     ):
         return False
     marker_key = "vigia_recuo_instintivo_used"
@@ -2832,8 +2832,8 @@ def _grant_vigia_recuo_instintivo(
             fighter,
             mechanic="vigia.recuo_instintivo",
             stat="defense",
-            magnitude=D("0.20"),
-            duration=3,
+            magnitude=D("0.30"),
+            duration=4,
         )
     return True
 
@@ -4283,7 +4283,7 @@ def _prepare_path_action(
                 and target.hp <= target.stats.hp * D("0.60")
                 and _has_talent(actor, "cura_prudente")
             ):
-                entry["healing_power"] *= D("1.15")
+                entry["healing_power"] *= D("1.25")
                 entry["triggers"].append("luminar.cura_prudente")
             if _action_has_barrier(action) and _has_talent(actor, "egide_densa"):
                 # Égide Densa is source-side: modify this Luminar action's
@@ -4843,7 +4843,7 @@ def _finalize_path_action(
             for event in state.events
             if event.actor_entity_id == actor.id
             and event.action_instance_id == context.get("action_instance_id")
-            and event.effective_healing > ZERO
+            and (event.effective_healing > ZERO or event.barrier_value > ZERO)
         )
         for healed_target_id in healed_target_ids:
             target = next(
@@ -7015,14 +7015,21 @@ def _enemy_action(state: Combat, actor_key: str = "enemy") -> str:
     # Alfa Cinéreo uses content priority rather than a positional cycle.
     cycle = state.ai_cycles.get(actor_key, state.ai_cycle)
     if {"rend", "leap", "bite"}.issubset(cycle):
-        player = state.fighters["player"]
-        bleed_count = next(
+        # Em grupo as chaves são p1, p2...: vale o jogador de pé com menos Sangramento.
+        bleed_count = min(
             (
-                dot.stacks
-                for dot in state.dot_states.get(player.id, [])
-                if dot.kind == "bleed"
+                next(
+                    (
+                        dot.stacks
+                        for dot in state.dot_states.get(fighter.id, [])
+                        if dot.kind == "bleed"
+                    ),
+                    0,
+                )
+                for key, fighter in state.fighters.items()
+                if _fighter_side(state, key) == "player" and fighter.hp > ZERO
             ),
-            0,
+            default=0,
         )
         if ready("rend") and bleed_count == 0:
             return "rend"

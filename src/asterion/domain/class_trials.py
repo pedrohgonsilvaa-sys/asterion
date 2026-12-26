@@ -880,9 +880,9 @@ def vigia_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action]:
         VIGIA_ART_IDS["voleio"]: Action(
             VIGIA_ART_IDS["voleio"],
             "Voleio",
-            Decimal("0.75"),
+            Decimal("0.80"),
             cooldown=3,
-            lone_target_power=Decimal("0.60"),
+            lone_target_power=Decimal("0.625"),
             target_mode="all_opponents",
         ),
         VIGIA_ART_IDS["olho_da_vigilia"]: Action(

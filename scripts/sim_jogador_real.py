@@ -44,8 +44,12 @@ def typical(level: int) -> tuple[str, int, int, int]:
     return "Raro", 3, 3, 2
 
 
-def gear(cls: str, level: int, rarity: str, grade: int, jewels: int = 2):
-    """As mesmas pecas de ``kit``, na raridade e no grau pedidos, mais as joias."""
+def gear(cls: str, level: int, rarity: str, grade: int, jewels: int = 2, roll: int = 0):
+    """As mesmas pecas de ``kit``, na raridade e no grau pedidos, mais as joias.
+
+    ``roll`` troca o sorteio dos atributos secundarios.
+    """
+    draw = f":{roll}" if roll else ""
     items = []
     seeds = [("weapon", {"weapon_type_id": STARTING_WEAPON_TYPE_IDS[cls]})]
     seeds += [(slot, {"forced_slot": slot}) for slot in ("Cabeça", "Torso", "Mãos", "Pés")]
@@ -61,7 +65,7 @@ def gear(cls: str, level: int, rarity: str, grade: int, jewels: int = 2):
         if tag in armor:
             extra = {**extra, "forced_name": armor[tag].display_name}
         payload = materialize_equipment(
-            f"real:{cls}:{level}:{tag}", rarity, level, bound=True, **extra
+            f"real:{cls}:{level}:{tag}{draw}", rarity, level, bound=True, **extra
         )
         if tag in armor:
             payload["template_id"] = armor[tag].template_id
@@ -83,14 +87,15 @@ def talents(cls: str, level: int, style: int):
 
 
 @cache
-def loadout(path: str, level: int, rarity: str | None = None, grade: int = 0, style: int = 0):
+def loadout(path: str, level: int, rarity: str | None = None, grade: int = 0, style: int = 0,
+            roll: int = 0):
     """Sem ``rarity``, o personagem tipico do nivel."""
     cls = PATH_CLASS[path]
     lag, jewels = 0, 2
     if rarity is None:
         rarity, grade, lag, jewels = typical(level)
     return EquipmentConfigurationSnapshot(
-        1, gear(cls, level - lag, rarity, grade, jewels), path if level >= 10 else None,
+        1, gear(cls, level - lag, rarity, grade, jewels, roll), path if level >= 10 else None,
         talents(cls, level, style),
     )
 
