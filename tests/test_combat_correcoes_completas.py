@@ -315,7 +315,7 @@ def test_crypt_discovery_screen_is_exact():
         "passagem é frio e antigo, carregando a sensação de que aquele lugar permaneceu "
         "oculto por muito tempo.</i>\n\n"
         "🎁 <b>Recompensas:</b>\n\n✨ <code>616 XP</code>\n"
-        "🗝️ <code>Cripta do Ocaso</code>"
+        "🗝️ <code>Masmorra Descoberta</code>"
     )
     assert screen.image_key == "dungeon.tdo.cripta_ocaso"
     assert "Descoberta</b>\n" not in screen.text.split("\n\n")[0]

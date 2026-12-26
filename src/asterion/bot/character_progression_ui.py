@@ -876,7 +876,7 @@ ART_EMOJI = {
     "path_art.tecelao.runico.runa_de_ruptura": "🔶",
     "path_art.tecelao.runico.runa_de_retorno": "🔁",
     "path_art.tecelao.runico.circulo_runico": "⭕",
-    "class_art.oraculo.sinal_funesto": "🔔",
+    "class_art.oraculo.sinal_funesto": "🔮",
     "class_art.oraculo.vislumbre": "👀",
     "class_art.oraculo.ruina_predita": "🏚️",
     "class_art.oraculo.veu_premonitorio": "🫧",
