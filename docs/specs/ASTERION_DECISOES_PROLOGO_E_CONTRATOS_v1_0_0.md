@@ -228,7 +228,7 @@ Eles não transformam as escolhas em caminhos diferentes.
 
 **Reação proposta:**
 
-> Oren percebe que o personagem não transforma imediatamente uma observação em certeza. Para ele, essa cautela torna o relato mais útil, porque uma pergunta preservada pode valer mais do que uma resposta inventada.
+> Alda percebe que o personagem não transforma imediatamente uma observação em certeza. Para ela, essa cautela torna o relato mais útil, porque uma pergunta preservada pode valer mais do que uma resposta inventada.
 
 ### `PRO_choice_aftermath` → S5
 
@@ -238,7 +238,7 @@ Eles não transformam as escolhas em caminhos diferentes.
 
 **Reação proposta:**
 
-> Oren percebe que o personagem prefere continuar avançando mesmo quando ainda não existe explicação suficiente. Ele não trata isso como prova de que a interpretação está correta; apenas reconhece que aquela pessoa não costuma esperar certeza absoluta para agir.
+> Alda percebe que o personagem prefere continuar avançando mesmo quando ainda não existe explicação suficiente. Ela não trata isso como prova de que a interpretação está correta; apenas reconhece que aquela pessoa não costuma esperar certeza absoluta para agir.
 
 ### `PRO_choice_first_fire` → P1
 
@@ -258,7 +258,7 @@ Eles não transformam as escolhas em caminhos diferentes.
 
 **Reação proposta:**
 
-> Oren percebe que o personagem tende a pensar primeiro nas pessoas afetadas pelo que acontece na estrada. Isso muda a forma como ele apresenta um relato: não apenas como uma curiosidade, mas como algo que pode importar para quem precisa continuar viajando.
+> Alda percebe que o personagem tende a pensar primeiro nas pessoas afetadas pelo que acontece na estrada. Isso muda a forma como ela apresenta um relato: não apenas como uma curiosidade, mas como algo que pode importar para quem precisa continuar viajando.
 
 ### `PRO_choice_first_fire` → S5
 
@@ -268,7 +268,7 @@ Eles não transformam as escolhas em caminhos diferentes.
 
 **Reação proposta:**
 
-> Oren entende que o personagem não gosta de aceitar uma explicação simplesmente porque alguém a apresentou como certa. Ele pode discordar da conclusão, mas reconhece que a disposição de questionar precisa ser distinguida de uma prova.
+> Alda entende que o personagem não gosta de aceitar uma explicação simplesmente porque alguém a apresentou como certa. Ele pode discordar da conclusão, mas reconhece que a disposição de questionar precisa ser distinguida de uma prova.
 
 ---
 

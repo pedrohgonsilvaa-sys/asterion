@@ -193,14 +193,15 @@ _PRESSAGIO = ClassResourceInfo(
     descriptions=(
         "O Oráculo marca o destino de quem enfrenta. Quando uma Arte sua aplica **DoT** ou "
         "**Debuff** num inimigo, ele recebe um **Presságio "
-        "ofensivo**, e o **próximo dano** que sofrer pesa mais. Quando uma Arte sua dá "
+        "ofensivo**, e a sua **próxima Arte** de dano nele pesa mais. Quando uma Arte sua dá "
         "**Barreira** ou **Buff** a um aliado, nasce um **Presságio "
-        "defensivo**, e a **próxima Cura ou Barreira** sai reforçada. Ao ser consumido, o "
+        "defensivo**, e a sua **próxima Arte** de Cura ou Barreira nele sai reforçada. "
+        "Ao ser consumido, o "
         f"Presságio dá **{signed_percent(PRESSAGIO_BONUS_BASE)} de potência** à Arte seguinte. "
         f"Ele dura **{PRESSAGIO_DURATION} turnos** e, se ninguém o usar, desaparece.",
     ),
     generates="Ofensivo: Arte com DoT ou Debuff · Defensivo: Arte com Barreira ou Buff",
-    consumes="Ofensivo: próximo dano no alvo · Defensivo: próxima Cura ou Barreira",
+    consumes="Ofensivo: próxima Arte de dano no alvo · Defensivo: próxima Arte de Cura ou Barreira",
     duration=PRESSAGIO_DURATION,
     base_bonus=signed_percent(PRESSAGIO_BONUS_BASE),
     path_bonus={

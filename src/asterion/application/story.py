@@ -70,7 +70,7 @@ class StoryView:
 class DiaryPage:
     act: int
     region: str
-    narration: str
+    narration: tuple[str, ...]
     mission: str | None  # nome da missão atual; None com o ato concluído
     objective: str | None  # None também quando a missão ainda espera no NPC
 
@@ -408,7 +408,10 @@ class StoryService:
     def _page(
         act: int, moment: str, mission: str | None = None, objective: str | None = None
     ) -> DiaryPage:
-        narration = story.diary(act)[moment]["act"]
+        catalog = story.diary(act)
+        order = ("before", "1", "2", "3", "done")
+        told = order[1 : order.index(moment) + 1] if moment != "before" else ("before",)
+        narration = tuple(catalog[key]["act"] for key in told)
         return DiaryPage(act, story.ACTS[act].region_label, narration, mission, objective)
 
     async def current(self, actor: int) -> StoryView | None:

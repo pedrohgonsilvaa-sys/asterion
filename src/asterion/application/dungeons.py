@@ -6,6 +6,7 @@ import hashlib
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from importlib import import_module
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
@@ -26,10 +27,17 @@ from asterion.application.equipment_configuration import (
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import grant_recipe_item
-from asterion.application.road import CHARNECA, RUINS, VDE_VIGILIA, RoadService
+from asterion.application.road import (
+    CHARNECA,
+    NARETH_POSTO,
+    RUINS,
+    VDE_VIGILIA,
+    RoadService,
+)
 from asterion.application.social_graph import record_recent_contacts
 from asterion.application.story import advance_after_lair, lair_open
 from asterion.application.vigor import reconcile_character_vigor
+from asterion.domain import story
 from asterion.domain.altos_bastilha_dungeon import (
     ALTOS_BASTILHA_BOSS_CODEX_ENTRY,
     ALTOS_BASTILHA_BRAZIER_LABEL,
@@ -209,6 +217,7 @@ from asterion.domain.road import (
 )
 from asterion.domain.rounding import ceil_int
 from asterion.domain.story_lair import (
+    ARCONTE_LAIR_ID,
     BERCO_LAIR_ID,
     CAMARA_LAIR_ID,
     LAIR_ACT,
@@ -776,6 +785,34 @@ LAIR_FAMILIES = {
         region_display="Vales dos Enforcados",
         encounter_count=1,
     ),
+    ARCONTE_LAIR_ID: DungeonFamily(
+        ARCONTE_LAIR_ID,
+        "Câmara do Arconte",
+        "",
+        NARETH_POSTO,
+        "Posto de Nareth",
+        "",
+        "",
+        "",
+        "story:lair:",
+        "dungeon_story_lair_encounter",
+        "story-1.0",
+        GALLERIES_RULESET_VERSION,
+        30,
+        "codex.location.camara_do_arconte",
+        "material.nareth.nucleo_arconte_invertido",
+        "Coroa Invertida",
+        "recipe.nareth.calibracao_do_arconte",
+        "",
+        region_display="Planícies de Nareth",
+        encounter_count=1,
+    ),
+}
+# Prêmio do chefe de cada ato: criatura do marco de XP e nome da receita na tela.
+_LAIR_PRIZES = {
+    1: ("vigia_partido", "Eco do Vigia Partido"),
+    2: ("matriarca_raizes", "Seiva da Matriarca"),
+    3: ("arconte_invertido", "Calibração do Arconte"),
 }
 ALL_FAMILIES = DUNGEON_FAMILIES | LAIR_FAMILIES
 
@@ -2917,20 +2954,21 @@ class DungeonService:
             session.add(event)
             await session.flush()
             act = LAIR_ACT[family.family_id]
+            boss_id, recipe = _LAIR_PRIZES[act]
             if act == 1:
                 await self._grant_boss_milestone(
                     session,
                     character,
                     run,
-                    "vigia_partido",
+                    boss_id,
                     fixed_xp=boss_milestone_xp(family.reference_level),
                 )
             else:
-                # Mesma chave do Bestiário: o marco da Matriarca é pago uma vez só.
+                # Mesma chave do Bestiário: o marco do chefe é pago uma vez só.
                 await self.bestiary._grant_regional_victory_xp(
                     session,
                     character.id,
-                    "matriarca_raizes",
+                    boss_id,
                     reference_level=family.reference_level,
                     configured_xp=boss_milestone_xp(family.reference_level),
                 )
@@ -2960,18 +2998,13 @@ class DungeonService:
                         payload={"revealed": True},
                     )
                 )
-                recipe = "Eco do Vigia Partido" if act == 1 else "Seiva da Matriarca"
                 lines.append(f"📜 Receita · {recipe} · Revelada")
             reward_lines[str(character.id)] = lines
             await consolidate_character_level(session, character)
-            if act == 1:
-                from asterion.application.tdo_feats import reconcile_tdo_feats
-
-                await reconcile_tdo_feats(session, character)
-            else:
-                from asterion.application.vde_feats import reconcile_vde_feats
-
-                await reconcile_vde_feats(session, character)
+            # Feitos da Região do ato: ``<região>_feats.reconcile_<região>_feats``.
+            region = story.ACTS[act].region
+            feats = import_module(f"asterion.application.{region}_feats")
+            await getattr(feats, f"reconcile_{region}_feats")(session, character)
         progress.update(
             completed=True,
             reward_lines_by_character=reward_lines,

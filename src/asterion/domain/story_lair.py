@@ -14,7 +14,9 @@ from asterion.domain.campaign_combat import campaign_boss_multipliers
 from asterion.domain.combat import Combat
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
+from asterion.domain.nareth_bosses import configure_archon_lair
 from asterion.domain.road import (
+    NARETH_ARCONTE_INVERTIDO,
     VDE_MATRIARCH,
     VIGIA_PARTIDO,
     CreatureCombatantSpec,
@@ -25,8 +27,13 @@ from asterion.domain.vde_matriarch import configure_matriarch_lair
 
 CAMARA_LAIR_ID = "story.tdo.camara_poente"
 BERCO_LAIR_ID = "story.vde.berco_matriarca"
-LAIR_ACT = {CAMARA_LAIR_ID: 1, BERCO_LAIR_ID: 2}
-_LAIR_BOSS = {CAMARA_LAIR_ID: (VIGIA_PARTIDO, 10), BERCO_LAIR_ID: (VDE_MATRIARCH, 20)}
+ARCONTE_LAIR_ID = "story.nareth.camara_arconte"
+LAIR_ACT = {CAMARA_LAIR_ID: 1, BERCO_LAIR_ID: 2, ARCONTE_LAIR_ID: 3}
+_LAIR_BOSS = {
+    CAMARA_LAIR_ID: (VIGIA_PARTIDO, 10),
+    BERCO_LAIR_ID: (VDE_MATRIARCH, 20),
+    ARCONTE_LAIR_ID: (NARETH_ARCONTE_INVERTIDO, 30),
+}
 # (HP, ATQ) por tamanho do grupo, 1 a 4: a escala canônica sozinha deixava o grupo sem risco.
 _LAIR_FACTORS = {
     CAMARA_LAIR_ID: (
@@ -40,6 +47,12 @@ _LAIR_FACTORS = {
         (Decimal("1.42"), Decimal("2.19")),
         (Decimal("1.60"), Decimal("2.81")),
         (Decimal("1.72"), Decimal("3.51")),
+    ),
+    ARCONTE_LAIR_ID: (
+        (Decimal("1.07"), Decimal("1.14")),
+        (Decimal("1.42"), Decimal("2.00")),
+        (Decimal("1.60"), Decimal("2.57")),
+        (Decimal("1.72"), Decimal("3.10")),
     ),
 }
 
@@ -91,6 +104,8 @@ def create_lair_combat(
     )
     if family_id == BERCO_LAIR_ID:
         configure_matriarch_lair(state)
+    elif family_id == ARCONTE_LAIR_ID:
+        configure_archon_lair(state)
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "dungeon": {
             "family_id": family_id,

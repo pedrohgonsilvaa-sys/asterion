@@ -40,7 +40,6 @@ def immediate_reaction(node: NarrativeNodeView | None) -> str | None:
 # Falantes que já têm alcunha na apresentação: mostram só o primeiro nome.
 _SPEAKER_FIRST_NAME = {
     "Alda Veyr": "Alda",
-    "Oren Cal": "Oren",
 }
 
 

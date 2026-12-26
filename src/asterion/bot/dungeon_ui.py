@@ -43,7 +43,13 @@ from asterion.bot.ui_format import (
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.combat import action_target_ids
 from asterion.domain.item_names import material_emoji, pluralize_item
-from asterion.domain.story_lair import BERCO_LAIR_ID, CAMARA_LAIR_ID, LAIR_ACT, is_lair
+from asterion.domain.story_lair import (
+    ARCONTE_LAIR_ID,
+    BERCO_LAIR_ID,
+    CAMARA_LAIR_ID,
+    LAIR_ACT,
+    is_lair,
+)
 
 CB_LAIR = "story:lair"  # entrada do covil (``story_handlers``)
 CB_NEXT = "story:next"
@@ -69,7 +75,7 @@ FAMILY_KEYS = {
     "dungeon.confins.camara_contradicoes": "v",
 }
 # Covis da história: fora da lista de Masmorras.
-LAIR_KEYS = {CAMARA_LAIR_ID: "1", BERCO_LAIR_ID: "2"}
+LAIR_KEYS = {CAMARA_LAIR_ID: "1", BERCO_LAIR_ID: "2", ARCONTE_LAIR_ID: "3"}
 FAMILY_BY_KEY = {key: family for family, key in (FAMILY_KEYS | LAIR_KEYS).items()}
 FAMILY_CALLBACKS = {family: f"dungeon:m:{key}" for family, key in FAMILY_KEYS.items()}
 FAMILY_EMOJI = {"dungeon.tdo.cripta_ocaso": "⛓️", "dungeon.tdo.galerias_vigia": "🏛️"}
@@ -237,7 +243,7 @@ def _main_menu() -> list[InlineKeyboardButton]:
     return [button(MAIN_MENU_LABEL, MAIN_MENU_CALLBACK)]
 
 
-LAIR_EMOJI = {CAMARA_LAIR_ID: "🚪", BERCO_LAIR_ID: "🌳"}
+LAIR_EMOJI = {CAMARA_LAIR_ID: "🚪", BERCO_LAIR_ID: "🌳", ARCONTE_LAIR_ID: "🧭"}
 
 
 def _emoji(family_id: str) -> str:

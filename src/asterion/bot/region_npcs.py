@@ -2,7 +2,7 @@
 
 As Terras do Ocaso são o molde e continuam em ``refuge_ui``. Nomes, funções e traços vêm das
 Fontes Regionais e da Bíblia Canônica v4.0.7. Cada NPC ocupa uma função do molde (``NpcRole``).
-As telas compartilhadas (loja, treino e Ofícios) são escritas para Sila, Darian e Thorin;
+As telas compartilhadas (loja, treino e Ofícios) são escritas para Sila e Darian;
 ``localize`` troca o nome, o pronome e o retrato pelo NPC da Região em que o jogador está.
 """
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 
-from asterion.bot.asset_catalog import location_key, npc_key
+from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
 from asterion.domain.region_hubs import REGION_HUBS, NpcRole
 
@@ -31,22 +31,10 @@ class RegionNpc:
 
 
 @dataclass(frozen=True, slots=True)
-class Artisan:
-    """Quem cuida dos Ofícios. Sem ``portrait``, é a oficina do refúgio, sem NPC próprio."""
-
-    button: str
-    name: str
-    title: str
-    portrait: str | None
-    feminine: bool = False
-
-
-@dataclass(frozen=True, slots=True)
 class RegionRefuge:
     adventure_text: str
     refuge_text: str
     npcs: tuple[RegionNpc, ...]
-    artisan: Artisan
 
     def npc(self, role: NpcRole) -> RegionNpc | None:
         return next((row for row in self.npcs if row.role is role), None)
@@ -115,7 +103,6 @@ REFUGES: dict[str, RegionRefuge] = {
                 True,
             ),
         ),
-        Artisan("⚒️ Mira", "Mira", "⚒️ <b>Mira, a Artesã da Vigília</b>", "mira sel", True),
     ),
     "nareth": RegionRefuge(
         "Fora do Posto, a planície parece simples. O capim alto se dobra ao vento, os marcos de "
@@ -179,7 +166,6 @@ REFUGES: dict[str, RegionRefuge] = {
                 True,
             ),
         ),
-        Artisan("⚒️ Kessa", "Kessa", "⚒️ <b>Kessa, a Artesã do Posto</b>", "kessa dorn", True),
     ),
     "varzeas": RegionRefuge(
         "Depois do último cais, a água fica vermelha de ferrugem. Diques antigos ainda decidem "
@@ -242,7 +228,6 @@ REFUGES: dict[str, RegionRefuge] = {
                 True,
             ),
         ),
-        Artisan("⚒️ Dema", "Dema", "⚒️ <b>Dema, o Artesão do Porto</b>", "dema rask"),
     ),
     "altos": RegionRefuge(
         "Acima do Abrigo, a estrada vira degrau, e o degrau vira ponte. O vento traz cinza "
@@ -307,7 +292,6 @@ REFUGES: dict[str, RegionRefuge] = {
                 True,
             ),
         ),
-        Artisan("⚒️ Doren", "Doren", "⚒️ <b>Doren, o Mantenedor das Pontes</b>", "doren vask"),
     ),
     "confins": RegionRefuge(
         "Depois do último sino, a estrada deixa de prometer. Marcos aparecem na névoa e somem no "
@@ -370,12 +354,11 @@ REFUGES: dict[str, RegionRefuge] = {
                 ),
             ),
         ),
-        Artisan("⚒️ Ofícios", "O artesão", "⚒️ <b>Oficina do Último Refúgio</b>", None),
     ),
 }
 
-# Narração escrita no masculino (Thorin, Darian) ou no feminino (Sila). ``como ele responde``
-# fala do couro, não de Thorin.
+# Narração escrita no masculino (Darian) ou no feminino (Sila). ``como ele responde``
+# fala do couro, não do NPC.
 _TO_FEMININE = (
     (re.compile(r"\bEle\b"), "Ela"),
     (re.compile(r"(?<!como )\bele\b"), "ela"),
@@ -385,7 +368,6 @@ _TO_MASCULINE = ((re.compile(r"\bEla\b"), "Ele"), (re.compile(r"\bela\b"), "ele"
 _VOICES = {
     "Sila": (True, "sila renn"),
     "Darian": (False, "darian veyr"),
-    "Thorin": (False, "torren vhal"),
 }
 
 
@@ -393,24 +375,16 @@ def _voices(region_key: str):
     refuge = REFUGES[region_key]
     merchant = refuge.npc(NpcRole.MERCHANT)
     trainer = refuge.npc(NpcRole.TRAINER)
-    artisan = refuge.artisan
-    hub_image = location_key(REGION_HUBS[region_key].hub)
     yield "Sila", merchant.first_name, merchant.feminine, npc_key(merchant.portrait)
     yield "Darian", trainer.first_name, trainer.feminine, npc_key(trainer.portrait)
-    yield (
-        "Thorin",
-        artisan.name,
-        artisan.feminine,
-        npc_key(artisan.portrait) if artisan.portrait else hub_image,
-    )
 
 
 def localize_text(text: str, region_key: str | None) -> str:
-    """Troca Sila, Darian e Thorin (e o refúgio) pelos da Região. No Ocaso, nada muda."""
+    """Troca Sila e Darian (e o refúgio) pelos da Região. No Ocaso, nada muda."""
     if region_key not in REFUGES:
         return text
     refuge, hub = REFUGES[region_key], REGION_HUBS[region_key]
-    text = text.replace("⚒️ <b>Thorin, o Mestre dos Ofícios</b>", refuge.artisan.title)
+    text = text.replace("⚔️ <b>Darian, o Veterano</b>", refuge.npc(NpcRole.TRAINER).title)
     text = text.replace("no Refúgio do Ocaso", f"{hub.at} {hub.hub}")
     for source, name, feminine, _image in _voices(region_key):
         if source not in text:

@@ -222,7 +222,7 @@ def render_trial_intro(rows, status: str = "") -> Screen:
         texts.INTRO_SPEECH,
         rows,
         status,
-        back="refuge:darian",
+        back="refuge:alda",
     )
 
 
@@ -234,7 +234,7 @@ def render_trial_resume(view: ClassTrialView) -> Screen:
         narration,
         speech,
         _trial_button("⚔️ Retomar Provação", "resume", view.state_version),
-        back="refuge:darian",
+        back="refuge:alda",
     )
 
 
@@ -246,7 +246,7 @@ def render_trial_completed(character_class: str, choose_path: bool = True) -> Sc
         narration,
         speech,
         rows,
-        back="refuge:darian",
+        back="refuge:alda",
     )
 
 

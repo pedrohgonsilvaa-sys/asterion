@@ -33,13 +33,13 @@ _Ele aponta com o queixo para uma mulher parada na beira da ponte quebrada, com 
 # MISSÃO 1 — Cordas na Névoa
 
 ## 1.1 Conversa com Dara
-Imagem: a da Dara (`dara_venn.jpg`) · pelo botão `📕 Cordas na Névoa`
+Imagem: a da Dara (`dara_venn.jpg`) · pelo botão `🌫️ Cordas na Névoa`
 Bastidor: uma versão para cada escolha da porta. Todo jogador que terminou o Ato 1 tem exatamente uma das três marcas.
 
 ### 1.1A Para quem fechou a porta
 Bastidor: marca `porta_fechada`
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
 _Há um lugar posto à mesa de Dara, com caldo quente e uma carta aberta na letra apertada de Alda. Dara espera você sentar e larga na madeira um palmo de corda partida._
 
@@ -60,9 +60,9 @@ _Ela empurra a corda para o seu lado da mesa e aponta a névoa._
 ### 1.1B Para quem deixou a porta aberta
 Bastidor: marca `porta_aberta`
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
-_Quem chega primeiro é um Velado alto, sem fôlego, abraçado a um estojo de placas. Iven Raal traz a cópia de Oren e começa a falar antes de se apresentar._
+_Quem chega primeiro é um Velado alto, sem fôlego, abraçado a um estojo de placas. Iven Raal traz a cópia de Ansel e começa a falar antes de se apresentar._
 
 — O selo redondo. Tenho três esboços dele, e nunca soube o que vinha escrito ao lado.
 
@@ -81,7 +81,7 @@ _Ela mede as suas botas, a sua bolsa, o estado das suas fivelas._
 ### 1.1C Para quem ouviu Tessa
 Bastidor: marca `porta_tessa` e marca `tessa`
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
 _Tessa está de cócoras ao lado de Dara, as duas puxando a mesma tábua podre da cabeceira da ponte. Pelo que você pega da conversa, concordam que quem pregou aquilo devia andar a pé pelo resto da vida. Tessa vê você e arrasta um caixote com o pé, para o seu lado._
 
@@ -102,7 +102,7 @@ _Tessa pega a corda, puxa as pontas entre as mãos de carroceira e franze a test
 ### 1.1D Tessa, com a folha
 Bastidor: marca `porta_tessa` e marca `folha`
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
 _Tessa está de cócoras ao lado de Dara, as duas puxando a mesma tábua podre da cabeceira da ponte. Ela levanta a cabeça, sorri de leve e abre lugar no caixote. A folha dobrada continua junto do seu corpo. Na hora de sentar, você cuida para o seu casaco não encostar no dela._
 
@@ -123,7 +123,7 @@ _Tessa pega a corda, puxa as pontas entre as mãos de carroceira e franze a test
 ### 1.1E Tessa, distante
 Bastidor: marca `porta_tessa` e marca `rosto_coberto`
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
 _Tessa está de cócoras ao lado de Dara, as duas puxando a mesma tábua podre da cabeceira da ponte. Estava rindo de alguma coisa. Quando a sua sombra cai sobre a madeira, o riso acaba, e ela passa a olhar só para o prego._
 
@@ -355,12 +355,12 @@ _Vai para o posto velho na boca da Garganta, onde acaba o chão da Vigília. Na 
 [ 👣 Continuar ]
 
 ## 1.5 Entrega
-Imagem: a da Dara · pelo botão `📕 Cordas na Névoa` · quatro versões
+Imagem: a da Dara · pelo botão `🌫️ Cordas na Névoa` · quatro versões
 
 ### 1.5A Orsk livre
 Bastidor: marca `orsk_livre`, sem a marca `raizes`
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
 _Dara ouve em pé, testando com a mão o corrimão novo. Você conta que o corte tem dono, que falou com ele, que por ora a faca está guardada. O nome você engole. Ela repara no buraco da história, repara na resina na sua manga e passa um bom tempo olhando para o fim das passarelas._
 
@@ -377,7 +377,7 @@ _Puxa o corrimão com força. A madeira estala e aguenta._
 ### 1.5B Orsk expulso
 Bastidor: marca `orsk_expulso`, sem a marca `raizes`
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
 _O banco da entrada está ocupado pelo cesto de pontas cortadas. Ninguém quis mexer nele. Dara confere o nó de um rolo que não é de Orsk, faz uma careta, desmancha e tenta outra vez com os próprios dedos._
 
@@ -394,7 +394,7 @@ _A corda nova escorrega de novo. Ela a joga no chão e limpa as mãos no couro._
 ### 1.5C Mentira, Orsk livre
 Bastidor: marcas `orsk_livre` e `raizes`
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
 _Há um punhado de pontas sobre a mesa, alinhadas por tamanho. Dara não convida você a sentar. Pega uma, passa a unha pelo fim chato e a põe de volta no mesmo lugar._
 
@@ -411,7 +411,7 @@ _Você diz que a faca está guardada por ora. Ela pesa a resposta, e o silêncio
 ### 1.5D Mentira, Orsk expulso
 Bastidor: marcas `orsk_expulso` e `raizes`
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
 _Ruta passa pela mesa sem olhar para ninguém. Ouviu a sentença junto com os outros e agora sabe que dormiu sobre uma história. Dara espera ela se afastar._
 
@@ -428,7 +428,7 @@ _Ela desamarra um mosquetão do cinto e fica abrindo e fechando a argola. Lá fo
 ## 1.6 Recompensa final
 Imagem: a da Dara · nesta missão não há item para escolher
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
 _Dara conta as moedas sobre o joelho e as entrega sem embrulho. Depois vai até o quadro das rotas, onde cada travessia é um barbante esticado entre dois pregos, e confere um por um com a ponta do dedo._
 
@@ -447,7 +447,7 @@ _Ansel repartiu o pão com Ruta antes de separar o seu pedaço. Mastiga devagar,
 ### 1.6B Para quem perdeu a ponte
 Bastidor: marca `ponte`
 
-**📕 Cordas na Névoa**
+**🌫️ Cordas na Névoa**
 
 _Dara conta as moedas sobre o joelho e as entrega sem embrulho. Depois vai até o quadro das rotas, onde cada travessia é um barbante esticado entre dois pregos. Para diante de um. Arranca os dois pregos e os guarda no bolso._
 
@@ -466,9 +466,9 @@ _Ansel repartiu o pão com Ruta antes de separar o seu pedaço. Mastiga devagar,
 # MISSÃO 2 — Quem Dorme Embaixo
 
 ## 2.1 Conversa com Dara, Iven e Saera
-Imagem: a da Dara · pelo botão `📕 Quem Dorme Embaixo`
+Imagem: a da Dara · pelo botão `💤 Quem Dorme Embaixo`
 
-**📕 Quem Dorme Embaixo**
+**💤 Quem Dorme Embaixo**
 
 _A despensa está aberta, e dá para ver o fundo das prateleiras. A estrada do mantimento passa por baixo do Claustro, e nenhuma carroça atravessa há três semanas. Iven arruma placas em fileira. Saera, sem pedir licença, vira as suas mãos para cima e procura feridas._
 
@@ -637,12 +637,12 @@ _O vento da passagem empurra uma brasa para trás. Você vê o caderno se encres
 [ 👣 Continuar ]
 
 ## 2.5 Entrega
-Imagem: a da Dara · pelo botão `📕 Quem Dorme Embaixo` · quatro versões
+Imagem: a da Dara · pelo botão `💤 Quem Dorme Embaixo` · quatro versões
 
 ### 2.5A Caderno, Orsk livre
 Bastidor: marcas `caderno` e `orsk_livre`
 
-**📕 Quem Dorme Embaixo**
+**💤 Quem Dorme Embaixo**
 
 _Antes de ir à mesa de Dara, você passa no fim das passarelas. Orsk vê o pano, depois a letra na capa. Limpa as mãos na calça por muito tempo antes de pegar. A lamparina dele fica acesa a noite inteira._
 
@@ -659,7 +659,7 @@ _Você conta do catre, da febre, do caminho pela borda. Ela risca um nome na lis
 ### 2.5B Caderno, Orsk expulso
 Bastidor: marcas `caderno` e `orsk_expulso`
 
-**📕 Quem Dorme Embaixo**
+**💤 Quem Dorme Embaixo**
 
 _Dara abre o caderno, lê meia página e o fecha depressa, como quem entrou num quarto sem bater. Olha na direção da Garganta, onde fica o posto velho. Depois pega o manto e a lanterna._
 
@@ -676,7 +676,7 @@ _Ela anda com você até onde acaba o chão da Vigília e para ali. Orsk recebe 
 ### 2.5C Segredo
 Bastidor: marca `segredo`
 
-**📕 Quem Dorme Embaixo**
+**💤 Quem Dorme Embaixo**
 
 _Você desenha o caminho pela borda no verso de uma placa de Iven. As voltas, a água preta, o fundo da câmara, o dorso que respira. O trecho do catre você pula, e a linha do desenho passa direto por aquele canto._
 
@@ -691,7 +691,7 @@ _Iven pergunta se não viu nenhum sinal de gente. Dara não espera a sua respost
 ### 2.5D Fogo
 Bastidor: marca `fogo`
 
-**📕 Quem Dorme Embaixo**
+**💤 Quem Dorme Embaixo**
 
 _O cheiro de fumaça chega antes de você. Na Vigília, as cordas rangeram a tarde toda sem vento nenhum, e há gente reunida nas passarelas, olhando para os lados do Claustro. Saera passa pomada nos seus dedos sem perguntar. Dara espera a atadura acabar._
 
@@ -708,7 +708,7 @@ _Você conta do catre, da mulher coberta até o queixo, do caderno que virou cin
 ## 2.6 Recompensa final
 Imagem: a da Dara · nesta missão não há item para escolher
 
-**📕 Quem Dorme Embaixo**
+**💤 Quem Dorme Embaixo**
 
 _Dara paga de um saco de lona que já foi de farinha. Sacode o fundo, confere se ficou alguma moeda presa na costura e encontra uma. Põe junto com as outras, na sua mão._
 
@@ -727,9 +727,9 @@ _Ansel senta ao seu lado perto do braseiro e estende o pano do pão sobre o joel
 # MISSÃO 3 — Berço da Matriarca
 
 ## 3.1 Conversa com Dara e Iven
-Imagem: a da Dara · pelo botão `📕 Berço da Matriarca`
+Imagem: a da Dara · pelo botão `🌳 Berço da Matriarca`
 
-**📕 Berço da Matriarca**
+**🌳 Berço da Matriarca**
 
 _Iven pôs três esboços lado a lado e os segura com pedras contra o vento. Em todos, linhas retas passam por baixo do lugar onde o bicho dorme. Ele indica uma com o estilete, sem riscar._
 
@@ -928,9 +928,9 @@ _A obra leva o que ninguém ali sabe fazer direito. Na sétima manhã, uma amarr
 [ 👣 Continuar ]
 
 ## 3.6 Entrega
-Imagem: a da Dara · pelo botão `📕 Berço da Matriarca`
+Imagem: a da Dara · pelo botão `🌳 Berço da Matriarca`
 
-**📕 Berço da Matriarca**
+**🌳 Berço da Matriarca**
 
 _Dara recebe de volta a corda que passou pelo seu ombro. Corre as braças pelos dedos, uma por uma, parando onde o cânhamo se esgarçou. Só quando chega à outra ponta olha para você, das botas ao cabelo, conferindo o que veio faltando._
 
@@ -949,7 +949,7 @@ _Dara se levanta, afasta o quadro das rotas e puxa de baixo da mesa um baú com 
 ## 3.7 Recompensa
 Imagem: a da Dara
 
-**📕 Berço da Matriarca**
+**🌳 Berço da Matriarca**
 
 _O baú cheira a cera e couro engraxado. Dara tira três volumes, cada um amarrado com um nó diferente, e os alinha na mesa pelo comprimento. O menor chega a tilintar. São coisas que voltaram de travessias sem quem as levava._
 
@@ -976,7 +976,7 @@ Bastidor: o detalhe do item segue o Molde 7. Atributos e emoji do artefato vêm 
 ## 3.8 Recompensa final
 Imagem: a da Dara
 
-**📕 Berço da Matriarca**
+**🌳 Berço da Matriarca**
 
 _Dara desfaz o nó do seu volume com dois dedos e torna a amarrar os outros. A peça tem marcas de uso nos lugares onde a mão pega. Ela limpa uma delas com o polegar antes de entregar._
 

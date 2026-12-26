@@ -116,9 +116,7 @@ def test_refuge_local_uses_refuge_art_and_lists_services():
     assert screen.image_key != REGION_HUBS["tdo"].brazier_id
     assert _labels(screen) == [
         ["🧭 Alda, a Guardiã do Refúgio"],
-        ["🖋️ Oren, o Cronista das Cinzas"],
-        ["⚔️ Darian, o Mestre de Armas"],
-        ["⚒️ Thorin, o Mestre dos Ofícios"],
+        ["⚔️ Darian, o Veterano"],
         ["🧪 Sila, a Alquimista"],
         ["🔥 Braseiro do Refúgio"],
         ["↩️ Retornar"],
@@ -128,7 +126,7 @@ def test_refuge_local_uses_refuge_art_and_lists_services():
     # Decisão do autor 2026-12-02: Thorin substitui Edran e Torren; Corvin sai.
     # Decisão do autor 2026-12-25: o Braseiro volta ao Refúgio.
     assert _callbacks(screen) == [
-        "refuge:alda", "refuge:oren", "refuge:darian", "character:professions",
+        "refuge:alda", "refuge:darian",
         "refuge:sila", "refuge:brazier", "adv:hub", "menu:back",
     ]
     assert "Dádiva" not in screen.text and "Travessia" not in screen.text

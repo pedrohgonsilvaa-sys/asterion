@@ -13,7 +13,6 @@ from sqlalchemy import select
 from asterion.application.crafting import CraftingService
 from asterion.application.professions import ProfessionProgress, ProfessionService
 from asterion.bot.profession_handlers import profession_router
-from asterion.bot.refuge_ui import render_refuge_local
 from asterion.bot.thorin_ui import render_replace_profession
 from asterion.domain.professions import (
     PROFESSION_BY_ID,
@@ -145,25 +144,19 @@ async def _setup(database, actor, *, level=10, crowns=5000, professions=None):
 
 @pytest.mark.asyncio
 async def test_first_access_thorin_presents_the_five_and_persists_the_free_choice(database):
-    # Contrato Mestre de Telas UI v1.0.0 §7: Ofícios fica no Refúgio do Ocaso.
-    assert "character:professions" in [
-        button.callback_data
-        for row in render_refuge_local().keyboard.inline_keyboard
-        for button in row
-    ]
     driver = await _setup(database, 841101)
 
     screen = await driver.click("character:professions")
-    assert screen.text.startswith("⚒️ <b>Thorin, o Mestre dos Ofícios</b>")
-    assert "<i>Thorin interrompe o trabalho" in screen.text
+    assert screen.text.startswith("⚔️ <b>Darian, o Veterano</b>")
+    assert "<i>Darian interrompe o trabalho" in screen.text
     assert "— Nem todo saber nasce de uma espada" in screen.text
     assert "<i>— Suas" not in screen.text
     assert _rows(screen) == [["🔨 Escolher Ofícios"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
-    assert _button(screen, "↩️ Retornar").callback_data == "refuge:local"
+    assert _button(screen, "↩️ Retornar").callback_data == "refuge:darian"
     assert _button(screen, "🏠 Menu Principal").callback_data == "menu:back"
 
     screen = await driver.press(screen, "🔨 Escolher Ofícios")
-    assert "<i>Thorin caminha lentamente" in screen.text
+    assert "<i>Darian caminha lentamente" in screen.text
     assert _rows(screen) == [
         ["⚒️ Ferreiro"],
         ["⚙️ Artífice"],
@@ -177,12 +170,12 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
 
     screen = await driver.press(screen, "⚒️ Ferreiro")
     assert screen.text.startswith("<b>⚒️ Ferreiro</b>")
-    assert "Thorin pega o martelo" in screen.text
+    assert "Darian pega o martelo" in screen.text
     assert _rows(screen) == [["✅ Escolher Principal"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert _button(screen, "↩️ Retornar").callback_data == "prof:init"
 
     screen = await driver.press(screen, "✅ Escolher Principal")
-    assert "<i>Thorin observa sua escolha" in screen.text
+    assert "<i>Darian observa sua escolha" in screen.text
     # 4 opções elegíveis: grade 2 × 2, sem o Principal escolhido.
     assert _rows(screen) == [
         ["⚙️ Artífice", "⚗️ Alquimista"],
@@ -193,7 +186,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
 
     screen = await driver.press(screen, "⚙️ Artífice")
     assert screen.text.startswith("<b>⚙️ Artífice</b>")
-    assert "Thorin acende a lâmpada" in screen.text
+    assert "Darian acende a lâmpada" in screen.text
     assert _rows(screen) == [["✅ Escolher Secundário"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert _button(screen, "↩️ Retornar").callback_data == "prof:p:0"
 
@@ -205,7 +198,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     assert await driver.slots() == ({}, 5000)
 
     screen = await driver.press(screen, "✅ Confirmar Escolha")
-    assert screen.text.startswith("⚒️ <b>Thorin, o Mestre dos Ofícios</b>")
+    assert screen.text.startswith("⚔️ <b>Darian, o Veterano</b>")
     assert "— Mãos que já aprenderam um ofício" in screen.text
     assert _rows(screen) == [
         ["⚒️ Ferreiro"],
@@ -219,11 +212,11 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
         5000,
     )
 
-    # Visitas seguintes: direto em Thorin com Ofícios, sem repetir a introdução.
+    # Visitas seguintes: direto em Darian com Ofícios, sem repetir a introdução.
     screen = await driver.click("character:professions")
     assert "Nem todo saber nasce de uma espada" not in screen.text
     assert "— Mãos que já aprenderam um ofício" in screen.text
-    assert _button(screen, "↩️ Retornar").callback_data == "refuge:local"
+    assert _button(screen, "↩️ Retornar").callback_data == "character:root"
     # Callbacks antigos do primeiro acesso também levam ao Hub e não regravam nada.
     for stale in ("prof:init", "prof:ip:2", "prof:p:2", "prof:is:2:3", "prof:s:2:3"):
         screen = await driver.click(stale)
@@ -264,7 +257,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
         )
         character_id = character.id
 
-    # Decisão do autor 2026-12-02: o molde de Thorin não tem mais o botão Receitas no Hub;
+    # Decisão do autor 2026-12-02: o molde de Darian não tem mais o botão Receitas no Hub;
     # a lista de Receitas segue acessível pelo callback direto (ponto em aberto).
     screen = await driver.click("craft:list:all:0")
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text

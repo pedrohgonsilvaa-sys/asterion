@@ -1,6 +1,7 @@
 """Player-facing Talents and Active Arts screens."""
 
 import re
+from decimal import Decimal
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -260,19 +261,8 @@ TALENT_CARD_EFFECTS = {
 
 
 def _talent_description_html(effect: str, narrative: str) -> str:
-    """Parágrafo em itálico, com o efeito em negrito: da primeira frase com número até o fim."""
-    if not narrative:
-        return f"<i><b>{escape(effect)}</b></i>"
-    sentences = re.split(r"(?<=\.) ", narrative)
-    start = next(
-        (i for i, sentence in enumerate(sentences) if any(ch.isdigit() for ch in sentence)),
-        None,
-    )
-    if start is None:
-        return f"<i>{escape(narrative)}</i>"
-    flavor = " ".join(sentences[:start])
-    bold = f"<b>{escape(' '.join(sentences[start:]))}</b>"
-    return f"<i>{escape(flavor)} {bold}</i>" if flavor else f"<i>{bold}</i>"
+    """Parágrafo em itálico, sem negrito (decisão do autor 2026-12-26)."""
+    return f"<i>{escape(narrative or effect)}</i>"
 
 
 def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
@@ -522,6 +512,11 @@ def _art_resource_line(action, character_class: str, selected_path: str | None) 
     return None
 
 
+def _amount(value) -> str:
+    """``Decimal("10.00")`` sai como ``10``, sem zeros à direita."""
+    return format(Decimal(str(value)).normalize(), "f")
+
+
 def _effect_lines(effects) -> list[str]:
     labels = {
         "attack": "ATQ",
@@ -537,15 +532,15 @@ def _effect_lines(effects) -> list[str]:
     for effect in effects:
         if effect.stat == "interpor_next_direct":
             lines.append(
-                f"🛡️ Próximo Dano Direto recebido · −{abs(effect.magnitude) * 100:g}% "
+                f"🛡️ Próximo Dano Direto recebido · −{_amount(abs(effect.magnitude) * 100)}% "
                 f"({effect.duration}T)"
             )
             continue
         sign = "−" if effect.magnitude < 0 else "+"
         if effect.stat_modifier_mode == "percentage_points":
-            amount = f"{abs(effect.magnitude):g}%"
+            amount = f"{_amount(abs(effect.magnitude))}%"
         else:
-            amount = f"{abs(effect.magnitude) * 100:g}%"
+            amount = f"{_amount(abs(effect.magnitude) * 100)}%"
         lines.append(
             f"✨ {labels.get(effect.stat, effect.stat)} · {sign}{amount} ({effect.duration}T)"
         )
@@ -665,12 +660,12 @@ def _art_mechanics_lines(action) -> list[str]:
     lines.extend(_effect_lines(action.target_effects))
     if action.next_direct_crit_bonus:
         lines.append(
-            f"🎯 Próximo Dano Direto · +{action.next_direct_crit_bonus:g}% CRIT "
+            f"🎯 Próximo Dano Direto · +{_amount(action.next_direct_crit_bonus)}% CRIT "
             f"({action.next_direct_crit_duration}T)"
         )
     if action.crit_bonus_if_target_debuffed:
         lines.append(
-            f"💥 Contra alvo com Debuff · +{action.crit_bonus_if_target_debuffed:g}% CRIT"
+            f"💥 Contra alvo com Debuff · +{_amount(action.crit_bonus_if_target_debuffed)}% CRIT"
         )
     distinct_negative_power_modifiers = [
         modifier
@@ -687,7 +682,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 f"🎯 Com {modifier.condition.minimum}+ Miras no alvo no início da ação · "
-                f"+{modifier.magnitude:g}% CRIT"
+                f"+{_amount(modifier.magnitude)}% CRIT"
             )
         elif (
             modifier.condition.kind == "class_resource_at_least"
@@ -696,7 +691,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 "🛡️ Com Retaliação ativa no início da ação · "
-                f"+{modifier.magnitude:g}% PRE"
+                f"+{_amount(modifier.magnitude)}% PRE"
             )
         elif (
             modifier.condition.kind == "class_resource_at_least"
@@ -705,7 +700,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 "🛡️ Com Retaliação ativa no início da ação · "
-                f"aplica −{modifier.magnitude * 100:g}% ATQ por {action.duration}T"
+                f"aplica −{_amount(modifier.magnitude * 100)}% ATQ por {action.duration}T"
             )
         elif (
             modifier.condition.kind == "target_has_normal_negative_effect"
@@ -713,7 +708,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 "🎯 Contra alvo com DoT ou Debuff normal válido no início da ação · "
-                f"+{modifier.magnitude:g}% PRE"
+                f"+{_amount(modifier.magnitude)}% PRE"
             )
         elif (
             modifier.condition.kind == "target_has_normal_debuff"
@@ -721,7 +716,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 "💥 Contra alvo com Debuff normal válido no início da ação · "
-                f"+{modifier.magnitude:g}% CRIT"
+                f"+{_amount(modifier.magnitude)}% CRIT"
             )
         elif (
             modifier.condition.kind == "class_resource_at_least"
@@ -746,7 +741,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 f"💥 Contra alvo com HP ≤{_percent(modifier.condition.threshold)}% · "
-                f"+{modifier.magnitude:g}% CRIT"
+                f"+{_amount(modifier.magnitude)}% CRIT"
             )
     if distinct_negative_power_modifiers:
         per_effect = distinct_negative_power_modifiers[0].magnitude
@@ -768,14 +763,14 @@ def _art_mechanics_lines(action) -> list[str]:
             lines.append(f"🎯 Consome {resource_use.consume} Miras do alvo {timing}")
     if action.per_bonus_if_target_poisoned:
         lines.append(
-            f"🎯 Contra alvo Envenenado · +{action.per_bonus_if_target_poisoned:g}% PRE"
+            f"🎯 Contra alvo Envenenado · +{_amount(action.per_bonus_if_target_poisoned)}% PRE"
         )
     if action.actor_per_bonus:
-        lines.append(f"🎯 PRE na ação · +{action.actor_per_bonus:g}%")
+        lines.append(f"🎯 PRE na ação · +{_amount(action.actor_per_bonus)}%")
     if action.self_barrier_debuff_magnitude_reduction:
         lines.append(
             "🛡️ Barreira reduz em "
-            f"{action.self_barrier_debuff_magnitude_reduction * 100:g}% "
+            f"{_amount(action.self_barrier_debuff_magnitude_reduction * 100)}% "
             "a magnitude de Debuffs recebidos."
         )
     chain_key = action.consumes_chain or action.prepares_chain
@@ -1240,26 +1235,16 @@ def art_detail_parts(
     # para a descrição.
     description = _art_description(art_id)
     # v1.5: Recurso e demais linhas entram no mesmo parágrafo da descrição.
-    # Parágrafo em itálico; da primeira frase com número em diante (dano, alvo, duração,
-    # Recurso) vai em negrito, igual aos Talentos.
-    sentences = re.split(r"(?<=\.) ", description) if description else []
-    start = next(
-        (i for i, sentence in enumerate(sentences) if any(ch.isdigit() for ch in sentence)),
-        len(sentences),
-    )
-    flavor = escape(" ".join(sentences[:start]))
-    # As linhas extras já vêm com o HTML escapado de ``_merge_extra``.
-    mechanics_text = " ".join(
+    # Parágrafo em itálico, sem negrito (decisão do autor 2026-12-26). As linhas extras já
+    # vêm com o HTML escapado de ``_merge_extra``.
+    pieces = [
         block
         for block in (
-            escape(" ".join(sentences[start:])),
+            escape(description or ""),
             *(_merge_extra(line, description or "") for line in extras),
         )
         if block
-    )
-    pieces = [flavor] if flavor else []
-    if mechanics_text:
-        pieces.append(f"<b>{mechanics_text}</b>")
+    ]
     parts.append(f"<i>{' '.join(pieces)}</i>")
     parts.append("\n".join(_field_html(line) for line in card))
     about = [_field_html(f"🏷️ Status · {'Desbloqueada' if unlocked else 'Bloqueada'}")]

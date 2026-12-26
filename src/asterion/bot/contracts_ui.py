@@ -149,7 +149,7 @@ def mission_text(definition: ContractDefinition) -> str:
     where = places[0] if len(places) == 1 else f"{', '.join(places[:-1])} ou {places[-1]}"
     region = f"{_REGION_PREPOSITIONS[definition.region]} {REGION_NAMES[definition.region]}"
     return (
-        f"Desbrave e derrote <b>{definition.target} {escape(definition.target_name)}</b> "
+        f"Desbrave e derrote {definition.target} {escape(definition.target_name)} "
         f"{escape(where)}, {escape(region)}."
     )
 

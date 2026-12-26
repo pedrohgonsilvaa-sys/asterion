@@ -269,8 +269,9 @@ async def test_buttons_from_the_adventure_menu_to_the_big_choice(database, monke
     assert "Guardem a porta" in await tap("👣 Continuar")
     assert "A Decisão" in await tap("👣 Continuar")
     assert "O Túmulo" in await tap("🏮 Ouvir Tessa")
-    assert "Alda, a Guardiã" in await tap("👣 Continuar")
-    assert "Conte" in (await tap("📕 Câmara do Poente")).replace("conte", "Conte")
+    assert "Aventura" in await tap("👣 Continuar")
+    assert "Alda, a Guardiã" in await tap(data="refuge:alda")
+    assert "Conte" in (await tap("🌇 Câmara do Poente")).replace("conte", "Conte")
     # Sem o chefe, o botão do covil some da Aventura.
     await tap(data="adv:hub")
     assert "🚪 Câmara do Poente" not in [

@@ -194,6 +194,7 @@ def test_character_buttons_follow_the_fixed_order_and_legado_is_always_shown():
         ["🏛️ Legado", "🗂️ Doutrinas"],
         ["📜 Passivas", "🎨 Cosméticos"],
         ["📖 História", "🏆 Feitos"],
+        ["⚒️ Ofícios"],
         ["🏠 Menu Principal"],
     ]
     assert ("📜 Passivas", "character:passives") in CHARACTER_BUTTONS

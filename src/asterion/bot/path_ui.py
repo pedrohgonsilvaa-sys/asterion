@@ -119,7 +119,7 @@ def render_path_root(view: PathView, trial: ClassTrialView | None) -> Screen:
             _button("2", f"path:detail:{other}:{version}"),
         ]
     )
-    rows.append([_button("↩️ Retornar", "refuge:darian")])
+    rows.append([_button("↩️ Retornar", "refuge:alda")])
     return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
 

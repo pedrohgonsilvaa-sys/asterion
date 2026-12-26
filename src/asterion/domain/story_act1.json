@@ -1,7 +1,7 @@
 {
  "screens": {
   "1.1": {
-   "title": "📕 Mãos na Fuligem",
+   "title": "🖐️ Mãos na Fuligem",
    "image": null,
    "body": [
     [
@@ -368,7 +368,7 @@
    ]
   },
   "1.5": {
-   "title": "📕 Mãos na Fuligem",
+   "title": "🖐️ Mãos na Fuligem",
    "image": null,
    "body": [
     [
@@ -403,7 +403,7 @@
    ]
   },
   "1.6": {
-   "title": "📕 Mãos na Fuligem",
+   "title": "🖐️ Mãos na Fuligem",
    "image": null,
    "body": [
     [
@@ -416,7 +416,7 @@
     ],
     [
      "narration",
-     "Perto do braseiro, Ansel parte o pão dele em dois e oferece a metade maior a Tessa. Ela olha o pão, olha para ele e aceita. Do outro lado da sala, Oren molha a pena e abre o seu livro numa página nova."
+     "Perto do braseiro, Ansel parte o pão dele em dois e oferece a metade maior a Tessa. Ela olha o pão, olha para ele e aceita. Do outro lado da sala, Alda molha a pena e abre o livro de contas numa página nova."
     ]
    ],
    "buttons": [
@@ -425,7 +425,7 @@
    ]
   },
   "1.6B": {
-   "title": "📕 Mãos na Fuligem",
+   "title": "🖐️ Mãos na Fuligem",
    "image": null,
    "body": [
     [
@@ -451,12 +451,12 @@
    ]
   },
   "2.1": {
-   "title": "📕 A Patrulha sem Voz",
+   "title": "🤐 A Patrulha sem Voz",
    "image": null,
    "body": [
     [
      "narration",
-     "Três cabeças se inclinam sobre o mapa de Alda, e nenhuma concorda com as outras. Oren trouxe cópias de uma inscrição velha. Vael prende o canto do papel com a ponta do bastão. Na beira da mesa, Ansel descansa a perna e aponta as ruínas sem precisar procurar."
+     "Três cabeças se inclinam sobre o mapa de Alda, e nenhuma concorda com as outras. Ansel espalhou cópias de uma inscrição velha. Vael prende o canto do papel com a ponta do bastão. Sentado na beira da mesa, ele descansa a perna e aponta as ruínas sem precisar procurar."
     ],
     [
      "speech",
@@ -839,7 +839,7 @@
    ]
   },
   "2.5A": {
-   "title": "📕 A Patrulha sem Voz",
+   "title": "🤐 A Patrulha sem Voz",
    "image": null,
    "body": [
     [
@@ -874,7 +874,7 @@
    ]
   },
   "2.5B": {
-   "title": "📕 A Patrulha sem Voz",
+   "title": "🤐 A Patrulha sem Voz",
    "image": null,
    "body": [
     [
@@ -901,7 +901,7 @@
    ]
   },
   "2.5C": {
-   "title": "📕 A Patrulha sem Voz",
+   "title": "🤐 A Patrulha sem Voz",
    "image": null,
    "body": [
     [
@@ -928,12 +928,12 @@
    ]
   },
   "2.6": {
-   "title": "📕 A Patrulha sem Voz",
+   "title": "🤐 A Patrulha sem Voz",
    "image": null,
    "body": [
     [
      "narration",
-     "As moedas já estavam separadas. Alda as põe na sua mão, fecha os seus dedos por cima e não comenta quando você demora a guardá-las. Num canto da sala, Oren copia de memória o que você contou do corredor e risca o desenho duas vezes."
+     "As moedas já estavam separadas. Alda as põe na sua mão, fecha os seus dedos por cima e não comenta quando você demora a guardá-las. Num canto da sala, Ansel copia de memória o que você contou do corredor e risca o desenho duas vezes."
     ],
     [
      "speech",
@@ -950,12 +950,12 @@
    ]
   },
   "3.1": {
-   "title": "📕 Câmara do Poente",
+   "title": "🌇 Câmara do Poente",
    "image": null,
    "body": [
     [
      "narration",
-     "Oren espalhou as cópias da inscrição sobre a mesa de Alda e alinha as bordas com a unha. Passou a noite nisso: há três velas gastas ao lado dele. Quando você se aproxima, ele gira a última folha para o seu lado e põe o dedo perto de uma palavra, sem encostar na tinta."
+     "Ansel espalhou as cópias da inscrição sobre a mesa de Alda e alinha as bordas com a unha. Passou a noite nisso: há três velas gastas ao lado dele. Quando você se aproxima, ele gira a última folha para o seu lado e põe o dedo perto de uma palavra, sem encostar na tinta."
     ],
     [
      "speech",
@@ -971,7 +971,7 @@
     ],
     [
      "narration",
-     "Oren junta as folhas e bate a pilha na mesa até ficar reta. Escolhe uma e a entrega a você, dobrada."
+     "Ansel junta as folhas e bate a pilha na mesa até ficar reta. Escolhe uma e a entrega a você, dobrada."
     ],
     [
      "speech",
@@ -1105,7 +1105,7 @@
    "body": [
     [
      "narration",
-     "Vael desceu com duas escoras e uma barra de ferro. Oren veio atrás, com papel debaixo do braço, e já se ajoelhou diante da placa. Tessa parou na entrada, onde o irmão ficou, com a mão espalmada sobre os riscos da madeira. A folha torta foi erguida. Agora a porta fecha, e também abre."
+     "Vael desceu com duas escoras e uma barra de ferro. Ansel veio atrás, mancando, com papel debaixo do braço, e já se ajoelhou diante da placa. Tessa parou na entrada, onde o irmão ficou, com a mão espalmada sobre os riscos da madeira. A folha torta foi erguida. Agora a porta fecha, e também abre."
     ],
     [
      "speech",
@@ -1113,7 +1113,7 @@
     ],
     [
      "narration",
-     "Oren responde a Vael sem erguer os olhos do papel."
+     "Ansel responde a Vael sem erguer os olhos do papel."
     ],
     [
      "speech",
@@ -1144,7 +1144,7 @@
     ],
     [
      "narration",
-     "Oren guarda no casaco o que conseguiu copiar. Falta um pedaço, embaixo, onde a rachadura comeu as letras, e ele olha para a porta como quem perdeu a hora de um barco. Não reclama. Anota a data no canto da folha e assopra."
+     "Ansel guarda no casaco o que conseguiu copiar. Falta um pedaço, embaixo, onde a rachadura comeu as letras, e ele olha para a porta como quem perdeu a hora de um barco. Não reclama. Anota a data no canto da folha e assopra."
     ]
    ],
    "buttons": [
@@ -1157,7 +1157,7 @@
    "body": [
     [
      "narration",
-     "Oren pede luz e ganha três lampiões. Copia a placa, depois a parede, depois o desenho do sulco, com a língua presa entre os dentes. Vael escolhe quem vai ficar de guarda na porta aberta e não gosta de nenhum dos nomes que escolhe."
+     "Ansel pede luz e ganha três lampiões. Copia a placa, depois a parede, depois o desenho do sulco, com a língua presa entre os dentes. Vael escolhe quem vai ficar de guarda na porta aberta e não gosta de nenhum dos nomes que escolhe."
     ],
     [
      "speech",
@@ -1165,7 +1165,7 @@
     ],
     [
      "narration",
-     "Já é tarde quando Oren acha a linha que a rachadura escondia. Sopra o pó, encosta o nariz na pedra e escreve devagar. Não lê em voz alta. Dobra a folha e a põe no bolso de dentro, separada das outras."
+     "Já é tarde quando Ansel acha a linha que a rachadura escondia. Sopra o pó, encosta o nariz na pedra e escreve devagar. Não lê em voz alta. Dobra a folha e a põe no bolso de dentro, separada das outras."
     ]
    ],
    "buttons": [
@@ -1186,7 +1186,7 @@
     ],
     [
      "narration",
-     "Oren perde a sala, Alda vai perder o óleo, e ninguém discute. É Tessa quem acende o pavio. A luz alcança os riscos rentes ao chão, e ela se abaixa e deixa a mão ali por um tempo. Na volta, sobe na carroça e abre espaço no banco para você."
+     "Ansel perde a sala, Alda vai perder o óleo, e ninguém discute. É Tessa quem acende o pavio. A luz alcança os riscos rentes ao chão, e ela se abaixa e deixa a mão ali por um tempo. Na volta, sobe na carroça e abre espaço no banco para você."
     ]
    ],
    "buttons": [
@@ -1194,7 +1194,7 @@
    ]
   },
   "3.6": {
-   "title": "📕 Câmara do Poente",
+   "title": "🌇 Câmara do Poente",
    "image": null,
    "body": [
     [
@@ -1229,7 +1229,7 @@
    ]
   },
   "3.7": {
-   "title": "📕 Câmara do Poente",
+   "title": "🌇 Câmara do Poente",
    "image": null,
    "body": [
     [
@@ -1245,7 +1245,7 @@
    ]
   },
   "3.8": {
-   "title": "📕 Câmara do Poente",
+   "title": "🌇 Câmara do Poente",
    "image": null,
    "body": [
     [
@@ -1319,6 +1319,6 @@
   "done": {
    "act": "Você desceu até a Câmara do Poente, e o Vigia Partido parou de andar. Joel estava logo depois da porta. Tessa já sabe. Da sala ficou uma placa com três palavras, \"Guardem a porta\", e ninguém no Refúgio soube explicar a quem elas foram ditas. Alda riscou um nome no livro e mandou avisar os carroceiros."
   },
-  "intro": "Oren guarda o seu livro separado dos outros, com uma fita marcando a última página escrita. Nas margens há perguntas que ele ainda não fez a você. Algumas linhas foram raspadas e refeitas, porque a estrada desmentiu a primeira versão."
+  "intro": "Alda guarda o seu livro separado dos outros, com uma fita marcando a última página escrita. Nas margens há perguntas que ele ainda não fez a você. Algumas linhas foram raspadas e refeitas, porque a estrada desmentiu a primeira versão."
  }
 }
