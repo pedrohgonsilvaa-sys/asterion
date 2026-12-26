@@ -92,6 +92,7 @@ from asterion.domain.item_names import (
     rune_title,
 )
 from asterion.domain.legacy import legacy_xp_factor
+from asterion.domain.npc_shop import REGION_MAX_LEVEL
 from asterion.domain.region_passage import (
     NEXT_REGION,
     PASSAGE_BRAZIER,
@@ -6009,7 +6010,13 @@ class RoadService:
         """Registra a Passagem e concede o Braseiro do 1º Local, sem trava de nível."""
         s.add(RegionPassage(character_id=c.id, region_key=region_key))
         await self._ensure(s, Brazier, character_id=c.id, brazier_id=PASSAGE_BRAZIER[region_key])
-        text = "\n".join([passage_text(region_key), *(extra_lines or [])])
+        # 8% do XP do nível de referência da Região onde a Passagem foi achada (10, 20...),
+        # decisão do autor 2026-12-26.
+        origin = REGION_ORDER[REGION_ORDER.index(region_key) - 1]
+        xp = _fixed_percent_xp(REGION_MAX_LEVEL[origin], "0.08")
+        c.xp += xp
+        await consolidate_character_level(s, c)
+        text = "\n".join([passage_text(region_key), f"✨ XP · {xp}", *(extra_lines or [])])
         attempt = ExplorationAttempt(
             character_id=c.id,
             local_id=attempt_local_id,

@@ -135,13 +135,12 @@ def test_repeated_rune_family_follows_the_grade():
 def test_origin_is_inside_the_description():
     for template in REGIONAL_TEMPLATES:
         text = equipment_description(template.display_name, template.template_id)
-        assert "cai em Caçadas, no Desbravar e em Masmorras" in text
-        assert ("Sila vende" in text) is (template.region_key == "tdo")
+        assert "Vem d" in text and "Obtenção" not in text
     for item in TEMPLATES:
-        assert "Cai do Flagelo" in equipment_description(item.name, item.template_id)
+        assert "Vem d" in equipment_description(item.name, item.template_id)
     for item in CONSUMABLE_CATALOG.values():
         assert (consumable_origin(item.id) is not None) is (item.region is not None)
-    assert "dos Confins do Véu" in enchantment_description("Pedra Lida")
+    assert "Vem dos Confins do Véu" in enchantment_description("Pedra Lida")
 
 
 def test_healing_potion_chances_follow_the_approved_scale():

@@ -316,6 +316,15 @@ async def test_completion_pays_once_what_the_contract_showed_and_no_material(dat
     lines = await _hunt(database, kills=view.target, creature=creature)
     assert lines == ("📜 Contrato Concluído",)
     assert await _hunt(database, kills=1, creature=creature) == ()  # não paga de novo
+    # Sem tocar em Concluir nada é pago, e o contrato não some na virada do dia.
+    done = await _row(database, view.instance_id)
+    assert done.state == "CONCLUIDO"
+    assert (await _char(database, A)).crowns == before.crowns
+    later = await service.mine(A, now=NOW + timedelta(days=2))
+    assert [v.instance_id for v in later] == [view.instance_id]
+    await service.claim(A, view.instance_id, done.version, now=NOW)
+    with pytest.raises(ContractError):
+        await service.claim(A, view.instance_id, done.version, now=NOW)  # não paga de novo
     row = await _row(database, view.instance_id)
     assert row.state == "RESGATADO"
     char = await _char(database, A)
@@ -542,8 +551,12 @@ async def test_screens_render_for_every_state(database):
     await _hunt(database, kills=view.target, creature=view.definition.creature_id)
     done = (await service.mine(A, now=NOW))[0]
     finished = ui.render_contract(done)
-    assert finished.text.startswith(f"✅ <b>{done.definition.name}</b>")
-    assert "✅" in ui.render_mine((done,)).keyboard.inline_keyboard[0][0].text
+    assert f"<b>{done.definition.name}</b>" in finished.text
+    assert finished.keyboard.inline_keyboard[0][0].text == "✅ Concluir"
+    listed = ui.render_mine((done,))
+    assert "🟩 <code>Concluído</code>" in listed.text
+    assert "✅" not in listed.keyboard.inline_keyboard[0][0].text
+    assert "⬜ <code>Incompleto</code>" in ui.render_mine((view,)).text
     empty = ui.render_mine(())
     assert ui.MINE_EMPTY_TEXT in empty.text
     for each in (screen, detail, taken, finished, ui.render_mine((done,)), empty):

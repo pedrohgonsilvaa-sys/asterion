@@ -10,7 +10,6 @@ from asterion.domain.equipment_texts import EQUIPMENT_DESCRIPTIONS, equipment_de
 from asterion.domain.item_descriptions import (
     CONSUMABLE_DESCRIPTIONS,
     RUNE_DESCRIPTION,
-    RUNE_ORIGIN,
     material_description,
     rune_description,
 )
@@ -68,7 +67,7 @@ def test_rune_texts_cover_grades_one_to_four_with_the_approved_adjustments():
 
 def test_rune_description_and_emoji_fall_back_for_unknown_runes():
     assert rune_description("Olho da Fresta") == (
-        f"{RUNE_TEXTS['Olho da Fresta'][1]} {RUNE_ORIGIN}"
+        RUNE_TEXTS['Olho da Fresta'][1]
     )
     assert rune_emoji("Olho da Fresta") == "👁️"
     assert rune_emoji("Runa da Fresta") == "👁️"  # nome antigo gravado
