@@ -1,7 +1,7 @@
 """Contratos Regionais: caça diária de uma criatura da região (aprovado em 2026-12-23).
 
 Regras de jogo: só Solo; conta cada criatura pedida derrotada no Desbravar da região;
-recompensa só XP e Coroas, paga na conclusão; no máximo
+recompensa só XP e Coroas, paga quando o jogador toca em Concluir; no máximo
 DAILY_ACCEPT_LIMIT aceites por dia de jogo (corte 06h, America/Sao_Paulo).
 Todo número vem de `domain/contracts_config.py`.
 O estado persistido é a única autoridade: cada ação revalida personagem, dono,
@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from random import Random
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -49,7 +49,7 @@ ACTIVE_STATES = (ACCEPTED, IN_PROGRESS)
 # Aceitos no dia: contam para o limite diário, inclusive os já pagos.
 TAKEN_STATES = (ACCEPTED, IN_PROGRESS, COMPLETED, CLAIMED)
 
-# §8: únicas transições permitidas. A recompensa é paga na conclusão (COMPLETED -> CLAIMED).
+# §8: únicas transições permitidas. A recompensa é paga no botão Concluir (COMPLETED -> CLAIMED).
 TRANSITIONS = {
     AVAILABLE: {ACCEPTED, EXPIRED},
     ACCEPTED: {IN_PROGRESS, COMPLETED, EXPIRED, ABANDONED},
@@ -182,7 +182,7 @@ def _apply_progress(instance: ContractInstance, amount: int, now: datetime) -> N
 
 
 async def _pay(session: AsyncSession, character: Character, row: ContractInstance, now: datetime):
-    """§35: pagamento único, na conclusão. Só XP e Coroas (sem Material na caça diária)."""
+    """§35: pagamento único, no botão Concluir. Só XP e Coroas (sem Material na caça diária)."""
     reward = _reward(row)
     source_id = f"contract:{row.contract_instance_id.hex}"
     event = RewardEvent(character_id=character.id, source_id=source_id)
@@ -273,7 +273,6 @@ async def record_hunt_victory(
             continue
         _apply_progress(instance, kills, now)
         if instance.state == COMPLETED:
-            await _pay(session, character, instance, now)
             lines.append("📜 Contrato Concluído")
         else:
             lines.append(
@@ -462,7 +461,11 @@ class ContractService:
                         ContractInstance.character_id == character.id,
                         ContractInstance.state.in_(TAKEN_STATES),
                         ContractInstance.contract_definition_id.in_(BY_ID),
-                        ContractInstance.accepted_at >= start,
+                        # Concluído sem resgate não some na virada do dia.
+                        or_(
+                            ContractInstance.accepted_at >= start,
+                            ContractInstance.state == COMPLETED,
+                        ),
                     )
                     .order_by(ContractInstance.accepted_at, ContractInstance.contract_instance_id)
                 )
@@ -524,6 +527,17 @@ class ContractService:
                 raise ContractError("stale")
             transition(row, ABANDONED, now)
             row.abandoned_at = now
+            return await self._view(session, character, row)
+
+    async def claim(
+        self, actor: int, instance_id: UUID, version: int, *, now: datetime | None = None
+    ) -> ContractView:
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character = await self._character(session, actor, lock=True)
+            row = await self._lock_instance(session, character, instance_id, now)
+            self._check(row, COMPLETED, version)
+            await _pay(session, character, row, now)
             return await self._view(session, character, row)
 
     @staticmethod

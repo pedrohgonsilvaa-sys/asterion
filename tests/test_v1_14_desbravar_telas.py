@@ -49,7 +49,7 @@ def test_hub_dungeon_screen_shows_xp_and_no_location_line():
         )
     )
     assert "✨ <code>20 XP</code>" in screen.text
-    assert "🗝️ <code>Galerias do Vigia</code>" in screen.text
+    assert "🗝️ <code>Masmorra Descoberta</code>" in screen.text
     assert "Nv." not in screen.text
     assert "Descoberta</b>" not in screen.text
 
