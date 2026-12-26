@@ -888,7 +888,7 @@ def render_passage_discovery(view: RoadView) -> Screen:
                 "🎁 <b>Recompensas:</b>", "",
                 *([f"✨ <code>{xp} XP</code>"] if xp else []),
                 f"{hub.emoji} <code>{region_name}</code>",
-                f"{hub.emoji} <code>{hub.hub}</code>",
+                f"🏕️ <code>{hub.hub}</code>",
             ]
         ),
     )

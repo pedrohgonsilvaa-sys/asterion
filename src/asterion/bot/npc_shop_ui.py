@@ -195,19 +195,36 @@ def _emoji(family: ConsumableFamily) -> str:
     return CONSUMABLE_EMOJI.get(family, "🧪")
 
 
+def equipment_flavor(view: ShopView, entry) -> str | None:
+    """Descrição do equipamento à venda, a mesma da tela do item."""
+    day = view.equipment_day or daily_cycle(datetime.now(UTC))
+    payload = shop_equipment_payload(entry, view.region_key, day)
+    return item_description(
+        "equipment", entry.display_name, {"payload": payload, "slot": payload["slot"]}
+    )
+
+
 def render_shop_buy_confirm(
-    view: ShopView, name: str, quantity: int, price: int, confirm: str, cancel: str
+    view: ShopView,
+    name: str,
+    description: str | None,
+    quantity: int,
+    price: int,
+    confirm: str,
+    cancel: str,
 ) -> Screen:
     """Confirmação da compra: o toque no botão permite o aviso com OK do Telegram."""
     assert len(confirm.encode()) <= 64, confirm
     text = blocks(
         "🛒 <b>Confirmar Compra</b>",
+        f"<i>{marked_html(description)}</i>" if description else None,
         "\n".join(
             [
-                f"📦 <b>{escape(name)}</b> · {mono(str(quantity))}",
+                f"📦 <b>Quantidade</b> · {mono(str(quantity))}",
                 f"🪙 <b>Total</b> · {mono(f'{number(price * quantity)} Coroas')}",
             ]
         ),
+        f"🪙 <b>Possui</b> · {mono(f'{number(view.crowns)} Coroas')}",
     )
     return _shop_screen(text, [button("✅ Confirmar", confirm)], back_to=cancel)
 

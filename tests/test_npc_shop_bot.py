@@ -279,7 +279,7 @@ async def test_insufficient_crowns_shows_only_popup(database, presented):
     query = _query("shop:bb:consumable.heal:1", 920003)
     await handler(query)
     assert query.answer.await_args.args[0] == (
-        "Compra recusada. Você não tem Coroas suficientes para comprar Poção de Cura."
+        "Compra recusada."
     )
     assert query.answer.await_args.kwargs.get("show_alert") is True
     presented.assert_not_awaited()
@@ -328,7 +328,7 @@ async def test_chat_quantity_buys_at_once_and_shows_notice_on_top(database, monk
     query = _query(confirm, 920002)
     await _handler(service)(query)
     query.answer.assert_awaited_once_with(
-        "Compra concluída: 2× Poção de Cura.", show_alert=True
+        "Compra concluída.", show_alert=True
     )
     async with sessions() as session:
         stack = await session.scalar(
@@ -388,9 +388,9 @@ async def test_chat_quantity_buys_equipment_up_to_the_stock_of_three(database, m
         await _handler(service)(query)
         return query.answer.await_args.args[0]
 
-    assert "Estoque insuficiente" in await typed("4")
-    assert (await typed("3")).startswith("Compra concluída: 3×")
-    assert "esgotado" in await typed("1")
+    assert await typed("4") == "Compra recusada."
+    assert await typed("3") == "Compra concluída."
+    assert await typed("1") == "Compra recusada."
     view = await service.view(920004)
     assert view.stock[template] == 0
     async with sessions() as session:

@@ -138,44 +138,32 @@ _FROM_REGION = {
 _REGION_KEYS = tuple(_FROM_REGION)
 
 
-def _origin_block(region: str | None, ways: list) -> str:
-    """Origem e Obtenção em linhas curtas, abaixo da narração (decisão do autor 2026-12-26)."""
-    lines = [f"📍 Origem: {region}"] if region else []
-    lines.append(f"🧭 Obtenção: {', '.join(way for way in ways if way)}")
-    return "\n\n" + "\n".join(lines)
+def _origin(source: str) -> str:
+    """Só a origem, em parágrafo próprio depois da narração (decisão do autor 2026-12-26)."""
+    return f"\n\nVem {source}."
 
 
-_CONTENT_ORIGIN = {
-    "veu": ("Ruptura do Véu", ["Ruptura do Véu"]),
-    "vigilia": ("Arena", ["Loja da Arena (Marcas)"]),
-    "estandarte": ("Guilda", ["Loja da Guilda (Insígnias)"]),
-}
+_CONTENT_ORIGIN = {"veu": "da Ruptura do Véu", "vigilia": "da Arena", "estandarte": "da Guilda"}
 
 
 def _equipment_origin(name: str | None, template_id: str | None) -> str | None:
     from asterion.domain.flagelo_catalog import TEMPLATES_BY_ID
     from asterion.domain.flagelos import FLAGELOS_BY_ID
-    from asterion.domain.professions import PROFESSION_BY_ID, RECIPE_BY_ID, equipment_profession
-    from asterion.domain.region_hubs import REGION_HUBS
+    from asterion.domain.professions import RECIPE_BY_ID
     from asterion.domain.regional_equipment import content_template, regional_template
 
-    profession = PROFESSION_BY_ID.get(equipment_profession(name, template_id) or "")
-    maker = profession.name if profession else None
     if (template := regional_template(template_id)) is not None:
-        hub = REGION_HUBS[template.region_key]
-        ways = ["Desbravar", "Masmorras", maker, f"{hub.merchant} (Comum)"]
-        return _origin_block(hub.region, ways)
+        return _origin(_FROM_REGION[template.region_key])
     if (piece := content_template(template_id)) is not None:
-        return _origin_block(*_CONTENT_ORIGIN[piece.region_key])
+        return _origin(_CONTENT_ORIGIN[piece.region_key])
     if (flagelo_item := TEMPLATES_BY_ID.get(template_id or "")) is not None:
         flagelo = FLAGELOS_BY_ID[flagelo_item.flagelo_id].flagelo.short_name
-        maker = PROFESSION_BY_ID[flagelo_item.profession_id].name
-        return _origin_block(f"Flagelo {flagelo}", ["Flagelo", f"{maker} (Receita especial)"])
+        return _origin(f"do Flagelo {flagelo}")
     if any(
         recipe.unlock_id and recipe.output_kind == "equipment" and recipe.output_name == name
         for recipe in RECIPE_BY_ID.values()
     ):
-        return _origin_block(None, [f"{maker} (Receita especial de Masmorra)"])
+        return _origin("das Masmorras")
     return None
 
 
@@ -208,29 +196,19 @@ def equipment_description(name: str | None, template_id: str | None = None) -> s
     if text is None:
         return None
     origin = _equipment_origin(plain, template_id)
-    return f"{text}{origin}" if origin else text
+    return f"{text}{origin}" if origin and "Vem d" not in text else text
 
 
 def consumable_origin(consumable_id: str | None) -> str | None:
-    """De onde vem o Consumível: inimigos da Região (Poção de Cura), Sila e Alquimista."""
+    """Região de onde vem o Consumível."""
     from asterion.domain.consumables import definition
-    from asterion.domain.npc_shop import SHOP_REGIONS, shop_consumables
-    from asterion.domain.region_hubs import REGION_HUBS
     from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 
     item = definition(consumable_id or "")
     region_key = REGION_KEY_BY_DISPLAY.get(item.region or "") if item else None
     if item is None or region_key is None:
         return None
-    ways = []
-    if item.family.value == "healing":
-        ways.append("Desbravar")
-    if region_key in SHOP_REGIONS and any(
-        entry.consumable_id == item.id for entry in shop_consumables(region_key)
-    ):
-        ways.append(REGION_HUBS[region_key].merchant)
-    ways.append("Alquimista")
-    return _origin_block(REGION_HUBS[region_key].region, ways)
+    return _origin(_FROM_REGION[region_key])
 
 
 # Textos aprovados pelo autor (família → descrição); o emoji vem de ``item_names``.
@@ -299,18 +277,12 @@ def enchantment_description(name: str | None) -> str:
 
 def _enchantment_origin(name: str | None) -> str | None:
     from asterion.domain.professions import RECIPE_BY_ID
-    from asterion.domain.region_hubs import REGION_HUBS
 
     for recipe in RECIPE_BY_ID.values():
         if recipe.output_kind == "enchantment" and recipe.name == name:
-            special = bool(recipe.unlock_id)
-            region = REGION_HUBS[_REGION_KEYS[recipe.grade - 1]].region
-            way = "Artífice (Receita especial)" if special else "Artífice"
-            return _origin_block(region, [way])
+            return _origin(_FROM_REGION[_REGION_KEYS[recipe.grade - 1]])
     return None
 
-
-RUNE_ORIGIN = "\n\n🧭 Obtenção: Desbravar, Masmorras, Artífice"
 
 
 RECIPE_ITEM_DESCRIPTION = (
@@ -333,7 +305,7 @@ def rune_description(name: str | None) -> str:
 
         entry = RUNE_TEXTS.get(display_name(name))
         if entry is not None:
-            return f"{entry[1]}{RUNE_ORIGIN}"
+            return entry[1]
     return RUNE_DESCRIPTION
 
 
