@@ -17,7 +17,13 @@ from aiogram.exceptions import (
     TelegramRetryAfter,
 )
 from aiogram.filters import Command, CommandStart
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import (
+    CallbackQuery,
+    FSInputFile,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+)
 
 from asterion.application.oaths import (
     NOTICE_TOPIC,
@@ -35,6 +41,7 @@ from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.flagelo_handlers import community_target
 from asterion.bot.group_pull import PullRefused, pull_group
+from asterion.bot.media import assets_root
 from asterion.bot.oath_ui import (
     DEEP_LINK,
     error_text,
@@ -133,6 +140,12 @@ def _room_timer(service: OathService, images: dict[str, str]):
     return factory
 
 
+def _community_photo() -> FSInputFile | None:
+    """Arte provisória do aviso do Juramento no grupo; None se o arquivo não existir."""
+    path = assets_root() / "menu" / "menu_guilda.v01.jpg"
+    return FSInputFile(path) if path.is_file() else None
+
+
 def register_oath_notices(service: OathService, chat_id: int | None, topic_id: int | None):
     """Liga os avisos de abertura e resultado do Juramento ao grupo da comunidade."""
 
@@ -147,19 +160,39 @@ def register_oath_notices(service: OathService, chat_id: int | None, topic_id: i
             from asterion.bot.runtime import get_bot_runtime
 
             bot = get_bot_runtime().bot
-        kwargs: dict[str, Any] = {
-            "chat_id": chat_id,
-            "text": render_community_notice(view),
-            "parse_mode": "HTML",
-        }
-        if topic_id is not None:
-            kwargs["message_thread_id"] = topic_id
-        kwargs["reply_markup"] = InlineKeyboardMarkup(
+        text = render_community_notice(view)
+        keyboard = InlineKeyboardMarkup(
             inline_keyboard=[
                 [InlineKeyboardButton(text="⚜️ Abrir Juramento", callback_data=GROUP_BUTTON)]
             ]
         )
+        # Arte provisória das Guildas (trocar quando a arte oficial existir).
+        photo = _community_photo()
         try:
+            if photo is not None and len(text) <= 1024:
+                await bot.send_photo(
+                    chat_id,
+                    photo,
+                    caption=text,
+                    parse_mode="HTML",
+                    reply_markup=keyboard,
+                    **({"message_thread_id": topic_id} if topic_id is not None else {}),
+                )
+                return
+            if photo is not None:
+                await bot.send_photo(
+                    chat_id,
+                    photo,
+                    **({"message_thread_id": topic_id} if topic_id is not None else {}),
+                )
+            kwargs: dict[str, Any] = {
+                "chat_id": chat_id,
+                "text": text,
+                "parse_mode": "HTML",
+                "reply_markup": keyboard,
+            }
+            if topic_id is not None:
+                kwargs["message_thread_id"] = topic_id
             await bot.send_message(**kwargs)
         except TelegramRetryAfter as error:
             raise OutboxRetryLater(error.retry_after, str(error)) from error
