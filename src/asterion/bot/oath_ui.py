@@ -564,7 +564,7 @@ def render_community_notice(view: OathCommunityNotice) -> str:
             f"<i>Cada membro pode enfrentar até {PROVACOES_PER_CYCLE} Provações, sozinho ou ao "
             f"lado de até {MAX_GROUP_SIZE - 1} companheiros. Cada combate vencido soma pontos e "
             "deixa a Guilda mais perto das recompensas.</i>\n\n"
-            f"⏳ Aberto até <code>{_when(view.deadline)}</code>."
+            f"<i>Aberto até {_when(view.deadline)}.</i>"
         )
     lines = [
         "⚜️ <b>Juramento Finalizado</b>",

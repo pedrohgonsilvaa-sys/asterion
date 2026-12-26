@@ -427,10 +427,11 @@ async def test_community_notice_reaches_the_group(database):
     await register_oath_notices(service, None, None)(payload, bot=bot)
     bot.send_message.assert_not_awaited()
     await register_oath_notices(service, -100, 7)(payload, bot=bot)
-    sent = bot.send_message.await_args.kwargs
-    assert (sent["chat_id"], sent["message_thread_id"]) == (-100, 7)
-    assert "Juramento das Guildas" in sent["text"]
-    assert sent["reply_markup"].inline_keyboard[0][0].callback_data == GROUP_BUTTON
+    # Com a arte provisória do Juramento (assets/menu), o aviso sai como foto com legenda.
+    sent = bot.send_photo.await_args
+    assert (sent.args[0], sent.kwargs["message_thread_id"]) == (-100, 7)
+    assert "Juramento das Guildas" in sent.kwargs["caption"]
+    assert sent.kwargs["reply_markup"].inline_keyboard[0][0].callback_data == GROUP_BUTTON
     # No grupo: quem tem Guilda é levado ao bot; quem não tem recebe o alerta.
     handler = oath_group_router(service).callback_query.handlers[0].callback
     query = AsyncMock()
