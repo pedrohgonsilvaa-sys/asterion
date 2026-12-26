@@ -606,6 +606,15 @@ class BestiaryRecorder:
                         creature_id,
                         reference_level=reference_level,
                     )
+                elif creature_id == "matriz_rubra":
+                    # Chefe do Ato 4 da história: Marco de Chefe (3%), como os dos Atos 1 a 3.
+                    await self._grant_regional_victory_xp(
+                        session,
+                        character_id,
+                        creature_id,
+                        reference_level=40,
+                        configured_xp=boss_milestone_xp(40),
+                    )
                 elif creature_id in VARZEAS_IMPORTANT_FIRST_VICTORY_REFERENCE:
                     reference_level = VARZEAS_IMPORTANT_FIRST_VICTORY_REFERENCE[creature_id]
                     await self._grant_regional_victory_xp(

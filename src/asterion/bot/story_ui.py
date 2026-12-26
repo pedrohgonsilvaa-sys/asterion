@@ -36,17 +36,18 @@ from asterion.domain.story_lair import LAIR_ACT
 
 CB_TALK = "story:talk"
 CB_NEXT = "story:next"
-CB_ALDA = "refuge:alda"  # líder do refúgio da Região do ato: Alda, Dara, Nera
+CB_ALDA = "refuge:alda"  # líder do refúgio da Região do ato: Alda, Dara, Nera, Sera Morn
 CB_HUB = "refuge:local"
 CONTINUE_LABEL = "👣 Continuar"
 FAR_AWAY = {
     1: "Sua história continua nas Terras do Ocaso.",
     2: "Sua história continua nos Vales dos Enforcados.",
     3: "Sua história continua nas Planícies de Nareth.",
+    4: "Sua história continua nas Várzeas Carmesins.",
 }
 STALE = "Esta tela é antiga. Toque em Desbravar para seguir a história."
 # Retrato de quem dá e paga as missões de cada ato.
-_NPC = {1: "alda veyr", 2: "dara venn", 3: "nera voss"}
+_NPC = {1: "alda veyr", 2: "dara venn", 3: "nera voss", 4: "sera morn"}
 # Telas do Ato 1 sem imagem marcada no documento (roteiro §12.3).
 _FALLBACK_IMAGE = {(1, "2.4"): "p5_a_porta_do_poente.v02.jpg",
                    (1, "3.9"): "p1_vozes_na_estrada.v04.jpg"}

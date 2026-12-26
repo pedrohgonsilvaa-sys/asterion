@@ -48,6 +48,7 @@ from asterion.domain.story_lair import (
     BERCO_LAIR_ID,
     CAMARA_LAIR_ID,
     LAIR_ACT,
+    MATRIZ_LAIR_ID,
     is_lair,
 )
 
@@ -75,7 +76,7 @@ FAMILY_KEYS = {
     "dungeon.confins.camara_contradicoes": "v",
 }
 # Covis da história: fora da lista de Masmorras.
-LAIR_KEYS = {CAMARA_LAIR_ID: "1", BERCO_LAIR_ID: "2", ARCONTE_LAIR_ID: "3"}
+LAIR_KEYS = {CAMARA_LAIR_ID: "1", BERCO_LAIR_ID: "2", ARCONTE_LAIR_ID: "3", MATRIZ_LAIR_ID: "4"}
 FAMILY_BY_KEY = {key: family for family, key in (FAMILY_KEYS | LAIR_KEYS).items()}
 FAMILY_CALLBACKS = {family: f"dungeon:m:{key}" for family, key in FAMILY_KEYS.items()}
 FAMILY_EMOJI = {"dungeon.tdo.cripta_ocaso": "⛓️", "dungeon.tdo.galerias_vigia": "🏛️"}
@@ -243,7 +244,7 @@ def _main_menu() -> list[InlineKeyboardButton]:
     return [button(MAIN_MENU_LABEL, MAIN_MENU_CALLBACK)]
 
 
-LAIR_EMOJI = {CAMARA_LAIR_ID: "🚪", BERCO_LAIR_ID: "🌳", ARCONTE_LAIR_ID: "🧭"}
+LAIR_EMOJI = {CAMARA_LAIR_ID: "🚪", BERCO_LAIR_ID: "🌳", ARCONTE_LAIR_ID: "🧭", MATRIZ_LAIR_ID: "⚙️"}
 
 
 def _emoji(family_id: str) -> str:

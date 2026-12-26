@@ -1,0 +1,1633 @@
+{
+ "screens": {
+  "0.1": {
+   "title": "🍞 Ansel",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel espera no último cais, sentado num barril, com o pão embrulhado no casaco para não pegar umidade. A água bate nas estacas, para, e bate outra vez, sempre com o mesmo intervalo. Ele parte o pão sem olhar para as mãos, olhando para a água."
+    ],
+    [
+     "speech",
+     "— Guardei o seu lugar. Não molhe as botas ainda, por favor. A alquimista briga."
+    ],
+    [
+     "narration",
+     "Do outro lado da passarela, uma mulher de casaco encerado gira a chave de uma comporta até o fim e encosta o ouvido no ferro. Espera ali um tempo comprido."
+    ],
+    [
+     "speech",
+     "— É Sera Morn, quem manda nos diques. Fale com ela. Gente que dormiu bem está acordando fraca."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1A": {
+   "title": "🫀 O Pulso sob a Lama",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Os carroceiros de Nareth chegaram antes de você. No Porto já se fala que as coisas antigas seguram o chão e estão falhando, e há trouxas prontas atrás das portas. Sera corre a chave na mão enquanto a água bate na estaca."
+    ],
+    [
+     "speech",
+     "— Aqui todo mundo já ouviu o que você contou lá. Agora cada cano que treme vira o fim de tudo."
+    ],
+    [
+     "narration",
+     "Um homem de dedos manchados de ferrugem, Ilyan Korr, deixa a cópia que fazia e vem até a amurada."
+    ],
+    [
+     "speech",
+     "— Vão lhe dizer que a água é vermelha por causa do meu povo. É ferro. O resto, quero que você descubra comigo."
+    ],
+    [
+     "narration",
+     "Sera aponta os brejos, onde os juncos se deitam todos juntos e tornam a erguer-se."
+    ],
+    [
+     "speech",
+     "— Três pessoas saudáveis acordaram sem força para segurar uma caneca. Descubra o que bebe delas."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1B": {
+   "title": "🫀 O Pulso sob a Lama",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "No Porto ninguém ouviu falar de Nareth. A folha lacrada continua no seu bolso, amolecida pela umidade, e você ajeita o casaco por cima. Sera corre a chave na mão enquanto a água bate na estaca."
+    ],
+    [
+     "speech",
+     "— Veio de Nareth? Os carroceiros dizem que lá o chão anda esquisito. Aqui, basta a água."
+    ],
+    [
+     "narration",
+     "Um homem de dedos manchados de ferrugem, Ilyan Korr, deixa a cópia que fazia e vem até a amurada."
+    ],
+    [
+     "speech",
+     "— Vão lhe dizer que a água é vermelha por causa do meu povo. É ferro. O resto, quero que você descubra comigo."
+    ],
+    [
+     "narration",
+     "Sera aponta os brejos, onde os juncos se deitam todos juntos e tornam a erguer-se."
+    ],
+    [
+     "speech",
+     "— Três pessoas saudáveis acordaram sem força para segurar uma caneca. Descubra o que bebe delas."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1C": {
+   "title": "🫀 O Pulso sob a Lama",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Há barris de água limpa empilhados no cais, barcos carregados e cordas novas nas passarelas. A lista de Nareth chegou a quem cuida das rotas, e Sera não perdeu um dia. Ela corre a chave na mão sem olhar os barris."
+    ],
+    [
+     "speech",
+     "— Nera me escreveu. Se o chão falhar, saímos em duas horas. Do que está nos brejos não sei fugir."
+    ],
+    [
+     "narration",
+     "Um homem de dedos manchados de ferrugem, Ilyan Korr, olha os barris mais tempo que os outros e só então vem até a amurada."
+    ],
+    [
+     "speech",
+     "— Vão lhe dizer que a água é vermelha por causa do meu povo. É ferro. O resto, quero que você descubra comigo."
+    ],
+    [
+     "narration",
+     "Sera aponta os juncos, que se deitam todos juntos e tornam a erguer-se."
+    ],
+    [
+     "speech",
+     "— Três pessoas saudáveis acordaram sem força para segurar uma caneca. Descubra o que bebe delas."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.2": {
+   "title": "🪝 O Catador",
+   "image": "p20_o_pulso_sob_a_lama.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "Um rapaz está deitado de lado na lama, com o braço enfiado até o ombro num cano de ferro. Catava peças para vender. Ao redor dele a água sobe e desce num compasso, e a cada batida o rosto dele perde um pouco de cor."
+    ],
+    [
+     "narration",
+     "Entre uma batida e outra o cano afrouxa, e você ouve o ferro estalar. Há uma pedra grande ao seu alcance. O cano não termina ali: segue por baixo dos juncos, para um lado onde há fumaça de cozinha."
+    ]
+   ],
+   "buttons": [
+    "🌬️ Respirar Junto",
+    "🪨 Quebrar o Cano",
+    "👀 Seguir o Cano"
+   ]
+  },
+  "1.2A": {
+   "title": "🌬️ O Intervalo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você se deita ao lado dele e manda que respire com você. Puxa o ar quando a água sobe, solta quando desce. Na quinta vez os dois já acertam. No intervalo, quando o ferro estala, você puxa o ombro dele de uma vez."
+    ],
+    [
+     "narration",
+     "O braço sai inteiro, branco e enrugado. O rapaz chora sem fazer barulho. Você continua respirando no mesmo compasso muito depois, sem querer, e o cano segue pelos juncos, batendo junto. Você vai atrás dele."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.2B": {
+   "title": "🪨 A Pedrada",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você levanta a pedra e desce no ferro, uma, duas, três vezes. Na terceira ele racha e cospe água vermelha. O rapaz arranca o braço e rola para longe, segurando o pulso, vivo e xingando."
+    ],
+    [
+     "narration",
+     "A batida para. Longe, do lado da fumaça, alguém grita um nome, e torna a gritar. A lama em volta do cano rachado começa a borbulhar, e alguma coisa que se alimentava dali vem ver quem fechou a torneira."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.2C": {
+   "title": "👀 O Ramal",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você pede que ele aguente e acompanha o ferro com os olhos, depois com os pés. Perto das palafitas ele se divide. O tronco grosso mergulha rumo aos brejos fundos. Um ramal fino sobe por uma estaca e entra pela janela de uma casa."
+    ],
+    [
+     "narration",
+     "Atrás de você o rapaz grita. Quando você volta, ele está sentado na lama, com a camisa enrolada no punho. Puxou sozinho, entre duas batidas erradas. A mão ficou no cano. Você o leva até um barqueiro e volta à janela."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3": {
+   "title": "🛏️ A Casa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O compasso que você aprendeu vem de dentro de uma casa. Um homem dorme na cama, corado, de barba feita. Um cano antigo entra pela janela e termina no braço dele. Do lado, uma mulher de mangas arregaçadas torce um pano e só depois vê vocês na porta."
+    ],
+    [
+     "speech",
+     "— Fale baixo. Ele dormiu agora. O nome é Miro."
+    ],
+    [
+     "narration",
+     "Edda Roan não tenta cobrir o cano. Três casas adiante, um vizinho dorme de dia com a porta aberta, cor de cinza. Ansel limpa as botas na soleira, olha a junta de ferro perto da cama e desvia os olhos."
+    ]
+   ],
+   "buttons": [
+    "🤝 Pegar na Mão",
+    "❓ Perguntar a Edda",
+    "🍞 Chamar Ansel"
+   ]
+  },
+  "1.3D": {
+   "title": "🛏️ A Casa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Foi desta casa que veio o grito. Um homem se arqueia na cama, roxo em volta da boca. Edda Roan segura com as duas mãos um cano remendado com trapo, que entra no braço dele. Ela vê a ferrugem nos seus dedos."
+    ],
+    [
+     "speech",
+     "— Foi você. Segure aqui e não solte até bater de novo."
+    ],
+    [
+     "narration",
+     "Você segura. Custa a bater. Quando bate, o homem desaba no colchão e a cor volta devagar. Três casas adiante, um vizinho dorme de porta aberta, cor de cinza. Ansel limpa as botas na soleira, olha a junta de ferro e desvia os olhos."
+    ]
+   ],
+   "buttons": [
+    "🤝 Pegar na Mão",
+    "❓ Perguntar a Edda",
+    "🍞 Chamar Ansel"
+   ]
+  },
+  "1.3E": {
+   "title": "🛏️ A Casa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você entra sem bater, porque já viu por onde o cano sobe. Um homem dorme corado na cama, com o ferro no braço. Edda Roan puxa um lençol para cobrir a junta e para no meio. Entende que você sabe e deixa o lençol cair."
+    ],
+    [
+     "speech",
+     "— Então já viu. Fale baixo. O nome dele é Miro."
+    ],
+    [
+     "narration",
+     "Três casas adiante, um vizinho dorme de dia com a porta aberta, cor de cinza. Ansel limpa as botas na soleira, olha a junta de ferro perto da cama e desvia os olhos."
+    ]
+   ],
+   "buttons": [
+    "🤝 Pegar na Mão",
+    "❓ Perguntar a Edda",
+    "🍞 Chamar Ansel"
+   ]
+  },
+  "1.3A": {
+   "title": "🤝 O Aperto",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você pega a mão do homem. Está morna, com calos velhos de quem mexe com madeira e breu. Você diz o seu nome, sem saber por quê, e os dedos dele se fecham nos seus."
+    ],
+    [
+     "narration",
+     "Não é espasmo. Você pede que aperte duas vezes, e ele aperta duas. Os olhos continuam fechados, mas alguma coisa se move debaixo das pálpebras, procurando. Edda está de costas, enxaguando o pano na bacia, e não viu."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3B": {
+   "title": "❓ A Resposta",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você pergunta, baixo, se ela sabe o que o cano faz com os outros. Edda termina de torcer o pano, pendura na cabeceira e só então olha para você. Não abaixa os olhos."
+    ],
+    [
+     "speech",
+     "— Sei desde a segunda semana. A comporta caiu no peito dele. Isto é a única coisa que o manteve."
+    ],
+    [
+     "narration",
+     "Ela senta na beira da cama e ajeita a gola do marido. Não pede que você entenda. Do lado de fora, alguém tosse muito tempo, e ela espera a tosse acabar antes de se mexer outra vez."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3C": {
+   "title": "🍞 A Junta",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel demora a entrar. Depois se ajoelha e gira um anel da junta, um quarto de volta, aperta uma trava que você nem tinha visto e conta três batidas com o dedo no ar. Não hesita em nada."
+    ],
+    [
+     "speech",
+     "— Assim ele descansa melhor. Deve haver menos ar na linha."
+    ],
+    [
+     "narration",
+     "Miro solta um suspiro fundo, e as faces ficam mais vermelhas. A batida na parede, que era lenta, agora vem curta. Do lado de fora, o vizinho de porta aberta se vira no colchão e geme sem acordar. Ansel já está limpando os dedos no pano do pão."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4": {
+   "title": "🔥 As Tochas",
+   "image": "s19_sal_nas_feridas.v03.jpg",
+   "body": [
+    [
+     "narration",
+     "Anoitece, e há tochas na passarela. São sete ou oito vizinhos, alguns mal se aguentam de pé. Seguiram o barulho do cano até a porta de Miro. O da frente segura um gancho de barco e não olha para ninguém."
+    ],
+    [
+     "speech",
+     "— Minha mãe não levanta há seis dias. Tira isso da parede, ou eu tiro."
+    ],
+    [
+     "narration",
+     "A água embaixo das tábuas está lisa demais, e muito barulho costuma atrair o que vive ali. Sera Morn está a um chamado de distância, na comporta. Edda, se ouviu, não apareceu."
+    ]
+   ],
+   "buttons": [
+    "🚪 Ficar na Soleira",
+    "🗣️ Contar quem é",
+    "🔑 Chamar Morn"
+   ]
+  },
+  "1.4A": {
+   "title": "🚪 A Soleira",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você se encosta no batente, ocupa a porta e não diz nada. O homem do gancho espera que alguém fale, para ter a quem responder. Ninguém quer ser o primeiro a empurrar. A tocha dele pinga, queima o pulso, e ele a troca de mão."
+    ],
+    [
+     "narration",
+     "Vão embora um a um, sem combinar. O último cospe na tábua. Muito depois a porta se abre atrás de você, e Edda, com o ferro do fogão ainda na mão, olha a passarela vazia."
+    ],
+    [
+     "speech",
+     "— Essa eu fico lhe devendo."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4B": {
+   "title": "🗣️ O Barqueiro",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você conta quem está lá dentro: Miro Roan, comporta caída no peito. Uma mulher baixa a tocha. Ele calafetou o barco dela e não cobrou. Outro se lembra do casco do irmão. Metade dali navega em madeira que passou pela mão dele."
+    ],
+    [
+     "narration",
+     "Alguém atira uma pedra mesmo assim. Ela erra a janela, quica na tábua e cai na água com um estrondo oco. A superfície lisa se enruga de baixo para cima, e uma coisa comprida vem para as estacas. Os vizinhos recuam para trás de você."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4C": {
+   "title": "🔑 A Ordem",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera chega sem pressa, ouve os dois lados e entra. Pede o casaco de Edda, ajuda a vestir e a leva pelo braço para fora, com todo o respeito e nenhuma conversa. Miro vai numa maca para o posto de Niva, com o cano trocado por uma bomba de mão."
+    ],
+    [
+     "speech",
+     "— Passe a noite na minha casa. Amanhã você o vê."
+    ],
+    [
+     "narration",
+     "Edda não responde a Sera. Na passarela ela para diante de você, com o casaco abotoado errado, e olha até você desviar. Os vizinhos abrem caminho."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.5A": {
+   "title": "🫀 O Pulso sob a Lama",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera escuta o relato em pé, com a chave parada na mão. Na parte do braço de Miro, ela fecha os olhos. Niva Sol, a alquimista, mergulha as luvas na bacia e conta os frascos vazios da prateleira antes de falar."
+    ],
+    [
+     "speech",
+     "— O que sai de um entra no outro. Os três fracos moram na mesma linha."
+    ],
+    [
+     "narration",
+     "Ilyan abre uma planta velha em cima de um barril. A linha da casa é um ramo fino. O tronco segue para os brejos fundos, e a planta acaba antes dele."
+    ],
+    [
+     "speech",
+     "— Um cano não faz isso sozinho. Há alguma coisa na outra ponta, distribuindo. Sente e beba antes de voltar."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.5B": {
+   "title": "🫀 O Pulso sob a Lama",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Pela porta do posto você vê Miro na cama do canto, com um aprendiz apertando a bomba. Sera escuta o relato em pé. Edda está sentada no degrau, de casaco, e se vira para a parede quando você passa."
+    ],
+    [
+     "speech",
+     "— Tirei a mulher de lá. Faria de novo, e ela vai me odiar as duas vezes."
+    ],
+    [
+     "narration",
+     "Niva Sol seca as luvas. A bomba de mão dá poucos dias, ela avisa, e o braço dele ainda procura o ferro. Ilyan abre uma planta velha em cima de um barril: o tronco do cano segue para os brejos fundos, e o desenho acaba antes dele."
+    ],
+    [
+     "speech",
+     "— Há alguma coisa na outra ponta, distribuindo."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.5C": {
+   "title": "🫀 O Pulso sob a Lama",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera escuta o relato em pé. Niva Sol, a alquimista, abre o caderno das visitas sobre um barril e passa a luva por duas colunas. Procura Ansel com os olhos. Ele está longe, amarrando um barco que já estava amarrado."
+    ],
+    [
+     "speech",
+     "— Antes do seu amigo mexer, eram três sem levantar. Hoje são oito. Um deles tem cinco anos."
+    ],
+    [
+     "narration",
+     "Ela fecha o caderno. Ilyan abre uma planta velha ao lado: o tronco do cano segue para os brejos fundos, e o desenho acaba antes dele."
+    ],
+    [
+     "speech",
+     "— Quem regula uma peça daquelas sem olhar o desenho? Depois pergunto. Há alguma coisa na outra ponta."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.5D": {
+   "title": "🫀 O Pulso sob a Lama",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Pela porta do posto você vê Miro na cama do canto, corado, com um aprendiz apertando a bomba. Edda, no degrau, se vira para a parede quando você passa. Niva Sol abre o caderno das visitas sobre um barril."
+    ],
+    [
+     "speech",
+     "— Antes do seu amigo mexer, eram três sem levantar. Hoje são oito. Um deles tem cinco anos."
+    ],
+    [
+     "narration",
+     "A bomba de mão não desfez o que a regulagem começou. Sera corre a chave na mão. Ilyan abre uma planta velha: o tronco do cano segue para os brejos fundos, e o desenho acaba antes dele."
+    ],
+    [
+     "speech",
+     "— Há alguma coisa na outra ponta, distribuindo."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.6": {
+   "title": "🫀 O Pulso sob a Lama",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera abre a caixa de ferro onde guarda a paga dos diques. As moedas estão em sal grosso, para não criar ferrugem, e ela as limpa uma a uma na barra do casaco. Empilha, confere e empurra a pilha para você."
+    ],
+    [
+     "speech",
+     "— Diária de dique se paga no dia. Amanhã ninguém sabe onde a água vai estar."
+    ],
+    [
+     "narration",
+     "No cais, Ansel divide o pão com o barqueiro e escuta, muito atento, há quanto tempo a água bate daquele jeito."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.6B": {
+   "title": "🫀 O Pulso sob a Lama",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera limpa as moedas uma a uma na barra do casaco. O rapaz do cano está ao lado dela, com o braço enfaixado terminando no punho. Veio pedir serviço. Tenta segurar um rolo de corda contra o peito e o rolo cai duas vezes."
+    ],
+    [
+     "speech",
+     "— Vai tocar o sino das cheias. Para isso uma mão sobra."
+    ],
+    [
+     "narration",
+     "Ela paga a você e depois, do mesmo punhado, adianta a semana dele. O rapaz agradece sem olhar na sua direção, ou olhando demais, e você não sabe qual dos dois é pior."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.1A": {
+   "title": "📋 Os Registros Manchados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ilyan passou a noite sobre a planta e marcou com carvão um prédio alagado, na linha do cano. Niva Sol amarra um pano molhado no seu pescoço, para cobrir a boca lá dentro, e aperta o nó sem delicadeza."
+    ],
+    [
+     "speech",
+     "— Era lugar de doente. Se houver frasco, não abra. Se houver corte na mão, não encoste na água."
+    ],
+    [
+     "narration",
+     "Ilyan dobra a planta e a enfia num estojo de couro. Não solta o estojo de imediato."
+    ],
+    [
+     "speech",
+     "— Quero as fichas. Não quero que o Porto escolha um culpado antes de ler."
+    ],
+    [
+     "narration",
+     "Sera testa a sua corda com um puxão seco."
+    ],
+    [
+     "speech",
+     "— Eu quero saber como se fecha aquilo. Traga os dois, se couberem na mesma viagem."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.1B": {
+   "title": "📋 Os Registros Manchados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Seu casaco passou a noite secando junto ao braseiro. De manhã, Ilyan o entrega com a folha por cima. A cera amoleceu e a dobra se abriu. Ele não finge que não leu."
+    ],
+    [
+     "speech",
+     "— As coisas antigas seguram o chão. Você lacrou isso e veio morar em cima de um cano."
+    ],
+    [
+     "narration",
+     "Sera estende a mão pela folha, mas Ilyan a devolve a você. Niva Sol, que não perguntou o que é, amarra um pano molhado no seu pescoço."
+    ],
+    [
+     "speech",
+     "— Lá dentro é lugar de doente. Corte na mão não toca na água."
+    ],
+    [
+     "narration",
+     "Ilyan marca na planta um prédio alagado e fala sem erguer a cabeça."
+    ],
+    [
+     "speech",
+     "— Vamos buscar as fichas. Desta vez ninguém dobra o que achar antes de eu ver."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.1C": {
+   "title": "📋 Os Registros Manchados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ilyan marca na planta um prédio alagado, na linha do cano, e espera Sera se afastar até a comporta. Só então pergunta, baixo, com o carvão ainda na mão."
+    ],
+    [
+     "speech",
+     "— Ouvi que em Nareth foram sete a saber. Aqui a Morn sabe, e eu soube pelos barris. Quem fez a lista?"
+    ],
+    [
+     "narration",
+     "Ele não espera muito pela resposta. Niva Sol amarra um pano molhado no seu pescoço, para cobrir a boca lá dentro."
+    ],
+    [
+     "speech",
+     "— Lugar de doente. Corte na mão não toca na água."
+    ],
+    [
+     "narration",
+     "Sera volta, testa a sua corda com um puxão seco e nota o silêncio."
+    ],
+    [
+     "speech",
+     "— Eu quero saber como se fecha aquilo. Ilyan quer as fichas. Tragam os dois."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.2": {
+   "title": "🏥 A Enfermaria",
+   "image": "s22_protocolos_sem_paciente.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "A água chega aos joelhos e não faz onda. Acima dela, duas fileiras de macas com os lençóis dobrados em ângulo, todas iguais, menos a mais perto, que está afastada um palmo do lugar. No teto, braços de metal esperam recolhidos sobre cada uma."
+    ],
+    [
+     "narration",
+     "Alguns globos ainda acendem, um sim, três não. Quando Niva tosse, um braço gira um pouco para o lado dela e torna a parar. A porta do fundo tem uma luz apagada em cima."
+    ]
+   ],
+   "buttons": [
+    "🛏️ Deitar na Maca",
+    "🏮 Apagar as Luzes",
+    "🧺 Desarrumar Macas"
+   ]
+  },
+  "2.2A": {
+   "title": "🛏️ O Exame",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você deita. O braço de cima desce, aperta o seu pulso, abre a sua pálpebra com uma lâmina rombuda. Mede, espera a batida, mede outra vez. O seu coração dispara fora do compasso, e o braço não gosta."
+    ],
+    [
+     "narration",
+     "Uma cinta passa sobre o seu peito. Outros braços descem das macas vizinhas, e a água se abre onde alguma coisa que dormia embaixo foi acordada pelo alarme. Você puxa a cinta com os dois punhos."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.2D": {
+   "title": "🛏️ A Alta",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você deita e respira como respirou na lama, com o peito subindo junto da água. O braço desce, aperta o seu pulso, conta. Abre a sua pálpebra com uma lâmina rombuda. Você não perde o compasso, nem quando o frio chega à nuca."
+    ],
+    [
+     "narration",
+     "O braço se recolhe. A luz sobre a porta do fundo acende, e uma voz sem boca diz uma palavra só, gasta de tanto repetir: alta. Niva ajuda você a levantar e conta os seus dedos antes de soltar."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.2B": {
+   "title": "🏮 O Escuro",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você cobre um globo, quebra o contato do outro, apaga a lanterna. Os braços param onde estão. No escuro a enfermaria fica muito grande, e Ilyan segura o seu cinto para não se perder."
+    ],
+    [
+     "narration",
+     "Uma claridade sobra, rente à água: um corredor lateral, que ninguém veria com os globos acesos. Lá a luz nunca foi desligada. Ansel já está olhando para aquele lado quando os seus olhos se acostumam. Vocês vão em fila, sem remexer a água."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.2C": {
+   "title": "🧺 O Desarranjo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você arranca lençóis, vira colchões, arrasta duas macas para o meio. Os braços descem todos juntos e começam a arrumar, com uma pressa paciente. A porta do fundo fica livre, e Ilyan passa por ela encostado na parede."
+    ],
+    [
+     "narration",
+     "Quando chega a sua vez, um braço para na sua frente. Você está fora do lugar. Ele estende as pinças para os seus ombros, e atrás dele a água se levanta no rastro de alguma coisa que veio com o barulho."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3": {
+   "title": "📋 As Fichas",
+   "image": "p23_o_custo_da_persistencia.v03.jpg",
+   "body": [
+    [
+     "narration",
+     "Numa sala seca, quatro pilhas sob um lampião, cada uma com uma tira no topo: Restituição, Persistência, Transferência, Emergência. Na primeira, toda ficha tem assinatura do paciente. Na segunda, a letra treme. Na última, a linha está em branco em todas."
+    ],
+    [
+     "speech",
+     "— Hemaris não era uma pessoa. Era um projeto médico. Isto aqui era o tratamento."
+    ],
+    [
+     "narration",
+     "Ilyan fala sem tocar no papel. Ansel passa pelas pilhas como quem atravessa a própria cozinha, sem parar para ler os títulos, e não se espanta com nada. No canto de uma mesa há um quadro de chaves com rótulos meio comidos."
+    ]
+   ],
+   "buttons": [
+    "📜 Ler os Nomes",
+    "🔧 Procurar Desligar",
+    "👀 Vigiar os Outros"
+   ]
+  },
+  "2.3D": {
+   "title": "📋 As Fichas",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Quatro pilhas sob um lampião: Restituição, Persistência, Transferência, Emergência. Na primeira, toda ficha tem assinatura do paciente. Na última, a linha está em branco em todas. No canto há um quadro de chaves com rótulos meio comidos."
+    ],
+    [
+     "speech",
+     "— Hemaris não era uma pessoa. Era um projeto médico. Isto aqui era o tratamento."
+    ],
+    [
+     "narration",
+     "Ilyan fala sem tocar no papel. Você olha para Ansel antes de olhar para as pilhas. Ele foi direto à terceira, sem ler o topo de nenhuma, e quando percebe o seu olhar começa a se espantar, um pouco atrasado."
+    ]
+   ],
+   "buttons": [
+    "📜 Ler os Nomes",
+    "🔧 Procurar Desligar",
+    "👀 Vigiar os Outros"
+   ]
+  },
+  "2.3A": {
+   "title": "📜 Os Nomes",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você lê só os nomes, um por linha, em voz alta, das quatro pilhas. Pula datas, medidas e desenhos. São muitos. A garganta seca na segunda pilha, e Niva passa o cantil sem interromper."
+    ],
+    [
+     "narration",
+     "Na terceira, Ilyan pede que repita um. Você repete o sobrenome. Ele fica imóvel, com a ponta dos dedos na borda da mesa."
+    ],
+    [
+     "speech",
+     "— É da minha rua. Não vou dizer de quem."
+    ],
+    [
+     "narration",
+     "Você continua até o último. Alguns já saem de cor."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3B": {
+   "title": "🔧 O Aviso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você limpa os rótulos com a manga. Debaixo do quadro de chaves há uma folha emoldurada em metal, com instruções numeradas. Existe um jeito de parar tudo sem rasgar nada."
+    ],
+    [
+     "narration",
+     "O primeiro passo manda ler o aviso a cada paciente, pelo nome, antes de tocar na chave. A moldura tem uma coluna para marcar os avisos dados. Está limpa, sem um risco, com a tinta de quem nunca foi usada. Você copia os passos no forro do casaco."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3C": {
+   "title": "👀 Os Três",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você deixa o papel e olha para quem lê. Ilyan chora sem mudar de posição, segurando as folhas longe para não manchar. Niva conta as fichas, baixinho, perde a conta, começa de novo e perde outra vez."
+    ],
+    [
+     "narration",
+     "Ansel lê depressa, de costas para o lampião. Para numa folha, dobra em quatro pelo vinco mais limpo e guarda por dentro da camisa. Depois oferece um lenço a Ilyan, que aceita e agradece."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4": {
+   "title": "🚰 O Corredor",
+   "image": "s23_fluxo_de_emergencia.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "No corredor de saída os canos correm pela parede e batem sem pressa. Edda Roan vem na direção contrária, molhada até a cintura, sem lanterna. Atravessou o brejo atrás de vocês. Segura o seu braço com força de quem carrega peso todo dia."
+    ],
+    [
+     "speech",
+     "— Ouvi o que vocês foram procurar. Se a máquina parar, ele para."
+    ],
+    [
+     "narration",
+     "Os outros passam adiante e deixam vocês a sós. Ela procura no seu rosto uma resposta antes que você a dê. Atrás de você, o corredor continua para dentro, rumo ao lugar onde a batida é mais forte."
+    ]
+   ],
+   "buttons": [
+    "🤞 Prometer Tentar",
+    "💬 Dizer a Verdade",
+    "🚶 Passar em Silêncio"
+   ]
+  },
+  "2.4D": {
+   "title": "🚰 O Corredor",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Edda Roan vem pelo corredor, molhada até a cintura, sem lanterna. Atravessou o brejo atrás de vocês. Os canos batem na parede, e ela fala no intervalo, como quem aprendeu a não gastar voz contra o barulho."
+    ],
+    [
+     "speech",
+     "— Você sabe que eu sei o que ele custa. Não vim pedir perdão. Se a máquina parar, ele para. Me dê tempo."
+    ],
+    [
+     "narration",
+     "Os outros passam adiante. Ela não chora e não solta a sua manga. Atrás de você, o corredor continua para dentro, rumo ao lugar onde a batida é mais forte."
+    ]
+   ],
+   "buttons": [
+    "🤞 Prometer Tentar",
+    "💬 Dizer a Verdade",
+    "🚶 Passar em Silêncio"
+   ]
+  },
+  "2.4E": {
+   "title": "🚰 O Corredor",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Edda Roan vem pelo corredor, molhada até a cintura, com o casaco que Sera vestiu nela. Saiu sem avisar ninguém. Para a um braço de distância e não encosta em você."
+    ],
+    [
+     "speech",
+     "— Você deixou que me tirassem da minha casa. Não vou esquecer. Mas se a máquina parar, ele para."
+    ],
+    [
+     "narration",
+     "Os outros passam adiante. Ela espera, tremendo de frio, sem pedir mais nada. Atrás de você, o corredor continua para dentro, rumo ao lugar onde a batida é mais forte."
+    ]
+   ],
+   "buttons": [
+    "🤞 Prometer Tentar",
+    "💬 Dizer a Verdade",
+    "🚶 Passar em Silêncio"
+   ]
+  },
+  "2.4A": {
+   "title": "🤞 A Promessa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você diz que vai procurar outro jeito antes de tocar em qualquer chave. Edda escuta até o fim. Depois pede que repita, e você repete, com as mesmas palavras, porque ela está guardando cada uma."
+    ],
+    [
+     "narration",
+     "Ela solta a sua manga e ajeita o punho amarrotado. Volta pelo corredor mais devagar do que veio. Ilyan, que esperava adiante, não faz pergunta. Ele leu as quatro pilhas, e passa muito tempo sem olhar para você."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4B": {
+   "title": "💬 A Verdade",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você diz que os registros não mostram outro caminho: o que sustenta Miro sai dos vizinhos, e parar uma coisa para a outra. Edda ouve encostada no cano. A batida passa pelas costas dela e sacode o queixo."
+    ],
+    [
+     "narration",
+     "Ela assente. Passa a mão molhada no rosto, uma vez, de cima para baixo."
+    ],
+    [
+     "speech",
+     "— Então me deixe chegar em casa antes."
+    ],
+    [
+     "narration",
+     "Você diz que sim. Ela vai na frente, depressa, sem esperar por lanterna."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4F": {
+   "title": "💬 A Verdade",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você diz que os registros não mostram outro caminho: o que sustenta Miro sai dos vizinhos, e parar uma coisa para a outra. Edda ouve sem encostar em nada. Demora muito a mexer a cabeça, e quando mexe é para dizer que sim."
+    ],
+    [
+     "speech",
+     "— Então diga a Morn que me deixe sentar com ele."
+    ],
+    [
+     "narration",
+     "Você diz que vai dizer. Ela volta pelo corredor sem agradecer e, na curva, começa a correr."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4C": {
+   "title": "🚶 O Silêncio",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você solta a manga dos dedos dela e segue sem responder. Os passos de Edda não vêm atrás. Vão para o outro lado, para dentro, onde a batida é mais forte, e levam consigo o ferro que ela trazia preso à cintura."
+    ],
+    [
+     "narration",
+     "Você volta correndo. Encontra Edda com o ferro erguido sobre um cano mais grosso que ela. A água do corredor se move entre vocês, atraída pelos golpes. Para tirar Edda dali vai ser preciso passar por aquilo."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.5A": {
+   "title": "📋 Os Registros Manchados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ilyan estende as fichas para secar num varal dentro da oficina, de porta fechada, uma pilha em cada corda. Sera anda entre elas sem tocar. Na quarta corda ela para e procura as assinaturas, folha por folha."
+    ],
+    [
+     "speech",
+     "— Começou para salvar gente esmagada. Acabou sem pedir licença a ninguém."
+    ],
+    [
+     "narration",
+     "Ilyan confirma a primeira parte. Pede que ela não conte a segunda sem a primeira, nem diga que quem descende dos pacientes tem parte na culpa. Sera pensa e concorda."
+    ],
+    [
+     "speech",
+     "— E todas as linhas vão dar no mesmo lugar, a Matriz. É ela que reparte. Lá é que se fecha."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.5B": {
+   "title": "📋 Os Registros Manchados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ilyan estende as fichas num varal dentro da oficina, contando pelos números do canto. Na terceira pilha conta duas vezes. Há um salto. Ansel ajuda a procurar debaixo das mesas, de joelhos, com muito empenho."
+    ],
+    [
+     "speech",
+     "— Deve ter ficado na água. Aquele papel estava um mingau."
+    ],
+    [
+     "narration",
+     "Você viu a folha entrar seca na camisa dele. Ilyan escreve o número que falta na parede e passa um círculo em volta. Sera espera o carvão parar de ranger."
+    ],
+    [
+     "speech",
+     "— Falta uma folha, e as linhas continuam indo para a Matriz. É ela que reparte. Lá é que se fecha."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.6": {
+   "title": "📋 Os Registros Manchados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera conta a paga em cima de um tampo de comporta, longe do varal, para não molhar nada que se possa ler. Junta às moedas um embrulho de peixe seco, que não estava no acerto, e não comenta."
+    ],
+    [
+     "speech",
+     "— Coma sentado, com as botas fora. Niva vai querer ver os seus pés."
+    ],
+    [
+     "narration",
+     "Na outra ponta do cais, Ansel desenha alguma coisa no caderno. Quando um barqueiro grita que a válvula grande emperrou, ele responde sem levantar os olhos para que lado se gira."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.1A": {
+   "title": "⚙️ Câmara da Matriz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "De noite morreu a primeira: a mãe do homem do gancho. Sera recebeu a notícia na comporta e não largou a chave até acabar a manobra. Agora abre a planta de Ilyan sobre o barril e põe o dedo no fim de todas as linhas."
+    ],
+    [
+     "speech",
+     "— Vai ser parada. A ordem é minha, com o meu nome, e Miro vai junto. Não finjam que não sabem."
+    ],
+    [
+     "narration",
+     "Niva Sol enche frascos e os arruma no seu cinto, com a tampa para cima. Ilyan espera ela terminar para entregar o desenho das Galerias, com o caminho marcado em carvão."
+    ],
+    [
+     "speech",
+     "— São três tanques em volta dela. Ela recorre a eles quando precisa de força. Olhe para os tanques."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.1B": {
+   "title": "⚙️ Câmara da Matriz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "De noite morreu a primeira: a mãe do homem do gancho. Sera abre a planta sobre o barril e põe o dedo no fim de todas as linhas."
+    ],
+    [
+     "speech",
+     "— Vai ser parada. A ordem é minha, e Miro vai junto. Não finjam que não sabem."
+    ],
+    [
+     "narration",
+     "Antes de descer, você procura Edda à cabeceira dele e conta o aperto, as duas vezes que pediu e as duas que veio. Ela escuta com o pano parado na mão. Depois puxa o banco para junto da cama, encosta a boca no ouvido do marido e começa a falar de um barco."
+    ],
+    [
+     "narration",
+     "Quando você sai, ela não levanta a cabeça. Niva arruma frascos no seu cinto, e Ilyan entrega o caminho marcado em carvão."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.2": {
+   "title": "⚙️ Câmara da Matriz",
+   "image": "p24_a_matriz_rubra.v03.jpg",
+   "body": [
+    [
+     "narration",
+     "As Galerias acabam numa porta redonda, aberta. Atrás dela, anéis de metal dentro de anéis, três tanques altos e membranas grossas que incham e murcham no compasso que você já conhece. Braços compridos pendem parados sobre o piso gradeado."
+    ],
+    [
+     "narration",
+     "Todos os canos chegam ao centro. Ao lado dele há uma cama vazia, com o lençol dobrado em ângulo e o ferro preparado em cima. É do seu tamanho. Quando a sua bota toca a grade, a batida para pela primeira vez, e o lençol se abre sozinho."
+    ]
+   ],
+   "buttons": [
+    "👤 Solo",
+    "👥 Grupo",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.3": {
+   "title": "🛏️ A Cama",
+   "image": "p24_a_matriz_rubra.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "Você entra. Os braços se erguem devagar e não atacam. Um deles bate a mão aberta no colchão, duas vezes, como quem chama. Na cabeceira há um aviso de desligamento gravado em chapa, ao lado de um livro de registro aberto."
+    ],
+    [
+     "narration",
+     "Os três tanques borbulham em turnos. Entre uma batida e outra há um intervalo longo, em que tudo fica quieto e dá para ouvir a água pingar da sua roupa. O braço continua esperando que você se deite."
+    ]
+   ],
+   "buttons": [
+    "📣 Ler o Aviso",
+    "⏳ Esperar um Pulso",
+    "🗄️ Fechar o Registro"
+   ]
+  },
+  "3.3A": {
+   "title": "📣 O Aviso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você lê em voz alta. O tratamento será encerrado. O paciente tem direito de ser informado e de chamar alguém. A voz treme no começo e firma no fim, e as palavras sobem pelos anéis."
+    ],
+    [
+     "narration",
+     "As membranas param de inchar enquanto você lê. Onde o texto pede o nome, há um espaço em branco, e você passa por cima. A batida volta, mais forte. O aviso não era para ninguém, e o braço torna a apontar a cama."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.3D": {
+   "title": "📣 O Aviso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você lê como mandavam os passos copiados no forro do casaco. Onde o texto pede o nome, diz o dele, inteiro. As membranas param. Alguma coisa se rearruma dentro do metal, e uma voz sem boca responde pelo teto."
+    ],
+    [
+     "strong",
+     "\"Paciente Miro Roan notificado.\""
+    ],
+    [
+     "narration",
+     "Ela sabe o nome. Sabia o tempo todo. Risca uma linha no registro e logo abre outra, com o número da cama à sua frente. Falta avisar o paciente seguinte, e o braço se estende para deitar você."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.3B": {
+   "title": "⏳ O Intervalo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você fica imóvel e espera a batida inteira, do começo ao fim. Na subida, um braço troca o lençol. No alto, outro mede a água dos tanques. Na descida, um terceiro aquece o ferro na palma, para não entrar frio."
+    ],
+    [
+     "narration",
+     "Não há raiva em nenhum gesto. Ela não odeia os vizinhos, nem Miro, nem você. Ela atende. Chegou alguém de pé, com feridas velhas e o pulso rápido, e há uma cama livre. A batida recomeça, e os braços vêm buscar o doente."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.3C": {
+   "title": "🗄️ Os Registros",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você fecha o livro com força. A capa bate, e o som corre em volta. Por um instante os braços ficam sem saber o que fazer."
+    ],
+    [
+     "narration",
+     "Então, um por um, abrem-se os outros. Tampas, gavetas, armários de parede, em fileiras que sobem até onde a luz acaba, cada um com um livro dentro, e as folhas viram sozinhas procurando uma linha livre. Todos os braços baixam ao mesmo tempo na sua direção."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.4": {
+   "title": "🪨 A Placa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Os anéis giram mais devagar e param desencontrados. As membranas murcham e não tornam a encher. Onde os canos se juntavam, atrás de uma chapa caída, há uma placa com o selo das outras."
+    ],
+    [
+     "strong",
+     "\"Não deixem ninguém parar.\""
+    ],
+    [
+     "narration",
+     "Ilyan desceu com Sera. Limpa as letras com o polegar e lê duas vezes, mexendo os lábios."
+    ],
+    [
+     "speech",
+     "— É pedido de quem cuida. Não deixem o coração parar, não deixem a respiração. Alguém esperava que entendessem."
+    ],
+    [
+     "narration",
+     "Sera olha a cama vazia, as fileiras de registros, o ferro caído."
+    ],
+    [
+     "speech",
+     "— Entenderam. Ninguém, Ilyan. Nunca."
+    ],
+    [
+     "narration",
+     "Ansel não se aproxima da placa. Pergunta se vocês podem subir antes que a água entre."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.0A": {
+   "title": "🕯️ A Noite",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Vocês chegam ao Porto já no escuro. Nas passarelas há gente de pé que ontem não levantava, segurando canecas, espantada com o próprio braço. Os canos não batem."
+    ],
+    [
+     "narration",
+     "No quarto, Edda está sentada à cabeceira, com o pano dobrado no colo. Miro tem a boca um pouco aberta e a cor indo embora das faces. Ela não pergunta nada. Soube quando a parede ficou quieta. Depois de muito tempo, molha o pano e começa a lavar o rosto dele."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.0B": {
+   "title": "🕯️ A Noite",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Quando vocês chegam ao Porto, há gente de pé que ontem não levantava. Os canos não batem. No quarto, Edda está à cabeceira, penteada, e Miro tem os olhos abertos."
+    ],
+    [
+     "narration",
+     "Falam baixo. Ele pergunta se a comporta segurou, e ela diz que segurou. Depois é sobre o breu guardado no telhado, a quem emprestar a plaina, uma briga antiga de que os dois riem sem fôlego. De madrugada ele dorme. Edda continua respondendo um pouco mais, e então fecha a boca dele com dois dedos."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.0C": {
+   "title": "🕯️ A Noite",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Os canos não batem. Edda está de pé na porta do quarto, com os braços cruzados sobre o xale, e procura no seu rosto antes de você subir o último degrau."
+    ],
+    [
+     "speech",
+     "— Você disse que ia procurar. Achou?"
+    ],
+    [
+     "narration",
+     "Você tem que dizer. Diz que procurou e que não havia. Ela escuta inteiro, parada no vão. Atrás dela, no travesseiro, o rosto de Miro já perde a cor. Depois ela entra e não fecha a porta nem convida. Você fica na soleira até o lampião pedir óleo."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.0E": {
+   "title": "🕯️ A Noite",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Quando vocês chegam ao Porto, os canos não batem. No quarto, Edda está à cabeceira, com a boca junto ao ouvido de Miro. Fala há horas, rouca. O primeiro barco, o telhado, o nome que teriam dado ao cachorro."
+    ],
+    [
+     "narration",
+     "Ele não abre os olhos. Aperta a mão dela quando concorda, e duas vezes quando ela conta errado. Perto do amanhecer os apertos se espaçam. Ela espera o próximo, sem parar de falar, até o fim da história. Só então olha para a mão."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5": {
+   "title": "🗄️ Os Registros",
+   "image": "s24_a_porta_de_quarentena.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "Três caixas de fichas diante da porta que isolava os doentes. Dentro há tratamentos, recusas riscadas e nomes, muitos com sobrenome de gente que passa hoje pelo cais. Ilyan segura a tampa da primeira."
+    ],
+    [
+     "speech",
+     "— É a única prova do que foi feito. E quem descende dessa gente não deve nada a ninguém."
+    ],
+    [
+     "narration",
+     "Niva Sol calça as luvas antes de encostar em qualquer folha, e fala sem levantar os olhos."
+    ],
+    [
+     "speech",
+     "— Guardado, alguém um dia vai querer usar. Receita também é isso."
+    ],
+    [
+     "narration",
+     "Sera pesa na mão a chave da caixa grande."
+    ],
+    [
+     "speech",
+     "— A água leva a chave em um instante. Entre os três, quem desceu lá foi você. Diga."
+    ]
+   ],
+   "buttons": [
+    "🗄️ Guardar no Porto",
+    "🗝️ Lacrar e Afundar",
+    "🫂 Dar às Famílias"
+   ]
+  },
+  "3.5A": {
+   "title": "🗄️ O Arquivo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "As caixas vão para a sala seca da comporta, com cada nome copiado num livro de índice. Ilyan escreve na primeira página o que era tratamento e o que deixou de ser, e que os de hoje não são parte disso. Sublinha a última frase."
+    ],
+    [
+     "narration",
+     "Niva põe um cadeado próprio, além do de Sera. No fim da tarde, um mercador que ninguém conhece pergunta no cais quanto custa consultar o livro. Ela anota a cara dele e não responde."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5B": {
+   "title": "🗝️ A Chave",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera tranca as caixas, derrete chumbo na fechadura e entrega a chave a você. Na ponta do cais a água está escura. A chave quase não faz barulho ao entrar."
+    ],
+    [
+     "narration",
+     "Ilyan fica olhando o ponto onde ela afundou. Tinha uma cópia de três linhas no bolso. Lê, rasga e solta os pedaços no mesmo lugar."
+    ],
+    [
+     "speech",
+     "— Ninguém vai repetir. E ninguém vai poder dizer quem eram."
+    ],
+    [
+     "narration",
+     "Os papéis boiam muito tempo antes de sumir."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5D": {
+   "title": "🗝️ A Chave",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera derrete chumbo na fechadura e entrega a chave a você. Na ponta do cais ela entra na água quase sem barulho. Ilyan fica olhando o ponto onde afundou, com os ombros caídos."
+    ],
+    [
+     "narration",
+     "Você começa a dizer baixo os nomes que ainda sabe de cor. Saem fora de ordem. São menos do que leu, e mais do que esperava. No sétimo, Ilyan puxa um carvão e escreve na tábua do cais. Vocês continuam até não vir mais nenhum."
+    ],
+    [
+     "speech",
+     "— Não provam nada. Mas não somem hoje."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5C": {
+   "title": "🫂 As Casas",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "As Casas do Pulso guardam a memória das famílias. Uma velha de uma delas abre as caixas no chão do salão e vai chamando por sobrenome. Cada um recebe a sua parte e faz com ela o que quiser."
+    ],
+    [
+     "narration",
+     "Um homem lê a ficha da bisavó em voz alta, até a linha em branco, e torna a ler. Uma moça leva a dela direto ao fogo, sem abrir. Ninguém a impede. Ilyan acompanha a fumaça com os olhos e não diz o que havia ali."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.6A": {
+   "title": "⚙️ Câmara da Matriz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera abre a comporta do meio e escuta. A água corre lisa, ainda vermelha de ferro, sem parar e voltar. Ela escuta mais do que precisa. Só então fecha a volta e senta num caixote, pela primeira vez diante de você."
+    ],
+    [
+     "speech",
+     "— Quem estava de cama levantou, menos dois. E Miro. Os três estão no meu livro, debaixo da minha ordem."
+    ],
+    [
+     "narration",
+     "Niva, sem pedir licença, examina as suas mãos, vira, aperta as unhas e solta. Sera espera ela acabar e puxa debaixo do banco uma arca presa com correntes de dique."
+    ],
+    [
+     "speech",
+     "— Você desceu por nós. Agora leve o que o Porto tem de melhor."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.6B": {
+   "title": "⚙️ Câmara da Matriz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera abre a comporta do meio e escuta a água correr lisa. No caixote ao lado dela há um xale dobrado, que Edda devolveu de manhã sem dizer palavra. Era de Sera."
+    ],
+    [
+     "speech",
+     "— Quem estava de cama levantou, menos dois. E Miro. Ele morreu num catre de posto, por minha ordem, e não na cama dele."
+    ],
+    [
+     "narration",
+     "Ela não espera que você discorde. Quando Edda passa pela passarela com uma trouxa, vocês dois se calam, e ela não vira o rosto para nenhum. Sera guarda o xale sem desdobrar e puxa debaixo do banco uma arca presa com correntes."
+    ],
+    [
+     "speech",
+     "— Leve o que o Porto tem de melhor."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.7": {
+   "title": "⚙️ Câmara da Matriz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera solta as correntes e tira três volumes enrolados em lona encerada. Alinha os três na borda do cais, longe dos respingos, e enxuga o último com a manga. São coisas tiradas da água que ninguém veio buscar."
+    ],
+    [
+     "speech",
+     "— Escolha um. Enxugue toda noite, que aqui a ferrugem não dorme."
+    ]
+   ],
+   "buttons": [
+    "⚔️ {arma}",
+    "🛡️ {armadura}",
+    "🔮 {artefato}",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.8": {
+   "title": "⚙️ Câmara da Matriz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sera torna a enrolar os outros dois. Ilyan chega com uma peça arrancada dos anéis, que precisa carregar com os dois braços, e a solta no cais. A tábua geme."
+    ],
+    [
+     "speech",
+     "— Isto não foi fundido aqui. Nenhum barco trazia. Desceu de um lugar alto."
+    ],
+    [
+     "narration",
+     "Na base da peça há marcas de cabo grosso, polidas de tanto atrito. Ilyan passa o dedo nelas e olha para os Altos Cinéreos, escondidos nas nuvens."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.9": {
+   "title": "🍞 Mochila Pronta",
+   "image": "p22_transferencia.v03.jpg",
+   "body": [
+    [
+     "narration",
+     "Ansel espera junto de um duto grosso, que sai da água e sobe rumo aos morros. A mochila já está nas costas, com as correias apertadas e um rolo de manta por cima. Parte o pão contra o joelho e entrega a metade maior."
+    ],
+    [
+     "speech",
+     "— Peça pesada não sobe sozinha. Deve haver gente lá em cima, e talvez outra placa."
+    ],
+    [
+     "narration",
+     "Ele põe a mão aberta no duto, como se esperasse alguma batida. Não vem. A mão fica ali mais um pouco antes de voltar para a alça."
+    ],
+    [
+     "speech",
+     "— Vou na frente. Guardo um lugar para você nos Altos."
+    ]
+   ],
+   "buttons": [
+    "⚔️ Desbravar",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  }
+ },
+ "diary": {
+  "before": {
+   "act": "A água dos canais de Nareth foi parar nas Várzeas, onde corre vermelha e não descansa. Ansel seguiu na frente. Viaje até as Várzeas Carmesins e procure por ele no Porto da Salmoura."
+  },
+  "waiting": {
+   "mission": "Sua história continua nas Várzeas Carmesins. Volte ao Porto da Salmoura e fale com Sera."
+  },
+  "1": {
+   "act": "Gente saudável dorme e acorda sem força. A água sobe e desce num compasso, como se alguma coisa respirasse. Ilyan diz que o vermelho é ferro. O resto ninguém sabe.",
+   "mission": "Sera quer saber o que bebe dos vizinhos. Desbrave as Várzeas Carmesins e procure onde o pulso bate."
+  },
+  "1.report": {
+   "mission": "Um cano antigo mantém Miro Roan vivo, e a vizinhança enfraquece. Volte ao Porto da Salmoura e fale com Sera."
+  },
+  "2": {
+   "act": "Miro Roan vive preso a um cano, e Edda, sua mulher, não quer soltá-lo. O ramal que o alimenta é só um. O tronco segue para os brejos fundos, onde alguma coisa reparte o que tira.",
+   "mission": "Há uma enfermaria alagada na linha do cano. Desbrave as Várzeas Carmesins e procure as fichas."
+  },
+  "2.report": {
+   "mission": "Você achou as quatro pilhas de Hemaris e falou com Edda no corredor. Volte ao Porto da Salmoura e fale com Sera."
+  },
+  "3": {
+   "act": "Hemaris era um projeto médico. Começou salvando gente ferida e acabou sem pedir licença. A Matriz Rubra, que repartia o que o projeto usava, continua ligada. Parar a Matriz é parar Miro.",
+   "mission": "Desbrave as Várzeas Carmesins até achar a Câmara e pare a Matriz Rubra."
+  },
+  "3.report": {
+   "mission": "A Matriz parou, e os canos calaram. Volte ao Porto da Salmoura e fale com Sera."
+  },
+  "done": {
+   "act": "A Matriz Rubra parou. A placa dela dizia \"Não deixem ninguém parar\", um pedido de médico que ninguém soube encerrar. Os fracos se levantaram, e Miro Roan morreu na mesma noite. Você decidiu o destino dos registros. As peças pesadas vieram dos Altos Cinéreos."
+  }
+ }
+}

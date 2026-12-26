@@ -112,6 +112,10 @@ PHASE_TEXTS: dict[str, tuple[str, str]] = {
         '<i>O Arconte crava a régua entre duas lajes e não a puxa de volta. Três pilares de chapas sobem do piso ao redor dele. O da Carga pesa o braço, o da Guarda engrossa o manto, o do Ritmo marca um compasso que ele passa a seguir.</i>',
         '<i>O Arconte crava a régua entre duas lajes e não a puxa de volta. Três pilares de chapas sobem do piso ao redor dele. O da Carga pesa o braço, o da Guarda engrossa o manto, o do Ritmo marca um compasso que ele passa a seguir.</i>',
     ),
+    "varzeas.matriz.lair.ii": (
+        "<i>As membranas incham até ranger. A Matriz puxa dos tanques para fechar os próprios rasgos, e a pressão que sobra corre por todos os canos ao mesmo tempo. Agora ela se cura e sobrecarrega.</i>",
+        "<i>As membranas incham até ranger. A Matriz puxa dos tanques para fechar os próprios rasgos, e a pressão que sobra corre por todos os canos ao mesmo tempo. Agora ela se cura e sobrecarrega.</i>",
+    ),
 }
 
 # Linha curta do Histórico (a descrição longa fica só na narração do topo). Vale para solo e grupo.
@@ -142,4 +146,5 @@ SHORT_LOG_TEXTS: dict[str, str] = {
     "confins.arquivo.phase.iii": "O Retorno vem sem Ida.",
     "matriarca.lair.ii": "Três raízes passam a alimentar a Matriarca.",
     "nareth.arconte.phase.ii": "Carga, Guarda e Ritmo se erguem em volta do Arconte.",
+    "varzeas.matriz.lair.ii": "A Matriz passa a se curar e a sobrecarregar os canos.",
 }
