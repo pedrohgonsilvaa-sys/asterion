@@ -199,6 +199,7 @@ def test_character_hub_follows_approved_layout():
         ["🏛️ Legado", "🗂️ Doutrinas"],
         ["📜 Passivas", "🎨 Cosméticos"],
         ["📖 História", "🏆 Feitos"],
+        ["⚒️ Ofícios"],
         ["🏠 Menu Principal"],
     ]
     callbacks = [b.callback_data for b in _buttons(screen)]

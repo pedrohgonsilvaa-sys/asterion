@@ -7,7 +7,6 @@ vêm de ``domain.paths``; a descrição da raça é o texto do ``creation_catalo
 
 from __future__ import annotations
 
-import re
 from html import escape
 
 from asterion.application.character_surfaces import PassivesView
@@ -95,16 +94,18 @@ def _race_section(race: str | None) -> str | None:
     heading = _titled(passive["emoji"], passive["name"])
     narrative = RACE_PASSIVE_NARRATIVE.get(race or "")
     if narrative is not None:
-        return blocks(heading, f"<i>{_format_markup(narrative)}</i>")
+        return blocks(heading, f"<i>{_format_markup(narrative.replace("**", ""))}</i>")
     return blocks(heading, _format_markup(passive["description"]))
 
 
 def resource_passive_paragraphs(character_class: str, info) -> list[str]:
-    """Parágrafos da passiva de classe, em Markdown simples (``**negrito**``)."""
+    """Parágrafos da passiva de classe, sem negrito (vão em itálico)."""
     if character_class == "tecelao":
         # Números reais do sistema (bônus e duração da Trama), não valores fixos no texto.
-        return [TRAMA_TEXT.format(bonus=signed_percent(TRAMA_BONUS_BASE), turns=TRAMA_DURATION)]
-    return list(info.descriptions)
+        texts = [TRAMA_TEXT.format(bonus=signed_percent(TRAMA_BONUS_BASE), turns=TRAMA_DURATION)]
+    else:
+        texts = info.descriptions
+    return [text.replace("**", "") for text in texts]
 
 
 def _resource_text(character_class: str, info) -> str:
@@ -124,10 +125,8 @@ def _resource_section(character_class: str, selected_path: str | None) -> str | 
 
 
 def _path_text(text: str) -> str:
-    """Itálico, com a última frase (o efeito do Caminho) em negrito."""
-    *flavor, effect = re.split(r"(?<=[.!?]) ", text)
-    bold = f"<b>{escape(effect)}</b>"
-    return f"<i>{escape(' '.join(flavor))} {bold}</i>" if flavor else f"<i>{bold}</i>"
+    """Itálico, sem negrito (decisão do autor 2026-12-26)."""
+    return f"<i>{escape(text)}</i>"
 
 
 def _path_section(character_class: str, selected_path: str | None) -> str:

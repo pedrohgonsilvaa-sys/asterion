@@ -78,13 +78,13 @@ def test_every_refuge_offers_what_ocaso_offers(key, monkeypatch):
     local = refuge_ui.render_refuge_local(key)
     assert hub.hub in local.text and len(local.text) <= 1024
     callbacks = set(_buttons(local).values())
-    assert {"character:professions", "adv:hub"} <= callbacks
+    assert "adv:hub" in callbacks and "character:professions" not in callbacks
     # Decisão do autor 2026-12-25: o Braseiro fica no refúgio.
     assert _buttons(local)[f"🔥 {BRAZIER_DETAILS[hub.brazier_id][1]}"] == "refuge:brazier"
     assert all(len(row) == 1 for row in local.keyboard.inline_keyboard)
     found = set()
     for callback in callbacks:
-        if callback in {"adv:hub", "menu:back", "character:professions", "refuge:brazier"}:
+        if callback in {"adv:hub", "menu:back", "refuge:brazier"}:
             continue
         screen = refuge_ui.render_region_npc(key, NpcRole(callback.removeprefix("refuge:")))
         assert len(screen.text) <= 1024, (key, callback, len(screen.text))
@@ -115,9 +115,9 @@ def test_shared_screens_speak_with_the_local_npc(key):
     ]
     for text in texts:
         out = localize_text(thorin_ui._line(text), key)
-        assert not any(name in out for name in ("Thorin", "Darian", "Sila"))
+        assert not any(name in out for name in ("Darian", "Sila"))
         assert not any(bad in out for bad in ("de O artesão", "a O artesão", ", O artesão"))
-    assert localize_text("<i>Thorin. Ele</i>", "tdo") == "<i>Thorin. Ele</i>"
+    assert localize_text("<i>Darian. Ele</i>", "tdo") == "<i>Darian. Ele</i>"
 
 
 @pytest.mark.parametrize("key", tuple(REGION_HUBS))
@@ -157,10 +157,9 @@ def test_story_mission_stays_with_the_act_leader_and_diary_is_in_every_refuge():
     """Só as Regiões com ato de história (Ocaso e Vales) mostram a missão no líder."""
 
     for key in REGION_HUBS:
-        leader = refuge_ui.render_region_npc(key, NpcRole.LEADER, mission="📕 Missão")
+        leader = refuge_ui.render_region_npc(key, NpcRole.LEADER, mission="Missão")
         assert ("story:talk" in _buttons(leader).values()) is (key in ("tdo", "vde"))
-        registrar = refuge_ui.render_region_npc(key, NpcRole.REGISTRAR, diary=True)
-        assert "story:diary" in _buttons(registrar).values()
+        assert "character:path" in _buttons(leader).values()
         plain = refuge_ui.render_region_npc(key, NpcRole.REGISTRAR)
         assert "story:diary" not in _buttons(plain).values()
         assert "story:diary" not in _buttons(render_adventure(key)).values()

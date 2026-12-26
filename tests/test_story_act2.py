@@ -161,9 +161,9 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
                 shown.append(render_dungeons(won))
 
     # Passagem de ato: o Diário avisa, o botão aparece no hub, Dara ainda não tem missão.
-    diary = await tap(data="story:diary")
+    diary = await tap(data="story:diary:main")
     assert "2/2" in diary and "Ansel falou em outra placa" in diary
-    assert "📕 Cordas na Névoa" not in (await tap(data="refuge:alda") and labels())
+    assert "🌫️ Cordas na Névoa" not in (await tap(data="refuge:alda") and labels())
     await tap(data="refuge:local")
     assert "Guardei um lugar" in await tap("🍞 Ansel")
     row = await _row(sessions, character_id)
@@ -177,14 +177,14 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
     await tap(data="refuge:local")
     assert "🍞 Ansel" not in labels()
 
-    for mission in ("📕 Cordas na Névoa", "📕 Quem Dorme Embaixo"):
+    for mission in ("🌫️ Cordas na Névoa", "💤 Quem Dorme Embaixo"):
         await tap(data="refuge:alda")
         assert "Dara" in shown[-1].text
         await tap(mission)
         await tap("✍️ Aceitar Missão")
         assert "Dara" in shown[-1].text and "Alda" not in shown[-1].text
-        diary = await tap(data="story:diary")
-        assert "2/2" in diary and mission.removeprefix("📕 ") in diary
+        diary = await tap(data="story:diary:main")
+        assert "2/2" in diary and mission.partition(" ")[2] in diary
         await tap(data="tdo:explore")
         await scenes()
         assert "Dara" in shown[-1].text
@@ -192,7 +192,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
         assert "Recompensas" in await tap("✅ Concluir Missão")
 
     await tap("↩️ Retornar")
-    await tap("📕 Berço da Matriarca")
+    await tap("🌳 Berço da Matriarca")
     await tap("✍️ Aceitar Missão")
     await tap(data="tdo:explore")
     await tap(data="adv:hub")
@@ -201,7 +201,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
     assert "A Velha" in await tap("👤 Solo")
     await scenes()
     assert "Dara" in shown[-1].text
-    await tap("📕 Berço da Matriarca")
+    await tap("🌳 Berço da Matriarca")
     text = await tap("✅ Concluir Missão")
     assert text.count("🟣") == 3 and ("Equipa no Nv. 20" in text) is (level < 20)
     weapon, armor, jewel, menu = labels()
@@ -217,7 +217,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
 
     assert "Pão Dormido" in await tap(data="tdo:explore")
     assert (await _row(sessions, character_id)).node == "done:3"
-    diary = await tap(data="story:diary")
+    diary = await tap(data="story:diary:main")
     assert "2/2" in diary and "Missão Atual" not in diary and "Não cortem" in diary
     assert "1/2" in await tap("◀️ Anterior")
     await tap(data="refuge:local")
@@ -295,7 +295,7 @@ async def test_each_npc_only_shows_the_mission_of_the_current_act(database):
     await _progress(sessions, character_id, 2, "offer:1", ["porta_aberta"])
     story = StoryService(sessions, "ocaso")
     assert await story.mission_button(ACTOR, "tdo") is None
-    assert await story.mission_button(ACTOR, "vde") == "📕 Cordas na Névoa"
+    assert await story.mission_button(ACTOR, "vde") == "🌫️ Cordas na Névoa"
     assert (await story.talk(ACTOR)).screen == "1.1B"
 
 
