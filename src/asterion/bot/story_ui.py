@@ -36,7 +36,7 @@ from asterion.domain.story_lair import LAIR_ACT
 
 CB_TALK = "story:talk"
 CB_NEXT = "story:next"
-CB_ALDA = "refuge:alda"  # líder do refúgio da Região do ato: Alda, Dara, Nera, Sera Morn
+CB_ALDA = "refuge:alda"  # líder do refúgio da Região do ato: Alda, Dara, Nera, Sera Morn, Maro Keln
 CB_HUB = "refuge:local"
 CONTINUE_LABEL = "👣 Continuar"
 FAR_AWAY = {
@@ -44,10 +44,11 @@ FAR_AWAY = {
     2: "Sua história continua nos Vales dos Enforcados.",
     3: "Sua história continua nas Planícies de Nareth.",
     4: "Sua história continua nas Várzeas Carmesins.",
+    5: "Sua história continua nos Altos Cinéreos.",
 }
 STALE = "Esta tela é antiga. Toque em Desbravar para seguir a história."
 # Retrato de quem dá e paga as missões de cada ato.
-_NPC = {1: "alda veyr", 2: "dara venn", 3: "nera voss", 4: "sera morn"}
+_NPC = {1: "alda veyr", 2: "dara venn", 3: "nera voss", 4: "sera morn", 5: "maro keln"}
 # Telas do Ato 1 sem imagem marcada no documento (roteiro §12.3).
 _FALLBACK_IMAGE = {(1, "2.4"): "p5_a_porta_do_poente.v02.jpg",
                    (1, "3.9"): "p1_vozes_na_estrada.v04.jpg"}
@@ -270,7 +271,7 @@ def render_story(view: StoryView) -> Screen:
         rows = [[action], *back_home(CB_ALDA)]
     elif view.screen in story.paid_screens(act):
         rows = back_home(CB_ALDA)
-    elif view.screen == story.MEET_SCREEN:
+    elif view.screen[:3] == story.MEET_SCREEN:
         rows = [[button("⚔️ Desbravar", "tdo:explore")], *back_home("adv:hub")]
     elif view.options:
         rows = column(

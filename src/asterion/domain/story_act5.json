@@ -1,0 +1,2033 @@
+{
+ "screens": {
+  "0.1": {
+   "title": "🍞 Ansel",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel guardou o seu lugar do lado de fora do portão, numa pedra atrás do muro de contenção, onde o braseiro não alcança. Tem os dedos duros de frio e demora a partir o pão. Quando alguém passa lá dentro, ele puxa o capuz e espera os passos sumirem."
+    ],
+    [
+     "speech",
+     "— Daqui eu não passo, por favor. Coma, que lá em cima o ar engana a fome."
+    ],
+    [
+     "narration",
+     "Pelo vão do portão você vê um homem com um estojo de couro, segurando duas folhas lado a lado. Ansel já virou as costas para o vão."
+    ],
+    [
+     "speech",
+     "— É Maro Keln, quem fala pelo Abrigo. Vá até ele. E não precisa dizer quem veio junto."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1A": {
+   "title": "🌉 O Turno de Hald",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A montanha geme, e lá em cima os cabos puxam pontes que ninguém mandou puxar. Sel Ardan põe o desenho do selo ao lado de uma ficha que Sera mandou do Porto. Confere três vezes."
+    ],
+    [
+     "speech",
+     "— É o mesmo. Regência de Continuidade, o governo de emergência dos antigos."
+    ],
+    [
+     "narration",
+     "Rava Kern conta frascos sem levantar a cabeça e erra a conta."
+    ],
+    [
+     "speech",
+     "— Já perdi gente porque um papel velho dizia \"aguentem mais um pouco\". Não vou perder de novo."
+    ],
+    [
+     "narration",
+     "Maro guarda as duas folhas no estojo, uma por vez, e aponta a ponte alta, onde há vultos em fila na neve."
+    ],
+    [
+     "speech",
+     "— Hald Brun e onze. Esperam há três gerações que alguém os dispense. Descubra o que os segura lá."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1B": {
+   "title": "🌉 O Turno de Hald",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A montanha geme, e os cabos puxam pontes que ninguém mandou puxar. Sel Ardan vira o desenho do selo contra a luz, abre três pastas, fecha as três. Não carimba nada."
+    ],
+    [
+     "speech",
+     "— Tenho um palpite e não escrevo palpite. Sem papel que prove, o selo fica sem dono."
+    ],
+    [
+     "narration",
+     "Rava Kern conta frascos sem levantar a cabeça e erra a conta."
+    ],
+    [
+     "speech",
+     "— Já perdi gente porque um papel velho dizia \"aguentem mais um pouco\". Não vou perder de novo."
+    ],
+    [
+     "narration",
+     "Maro aponta a ponte alta, onde há vultos em fila na neve."
+    ],
+    [
+     "speech",
+     "— Hald Brun e onze. Esperam há três gerações que alguém os dispense. A sua prova, se existir, está aqui em cima."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.1C": {
+   "title": "🌉 O Turno de Hald",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sel Ardan tem uma carta aberta na mesa. O homem que leu em voz alta a ficha da bisavó, nas Casas do Pulso, achou nas coisas dela meio selo de cera e mandou. Sel encosta o caco no seu desenho."
+    ],
+    [
+     "speech",
+     "— Metade bate. Regência de Continuidade, se a outra metade disser o mesmo."
+    ],
+    [
+     "narration",
+     "Rava Kern conta frascos sem levantar a cabeça e erra a conta."
+    ],
+    [
+     "speech",
+     "— Já perdi gente porque um papel velho dizia \"aguentem mais um pouco\". Não vou perder de novo."
+    ],
+    [
+     "narration",
+     "Maro aponta a ponte alta, onde há vultos em fila na neve."
+    ],
+    [
+     "speech",
+     "— Hald Brun e onze. Esperam há três gerações que alguém os dispense. Descubra o que os segura lá."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.2": {
+   "title": "❄️ A Ponte",
+   "image": "s25_a_ponte_que_espera.v01.jpg",
+   "body": [
+    [
+     "narration",
+     "Doze pessoas em duas fileiras, no meio da ponte, com neve acumulada nos ombros. Há um vão na segunda fileira, do tamanho de um corpo. À frente, um velho Cinéreo segura uma lista dentro de um saco de couro. Ele olha primeiro para o seu peito, onde estaria um selo, e só depois para o seu rosto."
+    ],
+    [
+     "speech",
+     "— Alto. Hald Brun, chefe de turno. Veio render?"
+    ],
+    [
+     "narration",
+     "Ninguém atrás dele se mexe, a não ser os olhos. Os cabos que passam por cima da ponte zunem, e um deles balança sem vento."
+    ]
+   ],
+   "buttons": [
+    "🧍 Entrar na Formação",
+    "📣 Dar uma Ordem",
+    "📋 Perguntar quem Rendeu"
+   ]
+  },
+  "1.2A": {
+   "title": "🧍 A Fileira",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você ocupa o vão da segunda fileira e fica. A neve junta nos ombros. Os pés doem, depois param de doer. Hald passa revista, chega à sua frente, ajeita a sua gola sem dizer nada e segue."
+    ],
+    [
+     "narration",
+     "Passa uma hora. O homem à sua direita continua olhando para a frente. A voz dele sai sem que a boca se mexa."
+    ],
+    [
+     "speech",
+     "— Você também não aguenta mais?"
+    ],
+    [
+     "narration",
+     "Você responde com um dedo, que encosta na mão dele. Ele solta o ar devagar e não torna a falar até Hald mandar descansar."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.2B": {
+   "title": "📣 A Continência",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você manda o turno sair da ponte, com a voz mais firme que tem. Hald bate continência na mesma hora, e onze botas se juntam na neve. Então ele estende a mão aberta."
+    ],
+    [
+     "speech",
+     "— O selo, por favor. Sem selo eu não posso ter ouvido."
+    ],
+    [
+     "narration",
+     "Você procura na bolsa, nos bolsos, no forro. Ele espera com a mão estendida e não a baixa. A demora faz o cabo de cima cantar mais alto. Uma coisa que mora nele desce pelos fios, de cabeça para baixo, para ver quem está falando."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.2C": {
+   "title": "📋 A Lista",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você pergunta quem rendeu o último turno. Hald abre a boca para responder e não tem o quê. Olha para os outros. Nenhum se lembra."
+    ],
+    [
+     "narration",
+     "Ele tira a lista do saco de couro, com cuidado para a neve não cair no papel, e desce o dedo pelas linhas, nome por nome, turno por turno. Para no último que assinou a entrada e não assinou a saída. Lê em silêncio. Depois encosta o papel no peito."
+    ],
+    [
+     "speech",
+     "— É o meu avô."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3": {
+   "title": "📄 O Papel",
+   "image": "p26_ordens_de_emergencia.v03.jpg",
+   "body": [
+    [
+     "narration",
+     "No posto da ponte há uma caixa de ferro com três ordens, todas com o mesmo selo e nenhuma com data. A primeira manda o turno ficar. A segunda manda o turno sair. A terceira está em branco e já vem selada."
+    ],
+    [
+     "narration",
+     "Hald espera na porta, de costas, porque não lhe cabe ler o que não foi entregue a ele. Há um tinteiro na prateleira e um braseiro aceso no canto."
+    ]
+   ],
+   "buttons": [
+    "📜 Mostrar as Ordens",
+    "✒️ Preencher a Branca",
+    "🔥 Queimar as Três"
+   ]
+  },
+  "1.3D": {
+   "title": "📄 O Papel",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Hald entra no posto atrás de você, coisa que diz nunca ter feito. Desde que leu o nome do avô, não larga a lista. Abre a caixa de ferro com a própria chave e lê a primeira ordem em voz alta, para os de fora ouvirem."
+    ],
+    [
+     "speech",
+     "— \"O turno permanece até nova autorização.\""
+    ],
+    [
+     "narration",
+     "Há mais duas folhas na caixa: outra ordem escrita e uma em branco, já selada. Ele pega a segunda, lê a primeira linha sem voz e a devolve. Põe a caixa nas suas mãos. Há um tinteiro na prateleira e um braseiro aceso no canto."
+    ]
+   ],
+   "buttons": [
+    "📜 Mostrar as Ordens",
+    "✒️ Preencher a Branca",
+    "🔥 Queimar as Três"
+   ]
+  },
+  "1.3A": {
+   "title": "📜 As Três",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você põe as três lado a lado na neve, diante dele, com os selos para cima. Hald se ajoelha. Lê a que manda ficar. Lê a que manda sair, volta ao começo e lê outra vez, acompanhando com o dedo."
+    ],
+    [
+     "narration",
+     "Procura a data numa e na outra. Vira as folhas. Não há."
+    ],
+    [
+     "speech",
+     "— Então a gente podia ter ido."
+    ],
+    [
+     "narration",
+     "Ele senta no chão do posto, com as pernas esticadas, como um menino. Lá fora os onze continuam em fileira, esperando que ele volte e diga o que leu."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3B": {
+   "title": "✒️ A Tinta",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você molha a pena e escreve: metade do turno descansa, metade vigia, troca ao anoitecer. O selo já está embaixo. Entrega a Hald sem explicar de onde veio."
+    ],
+    [
+     "narration",
+     "Ele lê uma vez. Grita os nomes, e seis saem da fileira, sentam, tiram as botas, comem. Os outros seis endireitam as costas. Ninguém pergunta quem assinou. Há gente chorando em cima da comida, depois de anos em pé, e tudo custou quatro linhas na sua letra."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3C": {
+   "title": "🔥 As Cinzas",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você põe as três no braseiro. A cera do selo chia e escorre. Hald avança um passo, com a mão estendida para o fogo, e para antes de encostar."
+    ],
+    [
+     "narration",
+     "Sem papel não há turno. Uma mulher solta o cinto, abraça você sem falar e desce a ponte sem olhar para trás. Outros a seguem. Os que ficam continuam em fila, desalinhados, perguntando uns aos outros para que lado fica a casa de cada um."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4": {
+   "title": "🪢 O Cabo",
+   "image": "s27_cabo_partido.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "O estalo vem de cima. O cabo mestre se abre fio por fio, e a ponte inclina um palmo. De um lado dela está o turno. Do outro, a plataforma do Abrigo, com o depósito, as casas e gente saindo de coberta nas costas."
+    ],
+    [
+     "narration",
+     "Hesa Tor chega correndo, com duas cordas no ombro."
+    ],
+    [
+     "speech",
+     "— Só dá para segurar um lado! Escolha já!"
+    ],
+    [
+     "narration",
+     "As duas pontas soltas passam chicoteando por você, uma para cada margem."
+    ]
+   ],
+   "buttons": [
+    "🏠 Correr ao Abrigo",
+    "🌉 Correr ao Turno",
+    "🪢 Amarrar em Mim"
+   ]
+  },
+  "1.4D": {
+   "title": "🪢 O Cabo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O estalo vem de cima. O cabo mestre se abre fio por fio, e a ponte inclina um palmo. Sobre ela restam Hald e os que não souberam para onde ir, metade do turno. Do outro lado, a plataforma do Abrigo, com o depósito, as casas e gente saindo de coberta nas costas."
+    ],
+    [
+     "narration",
+     "Hesa Tor chega correndo, com duas cordas no ombro."
+    ],
+    [
+     "speech",
+     "— Só dá para segurar um lado! Escolha já!"
+    ],
+    [
+     "narration",
+     "As duas pontas soltas passam chicoteando por você, uma para cada margem."
+    ]
+   ],
+   "buttons": [
+    "🏠 Correr ao Abrigo",
+    "🌉 Correr ao Turno",
+    "🪢 Amarrar em Mim"
+   ]
+  },
+  "1.4A": {
+   "title": "🏠 O Lado de Cá",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você passa a corda na argola da plataforma e puxa até o cabo assentar. As casas param de ranger. Na ponte, Hald manda os seus correrem para a outra cabeceira e fica segurando a trava, para o piso não virar com eles em cima."
+    ],
+    [
+     "narration",
+     "Quando o último passa, o vão se solta. Hald vai junto, em pé, com a lista debaixo do braço. O tranco sacode os cabos, e uma coisa que vivia neles cai na plataforma, entre você e as famílias."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4B": {
+   "title": "🌉 O Lado de Lá",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você passa a corda na cabeceira e puxa com Hesa até o piso voltar ao nível. Hald grita a contagem, e os da ponte atravessam um a um, agarrados à sua corda. Ele vem por último."
+    ],
+    [
+     "narration",
+     "Atrás de vocês, a plataforma cede. As famílias já tinham saído. O depósito, com a farinha, o óleo e a lenha do inverno, desliza devagar pela beirada e não faz barulho nenhum até muito lá embaixo."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4C": {
+   "title": "🪢 O Peso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você passa uma ponta na cintura, a outra debaixo dos braços, e finca os calcanhares. Os dois lados puxam ao mesmo tempo. O ar sai do seu peito. Você aguenta o bastante para ver as casas se esvaziarem, e grita por ajuda. Na ponte, eles se olham, esperando quem mande."
+    ],
+    [
+     "narration",
+     "Os calcanhares soltam. Você acorda dias depois, num catre, com as costelas atadas. Hesa está ao lado e não enfeita."
+    ],
+    [
+     "speech",
+     "— O Abrigo ficou de pé. Hald, não."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4E": {
+   "title": "🪢 A Fileira",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você passa as pontas na cintura e finca os calcanhares. O ar sai do seu peito. Então há outra mão na corda, na frente da sua: o homem que esteve à sua direita na neve. Veio sem que ninguém mandasse."
+    ],
+    [
+     "speech",
+     "— Também não aguento olhar."
+    ],
+    [
+     "narration",
+     "Atrás dele vem outro, e outro, até Hald, o último, enrolar a ponta no próprio braço. Os calcanhares de todos riscam a neve. O cabo range, assenta e segura os dois lados até Hesa travar a emenda."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4F": {
+   "title": "🪢 A Vontade",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você passa as pontas na cintura e finca os calcanhares. O ar sai do seu peito. Hald, que desde as ordens não levantava a voz para ninguém, atravessa a neve. Não grita comando nenhum. Cospe nas mãos e pega a corda na frente da sua."
+    ],
+    [
+     "speech",
+     "— Desta vez é porque eu quero."
+    ],
+    [
+     "narration",
+     "Os outros olham para ele, depois uns para os outros, e vêm. Os calcanhares de todos riscam a neve. O cabo range, assenta e segura os dois lados até Hesa travar a emenda."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.5A": {
+   "title": "🌉 O Turno de Hald",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Maro escuta com as duas folhas na mão. Rava deixou um frasco aberto na ponta da mesa e saiu para contar as cabeças nas casas. Sel risca um nome na lista do turno, com régua. Maro espera o traço acabar."
+    ],
+    [
+     "speech",
+     "— As famílias estão inteiras. Ele escolheu ficar na trava. Essa ordem, pelo menos, foi dele."
+    ],
+    [
+     "narration",
+     "Sel pergunta a data, anota e sopra a tinta. Maro fecha o estojo e puxa um banco."
+    ],
+    [
+     "speech",
+     "— Sente. Aqui ninguém termina um relato de estômago vazio."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.5B": {
+   "title": "🌉 O Turno de Hald",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Rava está diante do vão onde ficava o depósito, com o caderno aberto, riscando linha por linha. Hald espera atrás dela, com o chapéu na mão, e não sabe onde pôr os olhos. Maro escuta o relato ali mesmo, no vento."
+    ],
+    [
+     "speech",
+     "— Ninguém morreu. Vamos comer metade até o degelo."
+    ],
+    [
+     "narration",
+     "Rava fecha o caderno e entrega a Hald um saco vazio e uma pá, sem perguntar se ele quer. Ele aceita depressa. Maro guarda as folhas no estojo."
+    ],
+    [
+     "speech",
+     "— Ele esperou a vida toda que alguém mandasse. Deixe que ela mande um pouco."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.5C": {
+   "title": "🌉 O Turno de Hald",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Cada degrau cobra as suas costelas. Maro puxa um banco antes que você peça. Na mesa dele está a lista de Hald, seca ao braseiro, com as bordas onduladas."
+    ],
+    [
+     "speech",
+     "— Você segurou até as casas ficarem vazias. Ele, não houve quem segurasse."
+    ],
+    [
+     "narration",
+     "Rava aperta a atadura sem delicadeza e deixa dois frascos ao seu lado. Sel pergunta o dia da queda, porque você não sabe quantos passaram, e ela escreve a data certa."
+    ],
+    [
+     "speech",
+     "— Da próxima, grite para alguém que saiba desobedecer."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.5D": {
+   "title": "🌉 O Turno de Hald",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "No pátio do Abrigo, gente do turno e das casas divide o mesmo braseiro, com as palmas em carne viva. Hesa passa graxa numa por uma. Hald está sentado, e levanta por reflexo quando Maro passa, e torna a sentar."
+    ],
+    [
+     "speech",
+     "— Os dois lados de pé. Sel vai ter de abrir uma pasta que não existia."
+    ],
+    [
+     "narration",
+     "Rava resmunga sobre o unguento que está gastando e abre mais um pote. Maro fecha o estojo e olha para as suas mãos."
+    ],
+    [
+     "speech",
+     "— Ninguém ali recebeu ordem de pegar a corda?"
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.6": {
+   "title": "🌉 O Turno de Hald",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Maro conta as moedas em cima do estojo fechado, para o vento não levar o papel. Sel anota o valor, o nome e o motivo, e só então deixa a pilha sair da mesa."
+    ],
+    [
+     "speech",
+     "— O Abrigo paga no dia. Aqui ninguém promete para depois do inverno."
+    ],
+    [
+     "narration",
+     "Lá fora, Ansel continua atrás do muro, com neve no capuz. Pergunta se o cabo aguentou e de que lado partiu."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.6B": {
+   "title": "🌉 O Turno de Hald",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Maro conta as moedas em cima do estojo fechado. Hald espera a vez, com a lista na mão, e pede a pena de Sel. Procura uma linha antiga, lá no alto, e escreve uma data na coluna da saída. A mão treme, e o número sai grande."
+    ],
+    [
+     "speech",
+     "— Era o meu avô. Alguém tinha de dar baixa nele."
+    ],
+    [
+     "narration",
+     "Sel confere a data, não corrige nada e carimba. Maro empurra as moedas para você."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.1A": {
+   "title": "🗃️ Os Desvelados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sel abre sobre a mesa o mapa da Bastilha de Carga e põe o carimbo em cima de uma sala sem número. Maro lê a anotação de canto duas vezes."
+    ],
+    [
+     "speech",
+     "— As ordens ficaram guardadas em ordem. O que se disse contra elas, não. Chamavam essa gente de Desvelados."
+    ],
+    [
+     "narration",
+     "Ele mostra um recorte com metade das linhas raspadas a faca."
+    ],
+    [
+     "speech",
+     "— Fui criado ouvindo que só atrapalharam. Quero ler o que disseram, nas palavras deles."
+    ],
+    [
+     "narration",
+     "Sel amarra uma etiqueta vazia no seu pulso."
+    ],
+    [
+     "speech",
+     "— Data, nome e motivo. Traga os três de cada papel."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.1B": {
+   "title": "🗃️ Os Desvelados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Na pilha de Sel, por cima, está a folha que você preencheu no posto. Ela já a carimbou e pôs o dia. No campo do nome, há um traço."
+    ],
+    [
+     "speech",
+     "— Vai ficar arquivada com as outras. Quem ler daqui a cem anos não saberá que era improviso."
+    ],
+    [
+     "narration",
+     "Maro desvia o mapa da Bastilha para a sua frente e aponta uma sala sem número."
+    ],
+    [
+     "speech",
+     "— Houve quem perguntasse quem assinava. Chamavam essa gente de Desvelados. Quero as palavras deles."
+    ],
+    [
+     "narration",
+     "Sel amarra uma etiqueta vazia no seu pulso."
+    ],
+    [
+     "speech",
+     "— Data, nome e motivo. Nome, desta vez."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.2": {
+   "title": "🗄️ O Arquivo",
+   "image": "p28_os_desvelados.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "Caixas até o teto, empilhadas sobre estantes de ferro, cada uma com um número pintado. Os números pulam. No fundo, uma das estantes está encostada numa parede que soa oca quando Sel bate com o nó do dedo."
+    ],
+    [
+     "narration",
+     "O pó cobre tudo por igual, grosso e cinzento, menos em alguns cantos das prateleiras. Lá em cima, no escuro, alguma coisa muda o peso de uma viga para outra."
+    ]
+   ],
+   "buttons": [
+    "📦 Tirar em Ordem",
+    "🪓 Derrubar a Estante",
+    "🔎 Procurar a Falta"
+   ]
+  },
+  "2.2A": {
+   "title": "📦 As Datas",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você desce as caixas pelo número, uma de cada vez, e leva o dia inteiro. Sel abre cada tampa e lê só o alto das folhas."
+    ],
+    [
+     "narration",
+     "No primeiro mês, os avisos são pregados em praça. No quarto, vão só aos chefes de turno. No sétimo, levam uma tarja. No último, a tarja cobre a folha quase toda, e sobra o selo. Sel alinha as quatro no chão, em fila, e fica de cócoras diante delas sem dizer nada."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.2B": {
+   "title": "🪓 A Estante",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você apoia o pé na parede e puxa. A estante tomba com as caixas, e o estrondo sobe de andar em andar. Atrás dela há um vão, uma mesa, uma cadeira afastada, um lampião seco."
+    ],
+    [
+     "narration",
+     "Sel entra primeiro e para. Do alto, o que mudava o peso de viga em viga desce de uma vez. Passou muito tempo vigiando este arquivo, e você acaba de desarrumar o serviço dele."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.2C": {
+   "title": "🔎 A Caixa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você deixa as caixas quietas e olha o pó. Numa prateleira do meio há um retângulo limpo, com as bordas ainda nítidas. A camada que se juntou ali é fina, de poucos anos. A caixa saiu há pouco, e saiu inteira."
+    ],
+    [
+     "narration",
+     "Pregada na madeira ficou a papeleta de retirada, com o carimbo dos Herdeiros. O nome foi raspado com cuidado, sem furar o papel. Sel olha a papeleta, depois a porta, e a guarda no bolso."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3": {
+   "title": "📰 Duas Folhas",
+   "image": "s28_cartas_de_emergencia.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "Numa gaveta de ferro, presas pelo mesmo alfinete, há duas folhas. A primeira foi impressa torta, às pressas, e tem marca de dedo na tinta. Lista os povoados de baixo, que pagavam a manutenção dos de cima, e termina em letras grandes."
+    ],
+    [
+     "strong",
+     "\"Vocês têm o direito de saber.\""
+    ],
+    [
+     "narration",
+     "A segunda é uma nota curta, limpa, da Regência de Continuidade, com o selo das placas. Fala de uma rede falhando e de cidades que fugiriam para onde não há chão."
+    ],
+    [
+     "strong",
+     "\"Não divulgar até haver certeza.\""
+    ],
+    [
+     "narration",
+     "Sel solta o alfinete e põe as duas na sua frente."
+    ]
+   ],
+   "buttons": [
+    "📣 Guardar o Manifesto",
+    "🗒️ Guardar a Nota",
+    "🗂️ Deixar as Duas"
+   ]
+  },
+  "2.3A": {
+   "title": "📣 O Manifesto",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você dobra o manifesto e o guarda por dentro da roupa. No verso há nomes a lápis, de quem passou a folha adiante, cada um numa letra. Alguns têm um risco por cima."
+    ],
+    [
+     "narration",
+     "Sel põe a nota de volta na gaveta, sozinha, e anota que o par foi separado, com a data. Não pergunta por quê. Você diz assim mesmo: ninguém devia decidir aquilo em segredo. Ela escreve a frase embaixo."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3B": {
+   "title": "🗒️ A Nota",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você fica com a nota. No verso, em letra miúda, alguém fez contas: quantos morreriam se a rede parasse, por povoado. A conta ocupa a folha toda e foi refeita três vezes, sempre maior."
+    ],
+    [
+     "narration",
+     "Sel põe o manifesto de volta na gaveta, sozinho, e anota que o par foi separado, com a data. Você diz que parar também podia matar todos. Ela lê a última soma antes de responder que sim."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3C": {
+   "title": "🗂️ As Duas",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você não pega nenhuma. Empurra as folhas de volta, lado a lado, com as bordas rentes."
+    ],
+    [
+     "narration",
+     "Sel fica olhando para elas. Depois tira da bolsa uma pasta nova, escreve um número só na capa e deita as duas dentro, sem pôr uma por cima da outra. Amarra o cordão com um laço que se desfaz fácil."
+    ],
+    [
+     "speech",
+     "— Obrigada. Quase ninguém faz isso."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3D": {
+   "title": "📣 A Praça",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Maro chegou à Bastilha no fim da tarde. Lê o manifesto por cima do ombro de Sel até a última linha e torna a lê-la. Depois mede você com calma."
+    ],
+    [
+     "speech",
+     "— Os carroceiros contam que alguém subiu num barril em Nareth. Você disse quase isso."
+    ],
+    [
+     "narration",
+     "Ele não diz se foi bem feito. Pergunta se alguém lá embaixo gritou, e escuta a resposta com o estojo apertado contra o peito."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3E": {
+   "title": "🗒️ O Lacre",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Maro chegou à Bastilha no fim da tarde. Lê a nota por cima do ombro de Sel até a última linha e passa a unha embaixo da palavra certeza. Depois mede você com calma."
+    ],
+    [
+     "speech",
+     "— Contam que há em Nareth uma folha lacrada, com a sua letra. Você escreveu quase isso."
+    ],
+    [
+     "narration",
+     "Ele não diz se foi mal feito. Pergunta quanto tempo se espera por uma prova, e não aguarda a resposta."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3F": {
+   "title": "📋 As Listas",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Maro chegou à Bastilha no fim da tarde. Sel mostra o que há nas duas costas das folhas: nomes a lápis numa, povoados somados na outra. Ele compara as colunas e então mede você com calma."
+    ],
+    [
+     "speech",
+     "— Contam que em Nareth a notícia foi só para alguns, com nome escrito. Os dois lados também tinham listas."
+    ],
+    [
+     "narration",
+     "Ele devolve cada folha para onde estava e limpa os dedos no casaco, um por um."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4": {
+   "title": "🚪 O Aviso",
+   "image": "s28_cartas_de_emergencia.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "Na saída da Bastilha, Maro vai na frente e para com a mão na porta. Lá fora, junto ao muro, um homem de capuz parte um pão. O capuz escorrega. Maro olha um bom tempo e fecha a porta devagar, sem deixar o ferro bater."
+    ],
+    [
+     "speech",
+     "— Esse homem foi um de nós. Queria repetir o que os antigos tentaram. Nós o mandamos embora."
+    ],
+    [
+     "narration",
+     "Ele continua com a mão na tranca. É para você que olha agora, e para a metade de pão que sobra da sua bolsa."
+    ]
+   ],
+   "buttons": [
+    "🙅 Negar ser Ele",
+    "🛟 Defender Ansel",
+    "❓ Perguntar por Ele"
+   ]
+  },
+  "2.4D": {
+   "title": "🚪 O Aviso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Na saída da Bastilha, Maro para com a mão na porta. Lá fora, junto ao muro, um homem de capuz parte um pão. Maro olha um bom tempo e fecha devagar, sem deixar o ferro bater. Depois repara que você não se aproximou para ver quem era."
+    ],
+    [
+     "speech",
+     "— Esse homem foi um de nós. Queria repetir o que os antigos tentaram. Nós o mandamos embora."
+    ],
+    [
+     "narration",
+     "Ele puxa uma cadeira, não senta, e espera. Faz tempo que você vem juntando coisas que não fecham."
+    ]
+   ],
+   "buttons": [
+    "👀 Admitir a Desconfiança",
+    "🛟 Defender Ansel",
+    "❓ Perguntar por Ele"
+   ]
+  },
+  "2.4A": {
+   "title": "🙅 O Engano",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você diz que ele está falando de outra pessoa. O Ansel que você conhece escuta a resposta inteira e nunca comeu um pão sem oferecer. Deve haver muitos estudiosos, muitos capuzes."
+    ],
+    [
+     "narration",
+     "Maro escuta até o fim sem interromper. Tira a mão da tranca e olha para o chão."
+    ],
+    [
+     "speech",
+     "— Queria estar."
+    ],
+    [
+     "narration",
+     "Ele não acrescenta nada. Você continua falando, e as suas razões vão soando menores."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4B": {
+   "title": "🛟 A Dívida",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você diz que aquele homem salvou a sua vida. Diz onde e como, depressa, contando nos dedos."
+    ],
+    [
+     "narration",
+     "Maro não duvida de nada. Acena a cada caso, como quem confere uma conta que já conhece. Quando os seus dedos acabam, ele destranca o estojo, olha para dentro e torna a fechar."
+    ],
+    [
+     "speech",
+     "— Tenho certeza de que salvou. Ele precisa de você vivo."
+    ],
+    [
+     "narration",
+     "Do outro lado da porta, alguém raspa a neve das botas e espera."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4C": {
+   "title": "❓ Marco Fundo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você pergunta o que aconteceu com ele. Maro demora. Vai até o braseiro, mexe nas brasas, e só então fala, de costas."
+    ],
+    [
+     "speech",
+     "— A vila dele, Marco Fundo, sumiu numa tarde. Ele tinha saído para comprar pão."
+    ],
+    [
+     "narration",
+     "Ele pendura o atiçador no gancho. Não diz mais nada, e você pensa em todas as vezes em que viu aquele pão ser partido ao meio, com uma metade estendida para quem estivesse perto, antes mesmo de perguntarem."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4E": {
+   "title": "👀 Tudo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você diz que já desconfiava. Maro tranca a porta, senta e conta. Ansel foi o melhor leitor que os Herdeiros tiveram. Morava nos Confins, em Marco Fundo, com a mulher e a filha. Uma tarde saiu para comprar pão. Quando voltou, a estrada acabava num campo sem vila."
+    ],
+    [
+     "speech",
+     "— Depois disso, só falava em consertar tudo de uma vez. Votamos para mandá-lo embora. O meu voto foi um deles."
+    ],
+    [
+     "narration",
+     "Maro esfrega os olhos e passa a unha pela borda do estojo."
+    ],
+    [
+     "speech",
+     "— Se o que você juntou é dele, copie antes de entregar."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4F": {
+   "title": "🗣️ O Eco",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Maro pergunta se ele já lhe contou de alguma vez em que escapou. Antes da sua resposta, fecha os olhos e recita, com a mesma pausa no meio."
+    ],
+    [
+     "speech",
+     "— \"Eu me escondi. Não tenho orgulho disso, mas é a verdade.\""
+    ],
+    [
+     "narration",
+     "É o que você ouviu ao lado da carroça, no Ocaso, enquanto ele limpava a borda do cantil. Não falta nem sobra uma sílaba. Maro abre os olhos e vê no seu rosto que acertou."
+    ],
+    [
+     "speech",
+     "— Ele conta igual para todos. Para nós, era um incêndio na sala de leitura."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.5A": {
+   "title": "🗃️ Os Desvelados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sel põe a ficha do Porto ao lado da nota do arquivo e encosta os dois selos um no outro. Carimba a capa da pasta sem pressa. Maro lê os dois lados e fica muito tempo na lista dos povoados de baixo."
+    ],
+    [
+     "speech",
+     "— Cresci achando que um lado mentia e o outro atrapalhava. Havia uma emergência, e havia quem pagasse por ela."
+    ],
+    [
+     "narration",
+     "Rava pergunta se Ansel vai descer com vocês. Maro pensa com os olhos na porta."
+    ],
+    [
+     "speech",
+     "— Vai. Longe eu não consigo vigiar."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.5B": {
+   "title": "🗃️ Os Desvelados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sel lê a assinatura da nota, por extenso, em cima do selo. Lê de novo. Depois abre a pasta que deixou vazia no primeiro dia e escreve na capa, com data, nome e motivo."
+    ],
+    [
+     "speech",
+     "— Regência de Continuidade. O governo de emergência dos antigos. Agora eu escrevo."
+    ],
+    [
+     "narration",
+     "Maro fica muito tempo na lista dos povoados de baixo."
+    ],
+    [
+     "speech",
+     "— Havia uma emergência, e havia quem pagasse por ela."
+    ],
+    [
+     "narration",
+     "Rava pergunta se Ansel vai descer com vocês. Maro olha para a porta."
+    ],
+    [
+     "speech",
+     "— Vai. Longe eu não consigo vigiar."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.5C": {
+   "title": "🗃️ Os Desvelados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sel encosta o meio selo de cera da carta no selo da nota. As bordas entram uma na outra, até o risco fino continuar sem degrau. Ela escreve na capa da pasta: Regência de Continuidade."
+    ],
+    [
+     "speech",
+     "— Agora são duas metades. Vou responder à carta e dizer o que a bisavó dele guardava."
+    ],
+    [
+     "narration",
+     "Maro fica muito tempo na lista dos povoados de baixo."
+    ],
+    [
+     "speech",
+     "— Havia uma emergência, e havia quem pagasse por ela."
+    ],
+    [
+     "narration",
+     "Rava pergunta se Ansel vai descer com vocês. Maro olha para a porta."
+    ],
+    [
+     "speech",
+     "— Vai. Longe eu não consigo vigiar."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.6": {
+   "title": "🗃️ Os Desvelados",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Maro tira as moedas de uma caixa de estantes, ainda com o pó da Bastilha, e sopra uma por uma. Sel pede que você assine o recibo por extenso e confere letra por letra."
+    ],
+    [
+     "speech",
+     "— Papel sem nome não entra mais nesta mesa."
+    ],
+    [
+     "narration",
+     "No muro, Ansel pergunta se havia caixas e se os números pulavam. Quando você demora, ele oferece o pão e muda de assunto."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.1A": {
+   "title": "🏔️ Coração do Colosso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A montanha gemeu a noite toda. Há uma viga rachada na cozinha e pó na água. Sel abre o esquema da Bastilha: todos os cabos entram pelo mesmo poço, e lá no fundo algo os segura."
+    ],
+    [
+     "speech",
+     "— A quinta placa deve estar lá. E o registro de quem mandou segurar."
+    ],
+    [
+     "narration",
+     "Hesa Tor enrola a corda por cima da cicatriz do braço. A lista de Hald está pregada na porta, sem ninguém para levar."
+    ],
+    [
+     "speech",
+     "— Eu levo vocês até a boca do poço. Dali para baixo não há manual."
+    ],
+    [
+     "narration",
+     "Rava conta frascos para a volta antes de contar os da ida."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.1B": {
+   "title": "🏔️ Coração do Colosso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A montanha gemeu a noite toda. Sel abre o esquema da Bastilha: todos os cabos entram pelo mesmo poço, e lá no fundo algo os segura."
+    ],
+    [
+     "speech",
+     "— A quinta placa deve estar lá. E o registro de quem mandou segurar."
+    ],
+    [
+     "narration",
+     "Hald bate na porta com as botas amarradas e um rolo de corda nas costas. Atrás dele há gente do turno, fora de fileira, cada um com o que achou para carregar."
+    ],
+    [
+     "speech",
+     "— Ninguém mandou a gente vir. Perguntei um por um."
+    ],
+    [
+     "narration",
+     "Hesa mede os rolos deles com o antebraço e aprova. Rava entrega frascos e anota quantos quer de volta."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.2": {
+   "title": "🏔️ Coração do Colosso",
+   "image": "p29_antes_da_convergencia.v03.jpg",
+   "body": [
+    [
+     "narration",
+     "O poço se abre numa caverna onde caberia o Abrigo inteiro. No meio, um gigante de basalto e ferro está dobrado sobre um joelho, com a montanha apoiada nas costas. Cabos grossos como troncos passam pelos ombros dele e sobem no escuro."
+    ],
+    [
+     "narration",
+     "Onde os cabos roçam, a pedra do corpo foi gasta até o metal. Aos pés dele há três caminhos de carga, riscados no piso. Um cai pó fino sem parar. Quando a sua bota toca o primeiro risco, a cabeça enorme começa a virar."
+    ]
+   ],
+   "buttons": [
+    "👤 Solo",
+    "👥 Grupo",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.3": {
+   "title": "💪 O Braço",
+   "image": "p30_o_colosso_cinereo.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "O Colosso tira um braço do teto para apontar você. A montanha desce um dedo, e pedras do tamanho de cabeças batem no piso. O outro braço treme sob o peso dobrado e não cede."
+    ],
+    [
+     "narration",
+     "O dedo de basalto fica parado na sua frente. Pelo braço apoiado correm ressaltos, como degraus. Aos pés, os três caminhos de carga vibram, cada um num tom. No pulso, uma chapa antiga traz uma linha para assinatura, vazia."
+    ]
+   ],
+   "buttons": [
+    "🔎 Seguir o Peso",
+    "📣 Dispensar o Turno",
+    "🧗 Subir pelo Braço"
+   ]
+  },
+  "3.3A": {
+   "title": "🔎 O Ombro",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você acompanha com os olhos cada viga, até onde a carga chega ao corpo dele. Ela não desce pelas pernas, como deveria. Passa torta pelo ombro, onde um esporão de ferro entra na junta, e só então vai ao chão."
+    ],
+    [
+     "narration",
+     "Ele se encaixou assim de propósito. A cada tremor o esporão afunda mais um pouco, e nada do que está acima se move. Ele se machuca para o Abrigo não descer. E não quer que ninguém chegue perto do ombro."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.3B": {
+   "title": "📣 O Turno",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você enche o peito e diz que o turno acabou. Que ele foi rendido. Que pode ir."
+    ],
+    [
+     "narration",
+     "O dedo para. O braço que sustenta afrouxa um pouco, e o rosto sem feições se ergue para o seu lado. Por um tempo só o pó cai, fino, das juntas. Ele olha a chapa do próprio pulso. A linha continua vazia. Então o braço torna a travar, o peso volta ao lugar, e ele se vira para quem falou sem assinar."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.3C": {
+   "title": "🧗 Lá de Cima",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você sobe pelo braço apoiado, de ressalto em ressalto. No ombro há uma fenda na parede do poço, na altura dos olhos dele. Por ela se vê o Abrigo do Peso, pequeno, com as luzes acesas e fumaça de cozinha."
+    ],
+    [
+     "narration",
+     "A pedra em volta da fenda está lisa. Ele olhou por ali durante muito tempo. A cabeça enorme gira, encontra você entre ela e as luzes, e a mão livre sobe para tirar aquilo da frente."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.4": {
+   "title": "🪨 A Placa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O Colosso se dobra de lado. A montanha desce um palmo, e três contrapesos presos nas paredes soltam as travas e correm pelos trilhos até os cabos esticarem. O teto para. Eles estavam ali o tempo todo, esperando que alguém deixasse a carga passar."
+    ],
+    [
+     "narration",
+     "No peito aberto do gigante há uma placa, com o selo das outras."
+    ],
+    [
+     "strong",
+     "\"Sustentem o peso.\""
+    ],
+    [
+     "narration",
+     "Sel limpa as letras com a manga. Ansel chegou por trás, sem passar por ninguém, e lê em silêncio, mexendo os lábios. Ao lado da placa há um armário de registros, com a porta torta."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.4B": {
+   "title": "📖 O Registro",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Sel abre o livro sobre o joelho. Falta o fim, arrancado ou queimado. O que resta dá um nome ao plano: Convergência. Consertar todas as Âncoras de uma vez só, cada máquina segurando a sua parte."
+    ],
+    [
+     "narration",
+     "Ela vira a folha e lê devagar. No meio do trabalho, uma ala radical dos Desvelados sabotou a Âncora Central. Sabiam que ela estava ligada às outras."
+    ],
+    [
+     "speech",
+     "— Quem tinha razão sobre o segredo quebrou a Âncora. Quem guardava o segredo estava tentando salvar todos."
+    ],
+    [
+     "narration",
+     "Ela procura mais alguma linha, não acha e fecha o livro sem carimbar."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.0A": {
+   "title": "🪢 A Corda",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Pedra solta rola pela descida, e Tessa Marn aparece sem fôlego, com os joelhos ralados. Joga aos pés de Ansel um pedaço de cânhamo com o laço ainda dado. Achou quem vendeu a corda da porta: um estudioso pagou metade em moeda e metade em pão."
+    ],
+    [
+     "speech",
+     "— Repete para mim, devagar, como foi que o meu irmão morreu."
+    ],
+    [
+     "narration",
+     "Ansel olha a corda. Começa pela ronda, pelo guia, e a voz falha no meio da frase decorada. Ele senta numa pedra."
+    ],
+    [
+     "speech",
+     "— Fechei a porta com ele do lado de dentro. Para aquilo não sair. Eu ia voltar."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.0B": {
+   "title": "📄 A Folha",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa Marn desce sem fôlego e joga aos pés de Ansel a corda da porta, com o laço ainda dado."
+    ],
+    [
+     "speech",
+     "— Repete para mim, devagar, como foi que o meu irmão morreu."
+    ],
+    [
+     "narration",
+     "Ele começa pela ronda e pelo guia. Você tira de junto do corpo a folha que guardou desde o Ocaso e a entrega a ela. Tessa reconhece a letra antes de abrir. Olha para você um tempo comprido. Depois lê em voz alta até a vela, e Ansel não consegue continuar a história."
+    ],
+    [
+     "speech",
+     "— Fechei a porta. Falamos pela fresta. Eu disse que voltava até amanhã."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.0C": {
+   "title": "🔧 A Chave",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa Marn desce sem fôlego, com a corda da porta numa mão e a chave de roda na outra. Antes de olhar para Ansel, procura você, que carregou o irmão dela escada acima. Põe a chave na sua mão e fecha os seus dedos em volta."
+    ],
+    [
+     "speech",
+     "— Segure isto, senão eu uso."
+    ],
+    [
+     "narration",
+     "Só então ela se vira e deixa a corda cair aos pés dele."
+    ],
+    [
+     "speech",
+     "— Repete para mim, devagar, como foi que o meu irmão morreu."
+    ],
+    [
+     "narration",
+     "Ansel olha a corda, depois para você, que não desvia."
+    ],
+    [
+     "speech",
+     "— Fechei a porta com ele do lado de dentro. Para aquilo não sair. Eu ia voltar."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.0D": {
+   "title": "🧣 A Demora",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A lembrança volta inteira: a carroça virada, a gralha na carga, o nome de Joel. Você fala antes de decidir falar."
+    ],
+    [
+     "speech",
+     "— Perguntei por ele no primeiro dia. Ele não olhou para mim."
+    ],
+    [
+     "narration",
+     "Tessa não vira a cabeça na sua direção. Espera, de olhos em Ansel. Ele tenta levantar o rosto para ela, chega até o meio do caminho e torna a olhar para as próprias botas."
+    ],
+    [
+     "speech",
+     "— Então olha agora."
+    ],
+    [
+     "narration",
+     "Ele olha, e não aguenta muito."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5": {
+   "title": "✋ A Mão",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel se levanta. Não tenta fugir. Atrás dele o poço dos contrapesos cai até onde a luz não vai. As cinco placas estão na sua bolsa, em lascas e decalques, o que deu para trazer de cada região. Ele estende a mão aberta, com os sulcos da corda na palma."
+    ],
+    [
+     "speech",
+     "— Falta uma. Com as seis, eu dou a ordem, e eles recomeçam. Ninguém mais perde uma casa. Por favor."
+    ],
+    [
+     "narration",
+     "Tessa está a um passo de você, com as mãos soltas ao lado do corpo. Hesa vigia a subida, de corda no ombro. A mão dele treme e não se recolhe."
+    ]
+   ],
+   "buttons": [
+    "🤲 Entregar e Perguntar",
+    "✊ Fechar a Mão",
+    "🧣 Passar a Tessa"
+   ]
+  },
+  "3.5F": {
+   "title": "✋ A Mão",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel se levanta, junto ao poço dos contrapesos. As cinco placas estão na sua bolsa, em lascas e decalques. Ele estende a mão aberta, como fez diante de uma porta, nos Vales."
+    ],
+    [
+     "speech",
+     "— Você me passou a placa sem pensar. Foi o dia mais difícil. Eu quase não devolvi."
+    ],
+    [
+     "narration",
+     "Tessa está a um passo, de mãos soltas. Hesa vigia a subida. A palma dele, riscada de corda, treme e não se recolhe."
+    ],
+    [
+     "speech",
+     "— Falta uma. Com as seis, eles recomeçam. Ninguém mais perde uma casa. Por favor."
+    ]
+   ],
+   "buttons": [
+    "🤲 Entregar e Perguntar",
+    "✊ Fechar a Mão",
+    "🧣 Passar a Tessa"
+   ]
+  },
+  "3.5D": {
+   "title": "✋ A Mão",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel se levanta, junto ao poço dos contrapesos. As cinco placas estão na sua bolsa, em lascas e decalques. Ele estende a mão aberta, com os sulcos da corda na palma."
+    ],
+    [
+     "speech",
+     "— Na planície, você perguntou quem pagava. Fui eu que não respondi."
+    ],
+    [
+     "narration",
+     "Ele engole. Tessa está a um passo de você, e Hesa vigia a subida."
+    ],
+    [
+     "speech",
+     "— Paga quem estiver em cima da Âncora que ceder. Pode ser gente. Eu sei. Falta uma placa, e nenhuma casa some de novo. Por favor."
+    ]
+   ],
+   "buttons": [
+    "🤲 Entregar e Perguntar",
+    "✊ Fechar a Mão",
+    "🧣 Passar a Tessa"
+   ]
+  },
+  "3.5E": {
+   "title": "✋ A Mão",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel se levanta, junto ao poço dos contrapesos. As cinco placas estão na sua bolsa, em lascas e decalques. Ele estende a mão aberta e procura em você o parentesco que achou ao pé do fogo."
+    ],
+    [
+     "speech",
+     "— Na planície, você disse que faria. Então faça comigo."
+    ],
+    [
+     "narration",
+     "Tessa vira o rosto para você. Hesa, na subida, para de mexer na corda."
+    ],
+    [
+     "speech",
+     "— Falta uma. Com as seis, eu dou a ordem, e ninguém mais perde uma casa. Por favor."
+    ]
+   ],
+   "buttons": [
+    "🤲 Entregar e Perguntar",
+    "✊ Fechar a Mão",
+    "🧣 Passar a Tessa"
+   ]
+  },
+  "3.5G": {
+   "title": "✋ A Mão",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel se levanta, junto ao poço dos contrapesos, com a mão aberta. As cinco placas estão na sua bolsa."
+    ],
+    [
+     "speech",
+     "— Você me passou a placa sem pensar. Foi o dia mais difícil."
+    ],
+    [
+     "narration",
+     "Ele olha para Tessa, que está a um passo de você, e torna a olhar para a bolsa."
+    ],
+    [
+     "speech",
+     "— Depois perguntou quem pagava. Fui eu que não respondi. Paga quem estiver em cima da Âncora que ceder."
+    ],
+    [
+     "narration",
+     "Hesa vigia a subida. A palma dele, riscada de corda, treme e não se recolhe."
+    ],
+    [
+     "speech",
+     "— Falta uma. Com as seis, ninguém mais perde uma casa. Por favor."
+    ]
+   ],
+   "buttons": [
+    "🤲 Entregar e Perguntar",
+    "✊ Fechar a Mão",
+    "🧣 Passar a Tessa"
+   ]
+  },
+  "3.5H": {
+   "title": "✋ A Mão",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel se levanta, junto ao poço dos contrapesos, com a mão aberta. As cinco placas estão na sua bolsa."
+    ],
+    [
+     "speech",
+     "— Você me passou a placa sem pensar. Foi o dia mais difícil. Pensei que não ia conseguir devolver."
+    ],
+    [
+     "narration",
+     "Ele chega meio passo mais perto, como no banco ao lado do fogo. Tessa vira o rosto para você."
+    ],
+    [
+     "speech",
+     "— E disse que faria. Então faça comigo."
+    ],
+    [
+     "narration",
+     "Hesa, na subida, para de mexer na corda. A palma riscada continua no ar."
+    ],
+    [
+     "speech",
+     "— Falta uma. Ninguém mais perde uma casa. Por favor."
+    ]
+   ],
+   "buttons": [
+    "🤲 Entregar e Perguntar",
+    "✊ Fechar a Mão",
+    "🧣 Passar a Tessa"
+   ]
+  },
+  "3.5A": {
+   "title": "🤲 Por Quê",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você põe a bolsa na mão dele e pergunta por quê. Ele conta sem pular nada: a ronda, a porta, a corda que já levava, a voz de Joel pela fresta. A vila, a tarde, o pão ainda quente debaixo do braço, a estrada acabando num campo."
+    ],
+    [
+     "narration",
+     "Tessa escuta até o nome do irmão pela última vez. Então sobe, sem olhar para você."
+    ],
+    [
+     "narration",
+     "Vocês dormem ao pé do poço. De manhã não há Ansel nem bolsa. Sobre a sua manta, num pano dobrado canto com canto, está a metade maior do pão."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5B": {
+   "title": "✊ A Recusa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você fecha a mão sobre a alça. Ansel olha os seus dedos. O rosto se desfaz, e ele chora de raiva, com os punhos nos joelhos, sem esconder. Sobe calado atrás de vocês."
+    ],
+    [
+     "narration",
+     "De noite, um grito acorda o acampamento. Hesa está caída na subida, segurando o ombro, com o gancho dela no chão. Tentou parar quem descia com a sua bolsa. Ele voltou um passo para olhar o sangue, e correu."
+    ],
+    [
+     "speech",
+     "— Eu vou junto quando for atrás dele. Juro pelo meu irmão."
+    ],
+    [
+     "narration",
+     "É Tessa, apertando o pano na ferida."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5C": {
+   "title": "🧣 O Nome",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você entrega a bolsa a Tessa. Ela vai até a beira e estende o braço sobre o poço, com a alça presa em dois dedos. Ansel cai de joelhos."
+    ],
+    [
+     "speech",
+     "— Fala o nome dele."
+    ],
+    [
+     "narration",
+     "Ele abre a boca e demora. Quando sai, sai inteiro."
+    ],
+    [
+     "speech",
+     "— Joel."
+    ],
+    [
+     "narration",
+     "Os dedos de Tessa não abrem. Ela olha para eles, manda que abram, e o braço começa a voltar. Ansel se levanta, arranca a alça e some por uma fenda da parede antes que Hesa alcance. Tessa continua com os dois dedos curvados no ar."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5I": {
+   "title": "✏️ As Cópias",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ele levou a bolsa. O que ele não sabe é o que está no forro do seu casaco: cinco pedaços de pano riscados a carvão, um por placa, o último feito enquanto Sel abria o registro."
+    ],
+    [
+     "narration",
+     "Você tira os panos e os estende no chão, na ordem das regiões. O carvão borrou nas dobras, e as letras continuam lá. Sel passa o dedo por cima sem encostar, pede a data de cada um e começa a passá-los a limpo."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5J": {
+   "title": "🧠 A Memória",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Com a bolsa levada, não há cópia. Sel senta num degrau com o papel no joelho e pede as frases. Você lembra três, troca a ordem de duas. Rava se lembra de outra, que você repetiu dormindo. Juntam as palavras até nenhum corrigir o outro."
+    ],
+    [
+     "strong",
+     "\"Guardem a porta. Não cortem a ligação. Corrijam o que discordar. Não deixem ninguém parar. Sustentem o peso.\""
+    ],
+    [
+     "narration",
+     "Sel lê as cinco em voz alta, de enfiada. Ninguém fala depois. Ditas juntas, parecem instruções para uma pessoa só."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.6A": {
+   "title": "🏔️ Coração do Colosso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Pela primeira vez em muitos dias não há pó na água. Maro escuta o relato com o estojo fechado no colo. Na parte em que você entrega a bolsa, ele não se mexe. Da janela se vê o rastro de uma carroça, descendo."
+    ],
+    [
+     "speech",
+     "— Eu o mandei embora sem perguntar nada. Você perguntou. Não sei qual dos dois custou mais."
+    ],
+    [
+     "narration",
+     "Ele se levanta com as juntas estalando, abre o armário e arrasta para a mesa uma arca de ferro."
+    ],
+    [
+     "speech",
+     "— O Abrigo está de pé. Leve o que ele guardou de melhor."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.6B": {
+   "title": "🏔️ Coração do Colosso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Hesa está sentada na mesa de Maro, com o ombro enfaixado, reclamando do nó que Rava deu. Maro escuta o relato em pé, sem tirar os olhos da atadura."
+    ],
+    [
+     "speech",
+     "— Ele levou assim mesmo. E feriu quem lhe ensinou o caminho de descida."
+    ],
+    [
+     "narration",
+     "Hesa diz que já caiu de ponte com menos aviso. Ninguém ri. Do lado de fora, Tessa aperta as porcas das rodas, uma por uma. Maro abre o armário e arrasta para a mesa uma arca de ferro."
+    ],
+    [
+     "speech",
+     "— O Abrigo está de pé. Leve o que ele guardou de melhor."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.6C": {
+   "title": "🏔️ Coração do Colosso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa está no degrau, junto à porta de Maro, olhando a própria mão. Abre e fecha. Não entra. Maro escuta o relato baixo, para a voz não passar pela madeira."
+    ],
+    [
+     "speech",
+     "— Ela pensa que falhou. Puseram a bolsa na mão dela na mesma hora em que ouviu como o irmão morreu."
+    ],
+    [
+     "narration",
+     "Ele deixa uma caneca cheia do lado de fora e fecha a porta. Depois abre o armário e arrasta para a mesa uma arca de ferro."
+    ],
+    [
+     "speech",
+     "— O Abrigo está de pé. Leve o que ele guardou de melhor."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.7": {
+   "title": "🏔️ Coração do Colosso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Maro levanta a tampa da arca. Dentro há três volumes em couro de escarpa, amarrados com corda de resgate. Sel confere as etiquetas, cada uma com data e nome, e risca os nomes um por um."
+    ],
+    [
+     "speech",
+     "— Eram de quem subiu e passou adiante. Escolha um. Confira as fivelas antes de cada ponte."
+    ]
+   ],
+   "buttons": [
+    "⚔️ {arma}",
+    "🛡️ {armadura}",
+    "💍 {acessório}",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.8": {
+   "title": "🏔️ Coração do Colosso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Maro fecha a arca. Sel estende sobre ela três mapas dos Confins, de três mãos diferentes. Põe o dedo num lugar onde um desenha estrada, outro água e o terceiro não desenha nada."
+    ],
+    [
+     "speech",
+     "— Um carroceiro viu o homem do pão. Ele foi para onde os mapas param de concordar."
+    ],
+    [
+     "narration",
+     "Maro dobra os três juntos, sem acertar as bordas, e os põe na sua mão."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.9": {
+   "title": "🍞 O Marco",
+   "image": "p25_o_peso_antigo.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "Num marco da estrada, no ponto onde o caminho vira para os Confins, há outro embrulho, preso por uma pedra. O pano está dobrado canto com canto. Dentro, meio pão endurecido pelo frio, a metade maior."
+    ],
+    [
+     "narration",
+     "No tecido, riscado com a unha, há um círculo com traços que saem para os lados, e um deles é mais comprido que os outros. Aponta para o nascente. As rodas da carroça de Tessa descem para o outro lado, sem parada e sem volta."
+    ]
+   ],
+   "buttons": [
+    "⚔️ Desbravar",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.9B": {
+   "title": "🛞 A Carroça",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa espera no ponto onde a estrada vira para os Confins, com a carroça carregada e a chave de roda no cinto. No chão há um pano de pão vazio, que o vento prendeu numa pedra. Ela o pega, sacode as migalhas e guarda no bolso."
+    ],
+    [
+     "speech",
+     "— Ele passou por aqui mancando. Deve ter caído na descida."
+    ],
+    [
+     "narration",
+     "Ela olha o rastro um tempo, sem raiva na voz e sem soltar a chave. Depois puxa a lona e abre lugar no banco."
+    ],
+    [
+     "speech",
+     "— Eu jurei. Quando você for, eu vou."
+    ]
+   ],
+   "buttons": [
+    "⚔️ Desbravar",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.9C": {
+   "title": "🧣 A Alça",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa está sentada num marco, onde a estrada vira para os Confins. Na mão tem a fivela da sua bolsa, que ficou nos dedos dela. Gira a peça de um lado e do outro e não levanta a cabeça."
+    ],
+    [
+     "speech",
+     "— Era só abrir a mão. Segurei pesos a vida toda, e não soube largar um."
+    ],
+    [
+     "narration",
+     "Ela limpa o nariz na manga. Fica mais um pouco, depois se levanta e põe a fivela no bolso."
+    ],
+    [
+     "speech",
+     "— Ele disse o nome. Quero ouvir o resto."
+    ]
+   ],
+   "buttons": [
+    "⚔️ Desbravar",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  }
+ },
+ "diary": {
+  "before": {
+   "act": "As peças pesadas das Várzeas desceram de um lugar alto. Ansel seguiu na frente. Viaje até os Altos Cinéreos e procure por ele no Abrigo do Peso."
+  },
+  "waiting": {
+   "mission": "Sua história continua nos Altos Cinéreos. Volte ao Abrigo do Peso e fale com Maro."
+  },
+  "1": {
+   "act": "A montanha geme, e os cabos puxam pontes que ninguém mandou puxar. Na ponte alta, um turno espera há três gerações que alguém o dispense.",
+   "mission": "Maro quer saber o que segura Hald Brun e os seus na ponte. Desbrave os Altos Cinéreos e procure a formação na neve."
+  },
+  "1.report": {
+   "mission": "O cabo mestre arrebentou, e o pior da queda já passou. Volte ao Abrigo do Peso e fale com Maro."
+  },
+  "2": {
+   "act": "Um turno inteiro guardava uma ponte por causa de ordens sem data. Todas levam o mesmo selo das placas. Houve quem se levantasse contra quem as assinava, e quase nada do que disseram sobrou.",
+   "mission": "Há um arquivo na Bastilha de Carga. Desbrave os Altos Cinéreos e procure o que os Desvelados deixaram."
+  },
+  "2.report": {
+   "mission": "Você leu o manifesto e a nota da Regência, e ouviu de Maro o que ele sabe sobre Ansel. Volte ao Abrigo do Peso e fale com Maro."
+  },
+  "3": {
+   "act": "A Regência de Continuidade governou numa emergência, em segredo. Os Desvelados cobraram o direito de saber. Os Herdeiros expulsaram Ansel Tarn, que queria repetir o que os antigos tentaram. No fundo da montanha, alguma coisa ainda segura o peso.",
+   "mission": "Desbrave os Altos Cinéreos até achar o Coração e enfrente o Colosso Cinéreo."
+  },
+  "3.report": {
+   "mission": "O Colosso caiu, e os contrapesos tomaram a carga. Volte ao Abrigo do Peso e fale com Maro."
+  },
+  "done": {
+   "act": "A quinta placa dizia \"Sustentem o peso\". A Convergência foi sabotada no meio por uma ala radical dos Desvelados. Ansel trancou a porta com Joel dentro, e Tessa ouviu dele. As cinco placas foram embora com Ansel, para onde os mapas param de concordar."
+  }
+ }
+}

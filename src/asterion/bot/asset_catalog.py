@@ -28,6 +28,7 @@ from asterion.domain.story_lair import (
     ARCONTE_LAIR_ID,
     BERCO_LAIR_ID,
     CAMARA_LAIR_ID,
+    COLOSSO_LAIR_ID,
     MATRIZ_LAIR_ID,
 )
 from asterion.domain.veu_bestiary import VEU_CREATURES
@@ -279,7 +280,7 @@ def npc_key(name: str) -> str:
 
 # Pasta das artes de cada ato da história (em ``assets/missions`` e ``assets/maps``).
 _STORY_FOLDERS = {1: "terras do ocaso", 2: "vales dos enforcados", 3: "planicies de nareth",
-                  4: "varzeas carmesins"}
+                  4: "varzeas carmesins", 5: "altos cinereos"}
 # (ato, tela) -> (arte definitiva, o que usar enquanto ela não existe). O arquivo definitivo,
 # posto em ``assets/missions/<pasta>`` ou ``assets/npcs/<pasta>``, entra sozinho.
 _PLACA = "placa_antiga.v01.jpg"
@@ -293,6 +294,8 @@ _MORN = "npc:sera morn"
 _CASA_EDDA = ("a4_a_casa_de_edda.v01.jpg", "p20_o_pulso_sob_a_lama.v04.jpg")
 _NOITE = ("a4_a_noite.v01.jpg", "s22_protocolos_sem_paciente.v01.jpg")
 _EDDA = ("retrato_edda_roan.v01.jpg", "s23_fluxo_de_emergencia.v02.jpg")
+_TESSA_ALTOS = ("retrato_tessa_marn.v01.jpg", "p29_antes_da_convergencia.v04.jpg")
+_PRECIPICIO = ("a5_ansel_no_precipicio.v01.jpg", "p30_o_colosso_cinereo.v01.jpg")
 _STORY_NEW_ART: dict[tuple[int, str], tuple[str, str]] = {
     (1, "3.4"): (_PLACA, "p6_o_vigia_partido.v02.jpg"),
     (2, "0.1"): ("retrato_ansel_tarn.v01.jpg", "vigilia.v01.jpg"),
@@ -326,6 +329,11 @@ _STORY_NEW_ART: dict[tuple[int, str], tuple[str, str]] = {
     (4, "3.4"): (_PLACA, "p24_a_matriz_rubra.v04.jpg"),
     **{(4, s): _NOITE for s in ("3.0A", "3.0B", "3.0C", "3.0E")},
     (4, "item"): ("a4_os_tres_volumes.v01.jpg", _MORN),
+    (5, "0.1"): ("retrato_ansel_tarn.v01.jpg", "abrigo.v01.jpg"),
+    **{(5, s): (_PLACA, "p30_o_colosso_cinereo.v04.jpg") for s in ("3.4", "3.4B")},
+    **{(5, s): _TESSA_ALTOS for s in ("3.0A", "3.0B", "3.0C", "3.0D")},
+    **{(5, f"3.5{s}"): _PRECIPICIO for s in ("", *"ABCDEFGHIJ")},
+    (5, "item"): ("a5_os_tres_volumes.v01.jpg", "npc:maro keln"),
 }
 
 
@@ -957,6 +965,9 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
     matriz_art = "missions/varzeas carmesins/p24_a_matriz_rubra.v04.jpg"
     if (base / matriz_art).is_file():
         images[MATRIZ_LAIR_ID] = f"file:{matriz_art}"
+    colosso_art = "missions/altos cinereos/p30_o_colosso_cinereo.v04.jpg"
+    if (base / colosso_art).is_file():
+        images[COLOSSO_LAIR_ID] = f"file:{colosso_art}"
     for act, folder in _STORY_FOLDERS.items():
         # História em 6 atos: cada cena usa um arquivo exato, o que o roteiro escolheu.
         for screen in story.screens(act).values():

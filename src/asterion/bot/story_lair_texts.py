@@ -4,6 +4,7 @@ from asterion.domain.story_lair import (
     ARCONTE_LAIR_ID,
     BERCO_LAIR_ID,
     CAMARA_LAIR_ID,
+    COLOSSO_LAIR_ID,
     MATRIZ_LAIR_ID,
 )
 
@@ -78,6 +79,20 @@ _A4_WON = _i(
 _A4_LATE = _i(
     "Você demorou demais. A batida se fechou sem você, os anéis giraram e tudo "
     "voltou ao começo. A luta terá de recomeçar do início."
+)
+
+# Coração do Colosso (Ato 5), do documento de 26/12/2026.
+_A5_ENTRY = _i(
+    "O pó cai sem parar das juntas, e o Colosso já se virou para o seu lado sem soltar a "
+    "montanha."
+)
+_A5_WON = _i(
+    "O último golpe parte o esporão do ombro. O braço que sustentava dobra, o teto estala de "
+    "ponta a ponta, e ao longo das paredes as travas dos contrapesos começam a abrir."
+)
+_A5_LATE = _i(
+    "Você demorou demais. O Colosso torna a encaixar o ombro no lugar, os cabos esticam e "
+    "tudo volta ao começo. A luta terá de recomeçar do início."
 )
 
 LAIR_TEXTS = {
@@ -304,6 +319,63 @@ LAIR_TEXTS = {
             ),
         },
     },
+    COLOSSO_LAIR_ID: {
+        "openings": {
+            1: {
+                "solo": (
+                    _i(
+                        "O Colosso tira um braço do teto, e a mão livre desce aberta sobre o "
+                        "lugar onde você está. Ele não vai deixar ninguém chegar perto do que"
+                        " segura."
+                    ),
+                ),
+                "group": (
+                    _i(
+                        "A cabeça enorme passa de um em um. Vocês são mais gente do que ele "
+                        "esperava, e o braço livre já vem varrendo o piso para juntar todos."
+                    ),
+                ),
+            }
+        },
+        "entry": {"solo": _A5_ENTRY, "group": _A5_ENTRY},
+        "brazier": {"solo": "", "group": ""},
+        "completed": {"solo": _A5_WON, "group": _A5_WON},
+        "defeat_final": {
+            "solo": _i(
+                "A mão de basalto fecha em volta de você, levanta sem pressa e leva até a "
+                "boca do poço, longe dos cabos.",
+                "Você acorda na descida, com o corpo moído e pó na boca. Lá embaixo, ele "
+                "voltou a pôr os dois braços no teto."
+            ),
+            "group": _i(
+                "O último de vocês cai, e o braço recolhe os corpos um a um e os arrasta para"
+                " fora dos caminhos de carga.",
+                "Vocês acordam na descida, com o corpo moído e pó na boca. Lá embaixo, ele "
+                "voltou a pôr os dois braços no teto."
+            ),
+        },
+        "expired": {"solo": _A5_LATE, "group": _A5_LATE},
+        "abandon": {
+            "solo": _i(
+                "A descida está às suas costas. Se você sair agora, ele recupera o que "
+                "perdeu, e a luta vai recomeçar do início quando você voltar."
+            ),
+            "group": _i(
+                "A descida está às suas costas. Se você sair agora, os outros continuam sem "
+                "você, e o que acontecer neste poço já não será seu."
+            ),
+        },
+        "left": {
+            "solo": _i(
+                "Você recua até a descida. O Colosso acompanha com a cabeça até você passar "
+                "do último risco, e então devolve o braço ao teto."
+            ),
+            "group": _i(
+                "Você recua até a descida. Lá dentro a luta continua, e cada golpe faz chover"
+                " pedra no seu caminho."
+            ),
+        },
+    },
 }
 LAIR_CLOSED = {
     CAMARA_LAIR_ID: (
@@ -321,5 +393,9 @@ LAIR_CLOSED = {
     MATRIZ_LAIR_ID: (
         "A câmara está quieta. A água escorre devagar pelos anéis parados, e a cama "
         "continua arrumada, sem ninguém."
+    ),
+    COLOSSO_LAIR_ID: (
+        "O poço está quieto. Os contrapesos pendem nos trilhos, esticando os cabos, e o "
+        "gigante continua dobrado de lado, sem nada nas costas."
     ),
 }

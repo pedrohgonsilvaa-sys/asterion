@@ -435,7 +435,9 @@ class StoryService:
                 await reconcile_character_vigor(session, character)
                 spend_action_vigor(character)
                 row = _store(session, character.id, row, story.meet_ansel(state))
-                return StoryView(story.MEET_SCREEN, row.state_version, character.id, row.act)
+                # Do Ato 5 em diante o encontro tem versões por marca.
+                screen = story.variant(state.act, story.MEET_SCREEN, state.marks).screen
+                return StoryView(screen, row.state_version, character.id, row.act)
             if state.kind != "find":
                 return None
             found = story.search(state, self._roll())
