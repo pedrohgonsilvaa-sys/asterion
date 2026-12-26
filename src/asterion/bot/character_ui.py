@@ -9,6 +9,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from asterion.application.character_surfaces import AttributesView, IdentityView
+from asterion.application.story import is_enabled as story_enabled
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import (
     VIGOR_FILL,
@@ -45,7 +46,10 @@ CHARACTER_BUTTONS = (
     ("🎨 Cosméticos", "character:cosmetics"),
     ("📖 História", "character:profile"),
     ("🏆 Feitos", "kb:a"),
+    ("⚒️ Ofícios", "character:professions"),
 )
+# Só com a história ligada (decisão do autor 2026-12-26: o Diário saiu do Oren).
+DIARY_BUTTON = ("📖 Diário", "story:diary")
 
 
 def legacy_applies(view: IdentityView | None) -> bool:
@@ -117,5 +121,13 @@ def render_character(
                 f"🎯 <b>Precisão</b> · {mono(_percent(stats.perception))}",
             )
         )  # fmt: skip
-    rows = pairs([button(label, callback) for label, callback in CHARACTER_BUTTONS])
+    rows = pairs(
+        [
+            button(label, callback)
+            for label, callback in (
+                *CHARACTER_BUTTONS,
+                *((DIARY_BUTTON,) if story_enabled() else ()),
+            )
+        ]
+    )
     return Screen(blocks(*parts), "character", keyboard(*rows, home()), "HTML")

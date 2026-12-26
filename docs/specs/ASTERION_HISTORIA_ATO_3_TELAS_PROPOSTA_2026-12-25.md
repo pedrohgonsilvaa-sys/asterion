@@ -34,13 +34,13 @@ _Ele sopra a água, que já está fria. Do outro lado do pátio, uma mulher de l
 # MISSÃO 1 — A Vila Apagada
 
 ## 1.1 Conversa com Nera
-Imagem: a da Nera (`nera_voss.jpg`) · pelo botão `📕 A Vila Apagada`
+Imagem: a da Nera (`nera_voss.jpg`) · pelo botão `🏚️ A Vila Apagada`
 Bastidor: três versões, pelo que o jogador fez com Joel no Ato 1. Ordem: `folha` (1.1B), `rosto_coberto` (1.1C), todos os outros (1.1A, é a de quem tem `tessa`).
 
 ### 1.1A Tessa confia
 Bastidor: padrão, sem exigir marca
 
-**📕 A Vila Apagada**
+**🏚️ A Vila Apagada**
 
 _Tessa descarrega uma carroça nova, ainda cheirando a serragem, e joga um saco no seu peito antes de dizer oi. Chegou atrasada ao Posto e perdeu a saída da terceira caravana. Nera abre um mapa sobre os barris e prende os cantos com pedras._
 
@@ -57,7 +57,7 @@ _Tessa se encosta ao seu lado, ombro com ombro. Nera estica a corda de medir sob
 ### 1.1B Tessa, com a folha
 Bastidor: marca `folha`
 
-**📕 A Vila Apagada**
+**🏚️ A Vila Apagada**
 
 _Tessa descarrega uma carroça nova, que chegou tarde demais para sair com a terceira caravana. Levanta o queixo quando vê você e pergunta se você tem comido. A folha de Joel continua junto do seu corpo, mole nas dobras. Você ajusta o casaco por cima dela. Nera abre um mapa sobre os barris e prende os cantos com pedras._
 
@@ -74,7 +74,7 @@ _Ansel vem com três canecas. Tessa pega a dela sem olhar de quem, agradece, e v
 ### 1.1C Tessa, distante
 Bastidor: marca `rosto_coberto`
 
-**📕 A Vila Apagada**
+**🏚️ A Vila Apagada**
 
 _Tessa descarrega uma carroça nova. Chegou atrasada ao Posto e perdeu a terceira caravana, e ainda está praguejando quando vê você. A praga para no meio. Ela termina de amarrar a lona, confere o nó duas vezes e sai para o outro lado. Nera abre um mapa sobre os barris e prende os cantos com pedras._
 
@@ -280,13 +280,13 @@ _Talen dobra o mapa pelos vincos antigos, um por um, e o guarda no casaco._
 [ 👣 Continuar ]
 
 ## 1.5 Entrega
-Imagem: a da Nera · pelo botão `📕 A Vila Apagada` · quatro versões
+Imagem: a da Nera · pelo botão `🏚️ A Vila Apagada` · quatro versões
 Bastidor: ordem: `berco_contornado` e `orsk_expulso` (1.5D), `berco_contornado` (1.5C, é a de `orsk_livre`), `nomes_copiados` (1.5B), todos os outros (1.5A, é a de `estrada_aberta`).
 
 ### 1.5A Caravana dos Vales
 Bastidor: padrão, sem exigir marca
 
-**📕 A Vila Apagada**
+**🏚️ A Vila Apagada**
 
 _Nera escreve Três Poços no mapa grande, em letra de imprensa, e sublinha. No portão há barulho de rodas. São três carroças dos Vales, com farinha, lenha e cordame, mandadas por Dara pela estrada que você viu abrir. O carroceiro descarrega sem pedir licença._
 
@@ -303,7 +303,7 @@ _Nera cheira a lenha, que traz letras cortadas na casca, e a põe no chão com m
 ### 1.5B Rota de Iven
 Bastidor: marca `nomes_copiados`
 
-**📕 A Vila Apagada**
+**🏚️ A Vila Apagada**
 
 _Um mensageiro dos Vales espera sentado no chão, com as botas na mão. Traz um estojo de placas de Iven. Nera espalha tudo sobre os barris: uma rota antiga, riscada a estilete, e junto dela folhas e folhas de nomes, copiados um a um._
 
@@ -320,7 +320,7 @@ _Ela lê alguns nomes sem perceber que está lendo em voz alta. Uma cozinheira p
 ### 1.5C Notícias da obra
 Bastidor: marca `berco_contornado` (quem chega aqui tem `orsk_livre`)
 
-**📕 A Vila Apagada**
+**🏚️ A Vila Apagada**
 
 _Nera escreve Três Poços no mapa grande. Tessa puxa um caixote, tira as botas e mostra a lama vermelha que ainda está nas solas. Foi o que a atrasou: veio pela estrada nova dos Vales, a que contorna o Berço._
 
@@ -339,7 +339,7 @@ _Nera já está contando nos dedos._
 ### 1.5D Notícias da obra, sem o cordoeiro
 Bastidor: marcas `berco_contornado` e `orsk_expulso`
 
-**📕 A Vila Apagada**
+**🏚️ A Vila Apagada**
 
 _Nera escreve Três Poços no mapa grande. Tessa puxa um caixote e desamarra as botas sem pressa. Foi o que a atrasou: veio pela estrada nova dos Vales, a que contorna o Berço, e parou duas vezes para consertar amarração._
 
@@ -356,7 +356,7 @@ _Ela passa o polegar numa queimadura de corda, recente, e esconde a mão debaixo
 ## 1.6 Recompensa final
 Imagem: a da Nera · nesta missão não há item para escolher
 
-**📕 A Vila Apagada**
+**🏚️ A Vila Apagada**
 
 _Nera paga sobre um barril, contando as moedas em fileiras de dez, e conta outra vez da direita para a esquerda. Dá a mesma soma, e ela parece aliviada com isso. Empurra a fileira para a sua mão._
 
@@ -375,13 +375,13 @@ _Junto da cisterna, Ansel ensina o menino de Três Poços a partir pão sem faze
 # MISSÃO 2 — O Prumo Torto
 
 ## 2.1 Conversa com Nera, Talen e Kessa
-Imagem: a da Nera · pelo botão `📕 O Prumo Torto` · duas versões
+Imagem: a da Nera · pelo botão `📐 O Prumo Torto` · duas versões
 Bastidor: ordem: `orsk_expulso` (2.1B), todos os outros (2.1A, é a de `orsk_livre`)
 
 ### 2.1A Corda do Vale
 Bastidor: padrão, sem exigir marca
 
-**📕 O Prumo Torto**
+**📐 O Prumo Torto**
 
 _Talen pendura um peso num fio, no meio da tenda. O fio não desce reto. Kessa, a artesã do Posto, testa entre as mãos um rolo de corda que veio dos Vales, com um nó de travessa na ponta, e aprova com um grunhido._
 
@@ -402,7 +402,7 @@ _Nera aperta a fivela da alça sem pedir licença._
 ### 2.1B Corda sem cordoeiro
 Bastidor: marca `orsk_expulso`
 
-**📕 O Prumo Torto**
+**📐 O Prumo Torto**
 
 _Talen pendura um peso num fio, no meio da tenda. O fio não desce reto. Kessa, a artesã do Posto, puxa um rolo que veio dos Vales, e duas pernas da corda se soltam com um estalo seco. Ela joga o rolo no monte do que vira pavio._
 
@@ -626,13 +626,13 @@ _A voz sai inteira, sem o cuidado de sempre. Ele larga o graveto, esfrega os ded
 [ 👣 Continuar ]
 
 ## 2.5 Entrega
-Imagem: a da Nera · pelo botão `📕 O Prumo Torto` · duas versões
+Imagem: a da Nera · pelo botão `📐 O Prumo Torto` · duas versões
 Bastidor: ordem: `livro` (2.5B), todos os outros (2.5A)
 
 ### 2.5A A sala embaixo
 Bastidor: padrão, sem exigir marca
 
-**📕 O Prumo Torto**
+**📐 O Prumo Torto**
 
 _Você descreve o fio, a escada, a sala dos registros. Talen não interrompe. Desenha no chão da tenda, com a ponta da régua, cada linha que você conta, prolonga todas e senta nos calcanhares. Elas passam pelo mesmo quadrado de terra._
 
@@ -649,7 +649,7 @@ _Nera mede a distância no desenho com o polegar e torna a medir._
 ### 2.5B A assinatura
 Bastidor: marca `livro`
 
-**📕 O Prumo Torto**
+**📐 O Prumo Torto**
 
 _Talen recebe o livro com as duas mãos e passa a tarde nele. Prolonga as linhas no chão da tenda e todas cruzam o mesmo quadrado. Depois volta a uma página de quatro anos atrás e a deixa aberta sob uma pedra._
 
@@ -668,7 +668,7 @@ _Nera chama da porta. Quer saber da sala._
 ## 2.6 Recompensa final
 Imagem: a da Nera · nesta missão não há item para escolher
 
-**📕 O Prumo Torto**
+**📐 O Prumo Torto**
 
 _Nera paga de dentro do estojo de marcos, onde as moedas viajam enroladas em pano para não tilintar. Desenrola, conta, confere as duas faces de uma gasta e a troca por outra melhor antes de entregar._
 
@@ -687,13 +687,13 @@ _Perto da cisterna, Ansel cochila sentado, com o caderno no peito e os dedos cru
 # MISSÃO 3 — Câmara do Arconte
 
 ## 3.1 Conversa com Nera e Talen
-Imagem: a da Nera · pelo botão `📕 Câmara do Arconte` · três versões
+Imagem: a da Nera · pelo botão `🧭 Câmara do Arconte` · três versões
 Bastidor: ordem: `brisa_ajuda` (3.1A), `brisa_exposta` (3.1B), todos os outros (3.1C, é a de `talen_deve`)
 
 ### 3.1A Com o mapa de Brisa
 Bastidor: marca `brisa_ajuda`
 
-**📕 Câmara do Arconte**
+**🧭 Câmara do Arconte**
 
 _Brisa abriu na mesa a planta do Observatório, com os xis nos lugares onde o chão engana. Ao lado, Talen pôs a placa dos Vales e acompanha o selo dela com o estilete, sem tocar. Nera lê a planta de pé._
 
@@ -712,7 +712,7 @@ _Nera confere a corda no seu ombro e aperta a fivela._
 ### 3.1B Com os quatro nomes
 Bastidor: marca `brisa_exposta`
 
-**📕 Câmara do Arconte**
+**🧭 Câmara do Arconte**
 
 _Do lado de fora da tenda, Brisa copia mapas sobre um barril, no vento. Ninguém a mandou sair e ninguém a chama para dentro. Pregou na lona, à altura dos olhos, uma folha com quatro nomes. Lá dentro, Talen pôs a placa dos Vales na mesa e acompanha o selo com o estilete._
 
@@ -731,7 +731,7 @@ _Nera confere a corda no seu ombro._
 ### 3.1C Com a correção de Talen
 Bastidor: padrão, sem exigir marca
 
-**📕 Câmara do Arconte**
+**🧭 Câmara do Arconte**
 
 _Na parede da tenda há uma correção nova, com a letra miúda de Talen: onde o mapa dizia nada, leia Três Poços, erro meu. Assinada. Embaixo dela, ele pôs a placa dos Vales sobre a mesa e acompanha o selo com o estilete, sem tocar._
 
@@ -942,13 +942,13 @@ _Saem falando de barris e atalhos. A velha da sopa, que alimenta o Posto há vin
 [ 👣 Continuar ]
 
 ## 3.6 Entrega
-Imagem: a da Nera · pelo botão `📕 Câmara do Arconte` · duas versões
+Imagem: a da Nera · pelo botão `🧭 Câmara do Arconte` · duas versões
 Bastidor: ordem: `segunda_viagem` (3.6B), todos os outros (3.6A)
 
 ### 3.6A O marco conferido
 Bastidor: padrão, sem exigir marca
 
-**📕 Câmara do Arconte**
+**🧭 Câmara do Arconte**
 
 _Nera está medindo o trecho entre o portão e o primeiro marco, que mediu ontem e anteontem. Anota o número, olha para ele, anota outra vez ao lado. Só então enrola a corda e olha para você, das botas à alça da bolsa._
 
@@ -967,7 +967,7 @@ _Levanta, chama Kessa e aponta um baú sob a mesa dos mapas._
 ### 3.6B O pote
 Bastidor: marca `segunda_viagem`
 
-**📕 Câmara do Arconte**
+**🧭 Câmara do Arconte**
 
 _Nera está medindo o trecho entre o portão e o primeiro marco. O pote de Três Poços fica agora na mesa dela, segurando o canto do mapa. Ela fecha a conta, olha para você e não sorri._
 
@@ -986,7 +986,7 @@ _Depois chama Kessa e aponta o baú._
 ## 3.7 Recompensa
 Imagem: a da Nera
 
-**📕 Câmara do Arconte**
+**🧭 Câmara do Arconte**
 
 _Kessa abre o baú com o joelho e tira três volumes enrolados em lona de carroça. Alinha os três pela corda de medir de Nera, confere as fivelas e sopra a poeira de dentro. São peças que caravanas deixaram em pagamento, e uma ela reformou duas vezes._
 
@@ -1014,7 +1014,7 @@ Bastidor: o detalhe do item segue o Molde 7. Atributos vêm do item real.
 ## 3.8 Recompensa final
 Imagem: a da Nera
 
-**📕 Câmara do Arconte**
+**🧭 Câmara do Arconte**
 
 _Kessa torna a enrolar os outros dois e ajusta uma correia da peça escolhida no seu corpo, puxando sem cerimônia. Talen espera ela terminar para abrir sobre o baú o traçado dos canais secos. Todos descem para o mesmo lado e saem pela borda do papel._
 

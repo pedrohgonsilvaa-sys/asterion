@@ -1106,14 +1106,14 @@
 **choice_id:** `PRO_choice_aftermath`
 **future_hook:** `PRO_choice_aftermath->S1`
 **Condição narrativa:** personagem possui `hypothesis_marked` ou `preserves_contradiction`.
-**Oren Cal (rascunho):** Oren percebe que o personagem não transforma imediatamente uma observação em certeza. Para ele, essa cautela torna o relato mais útil, porque uma pergunta preservada pode valer mais do que uma resposta inventada.
+**Oren Cal (rascunho):** Alda percebe que o personagem não transforma imediatamente uma observação em certeza. Para ela, essa cautela torna o relato mais útil, porque uma pergunta preservada pode valer mais do que uma resposta inventada.
 
 ---
 
 **choice_id:** `PRO_choice_aftermath`
 **future_hook:** `PRO_choice_aftermath->S5`
 **Condição narrativa:** personagem possui `pragmatic` ou `risk_accepting`.
-**Oren Cal (rascunho):** Oren percebe que o personagem prefere continuar avançando mesmo quando ainda não existe explicação suficiente. Ele não trata isso como prova de que a interpretação está correta; apenas reconhece que aquela pessoa não costuma esperar certeza absoluta para agir.
+**Oren Cal (rascunho):** Alda percebe que o personagem prefere continuar avançando mesmo quando ainda não existe explicação suficiente. Ela não trata isso como prova de que a interpretação está correta; apenas reconhece que aquela pessoa não costuma esperar certeza absoluta para agir.
 
 ---
 
@@ -1127,14 +1127,14 @@
 **choice_id:** `PRO_choice_first_fire`
 **future_hook:** `PRO_choice_first_fire->S1`
 **Condição narrativa:** personagem possui `community_first` ou `protective`.
-**Oren Cal (rascunho):** Oren percebe que o personagem tende a pensar primeiro nas pessoas afetadas pelo que acontece na estrada. Isso muda a forma como ele apresenta um relato: não apenas como uma curiosidade, mas como algo que pode importar para quem precisa continuar viajando.
+**Oren Cal (rascunho):** Alda percebe que o personagem tende a pensar primeiro nas pessoas afetadas pelo que acontece na estrada. Isso muda a forma como ela apresenta um relato: não apenas como uma curiosidade, mas como algo que pode importar para quem precisa continuar viajando.
 
 ---
 
 **choice_id:** `PRO_choice_first_fire`
 **future_hook:** `PRO_choice_first_fire->S5`
 **Condição narrativa:** personagem possui `risk_accepting` ou `questions_authority`.
-**Oren Cal (rascunho):** Oren entende que o personagem não gosta de aceitar uma explicação simplesmente porque alguém a apresentou como certa. Ele pode discordar da conclusão, mas reconhece que a disposição de questionar precisa ser distinguida de uma prova.
+**Oren Cal (rascunho):** Alda entende que o personagem não gosta de aceitar uma explicação simplesmente porque alguém a apresentou como certa. Ele pode discordar da conclusão, mas reconhece que a disposição de questionar precisa ser distinguida de uma prova.
 
 ---
 

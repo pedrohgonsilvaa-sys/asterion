@@ -12,7 +12,7 @@ from asterion.application.story import DiaryPage, StoryView
 from asterion.bot.asset_catalog import build_asset_images, npc_key, story_art_key
 from asterion.bot.refuge_ui import render_refuge_local, render_region_npc
 from asterion.bot.story_lair_texts import LAIR_CLOSED, LAIR_TEXTS
-from asterion.bot.story_ui import FAR_AWAY, render_diary, render_story
+from asterion.bot.story_ui import FAR_AWAY, render_diary_main, render_story
 from asterion.bot.world_ui import render_adventure
 from asterion.domain import story
 from asterion.domain.region_hubs import NpcRole
@@ -161,17 +161,17 @@ def test_every_path_reaches_the_npc_or_the_lair():
 def test_diary_pages_fit_and_open_on_the_current_act():
     texts = story.diary(2)
     pages = [
-        DiaryPage(1, "Terras do Ocaso", story.diary()["done"]["act"], None, None),
-        DiaryPage(2, "Vales dos Enforcados", texts["1"]["act"], "Cordas na Névoa", None),
+        DiaryPage(1, "Terras do Ocaso", (story.diary()["done"]["act"],), None, None),
+        DiaryPage(2, "Vales dos Enforcados", (texts["1"]["act"],), "Cordas na Névoa", None),
     ]
-    screen = render_diary(tuple(pages))
-    assert "2/2" in screen.text and "🪢 <b>Ato 2</b>" in screen.text
+    screen = render_diary_main(tuple(pages))
+    assert "2/2" in screen.text and "🪢 <b>Ato 2, Vales dos Enforcados</b>" in screen.text
     assert texts["waiting"]["mission"] in screen.text and "Alda" not in screen.text
-    assert "1/2" in render_diary(tuple(pages), 0).text
+    assert "1/2" in render_diary_main(tuple(pages), 0).text
     for moment, found in texts.items():
-        page = DiaryPage(2, "Vales dos Enforcados", found.get("act", texts["1"]["act"]),
+        page = DiaryPage(2, "Vales dos Enforcados", (found.get("act", texts["1"]["act"]),),
                          "Cordas na Névoa", found.get("mission"))
-        assert len(_plain(render_diary((pages[0], page)).text)) <= 1024, moment
+        assert len(_plain(render_diary_main((pages[0], page)).text)) <= 1024, moment
 
 
 def test_lair_texts_are_the_ones_in_the_document():
@@ -195,8 +195,8 @@ def test_lair_texts_are_the_ones_in_the_document():
 
 
 def test_each_region_leader_shows_only_its_own_story():
-    dara = render_region_npc("vde", NpcRole.LEADER, mission="📕 Cordas na Névoa")
-    assert _buttons(dara)["📕 Cordas na Névoa"] == "story:talk"
+    dara = render_region_npc("vde", NpcRole.LEADER, mission="🌫️ Cordas na Névoa")
+    assert _buttons(dara)["🌫️ Cordas na Névoa"] == "story:talk"
     assert "Alda" not in dara.text
     hub = render_refuge_local("vde", ("🍞 Ansel", 2))
     assert _buttons(hub)["🍞 Ansel"] == "story:begin:2"
@@ -238,3 +238,21 @@ def test_every_story_image_exists_in_the_repository():
             image = render_story(StoryView(key, 1, None, act)).image_key
             assert image in images, (act, key, image)
     assert images[BERCO_LAIR_ID].endswith("p12_a_matriarca_das_raizes.v02.jpg")
+
+
+def test_diary_menu_and_empty_sections():
+    from asterion.bot.story_ui import (
+        render_diary_contracts,
+        render_diary_menu,
+        render_diary_side,
+    )
+
+    menu = _buttons(render_diary_menu())
+    assert [data for data in menu.values() if data.startswith("story:")] == [
+        "story:diary:main",
+        "story:diary:side",
+        "story:diary:ctr",
+    ]
+    assert "story:diary:ctr" not in _buttons(render_diary_menu(contracts=False)).values()
+    for screen in (render_diary_side(), render_diary_contracts(())):
+        assert "story:diary" in _buttons(screen).values()

@@ -46,7 +46,18 @@ LAIR_SCREEN = "3.2"
 ITEM_SCREEN = "3.7"
 FINAL_SCREEN = "3.8"
 MEET_SCREEN = "3.9"
-MISSION_EMOJI = "📕"
+# Um emoji por missão principal (decisão do autor 2026-12-26).
+MISSION_EMOJIS = {
+    "Mãos na Fuligem": "🖐️",
+    "A Patrulha sem Voz": "🤐",
+    "Câmara do Poente": "🌇",
+    "Cordas na Névoa": "🌫️",
+    "Quem Dorme Embaixo": "💤",
+    "Berço da Matriarca": "🌳",
+    "A Vila Apagada": "🏚️",
+    "O Prumo Torto": "📐",
+    "Câmara do Arconte": "🧭",
+}
 
 # Tabela aprovada em 2026-12-24: nível de referência, fração de XP(n), fator de C(n).
 _REWARD_LEVEL_OFFSET = {1: 1, 2: 7, 3: 10}
@@ -456,7 +467,8 @@ def mission_of(state: StoryState) -> int:
 
 
 def mission_title(mission: int, act: int = 1) -> str:
-    return f"{MISSION_EMOJI} {ACTS[act].missions[mission][0]}"
+    name = ACTS[act].missions[mission][0]
+    return f"{MISSION_EMOJIS[name]} {name}"
 
 
 def mission_rewards(act: int, mission: int) -> tuple[int, int]:

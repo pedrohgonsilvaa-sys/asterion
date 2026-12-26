@@ -8,14 +8,17 @@ from __future__ import annotations
 from dataclasses import replace
 from html import escape
 
+from asterion.application.contracts import ContractView
 from asterion.application.equipment_view import EquipmentDetailView
 from asterion.application.story import DiaryPage, StoryView
 from asterion.bot.asset_catalog import npc_key, story_art_key
+from asterion.bot.contracts_ui import mission_text
 from asterion.bot.creation_ui import Screen
 from asterion.bot.dungeon_ui import family_key
 from asterion.bot.equipment_ui import render_equipment_detail
 from asterion.bot.item_lines import rarity_emoji, stat_parts
 from asterion.bot.ui_format import (
+    CHARACTER_SKIN,
     back_home,
     blocks,
     button,
@@ -23,6 +26,7 @@ from asterion.bot.ui_format import (
     field,
     home,
     keyboard,
+    mono,
     number,
     page_nav,
     reward_line,
@@ -47,11 +51,19 @@ _NPC = {1: "alda veyr", 2: "dara venn", 3: "nera voss"}
 _FALLBACK_IMAGE = {(1, "2.4"): "p5_a_porta_do_poente.v02.jpg",
                    (1, "3.9"): "p1_vozes_na_estrada.v04.jpg"}
 DIARY_LABEL = "📖 Diário de Missões"
-# Fala do Oren (decisão do autor 2026-12-25).
 DIARY_EMPTY = (
     "— Suas páginas ainda estão em branco. Vá procurar a Alda no Refúgio do Ocaso: ela precisa "
     "de alguém que possa sair pela estrada e fazer uma pergunta."
 )
+# Folga para título, número da página e nome da missão dentro dos 1024 da legenda.
+_DIARY_PAGE_CHARS = 800
+DIARY_MENU_TEXT = (
+    "Um caderno de capa gasta, com o seu nome na primeira folha. Aqui fica o que a estrada "
+    "já contou e o que ainda falta fazer: a história que você segue, os pedidos de quem "
+    "cruzou o seu caminho e os contratos tirados do mural."
+)
+DIARY_SIDE_EMPTY = "Nenhuma missão secundária anotada por enquanto."
+DIARY_CONTRACTS_EMPTY = "Nenhum contrato em andamento."
 DIARY_WAITING = "Alda espera por você no Refúgio do Ocaso. Fale com ela para saber o que vem agora."
 
 
@@ -127,33 +139,95 @@ def render_story_item(view: StoryView, index: int) -> Screen:
     )
 
 
-def render_diary(pages: tuple[DiaryPage, ...], page: int | None = None) -> Screen:
-    """Uma página por ato, em ordem. Sem ``page``, abre na última: a do momento atual."""
-    title = f"<b>{DIARY_LABEL}</b>"
-    intro = f"<i>{escape(story.diary()['intro'], quote=False)}</i>"
-    if not pages:
-        parts, rows = [title, intro, escape(DIARY_EMPTY, quote=False)], []
-    else:
-        if page is None:
-            page = len(pages) - 1
-        page = min(max(page, 0), len(pages) - 1)
-        shown = pages[page]
-        parts = [
-            title,
-            intro,
-            field("📄", "Página", f"{page + 1}/{len(pages)}") if len(pages) > 1 else None,
-            field(story.ACTS[shown.act].region_emoji, f"Ato {shown.act}", shown.region),
-            f"<i>{escape(shown.narration, quote=False)}</i>",
-        ]
+def _diary_screen(parts: list, rows: list) -> Screen:
+    return Screen(blocks(*parts), CHARACTER_SKIN, keyboard(*rows), "HTML")
+
+
+def render_diary_menu(*, contracts: bool = True) -> Screen:
+    """Capa do Diário: o que ele guarda e uma entrada por tipo de missão."""
+    rows = [
+        [button("🌟 Missões Principais", "story:diary:main")],
+        [button("🧭 Missões Secundárias", "story:diary:side")],
+        *([[button("📜 Contratos", "story:diary:ctr")]] if contracts else []),
+        *back_home("character:root"),
+    ]
+    return _diary_screen([f"<b>{DIARY_LABEL}</b>", f"<i>{DIARY_MENU_TEXT}</i>"], rows)
+
+
+def _pages(page: int, total: int, kind: str) -> tuple[list, str | None]:
+    """Botões Anterior/Próxima com Retornar à capa, e a linha ``Página X/Y``."""
+    nav = page_nav(page, total, lambda target: f"story:diary:{kind}:{target}")
+    rows = [*([nav] if nav else []), *back_home("story:diary")]
+    return rows, field("📄", "Página", f"{page + 1}/{total}") if total > 1 else None
+
+
+def _main_pages(pages: tuple[DiaryPage, ...]) -> list[tuple[DiaryPage, list, list]]:
+    """(ato, parágrafos, bloco da missão) de cada página. Um ato longo ocupa mais de uma:
+    a tela é legenda de foto e não pode passar do limite."""
+    result = []
+    for shown in pages:
+        chunks: list[list[str]] = [[]]
+        for text in shown.narration:
+            if chunks[-1] and sum(map(len, chunks[-1])) + len(text) > _DIARY_PAGE_CHARS:
+                chunks.append([])
+            chunks[-1].append(text)
+        mission = []
         if shown.mission is not None:
-            parts.append(field(story.MISSION_EMOJI, "Missão Atual", shown.mission))
             objective = shown.objective or _diary_waiting(shown.act)
-            parts.append(f"<i>{escape(objective, quote=False)}</i>")
-        rows = [
-            [item] for item in page_nav(page, len(pages), lambda target: f"story:diary:{target}")
-        ]
-    rows.extend(back_home("refuge:oren"))
-    return Screen(blocks(*parts), npc_key("oren cal"), keyboard(*rows), "HTML")
+            if sum(map(len, chunks[-1])) + len(objective) > _DIARY_PAGE_CHARS:
+                chunks.append([])
+            emoji = story.MISSION_EMOJIS[shown.mission]
+            mission = [
+                field(emoji, "Missão Atual", shown.mission),
+                f"<i>{escape(objective, quote=False)}</i>",
+            ]
+        for index, chunk in enumerate(chunks):
+            told = [f"<i>{escape(text, quote=False)}</i>" for text in chunk]
+            result.append((shown, told, mission if index == len(chunks) - 1 else []))
+    return result
+
+
+def render_diary_main(pages: tuple[DiaryPage, ...], page: int | None = None) -> Screen:
+    """Atos em ordem. Sem ``page``, abre na última: a do momento atual."""
+    title = "<b>🌟 Missões Principais</b>"
+    if not pages:
+        return _diary_screen(
+            [title, f"<i>{escape(DIARY_EMPTY, quote=False)}</i>"], back_home("story:diary")
+        )
+    screens = _main_pages(pages)
+    page = len(screens) - 1 if page is None else min(max(page, 0), len(screens) - 1)
+    shown, told, mission = screens[page]
+    rows, number_line = _pages(page, len(screens), "main")
+    act = story.ACTS[shown.act]
+    heading = f"{act.region_emoji} <b>Ato {shown.act}, {escape(shown.region)}</b>"
+    return _diary_screen([title, number_line, heading, *told, *mission], rows)
+
+
+def render_diary_side() -> Screen:
+    """O jogo ainda não tem missões secundárias."""
+    return _diary_screen(
+        ["<b>🧭 Missões Secundárias</b>", f"<i>{DIARY_SIDE_EMPTY}</i>"], back_home("story:diary")
+    )
+
+
+def render_diary_contracts(views: tuple[ContractView, ...], page: int = 0) -> Screen:
+    """Um contrato aceito por página."""
+    title = "<b>📜 Contratos</b>"
+    if not views:
+        return _diary_screen([title, f"<i>{DIARY_CONTRACTS_EMPTY}</i>"], back_home("story:diary"))
+    page = min(max(page, 0), len(views) - 1)
+    view = views[page]
+    rows, number_line = _pages(page, len(views), "ctr")
+    done = "✅ " if view.progress >= view.target else ""
+    parts = [
+        title,
+        number_line,
+        f"{done}<b>{escape(view.definition.name)}</b>",
+        f"<i>{escape(view.definition.description, quote=False)}</i>",
+        f"<i>{mission_text(view.definition)}</i>",
+        f"🎯 {escape(view.definition.creature_name)} · {mono(f'{view.progress}/{view.target}')}",
+    ]
+    return _diary_screen(parts, rows)
 
 
 def render_story(view: StoryView) -> Screen:

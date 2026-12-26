@@ -11,7 +11,7 @@ from asterion.application.story import DiaryPage, StoryView
 from asterion.bot.asset_catalog import build_asset_images, npc_key, story_art_key
 from asterion.bot.refuge_ui import render_refuge_local, render_region_npc
 from asterion.bot.story_lair_texts import LAIR_CLOSED, LAIR_TEXTS
-from asterion.bot.story_ui import FAR_AWAY, render_diary, render_story
+from asterion.bot.story_ui import FAR_AWAY, render_diary_main, render_story
 from asterion.bot.world_ui import render_adventure
 from asterion.domain import story
 from asterion.domain.region_hubs import NpcRole
@@ -173,12 +173,12 @@ def test_every_screen_is_reachable():
 
 def test_diary_pages_fit():
     texts = story.diary(3)
-    first = DiaryPage(1, "Terras do Ocaso", story.diary()["done"]["act"], None, None)
+    first = DiaryPage(1, "Terras do Ocaso", (story.diary()["done"]["act"],), None, None)
     for moment, found in texts.items():
-        page = DiaryPage(3, "Planícies de Nareth", found.get("act", texts["1"]["act"]),
+        page = DiaryPage(3, "Planícies de Nareth", (found.get("act", texts["1"]["act"]),),
                          "A Vila Apagada", found.get("mission"))
-        screen = render_diary((first, page))
-        assert "🌾 <b>Ato 3</b>" in screen.text
+        screen = render_diary_main((first, page))
+        assert "🌾 <b>Ato 3, Planícies de Nareth</b>" in screen.text
         assert len(_plain(screen.text)) <= 1024, moment
     assert set(texts) == set(story.diary(2))
 
@@ -203,8 +203,8 @@ def test_lair_texts_are_the_ones_in_the_document():
 
 
 def test_nera_and_the_nareth_hub_show_the_story():
-    nera = render_region_npc("nareth", NpcRole.LEADER, mission="📕 A Vila Apagada")
-    assert _buttons(nera)["📕 A Vila Apagada"] == "story:talk"
+    nera = render_region_npc("nareth", NpcRole.LEADER, mission="🏚️ A Vila Apagada")
+    assert _buttons(nera)["🏚️ A Vila Apagada"] == "story:talk"
     hub = render_refuge_local("nareth", ("🍞 Ansel", 3))
     assert _buttons(hub)["🍞 Ansel"] == "story:begin:3"
     adventure = render_adventure("nareth", ACT.lair_label)

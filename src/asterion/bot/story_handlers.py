@@ -5,6 +5,8 @@ from __future__ import annotations
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
+from asterion.application.contracts import ContractService
+from asterion.application.contracts import is_enabled as contracts_enabled
 from asterion.application.dungeons import DungeonService
 from asterion.application.foreground import has_foreground_for_actor
 from asterion.application.road import RoadService
@@ -16,16 +18,20 @@ from asterion.bot.road_ui import render_road
 from asterion.bot.story_ui import (
     FAR_AWAY,
     STALE,
-    render_diary,
+    render_diary_contracts,
+    render_diary_main,
+    render_diary_menu,
+    render_diary_side,
     render_story,
     render_story_item,
 )
+from asterion.bot.world_ui import render_adventure
 from asterion.domain import story
 from asterion.domain.region_hubs import REGION_HUBS, NpcRole
 from asterion.domain.story import StoryError
 from asterion.domain.story_lair import LAIR_ACT
 
-ACCEPTED = "📕 Missão aceita. Desbrave para seguir a história."
+ACCEPTED = "✍️ Missão aceita. Desbrave para seguir a história."
 
 
 def story_router(
@@ -33,6 +39,7 @@ def story_router(
     road: RoadService,
     images: dict[str, str],
     dungeons: DungeonService | None = None,
+    contracts: ContractService | None = None,
 ) -> Router:
     router = Router(name="story")
     router.callback_query.filter(F.message.chat.type == "private")
@@ -64,8 +71,18 @@ def story_router(
     async def handle(query: CallbackQuery, actor: int, parts: list[str]) -> str | None:
         """Executa a ação e desenha a tela. Devolve um aviso para o alerta, se houver."""
         if parts[1] == "diary":
-            page = int(parts[2]) if len(parts) > 2 else None
-            screen = render_diary(await service.diary(actor), page)
+            # ``story:diary`` é a capa; ``story:diary:<seção>:<página>``, cada seção.
+            section = parts[2] if len(parts) > 2 else None
+            page = int(parts[3]) if len(parts) > 3 else None
+            with_contracts = contracts is not None and contracts_enabled()
+            if section == "main":
+                screen = render_diary_main(await service.diary(actor), page)
+            elif section == "side":
+                screen = render_diary_side()
+            elif section == "ctr" and with_contracts:
+                screen = render_diary_contracts(await contracts.mine(actor), page or 0)
+            else:
+                screen = render_diary_menu(contracts=with_contracts)
             await present(query.message, screen, images, edit=True)
             return None
         blocking = await close_result(actor)
@@ -129,8 +146,11 @@ def story_router(
         else:
             raise StoryError("stale")
         if view is None:
-            # A parte de fora acabou: falta voltar ao refúgio e contar ao NPC do ato.
-            await show_npc(query, actor)
+            # A parte de fora acabou. O jogador volta à Aventura e vai por conta própria
+            # contar ao NPC do ato (decisão do autor 2026-12-26).
+            region = story.ACTS[await service.act(actor)].region
+            screen = render_adventure(region, await service.lair_button(actor))
+            await present(query.message, screen, images, edit=True)
             return None
         await present(query.message, render_story(view), images, edit=True)
         return None

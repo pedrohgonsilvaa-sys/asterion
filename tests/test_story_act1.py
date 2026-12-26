@@ -74,7 +74,7 @@ async def _pick(story, label):
 @pytest.mark.asyncio
 async def test_full_missions_1_and_2_pay_once(database):
     character_id, sessions, story, road = await _start(database)
-    assert await story.mission_button(ACTOR) == "📕 Mãos na Fuligem"
+    assert await story.mission_button(ACTOR) == "🖐️ Mãos na Fuligem"
     talk = await story.talk(ACTOR)
     assert talk.screen == "1.1"
     await story.accept(ACTOR, talk.version)
@@ -212,7 +212,7 @@ async def test_buttons_from_alda_to_the_first_scene(database, monkeypatch):
         return shown[-1].text
 
     assert "Alda, a Guardiã" in await tap(data="refuge:alda")
-    assert "Mãos na Fuligem" in await tap("📕 Mãos na Fuligem")
+    assert "Mãos na Fuligem" in await tap("🖐️ Mãos na Fuligem")
     await tap("✍️ Aceitar Missão")
     assert "As Pedras" in await tap(data="tdo:explore")
     assert "A Marca" in await tap("🖐️ Tocar a Marca")

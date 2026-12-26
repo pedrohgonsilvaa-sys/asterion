@@ -148,26 +148,30 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
                     won = await _win_current_encounter(dungeons, sessions, ACTOR, view)
                     shown.append(render_dungeons(won))
 
-    assert "em branco" in await tap(data="story:diary")
-    for mission in ("📕 Mãos na Fuligem", "📕 A Patrulha sem Voz"):
+    assert "em branco" in await tap(data="story:diary:main")
+    for mission in ("🖐️ Mãos na Fuligem", "🤐 A Patrulha sem Voz"):
         await tap(data="refuge:alda")
         await tap(mission)
         await tap("✍️ Aceitar Missão")
-        assert mission.removeprefix("📕 ") in await tap(data="story:diary")
+        assert mission.partition(" ")[2] in await tap(data="story:diary:main")
         await tap(data="tdo:explore")
         await scenes()
+        assert "Aventura" in shown[-1].text
+        await tap(data="refuge:alda")
         assert "Alda, a Guardiã" in shown[-1].text
         await tap(mission)
         assert "Recompensas" in await tap("✅ Concluir Missão")
 
     await tap("↩️ Retornar")
-    await tap("📕 Câmara do Poente")
+    await tap("🌇 Câmara do Poente")
     await tap("✍️ Aceitar Missão")
     await tap(data="tdo:explore")
     await tap("👤 Solo")
     await scenes()
+    assert "Aventura" in shown[-1].text
+    await tap(data="refuge:alda")
     assert "Alda, a Guardiã" in shown[-1].text
-    await tap("📕 Câmara do Poente")
+    await tap("🌇 Câmara do Poente")
     text = await tap("✅ Concluir Missão")
     assert "Três coisas esperam" in text and text.count("🟣") == 3 and "XP" not in text
     weapon, armor, jewel, menu = labels()
@@ -185,18 +189,18 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
     await tap("↩️ Retornar")
     assert labels() == [weapon, armor, jewel, menu]
     await tap(data="refuge:alda")
-    await tap("📕 Câmara do Poente")
+    await tap("🌇 Câmara do Poente")
     await tap(weapon)
     paid = await tap("✅ Escolher Item")
     assert "225 XP" in paid and "50 Coroas" in paid
     assert f"🟣 <code>{weapon.removeprefix('⚔️ ')}</code>" in paid
     await tap("↩️ Retornar")
-    assert "📕 Câmara do Poente" not in labels()
+    assert "🌇 Câmara do Poente" not in labels()
 
     assert "Metade do Pão" in await tap(data="tdo:explore")
-    diary = await tap(data="story:diary")
+    diary = await tap(data="story:diary:main")
     # O Diário abre em "Antes da Vigília" (Ato 2); o Ato 1 concluído fica na página anterior.
-    assert "2/2" in diary and "Missão Atual" not in diary and "Antes" not in diary
+    assert re.search(r"(\d+)/\1<", diary) and "Missão Atual" not in diary and "Antes" not in diary
     assert "procure por ele perto do braseiro" in diary
     diary = await tap("◀️ Anterior")
     assert "Missão Atual" not in diary and "Guardem a porta" in diary

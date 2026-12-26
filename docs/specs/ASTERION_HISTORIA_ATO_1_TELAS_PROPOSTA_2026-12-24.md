@@ -16,7 +16,7 @@
 
 ## 1.1 Conversa com Alda (já aprovada)
 
-**📕 Mãos na Fuligem**
+**🖐️ Mãos na Fuligem**
 
 _O tinteiro ainda rola quando você chega à mesa. A tinta já tomou metade do livro de contas e pinga no chão. Do outro lado, uma mulher com casaco de carroceira mantém as duas mãos espalmadas na madeira, com os dedos pretos até a segunda junta. Alda vira o livro de lado para escorrer e fala sem erguer os olhos._
 
@@ -239,9 +239,9 @@ _Ansel responde que foi com a mãe. Vael faz que sim com a cabeça, e ninguém f
 [ 👣 Continuar ]
 
 ## 1.5 Entrega
-Imagem: a da Alda · pelo botão `📕 Mãos na Fuligem`
+Imagem: a da Alda · pelo botão `🖐️ Mãos na Fuligem`
 
-**📕 Mãos na Fuligem**
+**🖐️ Mãos na Fuligem**
 
 _O portão se abre antes de você bater. Alda está com a lamparina na mão e conta quem chega, como faz todas as noites. A luz fica um instante a mais no espaço vazio atrás de Ansel. Ela manda trazer um banco, água quente e pano limpo._
 
@@ -262,13 +262,13 @@ _Alda deixa a frase em paz. Sublinha uma palavra no livro, ruínas, e vira a pá
 ## 1.6 Recompensa final
 Imagem: a da Alda · nesta missão não há item para escolher
 
-**📕 Mãos na Fuligem**
+**🖐️ Mãos na Fuligem**
 
 _Alda abre a gaveta e separa as moedas em duas pilhas. Empurra uma para você e guarda a outra num envelope, para quem ainda não voltou. É um costume antigo da casa, e o maço de envelopes na gaveta está grosso._
 
 — Coma alguma coisa. Amanhã tem ruína.
 
-_Perto do braseiro, Ansel parte o pão dele em dois e oferece a metade maior a Tessa. Ela olha o pão, olha para ele e aceita. Do outro lado da sala, Oren molha a pena e abre o seu livro numa página nova._
+_Perto do braseiro, Ansel parte o pão dele em dois e oferece a metade maior a Tessa. Ela olha o pão, olha para ele e aceita. Do outro lado da sala, Alda molha a pena e abre o livro de contas numa página nova._
 
 **🎁 Recompensas:**
 
@@ -281,7 +281,7 @@ _Perto do braseiro, Ansel parte o pão dele em dois e oferece a metade maior a T
 ### 1.6B Mesma tela, para quem achou a bolsa
 Bastidor: marca BOLSA. Troca só a segunda narração
 
-**📕 Mãos na Fuligem**
+**🖐️ Mãos na Fuligem**
 
 _Alda abre a gaveta e separa as moedas em duas pilhas. Empurra uma para você e guarda a outra num envelope, para quem ainda não voltou. É um costume antigo da casa, e o maço de envelopes na gaveta está grosso._
 
@@ -302,11 +302,11 @@ _Você entrega a bolsa a Tessa, e ela reconhece a fivela antes de tocar no couro
 # MISSÃO 2 — A Patrulha sem Voz
 
 ## 2.1 Conversa com Alda, Ansel e Vael
-Imagem: a da Alda · pelo botão `📕 A Patrulha sem Voz`
+Imagem: a da Alda · pelo botão `🤐 A Patrulha sem Voz`
 
-**📕 A Patrulha sem Voz**
+**🤐 A Patrulha sem Voz**
 
-_Três cabeças se inclinam sobre o mapa de Alda, e nenhuma concorda com as outras. Oren trouxe cópias de uma inscrição velha. Vael prende o canto do papel com a ponta do bastão. Na beira da mesa, Ansel descansa a perna e aponta as ruínas sem precisar procurar._
+_Três cabeças se inclinam sobre o mapa de Alda, e nenhuma concorda com as outras. Ansel espalhou cópias de uma inscrição velha. Vael prende o canto do papel com a ponta do bastão. Sentado na beira da mesa, ele descansa a perna e aponta as ruínas sem precisar procurar._
 
 — Eles passam aqui, aqui e aqui. Sempre no mesmo passo.
 
@@ -544,7 +544,7 @@ Imagem: a da Alda · uma versão para cada escolha feita com Joel
 
 ### 2.5A Para quem abriu a folha
 
-**📕 A Patrulha sem Voz**
+**🤐 A Patrulha sem Voz**
 
 _Tessa está sentada no degrau do portão quando você aparece na estrada. Ela não se levanta. Olha o seu rosto, e é ali que fica sabendo._
 
@@ -564,7 +564,7 @@ _Alda senta ao lado de Tessa no degrau, coisa que ninguém no Refúgio a viu faz
 
 ### 2.5B Para quem carregou Joel
 
-**📕 A Patrulha sem Voz**
+**🤐 A Patrulha sem Voz**
 
 _Tessa vem ao seu encontro antes do portão. Põe a mão na nuca do irmão, arruma o cabelo dele, reclama baixinho que está sem o lenço. Depois pega o outro braço e ajuda a carregar. Só quando ele está deitado no banco comprido, perto do braseiro, ela dá as costas a todos e chora._
 
@@ -580,7 +580,7 @@ _Alda estende uma manta sobre Joel e dobra a beirada, com o mesmo cuidado que us
 
 ### 2.5C Para quem cobriu o rosto
 
-**📕 A Patrulha sem Voz**
+**🤐 A Patrulha sem Voz**
 
 _Ansel apressou o passo na última subida. Quando você chega ao portão, Tessa já sabe. Está de pé no meio do pátio, com o rosto seco, e olha para as suas mãos vazias._
 
@@ -597,9 +597,9 @@ _Ninguém responde por você. Vael já tirou uma padiola do depósito e escolhe 
 ## 2.6 Recompensa final
 Imagem: a da Alda · nesta missão não há item para escolher
 
-**📕 A Patrulha sem Voz**
+**🤐 A Patrulha sem Voz**
 
-_As moedas já estavam separadas. Alda as põe na sua mão, fecha os seus dedos por cima e não comenta quando você demora a guardá-las. Num canto da sala, Oren copia de memória o que você contou do corredor e risca o desenho duas vezes._
+_As moedas já estavam separadas. Alda as põe na sua mão, fecha os seus dedos por cima e não comenta quando você demora a guardá-las. Num canto da sala, Ansel copia de memória o que você contou do corredor e risca o desenho duas vezes._
 
 — Durma. O que está lá embaixo já esperou muito. Espera mais uma noite.
 
@@ -615,12 +615,12 @@ _Mais tarde, o pátio esvazia. Ansel deixou o pão dele inteiro no degrau onde T
 
 # MISSÃO 3 — Câmara do Poente
 
-## 3.1 Conversa com Alda e Oren
-Imagem: a da Alda · pelo botão `📕 Câmara do Poente`
+## 3.1 Conversa com Alda e Ansel
+Imagem: a da Alda · pelo botão `🌇 Câmara do Poente`
 
-**📕 Câmara do Poente**
+**🌇 Câmara do Poente**
 
-_Oren espalhou as cópias da inscrição sobre a mesa de Alda e alinha as bordas com a unha. Passou a noite nisso: há três velas gastas ao lado dele. Quando você se aproxima, ele gira a última folha para o seu lado e põe o dedo perto de uma palavra, sem encostar na tinta._
+_Ansel espalhou as cópias da inscrição sobre a mesa de Alda e alinha as bordas com a unha. Passou a noite nisso: há três velas gastas ao lado dele. Quando você se aproxima, ele gira a última folha para o seu lado e põe o dedo perto de uma palavra, sem encostar na tinta._
 
 — Se a leitura estiver correta, o nome é "Âncora". Não sabemos o que ancorava.
 
@@ -628,7 +628,7 @@ _Alda lê por cima do ombro dele, de testa franzida, e devolve a folha ao lugar.
 
 — Eu sei o que faz agora. Mata quem chega perto.
 
-_Oren junta as folhas e bate a pilha na mesa até ficar reta. Escolhe uma e a entrega a você, dobrada._
+_Ansel junta as folhas e bate a pilha na mesa até ficar reta. Escolhe uma e a entrega a você, dobrada._
 
 — Vá com cuidado. E não transforme um nome em resposta.
 
@@ -714,11 +714,11 @@ Imagem: `p6_o_vigia_partido.v01.jpg`
 
 **🚪 A Decisão**
 
-_Vael desceu com duas escoras e uma barra de ferro. Oren veio atrás, com papel debaixo do braço, e já se ajoelhou diante da placa. Tessa parou na entrada, onde o irmão ficou, com a mão espalmada sobre os riscos da madeira. A folha torta foi erguida. Agora a porta fecha, e também abre._
+_Vael desceu com duas escoras e uma barra de ferro. Ansel veio atrás, mancando, com papel debaixo do braço, e já se ajoelhou diante da placa. Tessa parou na entrada, onde o irmão ficou, com a mão espalmada sobre os riscos da madeira. A folha torta foi erguida. Agora a porta fecha, e também abre._
 
 — Alda mandou dizer que é para trancar. Já riscou nomes demais por causa desta sala.
 
-_Oren responde a Vael sem erguer os olhos do papel._
+_Ansel responde a Vael sem erguer os olhos do papel._
 
 — Fechada, ela não ensina nada. Se eu puder copiar tudo, talvez a próxima não mate ninguém.
 
@@ -737,7 +737,7 @@ _As duas folhas se encontram com um baque surdo. Vael passa a barra de ferro e c
 
 — Fechada direito. Alda vai dormir melhor.
 
-_Oren guarda no casaco o que conseguiu copiar. Falta um pedaço, embaixo, onde a rachadura comeu as letras, e ele olha para a porta como quem perdeu a hora de um barco. Não reclama. Anota a data no canto da folha e assopra._
+_Ansel guarda no casaco o que conseguiu copiar. Falta um pedaço, embaixo, onde a rachadura comeu as letras, e ele olha para a porta como quem perdeu a hora de um barco. Não reclama. Anota a data no canto da folha e assopra._
 
 [ 👣 Continuar ]
 
@@ -746,11 +746,11 @@ Bastidor: Ato 2, Iven já conhece a placa. Ato 6, a cópia completa a ordem
 
 **📝 A Cópia**
 
-_Oren pede luz e ganha três lampiões. Copia a placa, depois a parede, depois o desenho do sulco, com a língua presa entre os dentes. Vael escolhe quem vai ficar de guarda na porta aberta e não gosta de nenhum dos nomes que escolhe._
+_Ansel pede luz e ganha três lampiões. Copia a placa, depois a parede, depois o desenho do sulco, com a língua presa entre os dentes. Vael escolhe quem vai ficar de guarda na porta aberta e não gosta de nenhum dos nomes que escolhe._
 
 — Cada noite disto é gente que falta no portão. Alda vai cobrar, e com razão.
 
-_Já é tarde quando Oren acha a linha que a rachadura escondia. Sopra o pó, encosta o nariz na pedra e escreve devagar. Não lê em voz alta. Dobra a folha e a põe no bolso de dentro, separada das outras._
+_Já é tarde quando Ansel acha a linha que a rachadura escondia. Sopra o pó, encosta o nariz na pedra e escreve devagar. Não lê em voz alta. Dobra a folha e a põe no bolso de dentro, separada das outras._
 
 [ 👣 Continuar ]
 
@@ -763,13 +763,13 @@ _Tessa demora. Quando fala, já resolveu tudo, e dá ordens a Vael como se ele f
 
 — Ele já ficou no escuro uma vez. Chega.
 
-_Oren perde a sala, Alda vai perder o óleo, e ninguém discute. É Tessa quem acende o pavio. A luz alcança os riscos rentes ao chão, e ela se abaixa e deixa a mão ali por um tempo. Na volta, sobe na carroça e abre espaço no banco para você._
+_Ansel perde a sala, Alda vai perder o óleo, e ninguém discute. É Tessa quem acende o pavio. A luz alcança os riscos rentes ao chão, e ela se abaixa e deixa a mão ali por um tempo. Na volta, sobe na carroça e abre espaço no banco para você._
 
 [ 👣 Continuar ]
 
 ## 3.6 Entrega (já aprovada)
 
-**📕 Câmara do Poente**
+**🌇 Câmara do Poente**
 
 _Alda reconhece os seus passos e larga a pena antes de você chegar à mesa. A mancha de tinta continua ali, esfregada com areia até ficar parda. Ela olha as suas botas, depois olha por cima do seu ombro, para quem veio e para quem falta. Não pergunta por Joel. Puxa um banco com o pé e enche um copo._
 
@@ -789,7 +789,7 @@ _Ela sopra a tinta e espera secar. Depois fecha o livro, se levanta e destranca 
 
 ## 3.7 Recompensa (já aprovada)
 
-**📕 Câmara do Poente**
+**🌇 Câmara do Poente**
 
 _Três coisas esperam sobre a mesa, embrulhadas em pano grosso e amarradas com barbante. Uma fez a madeira ranger quando Alda a pousou; outra caberia no seu bolso. O pano cheira a óleo e a baú fechado. Só uma vai com você, e as outras voltam para a prateleira._
 
@@ -814,7 +814,7 @@ O detalhe do item segue o Molde 7.
 
 ## 3.8 Recompensa final (já aprovada)
 
-**📕 Câmara do Poente**
+**🌇 Câmara do Poente**
 
 _O barbante cede, e Alda recolhe os outros dois embrulhos sem comentar a sua escolha. A peça está mais fria que a sala e esquenta aos poucos na sua mão. Alguém cuidou dela por muito tempo: dá para ver onde o pano passou mais vezes._
 

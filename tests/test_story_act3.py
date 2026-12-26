@@ -142,8 +142,8 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
                 won = await _win_current_encounter(dungeons, sessions, ACTOR, view)
                 shown.append(render_dungeons(won))
 
-    diary = await tap(data="story:diary")
-    assert "3/3" in diary and "procure por ele no Posto" in diary
+    diary = await tap(data="story:diary:main")
+    assert re.search(r"(\d+)/\1<", diary) and "procure por ele no Posto" in diary
     await tap(data="refuge:local")
     assert "Guardei o seu lugar" in await tap("🍞 Ansel")
     row = await _row(sessions, character_id)
@@ -151,30 +151,34 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
     await tap(data="refuge:local")
     assert "🍞 Ansel" not in labels()
 
-    for mission in ("📕 A Vila Apagada", "📕 O Prumo Torto"):
+    for mission in ("🏚️ A Vila Apagada", "📐 O Prumo Torto"):
         await tap(data="refuge:alda")
         assert "Nera" in shown[-1].text
         await tap(mission)
         await tap("✍️ Aceitar Missão")
         assert "Nera" in shown[-1].text
-        diary = await tap(data="story:diary")
-        assert "3/3" in diary and mission.removeprefix("📕 ") in diary
+        diary = await tap(data="story:diary:main")
+        assert re.search(r"(\d+)/\1<", diary) and mission.partition(" ")[2] in diary
         await tap(data="tdo:explore")
         await scenes()
+        assert "Aventura" in shown[-1].text
+        await tap(data="refuge:alda")
         assert "Nera" in shown[-1].text
         await tap(mission)
         assert "Recompensas" in await tap("✅ Concluir Missão")
 
     await tap("↩️ Retornar")
-    await tap("📕 Câmara do Arconte")
+    await tap("🧭 Câmara do Arconte")
     await tap("✍️ Aceitar Missão")
     await tap(data="tdo:explore")
     await tap(data="adv:hub")
     await tap("🧭 Câmara do Arconte")
     assert "As Linhas" in await tap("👤 Solo")
     await scenes()
+    assert "Aventura" in shown[-1].text
+    await tap(data="refuge:alda")
     assert "Nera" in shown[-1].text
-    await tap("📕 Câmara do Arconte")
+    await tap("🧭 Câmara do Arconte")
     text = await tap("✅ Concluir Missão")
     assert text.count("🟣") == 3 and ("Equipa no Nv. 30" in text) is (level < 30)
     weapon, armor, jewel, _menu = labels()
@@ -188,8 +192,9 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
 
     assert "Pão Repartido" in await tap(data="tdo:explore")
     assert (await _row(sessions, character_id)).node == "done:3"
-    diary = await tap(data="story:diary")
-    assert "3/3" in diary and "Missão Atual" not in diary and "guardas quebrados" in diary
+    diary = await tap(data="story:diary:main")
+    assert re.search(r"(\d+)/\1<", diary) and "Missão Atual" not in diary
+    assert "guardas quebrados" in diary
 
     assert fights == (0 if choices is CALM else 4)
     async with sessions() as session:
