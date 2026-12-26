@@ -31,6 +31,7 @@ from asterion.application.road import (
     CHARNECA,
     NARETH_POSTO,
     RUINS,
+    VARZEAS_PORTO,
     VDE_VIGILIA,
     RoadService,
 )
@@ -221,6 +222,7 @@ from asterion.domain.story_lair import (
     BERCO_LAIR_ID,
     CAMARA_LAIR_ID,
     LAIR_ACT,
+    MATRIZ_LAIR_ID,
     create_lair_combat,
     is_lair,
     lair_encounter_specs,
@@ -807,12 +809,35 @@ LAIR_FAMILIES = {
         region_display="Planícies de Nareth",
         encounter_count=1,
     ),
+    MATRIZ_LAIR_ID: DungeonFamily(
+        MATRIZ_LAIR_ID,
+        "Câmara da Matriz",
+        "",
+        VARZEAS_PORTO,
+        "Porto da Salmoura",
+        "",
+        "",
+        "",
+        "story:lair:",
+        "dungeon_story_lair_encounter",
+        "story-1.0",
+        GALLERIES_RULESET_VERSION,
+        40,
+        "codex.location.camara_da_matriz",
+        "material.varzeas.nucleo_matriz_rubra",
+        "Pulso Rubro",
+        "recipe.varzeas.matriz.regulacao",
+        "",
+        region_display="Várzeas Carmesins",
+        encounter_count=1,
+    ),
 }
 # Prêmio do chefe de cada ato: criatura do marco de XP e nome da receita na tela.
 _LAIR_PRIZES = {
     1: ("vigia_partido", "Eco do Vigia Partido"),
     2: ("matriarca_raizes", "Seiva da Matriarca"),
     3: ("arconte_invertido", "Calibração do Arconte"),
+    4: ("matriz_rubra", "Regulação da Matriz"),
 }
 ALL_FAMILIES = DUNGEON_FAMILIES | LAIR_FAMILIES
 

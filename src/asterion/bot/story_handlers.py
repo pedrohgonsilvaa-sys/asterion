@@ -58,7 +58,7 @@ def story_router(
         return None
 
     async def show_npc(query: CallbackQuery, actor: int) -> None:
-        """O NPC do ato: Alda no Ato 1, Dara no Ato 2, Nera no Ato 3."""
+        """O NPC do ato: Alda no Ato 1, Dara no Ato 2, Nera no Ato 3, Sera Morn no Ato 4."""
         region = story.ACTS[await service.act(actor)].region
         screen = render_region_npc(
             region,
