@@ -162,7 +162,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
 
     # Passagem de ato: o Diário avisa, o botão aparece no hub, Dara ainda não tem missão.
     diary = await tap(data="story:diary:main")
-    assert "2/2" in diary and "Ansel falou em outra placa" in diary
+    assert re.search(r"(\d+)/\1<", diary) and "Ansel falou em outra placa" in diary
     assert "🌫️ Cordas na Névoa" not in (await tap(data="refuge:alda") and labels())
     await tap(data="refuge:local")
     assert "Guardei um lugar" in await tap("🍞 Ansel")
@@ -184,9 +184,11 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
         await tap("✍️ Aceitar Missão")
         assert "Dara" in shown[-1].text and "Alda" not in shown[-1].text
         diary = await tap(data="story:diary:main")
-        assert "2/2" in diary and mission.partition(" ")[2] in diary
+        assert re.search(r"(\d+)/\1<", diary) and mission.partition(" ")[2] in diary
         await tap(data="tdo:explore")
         await scenes()
+        assert "Aventura" in shown[-1].text
+        await tap(data="refuge:alda")
         assert "Dara" in shown[-1].text
         await tap(mission)
         assert "Recompensas" in await tap("✅ Concluir Missão")
@@ -200,6 +202,8 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
     # A cena de antes da luta aparece, apesar de "linha" e "em_grupo" do Ato 1.
     assert "A Velha" in await tap("👤 Solo")
     await scenes()
+    assert "Aventura" in shown[-1].text
+    await tap(data="refuge:alda")
     assert "Dara" in shown[-1].text
     await tap("🌳 Berço da Matriarca")
     text = await tap("✅ Concluir Missão")
@@ -218,8 +222,8 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
     assert "Pão Dormido" in await tap(data="tdo:explore")
     assert (await _row(sessions, character_id)).node == "done:3"
     diary = await tap(data="story:diary:main")
-    assert "2/2" in diary and "Missão Atual" not in diary and "Não cortem" in diary
-    assert "1/2" in await tap("◀️ Anterior")
+    assert re.search(r"(\d+)/\1<", diary) and "Missão Atual" not in diary and "Não cortem" in diary
+    assert "Página" in await tap("◀️ Anterior")
     await tap(data="refuge:local")
     assert "🍞 Ansel" not in labels()
 

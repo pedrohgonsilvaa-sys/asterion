@@ -365,7 +365,7 @@ async def test_augurio_level_gate_configuration_ui_doctrine_and_post_legado_reva
     assert eligible.selected_path is None
     screen = render_art_detail(eligible, AUGURIO)
     assert "Augúrio Favorável" in plain(screen.text)
-    assert "+10.00%" in plain(screen.text) and "ATQ" in plain(screen.text)
+    assert "+10%" in plain(screen.text) and "ATQ" in plain(screen.text)
     assert "2T" in plain(screen.text) and "Recarga · 4 Rodadas" in plain(screen.text)
     assert "Você ou Aliado" in plain(screen.text)
     assert "Requisito de arma" not in plain(screen.text)

@@ -54,6 +54,8 @@ DIARY_EMPTY = (
     "— Suas páginas ainda estão em branco. Vá procurar a Alda no Refúgio do Ocaso: ela precisa "
     "de alguém que possa sair pela estrada e fazer uma pergunta."
 )
+# Folga para título, número da página e nome da missão dentro dos 1024 da legenda.
+_DIARY_PAGE_CHARS = 800
 DIARY_MENU_TEXT = (
     "Um caderno de capa gasta, com o seu nome na primeira folha. Aqui fica o que a estrada "
     "já contou e o que ainda falta fazer: a história que você segue, os pedidos de quem "
@@ -158,28 +160,46 @@ def _pages(page: int, total: int, kind: str) -> tuple[list, str | None]:
     return rows, field("📄", "Página", f"{page + 1}/{total}") if total > 1 else None
 
 
+def _main_pages(pages: tuple[DiaryPage, ...]) -> list[tuple[DiaryPage, list, list]]:
+    """(ato, parágrafos, bloco da missão) de cada página. Um ato longo ocupa mais de uma:
+    a tela é legenda de foto e não pode passar do limite."""
+    result = []
+    for shown in pages:
+        chunks: list[list[str]] = [[]]
+        for text in shown.narration:
+            if chunks[-1] and sum(map(len, chunks[-1])) + len(text) > _DIARY_PAGE_CHARS:
+                chunks.append([])
+            chunks[-1].append(text)
+        mission = []
+        if shown.mission is not None:
+            objective = shown.objective or _diary_waiting(shown.act)
+            if sum(map(len, chunks[-1])) + len(objective) > _DIARY_PAGE_CHARS:
+                chunks.append([])
+            emoji = story.MISSION_EMOJIS[shown.mission]
+            mission = [
+                field(emoji, "Missão Atual", shown.mission),
+                f"<i>{escape(objective, quote=False)}</i>",
+            ]
+        for index, chunk in enumerate(chunks):
+            told = [f"<i>{escape(text, quote=False)}</i>" for text in chunk]
+            result.append((shown, told, mission if index == len(chunks) - 1 else []))
+    return result
+
+
 def render_diary_main(pages: tuple[DiaryPage, ...], page: int | None = None) -> Screen:
-    """Uma página por ato, em ordem. Sem ``page``, abre na última: a do momento atual."""
+    """Atos em ordem. Sem ``page``, abre na última: a do momento atual."""
     title = "<b>🌟 Missões Principais</b>"
     if not pages:
         return _diary_screen(
             [title, f"<i>{escape(DIARY_EMPTY, quote=False)}</i>"], back_home("story:diary")
         )
-    page = len(pages) - 1 if page is None else min(max(page, 0), len(pages) - 1)
-    shown = pages[page]
-    rows, number_line = _pages(page, len(pages), "main")
+    screens = _main_pages(pages)
+    page = len(screens) - 1 if page is None else min(max(page, 0), len(screens) - 1)
+    shown, told, mission = screens[page]
+    rows, number_line = _pages(page, len(screens), "main")
     act = story.ACTS[shown.act]
-    parts = [
-        title,
-        number_line,
-        f"{act.region_emoji} <b>Ato {shown.act}, {escape(shown.region)}</b>",
-        *(f"<i>{escape(text, quote=False)}</i>" for text in shown.narration),
-    ]
-    if shown.mission is not None:
-        parts.append(field(story.MISSION_EMOJIS[shown.mission], "Missão Atual", shown.mission))
-        objective = shown.objective or _diary_waiting(shown.act)
-        parts.append(f"<i>{escape(objective, quote=False)}</i>")
-    return _diary_screen(parts, rows)
+    heading = f"{act.region_emoji} <b>Ato {shown.act}, {escape(shown.region)}</b>"
+    return _diary_screen([title, number_line, heading, *told, *mission], rows)
 
 
 def render_diary_side() -> Screen:

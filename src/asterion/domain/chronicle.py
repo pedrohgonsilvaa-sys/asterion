@@ -678,8 +678,8 @@ VOTE_FOOTER = "Nenhuma resposta cura o mundo. Todas custam algo."
 EPILOGUES: dict[Outcome, str] = {
     Outcome.SELAR: (
         "Em cada Região, mantenedores e registradores fecham os pontos de pulso com o que "
-        "têm. Em poucas semanas, o silêncio volta. As inscrições se apagam outra vez. Oren "
-        'Cal escreve na margem: "Selamos o que não entendemos. Espero que isso tenha sido '
+        "têm. Em poucas semanas, o silêncio volta. As inscrições se apagam outra vez. Alda "
+        'Veyr escreve na margem: "Selamos o que não entendemos. Espero que isso tenha sido '
         'prudência."'
     ),
     Outcome.ESTABILIZAR: (

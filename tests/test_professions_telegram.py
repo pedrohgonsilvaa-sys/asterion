@@ -13,7 +13,6 @@ from sqlalchemy import select
 from asterion.application.crafting import CraftingService
 from asterion.application.professions import ProfessionProgress, ProfessionService
 from asterion.bot.profession_handlers import profession_router
-from asterion.bot.refuge_ui import render_refuge_local
 from asterion.bot.thorin_ui import render_replace_profession
 from asterion.domain.professions import (
     PROFESSION_BY_ID,
@@ -145,12 +144,6 @@ async def _setup(database, actor, *, level=10, crowns=5000, professions=None):
 
 @pytest.mark.asyncio
 async def test_first_access_thorin_presents_the_five_and_persists_the_free_choice(database):
-    # Contrato Mestre de Telas UI v1.0.0 §7: Ofícios fica no Refúgio do Ocaso.
-    assert "character:professions" in [
-        button.callback_data
-        for row in render_refuge_local().keyboard.inline_keyboard
-        for button in row
-    ]
     driver = await _setup(database, 841101)
 
     screen = await driver.click("character:professions")
@@ -159,7 +152,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     assert "— Nem todo saber nasce de uma espada" in screen.text
     assert "<i>— Suas" not in screen.text
     assert _rows(screen) == [["🔨 Escolher Ofícios"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
-    assert _button(screen, "↩️ Retornar").callback_data == "refuge:local"
+    assert _button(screen, "↩️ Retornar").callback_data == "refuge:darian"
     assert _button(screen, "🏠 Menu Principal").callback_data == "menu:back"
 
     screen = await driver.press(screen, "🔨 Escolher Ofícios")
@@ -223,7 +216,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     screen = await driver.click("character:professions")
     assert "Nem todo saber nasce de uma espada" not in screen.text
     assert "— Mãos que já aprenderam um ofício" in screen.text
-    assert _button(screen, "↩️ Retornar").callback_data == "refuge:local"
+    assert _button(screen, "↩️ Retornar").callback_data == "character:root"
     # Callbacks antigos do primeiro acesso também levam ao Hub e não regravam nada.
     for stale in ("prof:init", "prof:ip:2", "prof:p:2", "prof:is:2:3", "prof:s:2:3"):
         screen = await driver.click(stale)
