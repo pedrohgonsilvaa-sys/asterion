@@ -1,6 +1,11 @@
 """Textos da luta no covil (abertura, derrota, saída). Mesmo formato dos das Masmorras."""
 
-from asterion.domain.story_lair import ARCONTE_LAIR_ID, BERCO_LAIR_ID, CAMARA_LAIR_ID
+from asterion.domain.story_lair import (
+    ARCONTE_LAIR_ID,
+    BERCO_LAIR_ID,
+    CAMARA_LAIR_ID,
+    MATRIZ_LAIR_ID,
+)
 
 
 def _i(*paragraphs: str) -> str:
@@ -59,6 +64,20 @@ _A3_WAKE = (
 _A3_LATE = _i(
     "Você demorou demais. Ele terminou a conta sem contar com você, apagou tudo e começou "
     "outra. A luta terá de recomeçar do início."
+)
+
+# Câmara da Matriz (Ato 4), do documento de 26/12/2026.
+_A4_ENTRY = _i(
+    "A grade treme sob as botas, e a Matriz já se volta para atender."
+)
+_A4_WON = _i(
+    "O último golpe rompe a membrana do centro. Os braços tentam estancar o "
+    "próprio vazamento, apertam, medem, apertam de novo, e a batida falha antes "
+    "que terminem."
+)
+_A4_LATE = _i(
+    "Você demorou demais. A batida se fechou sem você, os anéis giraram e tudo "
+    "voltou ao começo. A luta terá de recomeçar do início."
 )
 
 LAIR_TEXTS = {
@@ -229,6 +248,62 @@ LAIR_TEXTS = {
             ),
         },
     },
+    MATRIZ_LAIR_ID: {
+        "openings": {
+            1: {
+                "solo": (
+                    _i(
+                        "Os braços da Matriz se abrem em volta da cama. Um deles traz o ferro "
+                        "aquecido. Ela achou um paciente de pé e vai deitá-lo."
+                    ),
+                ),
+                "group": (
+                    _i(
+                        "Os braços contam vocês, um por um, e há uma cama só. A batida acelera. "
+                        "Nos três tanques, a água começa a subir."
+                    ),
+                ),
+            }
+        },
+        "entry": {"solo": _A4_ENTRY, "group": _A4_ENTRY},
+        "brazier": {"solo": "", "group": ""},
+        "completed": {"solo": _A4_WON, "group": _A4_WON},
+        "defeat_final": {
+            "solo": _i(
+                "As pinças fecham nos seus ombros e deitam você na cama. O lençol sobe até o "
+                "queixo, e a batida passa a contar o seu pulso.",
+                "Você acorda na porta redonda, sem força nas mãos, com uma marca de agulha no "
+                "braço. Lá dentro, a cama está arrumada outra vez."
+            ),
+            "group": _i(
+                "O último de vocês cai, e os braços recolhem os corpos para junto do centro, "
+                "alinhados, cada um com o seu ferro.",
+                "Vocês acordam na porta redonda, sem força nas mãos, com marcas de agulha nos "
+                "braços. Lá dentro, a cama está arrumada outra vez."
+            ),
+        },
+        "expired": {"solo": _A4_LATE, "group": _A4_LATE},
+        "abandon": {
+            "solo": _i(
+                "A porta redonda está às suas costas. Se você sair agora, ela recupera o que "
+                "perdeu, e a luta vai recomeçar do início quando você voltar."
+            ),
+            "group": _i(
+                "A porta redonda está às suas costas. Se você sair agora, os outros continuam "
+                "sem você, e o que acontecer nesta câmara já não será seu."
+            ),
+        },
+        "left": {
+            "solo": _i(
+                "Você recua pela grade. Um braço segue o seu pulso até a porta e para no "
+                "limite dos trilhos, com o ferro ainda na mão."
+            ),
+            "group": _i(
+                "Você recua até a porta. Lá dentro a luta continua, e cada batida da Matriz "
+                "chega às solas dos seus pés."
+            ),
+        },
+    },
 }
 LAIR_CLOSED = {
     CAMARA_LAIR_ID: (
@@ -242,5 +317,9 @@ LAIR_CLOSED = {
     ARCONTE_LAIR_ID: (
         "O salão está quieto. As linhas continuam no chão, quase se encontrando, e ninguém "
         "as apaga."
+    ),
+    MATRIZ_LAIR_ID: (
+        "A câmara está quieta. A água escorre devagar pelos anéis parados, e a cama "
+        "continua arrumada, sem ninguém."
     ),
 }
