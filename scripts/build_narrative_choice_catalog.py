@@ -30,7 +30,7 @@ REGIONS = {
     "Altos Cinéreos": "altos_cinereos",
     "Confins do Véu": "confins_do_veu",
 }
-NPCS = {"Alda", "Oren", "Dara", "Iven", "Nera", "Talen", "Sera", "Ilyan", "Rava", "Eris",
+NPCS = {"Alda", "Dara", "Iven", "Nera", "Talen", "Sera", "Ilyan", "Rava", "Eris",
         "Roven", "Haro"}
 CHARACTER_OWNERS = {"memoria", "memoria_global"}
 RACE_WORDS = {
@@ -89,7 +89,9 @@ def parse_memory(raw: str, node_npcs: set[str]) -> tuple[list[str], list[dict]]:
         for name in names:
             if name not in NPCS:
                 raise ValueError(f"dono de memória desconhecido: {name!r} em {raw!r}")
-            npc_targets.append({"npc_id": fold(name), "tag": tag})
+            target = {"npc_id": fold(name), "tag": tag}
+            if target not in npc_targets:
+                npc_targets.append(target)
     return character_tags, npc_targets
 
 
@@ -264,7 +266,7 @@ def build_prologue(source: str) -> list[dict]:
 def parse_prologue_hooks(source: str, nodes: list[dict]) -> None:
     """Documento A §6: um gancho por destino, preso à opção cujas tags satisfazem a condição.
 
-    O gancho lê só a memória do personagem (nenhuma memória grava em Alda ou Oren).
+    O gancho lê só a memória do personagem (nenhuma memória grava em Alda).
     Cada condição precisa casar com exatamente uma opção do nó; senão o script para.
     """
     section = source.split("## 6. Ganchos futuros", 1)[1].split("\n## 7.", 1)[0]

@@ -48,7 +48,7 @@ CHARACTER_BUTTONS = (
     ("🏆 Feitos", "kb:a"),
     ("⚒️ Ofícios", "character:professions"),
 )
-# Só com a história ligada (decisão do autor 2026-12-26: o Diário saiu do Oren).
+# Só com a história ligada (decisão do autor 2026-12-26: o Diário fica no Personagem).
 DIARY_BUTTON = ("📖 Diário", "story:diary")
 
 

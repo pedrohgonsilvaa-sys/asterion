@@ -141,9 +141,9 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 **Momento:** Etapa 5, primeira conversa com Alda.
 **Pergunta dramática:** Como você se apresenta depois de sobreviver à estrada?
 
-1. **Prudência: falar só do que viu.** → memória: `Alda:_cautela_no_relato;_Oren:_fatos_primeiro.`
-2. **Abertura: admitir medo, mas pedir orientação.** → memória: `Alda:_aceita_vulnerabilidade;_Oren:_honestidade.`
-3. **Curiosidade: perguntar pelos sinais antes de aceitar abrigo.** → memória: `Alda:_curiosidade_ativa;_Oren:_investigador.`
+1. **Prudência: falar só do que viu.** → memória: `Alda:_cautela_no_relato;_Alda:_fatos_primeiro.`
+2. **Abertura: admitir medo, mas pedir orientação.** → memória: `Alda:_aceita_vulnerabilidade;_Alda:_honestidade.`
+3. **Curiosidade: perguntar pelos sinais antes de aceitar abrigo.** → memória: `Alda:_curiosidade_ativa;_Alda:_investigador.`
 **Retorno futuro:** P2: Alda usa a postura para modular a primeira cobrança.
 **Identidade contextual:** Classe: qualquer Classe pode ter uma formulação; Vigia recebe pergunta sobre sinais.
 
@@ -152,21 +152,21 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 **Momento:** Depois de observar a luz distante.
 **Pergunta dramática:** O que fazer com uma ocorrência sem explicação?
 
-1. **Investigar a direção imediatamente.** → memória: `Oren:_respeita_ousadia;_memória:_busca_ativa.`
-2. **Registrar e voltar sem perseguir.** → memória: `Oren:_respeita_prudencia;_memória:_preserva_evidencia.`
-3. **Perguntar primeiro se alguém já viu o fenômeno.** → memória: `Oren:_prudencia_social;_memória:_busca_testemunha.`
-**Retorno futuro:** S5: Oren lembra se você perseguiu o fenômeno ou preservou distância.
+1. **Investigar a direção imediatamente.** → memória: `Alda:_respeita_ousadia;_memória:_busca_ativa.`
+2. **Registrar e voltar sem perseguir.** → memória: `Alda:_respeita_prudencia;_memória:_preserva_evidencia.`
+3. **Perguntar primeiro se alguém já viu o fenômeno.** → memória: `Alda:_prudencia_social;_memória:_busca_testemunha.`
+**Retorno futuro:** S5: Alda lembra se você perseguiu o fenômeno ou preservou distância.
 **Identidade contextual:** Classe: Oráculo pode formular uma pergunta sobre presságio sem afirmar certeza.
 
 #### P2 — Fuligem sem Fogo
 **Nó:** `P2_evidentiary_posture`
-**Momento:** Etapa 5, ao levar o registro a Oren.
+**Momento:** Etapa 5, ao levar o registro a Alda.
 **Pergunta dramática:** Que tipo de conclusão você aceita sobre a Pedra Marcada?
 
-1. **Registrar só a aparência e localização.** → memória: `Oren:_evidencia_primeiro;_memória:_documental.`
-2. **Dizer que a marca parece escrita, mas marcar como hipótese.** → memória: `Oren:_hipotese_controlada;_memória:_inferencia.`
-3. **Insistir que ainda falta contexto e procurar outro registro antes de concluir.** → memória: `Oren:_ceticismo_respeitado;_memória:_exige_corroboração.`
-**Retorno futuro:** S2/P3: Oren escolhe o tipo de pergunta que fará depois; P4: Alda percebe seu grau de prudência.
+1. **Registrar só a aparência e localização.** → memória: `Alda:_evidencia_primeiro;_memória:_documental.`
+2. **Dizer que a marca parece escrita, mas marcar como hipótese.** → memória: `Alda:_hipotese_controlada;_memória:_inferencia.`
+3. **Insistir que ainda falta contexto e procurar outro registro antes de concluir.** → memória: `Alda:_ceticismo_respeitado;_memória:_exige_corroboração.`
+**Retorno futuro:** S2/P3: Alda escolhe o tipo de pergunta que fará depois; P4: Alda percebe seu grau de prudência.
 **Identidade contextual:** Raça: Cinéreo pode ter reação de experiência prática; Classe: Vigia/Oráculo podem abrir observação contextual.
 
 #### S2 — Os Nomes Esquecidos
@@ -174,10 +174,10 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 **Momento:** Após o terceiro vestígio, antes de enfrentar o Peregrino Calcinado.
 **Pergunta dramática:** O que merece prioridade diante de pessoas ausentes?
 
-1. **Preservar os nomes e vestígios.** → memória: `Oren:_memoria_primaria;_memória:_preserva_identidades.`
-2. **Perseguir o risco que ainda ameaça viajantes.** → memória: `Oren:_pragmatico;_memória:_vivos_primeiro.`
-3. **Buscar evidência que una os dois objetivos.** → memória: `Oren:_equilibrado;_memória:_concilia_pessoas_e_prova.`
-**Retorno futuro:** S6: Oren retoma a prioridade que você escolheu ao lidar com o último registro.
+1. **Preservar os nomes e vestígios.** → memória: `Alda:_memoria_primaria;_memória:_preserva_identidades.`
+2. **Perseguir o risco que ainda ameaça viajantes.** → memória: `Alda:_pragmatico;_memória:_vivos_primeiro.`
+3. **Buscar evidência que una os dois objetivos.** → memória: `Alda:_equilibrado;_memória:_concilia_pessoas_e_prova.`
+**Retorno futuro:** S6: Alda retoma a prioridade que você escolheu ao lidar com o último registro.
 **Identidade contextual:** Classe: Luminar pode enfatizar proteção; Vigia pode enfatizar evidência.
 
 #### P3 — Sob Galhos Calcinados
@@ -185,10 +185,10 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 **Momento:** Etapa 4, diante do fragmento entalhado.
 **Pergunta dramática:** Como lidar com um vestígio asteriano que ainda não entende?
 
-1. **Preservar sem tocar mais do que o necessário.** → memória: `Oren:_preservacionista;_memória:_preserva_artefato.`
-2. **Examinar cuidadosamente mecanismos e marcas.** → memória: `Oren:_investigador;_memória:_inspeção_ativa.`
-3. **Questionar a hipótese antes de aceitá-la como antiga.** → memória: `Oren:_ceticismo;_memória:_testa_autoria.`
-**Retorno futuro:** P4/S4: Oren pode reconhecer seu método ao interpretar a função dos Vigias.
+1. **Preservar sem tocar mais do que o necessário.** → memória: `Alda:_preservacionista;_memória:_preserva_artefato.`
+2. **Examinar cuidadosamente mecanismos e marcas.** → memória: `Alda:_investigador;_memória:_inspeção_ativa.`
+3. **Questionar a hipótese antes de aceitá-la como antiga.** → memória: `Alda:_ceticismo;_memória:_testa_autoria.`
+**Retorno futuro:** P4/S4: Alda pode reconhecer seu método ao interpretar a função dos Vigias.
 **Identidade contextual:** Classe: Tecelão/Vigia pode abrir análise técnica sem revelar lore.
 
 #### S3 — Rastros sob os Galhos
@@ -208,8 +208,8 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 **Pergunta dramática:** Como tratar uma defesa antiga que continua ativa?
 
 1. **Desviar e não interferir.** → memória: `Alda:_cautela_com_estruturas;_memória:_não_interfere.`
-2. **Testar o limite da defesa com cuidado.** → memória: `Oren:_curiosidade_tecnica;_memória:_testa_sistema.`
-3. **Tentar descobrir primeiro para quem a defesa parece operar.** → memória: `Alda/Oren:_investigação_de_funcao;_memória:_procura_finalidade.`
+2. **Testar o limite da defesa com cuidado.** → memória: `Alda:_curiosidade_tecnica;_memória:_testa_sistema.`
+3. **Tentar descobrir primeiro para quem a defesa parece operar.** → memória: `Alda:_investigação_de_funcao;_memória:_procura_finalidade.`
 **Retorno futuro:** P5: a preparação para a Porta do Poente muda a conversa.
 **Identidade contextual:** Classe: Sentinela/Vigia pode ganhar pergunta de leitura de defesa.
 
@@ -218,10 +218,10 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 **Momento:** Etapa 5, onde a patrulha muda de direção sem obstáculo.
 **Pergunta dramática:** Você trata a mudança como erro ou sinal?
 
-1. **Registrar como anomalia sem explicação.** → memória: `Oren:_disciplina;_memória:_anomalia_documentada.`
-2. **Testar a rota novamente.** → memória: `Oren:_experimental;_memória:_verifica_padrao.`
-3. **Procurar uma função prática que explique a mudança.** → memória: `Oren:_racionalista;_memória:_busca_funcao.`
-**Retorno futuro:** P5/P6: Oren recupera sua postura ao interpretar estruturas.
+1. **Registrar como anomalia sem explicação.** → memória: `Alda:_disciplina;_memória:_anomalia_documentada.`
+2. **Testar a rota novamente.** → memória: `Alda:_experimental;_memória:_verifica_padrao.`
+3. **Procurar uma função prática que explique a mudança.** → memória: `Alda:_racionalista;_memória:_busca_funcao.`
+**Retorno futuro:** P5/P6: Alda recupera sua postura ao interpretar estruturas.
 **Identidade contextual:** Classe: Oráculo pode receber uma formulação de pressentimento sem confirmar causa.
 
 #### S5 — A Luz que Não Aquece
@@ -229,10 +229,10 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 **Momento:** Etapa 4, depois de medir direção e duração.
 **Pergunta dramática:** Quanto risco você aceita para entender a luz?
 
-1. **Acompanhar o fenômeno até onde for seguro.** → memória: `Oren:_prudente_ousado;_memória:_risco_calculado.`
-2. **Encerrar a investigação e registrar o padrão.** → memória: `Oren:_prudente;_memória:_evita_risco.`
-3. **Buscar outra testemunha antes de seguir.** → memória: `Oren:_socialmente_cauteloso;_memória:_procura_corroboração.`
-**Retorno futuro:** P6: Oren pode usar seu histórico para enquadrar a atitude diante da Âncora.
+1. **Acompanhar o fenômeno até onde for seguro.** → memória: `Alda:_prudente_ousado;_memória:_risco_calculado.`
+2. **Encerrar a investigação e registrar o padrão.** → memória: `Alda:_prudente;_memória:_evita_risco.`
+3. **Buscar outra testemunha antes de seguir.** → memória: `Alda:_socialmente_cauteloso;_memória:_procura_corroboração.`
+**Retorno futuro:** P6: Alda pode usar seu histórico para enquadrar a atitude diante da Âncora.
 **Identidade contextual:** Classe: Oráculo ganha linha especial de leitura, sem profecia automática.
 
 #### P5 — A Porta do Poente
@@ -241,7 +241,7 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 **Pergunta dramática:** O que você fará com uma porta que claramente protege algo?
 
 1. **Entrar assim que possível.** → memória: `Alda:_respeita_ousadia;_memória:_prioridade_descoberta.`
-2. **Reunir mais evidência antes de atravessar.** → memória: `Oren:_respeita_prudencia;_memória:_prioridade_evidencia.`
+2. **Reunir mais evidência antes de atravessar.** → memória: `Alda:_respeita_prudencia;_memória:_prioridade_evidencia.`
 3. **Preparar primeiro uma forma de retorno seguro.** → memória: `Alda:_respeita_planejamento;_memória:_prioridade_retorno.`
 **Retorno futuro:** P6: o preâmbulo do Chefe muda conforme o preparo narrativo.
 **Identidade contextual:** Classe: Sentinela/Vigia pode abrir opção de preparar defesa/rota.
@@ -251,8 +251,8 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 **Momento:** Etapa 7, depois de registrar Âncora do Poente.
 **Pergunta dramática:** O que fazer com o primeiro nome que conecta tudo a uma estrutura maior?
 
-1. **Registrar o nome e não extrapolar.** → memória: `Oren:_rigoroso;_memória:_limites_da_evidencia.`
-2. **Procurar outra Âncora para comparar.** → memória: `Alda/Oren:_investigativo;_memória:_busca_corroboração.`
+1. **Registrar o nome e não extrapolar.** → memória: `Alda:_rigoroso;_memória:_limites_da_evidencia.`
+2. **Procurar outra Âncora para comparar.** → memória: `Alda:_investigativo;_memória:_busca_corroboração.`
 3. **Questionar quem ainda protege essas estruturas e por quê.** → memória: `Alda:_questiona_autoridade;_memória:_pergunta_por_guardioes.`
 **Retorno futuro:** P7: o personagem carrega uma postura de investigação ou contenção, não uma resposta pronta.
 **Identidade contextual:** Classe: Oráculo pode perguntar sobre presságio sem revelar o futuro.
@@ -264,9 +264,9 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 **Momento:** Etapa 5, depois de encontrar o último registro legível da rota.
 **Pergunta dramática:** Quando um nome termina sem resposta, o que você faz com a ausência?
 
-1. **Preservar o registro mesmo incompleto.** → memória: `Oren:_preserva_identidade;_memória:_não_apaga_ausencia.`
-2. **Procurar mais uma pista para tentar completar o nome.** → memória: `Oren:_investigação;_memória:_busca_resposta.`
-3. **Aceitar que a evidência acabou e não inventar uma identidade.** → memória: `Oren:_rigor;_memória:_não_inventa_vazio.`
+1. **Preservar o registro mesmo incompleto.** → memória: `Alda:_preserva_identidade;_memória:_não_apaga_ausencia.`
+2. **Procurar mais uma pista para tentar completar o nome.** → memória: `Alda:_investigação;_memória:_busca_resposta.`
+3. **Aceitar que a evidência acabou e não inventar uma identidade.** → memória: `Alda:_rigor;_memória:_não_inventa_vazio.`
 **Retorno futuro:** P7: o personagem leva para os Vales uma postura definida sobre como tratar pessoas que desapareceram sem registro completo.
 **Identidade contextual:** Classe: Luminar pode enfatizar dignidade; Vigia pode enfatizar rastreamento; nenhuma Raça recebe culpa ou privilégio automático.
 
@@ -942,7 +942,7 @@ Cada linha abaixo define o **mínimo obrigatório**. Copy final pode enriquecer 
 
 > **Adendo de 2026-11-14 (decisão do autor).** Aprova o Documento A (`ASTERION_DECISOES_PROLOGO_E_CONTRATOS_v1_0_0.md`, parte A) e o incorpora a este contrato. **Fora da contagem de 72**: as 36 Principais e as 36 Secundárias seguem exatamente como em §7. Este adendo não altera nenhum nó de §7.
 
-O Prólogo (`mission_id` `PRO`, `mission_kind` `prologo`, Terras do Ocaso) tem **2 nós**, com **3 opções** cada. Não há Quest, e as escolhas **não concedem XP nem Coroas e não iniciam combate**. Elas não alteram Materiais, Equipamento, dificuldade, gates, ordem de missões nem `world_state`. Só gravam **memória do personagem** (2 tags por opção). Nenhuma memória de NPC é gravada: Alda e Oren não presenciaram a escolha. `rapport_state` permanece `neutral` no Beta. Personagens antigos recebem `neutral_backfill`, sem escolha retroativa.
+O Prólogo (`mission_id` `PRO`, `mission_kind` `prologo`, Terras do Ocaso) tem **2 nós**, com **3 opções** cada. Não há Quest, e as escolhas **não concedem XP nem Coroas e não iniciam combate**. Elas não alteram Materiais, Equipamento, dificuldade, gates, ordem de missões nem `world_state`. Só gravam **memória do personagem** (2 tags por opção). Nenhuma memória de NPC é gravada: Alda não presenciou a escolha. `rapport_state` permanece `neutral` no Beta. Personagens antigos recebem `neutral_backfill`, sem escolha retroativa.
 
 | `choice_id` | Momento | Opção `o1` | Opção `o2` | Opção `o3` |
 |---|---|---|---|---|
@@ -953,16 +953,16 @@ As tags de cada opção, o contexto e a pergunta estão no Documento A §3 e no 
 
 ### 7A.1 `future_hook` do Prólogo
 
-Cada opção tem **exatamente um** gancho, e cada gancho responde a **uma só opção** (`when_option`). Os ganchos são do tipo `character_memory`: o NPC reage ao comportamento que o personagem mostra na cena do próprio NPC, lido da memória do personagem. `knowledge_holders` fica vazio e nada é gravado em Alda ou Oren. Um personagem sem escolha registrada (inclusive `neutral_backfill`) não gera reação.
+Cada opção tem **exatamente um** gancho, e cada gancho responde a **uma só opção** (`when_option`). Os ganchos são do tipo `character_memory`: o NPC reage ao comportamento que o personagem mostra na cena do próprio NPC, lido da memória do personagem. `knowledge_holders` fica vazio e nada é gravado em Alda. Um personagem sem escolha registrada (inclusive `neutral_backfill`) não gera reação.
 
 | `hook_id` | Destino | NPC | `when_option` | Condição (Documento A §6) |
 |---|---|---|---|---|
 | `PRO_choice_aftermath->P1` | P1 | Alda | `o1` | `evidence_first` ou `preserves_records` |
-| `PRO_choice_aftermath->S1` | S1 | Oren | `o2` | `hypothesis_marked` ou `preserves_contradiction` |
-| `PRO_choice_aftermath->S5` | S5 | Oren | `o3` | `pragmatic` ou `risk_accepting` |
+| `PRO_choice_aftermath->S1` | S1 | Alda | `o2` | `hypothesis_marked` ou `preserves_contradiction` |
+| `PRO_choice_aftermath->S5` | S5 | Alda | `o3` | `pragmatic` ou `risk_accepting` |
 | `PRO_choice_first_fire->P1` | P1 | Alda | `o1` | `preserves_records` |
-| `PRO_choice_first_fire->S1` | S1 | Oren | `o2` | `community_first` ou `protective` |
-| `PRO_choice_first_fire->S5` | S5 | Oren | `o3` | `risk_accepting` ou `questions_authority` |
+| `PRO_choice_first_fire->S1` | S1 | Alda | `o2` | `community_first` ou `protective` |
+| `PRO_choice_first_fire->S5` | S5 | Alda | `o3` | `risk_accepting` ou `questions_authority` |
 
 A opção de cada gancho é a única do nó cujas tags satisfazem a condição; o gerador do catálogo recusa condições que casem com zero ou mais de uma opção. As tags `risk_accepting`, `preserves_records` e `evidence_first` aparecem nos dois nós, mas cada gancho vale só para o seu `choice_id`.
 

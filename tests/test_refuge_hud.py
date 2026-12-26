@@ -197,12 +197,12 @@ def test_removed_items_do_not_appear():
     everything = screen.text + " ".join(b.text for b in _buttons(screen))
     for gone in (
         "Poç", "Energia", "Locais descobertos", "Estrada das Cinzas",
-        "Alda", "Oren", "Treinador de Armas", "Título", "━", "Missões",
+        "Alda", "Treinador de Armas", "Título", "━", "Missões",
     ):
         assert gone not in everything
     callbacks = {b.callback_data for b in _buttons(screen)}
     assert not callbacks & {
-        "calendar:root", "cr:root", "p2:alda", "world:oren", "wpt:root", "world:missions"
+        "calendar:root", "cr:root", "p2:alda", "wpt:root", "world:missions"
     }
 
 

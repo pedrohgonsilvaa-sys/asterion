@@ -24,13 +24,8 @@ from pathlib import Path
 
 NO_NPC = "Sem fala NPC"
 
-# Oren saiu do jogo (decisão do autor 2026-12-26): a Alda diz as falas dele. O id continua
-# "oren", que é o da memória já gravada dos jogadores.
-SHOWN_AS = {"Oren Cal": "Alda Veyr"}
-
 SPEAKERS = {
     "Alda Veyr": "alda",
-    "Oren Cal": "oren",
     "Dara Venn": "dara",
     "Iven Raal": "iven",
     "Nera Voss": "nera",
@@ -102,7 +97,7 @@ def add_prologue(reactions: dict, copy: str, prologue_path: Path) -> None:
             raise SystemExit(f"{item['hook_id']}: choice_id diferente do catálogo")
         reactions.setdefault(choice_id, {})[option_id] = {
             "speaker": SPEAKERS[item["speaker_name"]],
-            "speaker_name": SHOWN_AS.get(item["speaker_name"], item["speaker_name"]),
+            "speaker_name": item["speaker_name"],
             "text": item["text"],
             "draft": True,
         }
@@ -137,7 +132,7 @@ def main() -> None:
                 )
             entry[option["option_id"]] = {
                 "speaker": speaker,
-                "speaker_name": SHOWN_AS.get(line["speaker_name"], line["speaker_name"]),
+                "speaker_name": line["speaker_name"],
                 "text": line["text"],
             }
         if entry:

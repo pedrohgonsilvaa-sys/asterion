@@ -111,28 +111,3 @@ async def test_stale_road_callbacks_on_unknown_location_only_restore_safe_menu(d
         world_state = await session.get(WorldState, character_id)
         assert world_state is not None
         assert world_state.location == "corrupt.location.not_registered"
-
-
-@pytest.mark.asyncio
-async def test_legacy_oren_entry_without_available_missions_has_local_exit(database):
-    actor = 883402
-    _, road = await _seed_road(database, actor=actor)
-    dispatcher = Dispatcher(disable_fsm=True)
-    dispatcher.include_router(
-        world_router(WorldService(database[1], "ocaso"), {}, road=road)
-    )
-    bot = Bot("123456:local-test-token")
-    bot.session.make_request = AsyncMock(return_value=True)
-    await dispatcher.feed_raw_update(
-        bot,
-        callback_update("world:oren", update_id=883403, actor=actor),
-    )
-    response = bot.session.make_request.call_args.args[1]
-    callbacks = [
-        button.callback_data
-        for row in response.reply_markup.inline_keyboard
-        for button in row
-    ]
-    assert "Não há ninguém nesta mesa" in response.text
-    assert callbacks == ["world:local"]
-

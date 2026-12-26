@@ -222,7 +222,7 @@ Eles não transformam as escolhas em caminhos diferentes.
 
 ### `PRO_choice_aftermath` → S1
 
-**NPC:** Oren
+**NPC:** Alda
 
 **Condição narrativa:** personagem possui `hypothesis_marked` ou `preserves_contradiction`.
 
@@ -232,7 +232,7 @@ Eles não transformam as escolhas em caminhos diferentes.
 
 ### `PRO_choice_aftermath` → S5
 
-**NPC:** Oren
+**NPC:** Alda
 
 **Condição narrativa:** personagem possui `pragmatic` ou `risk_accepting`.
 
@@ -252,7 +252,7 @@ Eles não transformam as escolhas em caminhos diferentes.
 
 ### `PRO_choice_first_fire` → S1
 
-**NPC:** Oren
+**NPC:** Alda
 
 **Condição narrativa:** personagem possui `community_first` ou `protective`.
 
@@ -262,13 +262,13 @@ Eles não transformam as escolhas em caminhos diferentes.
 
 ### `PRO_choice_first_fire` → S5
 
-**NPC:** Oren
+**NPC:** Alda
 
 **Condição narrativa:** personagem possui `risk_accepting` ou `questions_authority`.
 
 **Reação proposta:**
 
-> Alda entende que o personagem não gosta de aceitar uma explicação simplesmente porque alguém a apresentou como certa. Ele pode discordar da conclusão, mas reconhece que a disposição de questionar precisa ser distinguida de uma prova.
+> Alda entende que o personagem não gosta de aceitar uma explicação simplesmente porque alguém a apresentou como certa. Ela pode discordar da conclusão, mas reconhece que a disposição de questionar precisa ser distinguida de uma prova.
 
 ---
 
@@ -288,7 +288,7 @@ Os ganchos não podem:
 - mudar a ordem das missões;
 - alterar recompensa.
 
-P1 continua sendo a chegada ao Refúgio, apresentação de Alda e Oren e ativação do Braseiro do Refúgio.
+P1 continua sendo a chegada ao Refúgio, apresentação de Alda e ativação do Braseiro do Refúgio.
 
 ---
 
@@ -408,7 +408,7 @@ Nenhuma tag cria bônus sistêmico.
 | Risco | Tratamento |
 |---|---|
 | O Prólogo parecer criar uma rota alternativa | As escolhas convergem para o mesmo final |
-| Alda ou Oren saberem algo que não testemunharam | Não registrar memória de NPC no Prólogo |
+| Alda saberem algo que não testemunharam | Não registrar memória de NPC no Prólogo |
 | P1 começar com conhecimento antecipado | Memórias são comportamentais, não lore |
 | Escolha alterar recompensa | Proibido |
 | Escolha alterar combate | Proibido |

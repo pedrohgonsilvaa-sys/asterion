@@ -439,8 +439,8 @@ def render_refuge_dashboard(
 
     Os parâmetros de rotas, exploração, caçada e masmorra ficam por compatibilidade com
     os chamadores; o menu fixo não depende deles (cada destino trata a própria
-    indisponibilidade). Alda, Oren e o Treinador de Armas saíram desta tela, mas
-    seus callbacks (``p2:alda``, ``world:oren``, ``wpt:root``) seguem nos handlers.
+    indisponibilidade). Alda e o Treinador de Armas saíram desta tela, mas
+    seus callbacks (``p2:alda``, ``wpt:root``) seguem nos handlers.
     """
     if view.kind == "brazier":
         # O primeiro Braseiro mantém a tela própria do Prólogo.

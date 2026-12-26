@@ -58,11 +58,11 @@ def test_prologue_catalog_matches_documento_a():
 
 HOOKS = {
     "PRO_choice_aftermath->P1": ("o1", "alda"),
-    "PRO_choice_aftermath->S1": ("o2", "oren"),
-    "PRO_choice_aftermath->S5": ("o3", "oren"),
+    "PRO_choice_aftermath->S1": ("o2", "alda"),
+    "PRO_choice_aftermath->S5": ("o3", "alda"),
     "PRO_choice_first_fire->P1": ("o1", "alda"),
-    "PRO_choice_first_fire->S1": ("o2", "oren"),
-    "PRO_choice_first_fire->S5": ("o3", "oren"),
+    "PRO_choice_first_fire->S1": ("o2", "alda"),
+    "PRO_choice_first_fire->S5": ("o3", "alda"),
 }
 
 

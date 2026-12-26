@@ -53,7 +53,6 @@ from asterion.bot.map_ui import LOCKED_NOTICE, MAP_GO_PREFIX
 from asterion.bot.map_ui import render_map as render_map_screen
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.refuge_ui import (
-    REFUGE_IMAGE_KEY,
     render_darian,
     render_refuge_brazier,
     render_refuge_local,
@@ -610,7 +609,7 @@ def world_router(
         )
 
     @router.callback_query(F.data.in_({"refuge:local", "refuge:brazier", "refuge:darian",
-                                       "refuge:alda", "refuge:oren",
+                                       "refuge:alda", "refuge:registrar",
                                        "refuge:sila", "refuge:vael"}))
     async def refuge_local(query: CallbackQuery):
         if await foreground(query):
@@ -653,7 +652,7 @@ def world_router(
             screen = render_region_npc(
                 region_key, NpcRole.LEADER, mission=mission, offer=offer
             )
-        elif data == "refuge:oren":
+        elif data == "refuge:registrar":
             screen = render_region_npc(region_key, NpcRole.REGISTRAR)
         else:
             screen = render_region_npc(region_key, NpcRole(data.removeprefix("refuge:")))
@@ -1584,25 +1583,6 @@ def world_router(
                 images,
                 edit=True,
             )
-
-    @router.callback_query(F.data == "world:oren")
-    async def oren_npc(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if not isinstance(query.message, Message):
-            return
-        screen = Screen(
-            "Refúgio do Ocaso · Terras do Ocaso\n\nNão há ninguém nesta mesa agora.",
-            REFUGE_IMAGE_KEY,
-            InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [InlineKeyboardButton(text="← Menu", callback_data="world:local")]
-                ]
-            ),
-        )
-        await present(query.message, screen, images, edit=True)
 
     async def current_local_screen(actor: int, view=None) -> Screen | None:
         local_kinds = {

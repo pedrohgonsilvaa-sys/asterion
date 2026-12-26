@@ -18,7 +18,7 @@ class NpcRole(StrEnum):
     """
 
     LEADER = "alda"
-    REGISTRAR = "oren"
+    REGISTRAR = "registrar"
     TRAINER = "darian"
     MERCHANT = "sila"
 

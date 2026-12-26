@@ -37,61 +37,61 @@
 
 ## S1 — Luzes sob as Cinzas → reação em S5
 **choice_id:** `S1_response_to_light`
-**future_hook:** Oren retoma se o personagem perseguiu o fenômeno ou preservou distância.
+**future_hook:** Alda retoma se o personagem perseguiu o fenômeno ou preservou distância.
 
 ### Opção 1 — Investigar imediatamente
-**Oren Cal:** “Você foi atrás da luz mesmo sem saber o que esperava encontrar. Não digo que estava certo. Digo que, pelo menos, trouxe uma observação que os outros não teriam.”
+**Alda Veyr:** “Você foi atrás da luz mesmo sem saber o que esperava encontrar. Não digo que estava certo. Digo que, pelo menos, trouxe uma observação que os outros não teriam.”
 
 ### Opção 2 — Registrar e voltar
-**Oren Cal:** “Você deixou a luz onde estava e trouxe o registro. Às vezes, preservar a pergunta é mais útil do que correr atrás dela.”
+**Alda Veyr:** “Você deixou a luz onde estava e trouxe o registro. Às vezes, preservar a pergunta é mais útil do que correr atrás dela.”
 
 ### Opção 3 — Buscar testemunha
-**Oren Cal:** “Você preferiu saber quem mais viu antes de seguir. Isso reduz a chance de transformar uma impressão particular em uma certeza pública.”
+**Alda Veyr:** “Você preferiu saber quem mais viu antes de seguir. Isso reduz a chance de transformar uma impressão particular em uma certeza pública.”
 
 ---
 
 ## P2 — Fuligem sem Fogo → reação em S2/P3/P4
 **choice_id:** `P2_evidentiary_posture`
-**future_hook:** Oren muda o tipo de pergunta; Alda percebe o grau de prudência.
+**future_hook:** Alda muda o tipo de pergunta; Alda percebe o grau de prudência.
 
 ### Opção 1 — Só aparência e localização
-**Oren Cal:** “Você não deu nome ao que não conhecia. Ótimo. Vamos continuar trabalhando com aquilo que a pedra realmente mostra.”
+**Alda Veyr:** “Você não deu nome ao que não conhecia. Ótimo. Vamos continuar trabalhando com aquilo que a pedra realmente mostra.”
 
 ### Opção 2 — Hipótese marcada
-**Oren Cal:** “Você chamou de escrita, mas deixou claro que era uma hipótese. Essa diferença parece pequena até alguém começar a copiar a hipótese como se fosse fato.”
+**Alda Veyr:** “Você chamou de escrita, mas deixou claro que era uma hipótese. Essa diferença parece pequena até alguém começar a copiar a hipótese como se fosse fato.”
 
 ### Opção 3 — Exigir contexto
-**Oren Cal:** “Você segurou a conclusão. É uma irritação útil. Agora eu sei que, quando faltar uma peça, você vai dizer que falta uma peça.”
+**Alda Veyr:** “Você segurou a conclusão. É uma irritação útil. Agora eu sei que, quando faltar uma peça, você vai dizer que falta uma peça.”
 
 ---
 
 ## S2 — Os Nomes Esquecidos → reação em S6
 **choice_id:** `S2_priority`
-**future_hook:** Oren retoma a prioridade escolhida ao lidar com o último registro.
+**future_hook:** Alda retoma a prioridade escolhida ao lidar com o último registro.
 
 ### Opção 1 — Preservar nomes e vestígios
-**Oren Cal:** “Você voltou aos nomes antes de fechar a história. Vamos fazer o mesmo aqui. Um registro incompleto ainda é um registro.”
+**Alda Veyr:** “Você voltou aos nomes antes de fechar a história. Vamos fazer o mesmo aqui. Um registro incompleto ainda é um registro.”
 
 ### Opção 2 — Perseguir o risco atual
-**Oren Cal:** “Você escolheu os vivos primeiro. Eu não esqueci. Quando encontrarmos outra ameaça, não vou presumir que você queira sacrificar quem está aqui por um nome que já se perdeu.”
+**Alda Veyr:** “Você escolheu os vivos primeiro. Eu não esqueci. Quando encontrarmos outra ameaça, não vou presumir que você queira sacrificar quem está aqui por um nome que já se perdeu.”
 
 ### Opção 3 — Unir pessoas e prova
-**Oren Cal:** “Você tentou manter as duas coisas na mesma mão. É mais difícil, mas evita que a prova sobreviva enquanto as pessoas ficam para trás.”
+**Alda Veyr:** “Você tentou manter as duas coisas na mesma mão. É mais difícil, mas evita que a prova sobreviva enquanto as pessoas ficam para trás.”
 
 ---
 
 ## P3 — Sob Galhos Calcinados → reação em P4/S4
 **choice_id:** `P3_heritage_method`
-**future_hook:** Oren reconhece o método ao interpretar a função dos Vigias.
+**future_hook:** Alda reconhece o método ao interpretar a função dos Vigias.
 
 ### Opção 1 — Preservar sem tocar
-**Oren Cal:** “Você sabe quando uma descoberta precisa de espaço. O fragmento ainda está inteiro porque você resistiu à tentação de arrancar mais dele.”
+**Alda Veyr:** “Você sabe quando uma descoberta precisa de espaço. O fragmento ainda está inteiro porque você resistiu à tentação de arrancar mais dele.”
 
 ### Opção 2 — Inspeção ativa
-**Oren Cal:** “Você examina antes de nomear. Isso me serve. Só não confunda examinar mais com entender mais.”
+**Alda Veyr:** “Você examina antes de nomear. Isso me serve. Só não confunda examinar mais com entender mais.”
 
 ### Opção 3 — Testar autoria
-**Oren Cal:** “Você questionou a própria origem da peça. É uma boa defesa contra o hábito de ver 'antigo' e preencher o resto com imaginação.”
+**Alda Veyr:** “Você questionou a própria origem da peça. É uma boa defesa contra o hábito de ver 'antigo' e preencher o resto com imaginação.”
 
 ---
 
@@ -118,7 +118,7 @@
 **Alda Veyr:** “Você não mexeu na defesa. Foi prudente. Na Porta do Poente, quero o mesmo princípio até termos motivo para arriscar.”
 
 ### Opção 2 — Testar limite
-**Oren Cal:** “Você preferiu descobrir o limite da defesa sem quebrá-la. Isso me diz como lhe apresentar a Porta: primeiro o comportamento, depois a interpretação.”
+**Alda Veyr:** “Você preferiu descobrir o limite da defesa sem quebrá-la. Isso me diz como lhe apresentar a Porta: primeiro o comportamento, depois a interpretação.”
 
 ### Opção 3 — Procurar finalidade
 **Alda Veyr:** “Você quis saber para quem aquela defesa ainda operava. Na próxima porta, essa pergunta vem antes de qualquer ordem para atravessar.”
@@ -127,31 +127,31 @@
 
 ## S4 — Vigília sem Voz → reação em P5/P6
 **choice_id:** `S4_patrol_reading`
-**future_hook:** Oren retoma a postura diante das estruturas.
+**future_hook:** Alda retoma a postura diante das estruturas.
 
 ### Opção 1 — Anomalia documentada
-**Oren Cal:** “Você registrou a mudança sem inventar motivo. É assim que uma anomalia continua sendo útil depois que a surpresa passa.”
+**Alda Veyr:** “Você registrou a mudança sem inventar motivo. É assim que uma anomalia continua sendo útil depois que a surpresa passa.”
 
 ### Opção 2 — Verificar padrão
-**Oren Cal:** “Você repetiu a rota para testar a mudança. Bom. Um único desvio é uma história; dois começos de padrão são outra coisa.”
+**Alda Veyr:** “Você repetiu a rota para testar a mudança. Bom. Um único desvio é uma história; dois começos de padrão são outra coisa.”
 
 ### Opção 3 — Buscar função
-**Oren Cal:** “Você procurou uma função prática antes de procurar um significado maior. Vou apresentar o que sabemos da mesma forma.”
+**Alda Veyr:** “Você procurou uma função prática antes de procurar um significado maior. Vou apresentar o que sabemos da mesma forma.”
 
 ---
 
 ## S5 — A Luz que Não Aquece → reação em P6
 **choice_id:** `S5_risk_posture`
-**future_hook:** Oren enquadra a atitude diante da Âncora segundo seu histórico.
+**future_hook:** Alda enquadra a atitude diante da Âncora segundo seu histórico.
 
 ### Opção 1 — Risco calculado
-**Oren Cal:** “Você se aproxima quando consegue medir o preço. Então, quando eu disser que algo é incerto, não vou esperar nem imprudência nem recuo automático — vou esperar cálculo.”
+**Alda Veyr:** “Você se aproxima quando consegue medir o preço. Então, quando eu disser que algo é incerto, não vou esperar nem imprudência nem recuo automático — vou esperar cálculo.”
 
 ### Opção 2 — Evitar risco
-**Oren Cal:** “Você soube encerrar a busca. Diante da Âncora, isso importa. Há coisas que podem ser observadas sem serem tocadas.”
+**Alda Veyr:** “Você soube encerrar a busca. Diante da Âncora, isso importa. Há coisas que podem ser observadas sem serem tocadas.”
 
 ### Opção 3 — Buscar corroboração
-**Oren Cal:** “Você procura uma segunda testemunha antes de apostar na primeira leitura. É o melhor antídoto que temos contra o fascínio do inexplicável.”
+**Alda Veyr:** “Você procura uma segunda testemunha antes de apostar na primeira leitura. É o melhor antídoto que temos contra o fascínio do inexplicável.”
 
 ---
 
@@ -163,7 +163,7 @@
 **Alda Veyr:** “Você não esperou que a porta ficasse confortável. Então vamos entrar sabendo que sua escolha foi descoberta primeiro e segurança depois.”
 
 ### Opção 2 — Reunir evidência
-**Oren Cal:** “Você segurou a travessia por mais uma prova. Não sabemos se isso será suficiente. Mas agora a entrada não acontece sem que o que encontramos esteja registrado.”
+**Alda Veyr:** “Você segurou a travessia por mais uma prova. Não sabemos se isso será suficiente. Mas agora a entrada não acontece sem que o que encontramos esteja registrado.”
 
 ### Opção 3 — Preparar retorno
 **Alda Veyr:** “Você preparou a volta antes de apostar na ida. Isso não torna a Câmara segura. Só significa que você pensou no que acontece se ela não for.”
@@ -175,7 +175,7 @@
 **future_hook:** A postura de investigação/contensão acompanha o personagem para os Vales.
 
 ### Opção 1 — Registrar sem extrapolar
-**Oren Cal:** “Você saiu com o nome e deixou o resto em aberto. Leve isso com você. Nos Vales, uma lacuna continua sendo melhor do que uma resposta inventada.”
+**Alda Veyr:** “Você saiu com o nome e deixou o resto em aberto. Leve isso com você. Nos Vales, uma lacuna continua sendo melhor do que uma resposta inventada.”
 
 ### Opção 2 — Buscar outra Âncora
 **Alda Veyr:** “Você quer comparar antes de fechar a história. Faz sentido. Só não deixe a busca por uma segunda pedra fazer você esquecer a primeira.”
@@ -190,13 +190,13 @@
 **future_hook:** O personagem leva para os Vales uma postura sobre desaparecidos e registros incompletos.
 
 ### Opção 1 — Preservar o registro
-**Oren Cal:** “Você deixou o vazio escrito em vez de apagá-lo. Isso importa. O nome não terminou só porque a resposta terminou.”
+**Alda Veyr:** “Você deixou o vazio escrito em vez de apagá-lo. Isso importa. O nome não terminou só porque a resposta terminou.”
 
 ### Opção 2 — Buscar outra pista
-**Oren Cal:** “Você ainda quer completar o nome. Está certo — desde que a busca continue sendo busca. Não vamos preencher o silêncio com certeza.”
+**Alda Veyr:** “Você ainda quer completar o nome. Está certo — desde que a busca continue sendo busca. Não vamos preencher o silêncio com certeza.”
 
 ### Opção 3 — Aceitar o limite da evidência
-**Oren Cal:** “Você soube parar antes de inventar quem faltava. É uma disciplina rara. Leve-a para os Vales.”
+**Alda Veyr:** “Você soube parar antes de inventar quem faltava. É uma disciplina rara. Leve-a para os Vales.”
 
 ---
 
@@ -1090,7 +1090,7 @@
 
 **Status:** rascunho sujeito à aprovação final do autor (decisão de 2026-11-14). Os textos são cópia literal de `ASTERION_DECISOES_PROLOGO_E_CONTRATOS_v1_0_0.md` §6, em terceira pessoa; não foram reescritos como fala.
 
-**Regra:** a reação lê só a memória do próprio personagem (gancho `character_memory`); nada é gravado em Alda ou Oren. Cada opção tem exatamente uma reação. `rapport_state` permanece `neutral`.
+**Regra:** a reação lê só a memória do próprio personagem (gancho `character_memory`); nada é gravado em Alda. Cada opção tem exatamente uma reação. `rapport_state` permanece `neutral`.
 
 **Fonte estrutural:** apêndice do Prólogo em `ASTERION_SISTEMA_ACAO_CONSEQUENCIA_NARRATIVA_v1_0_0.md`.
 
@@ -1106,14 +1106,14 @@
 **choice_id:** `PRO_choice_aftermath`
 **future_hook:** `PRO_choice_aftermath->S1`
 **Condição narrativa:** personagem possui `hypothesis_marked` ou `preserves_contradiction`.
-**Oren Cal (rascunho):** Alda percebe que o personagem não transforma imediatamente uma observação em certeza. Para ela, essa cautela torna o relato mais útil, porque uma pergunta preservada pode valer mais do que uma resposta inventada.
+**Alda Veyr (rascunho):** Alda percebe que o personagem não transforma imediatamente uma observação em certeza. Para ela, essa cautela torna o relato mais útil, porque uma pergunta preservada pode valer mais do que uma resposta inventada.
 
 ---
 
 **choice_id:** `PRO_choice_aftermath`
 **future_hook:** `PRO_choice_aftermath->S5`
 **Condição narrativa:** personagem possui `pragmatic` ou `risk_accepting`.
-**Oren Cal (rascunho):** Alda percebe que o personagem prefere continuar avançando mesmo quando ainda não existe explicação suficiente. Ela não trata isso como prova de que a interpretação está correta; apenas reconhece que aquela pessoa não costuma esperar certeza absoluta para agir.
+**Alda Veyr (rascunho):** Alda percebe que o personagem prefere continuar avançando mesmo quando ainda não existe explicação suficiente. Ela não trata isso como prova de que a interpretação está correta; apenas reconhece que aquela pessoa não costuma esperar certeza absoluta para agir.
 
 ---
 
@@ -1127,14 +1127,14 @@
 **choice_id:** `PRO_choice_first_fire`
 **future_hook:** `PRO_choice_first_fire->S1`
 **Condição narrativa:** personagem possui `community_first` ou `protective`.
-**Oren Cal (rascunho):** Alda percebe que o personagem tende a pensar primeiro nas pessoas afetadas pelo que acontece na estrada. Isso muda a forma como ela apresenta um relato: não apenas como uma curiosidade, mas como algo que pode importar para quem precisa continuar viajando.
+**Alda Veyr (rascunho):** Alda percebe que o personagem tende a pensar primeiro nas pessoas afetadas pelo que acontece na estrada. Isso muda a forma como ela apresenta um relato: não apenas como uma curiosidade, mas como algo que pode importar para quem precisa continuar viajando.
 
 ---
 
 **choice_id:** `PRO_choice_first_fire`
 **future_hook:** `PRO_choice_first_fire->S5`
 **Condição narrativa:** personagem possui `risk_accepting` ou `questions_authority`.
-**Oren Cal (rascunho):** Alda entende que o personagem não gosta de aceitar uma explicação simplesmente porque alguém a apresentou como certa. Ele pode discordar da conclusão, mas reconhece que a disposição de questionar precisa ser distinguida de uma prova.
+**Alda Veyr (rascunho):** Alda entende que o personagem não gosta de aceitar uma explicação simplesmente porque alguém a apresentou como certa. Ela pode discordar da conclusão, mas reconhece que a disposição de questionar precisa ser distinguida de uma prova.
 
 ---
 

@@ -21,7 +21,7 @@
        "tag": "cautela_no_relato"
       },
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "fatos_primeiro"
       }
      ]
@@ -36,7 +36,7 @@
        "tag": "aceita_vulnerabilidade"
       },
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "honestidade"
       }
      ]
@@ -51,7 +51,7 @@
        "tag": "curiosidade_ativa"
       },
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "investigador"
       }
      ]
@@ -95,7 +95,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "respeita_ousadia"
       }
      ]
@@ -108,7 +108,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "respeita_prudencia"
       }
      ]
@@ -121,7 +121,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "prudencia_social"
       }
      ]
@@ -132,9 +132,9 @@
      "hook_id": "S1_response_to_light->S5",
      "target": "S5",
      "knowledge_holders": [
-      "oren"
+      "alda"
      ],
-     "summary": "S5: Oren lembra se você perseguiu o fenômeno ou preservou distância."
+     "summary": "S5: Alda lembra se você perseguiu o fenômeno ou preservou distância."
     }
    ],
    "identity_conditions": [
@@ -154,7 +154,7 @@
    "title": "Fuligem sem Fogo",
    "region": "terras_do_ocaso",
    "step": 5,
-   "step_context": "Etapa 5, ao levar o registro a Oren.",
+   "step_context": "Etapa 5, ao levar o registro a Alda.",
    "question": "Que tipo de conclusão você aceita sobre a Pedra Marcada?",
    "options": [
     {
@@ -165,7 +165,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "evidencia_primeiro"
       }
      ]
@@ -178,7 +178,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "hipotese_controlada"
       }
      ]
@@ -191,7 +191,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "ceticismo_respeitado"
       }
      ]
@@ -202,22 +202,24 @@
      "hook_id": "P2_evidentiary_posture->S2",
      "target": "S2",
      "knowledge_holders": [
-      "oren"
+      "alda"
      ],
-     "summary": "S2/P3: Oren escolhe o tipo de pergunta que fará depois"
+     "summary": "S2/P3: Alda escolhe o tipo de pergunta que fará depois"
     },
     {
      "hook_id": "P2_evidentiary_posture->P3",
      "target": "P3",
      "knowledge_holders": [
-      "oren"
+      "alda"
      ],
-     "summary": "S2/P3: Oren escolhe o tipo de pergunta que fará depois"
+     "summary": "S2/P3: Alda escolhe o tipo de pergunta que fará depois"
     },
     {
      "hook_id": "P2_evidentiary_posture->P4",
      "target": "P4",
-     "knowledge_holders": [],
+     "knowledge_holders": [
+      "alda"
+     ],
      "summary": "P4: Alda percebe seu grau de prudência."
     }
    ],
@@ -256,7 +258,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "memoria_primaria"
       }
      ]
@@ -269,7 +271,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "pragmatico"
       }
      ]
@@ -282,7 +284,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "equilibrado"
       }
      ]
@@ -293,9 +295,9 @@
      "hook_id": "S2_priority->S6",
      "target": "S6",
      "knowledge_holders": [
-      "oren"
+      "alda"
      ],
-     "summary": "S6: Oren retoma a prioridade que você escolheu ao lidar com o último registro."
+     "summary": "S6: Alda retoma a prioridade que você escolheu ao lidar com o último registro."
     }
    ],
    "identity_conditions": [
@@ -327,7 +329,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "preservacionista"
       }
      ]
@@ -340,7 +342,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "investigador"
       }
      ]
@@ -353,7 +355,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "ceticismo"
       }
      ]
@@ -364,17 +366,17 @@
      "hook_id": "P3_heritage_method->P4",
      "target": "P4",
      "knowledge_holders": [
-      "oren"
+      "alda"
      ],
-     "summary": "P4/S4: Oren pode reconhecer seu método ao interpretar a função dos Vigias."
+     "summary": "P4/S4: Alda pode reconhecer seu método ao interpretar a função dos Vigias."
     },
     {
      "hook_id": "P3_heritage_method->S4",
      "target": "S4",
      "knowledge_holders": [
-      "oren"
+      "alda"
      ],
-     "summary": "P4/S4: Oren pode reconhecer seu método ao interpretar a função dos Vigias."
+     "summary": "P4/S4: Alda pode reconhecer seu método ao interpretar a função dos Vigias."
     }
    ],
    "identity_conditions": [
@@ -498,7 +500,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "curiosidade_tecnica"
       }
      ]
@@ -512,10 +514,6 @@
      "npc_memory_targets": [
       {
        "npc_id": "alda",
-       "tag": "investigacao_de_funcao"
-      },
-      {
-       "npc_id": "oren",
        "tag": "investigacao_de_funcao"
       }
      ]
@@ -558,7 +556,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "disciplina"
       }
      ]
@@ -571,7 +569,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "experimental"
       }
      ]
@@ -584,7 +582,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "racionalista"
       }
      ]
@@ -595,17 +593,17 @@
      "hook_id": "S4_patrol_reading->P5",
      "target": "P5",
      "knowledge_holders": [
-      "oren"
+      "alda"
      ],
-     "summary": "P5/P6: Oren recupera sua postura ao interpretar estruturas."
+     "summary": "P5/P6: Alda recupera sua postura ao interpretar estruturas."
     },
     {
      "hook_id": "S4_patrol_reading->P6",
      "target": "P6",
      "knowledge_holders": [
-      "oren"
+      "alda"
      ],
-     "summary": "P5/P6: Oren recupera sua postura ao interpretar estruturas."
+     "summary": "P5/P6: Alda recupera sua postura ao interpretar estruturas."
     }
    ],
    "identity_conditions": [
@@ -636,7 +634,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "prudente_ousado"
       }
      ]
@@ -649,7 +647,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "prudente"
       }
      ]
@@ -662,7 +660,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "socialmente_cauteloso"
       }
      ]
@@ -673,9 +671,9 @@
      "hook_id": "S5_risk_posture->P6",
      "target": "P6",
      "knowledge_holders": [
-      "oren"
+      "alda"
      ],
-     "summary": "P6: Oren pode usar seu histórico para enquadrar a atitude diante da Âncora."
+     "summary": "P6: Alda pode usar seu histórico para enquadrar a atitude diante da Âncora."
     }
    ],
    "identity_conditions": [
@@ -719,7 +717,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "respeita_prudencia"
       }
      ]
@@ -775,7 +773,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "rigoroso"
       }
      ]
@@ -789,10 +787,6 @@
      "npc_memory_targets": [
       {
        "npc_id": "alda",
-       "tag": "investigativo"
-      },
-      {
-       "npc_id": "oren",
        "tag": "investigativo"
       }
      ]
@@ -847,7 +841,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "preserva_identidade"
       }
      ]
@@ -860,7 +854,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "investigacao"
       }
      ]
@@ -873,7 +867,7 @@
      ],
      "npc_memory_targets": [
       {
-       "npc_id": "oren",
+       "npc_id": "alda",
        "tag": "rigor"
       }
      ]

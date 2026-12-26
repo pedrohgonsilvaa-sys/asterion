@@ -67,7 +67,7 @@ def test_spec_examples_are_parsed_with_the_right_owners():
     p1 = catalog.nodes["P1_choice_posture"]
     assert [(t.npc_id, t.tag) for t in p1.option("o1").npc_memory_targets] == [
         ("alda", "cautela_no_relato"),
-        ("oren", "fatos_primeiro"),
+        ("alda", "fatos_primeiro"),
     ]
     p12 = catalog.nodes["P12_climax_interpretation"]
     assert {t.npc_id for t in p12.option("o3").npc_memory_targets} == {"dara", "iven"}
@@ -167,9 +167,9 @@ def test_future_hook_reads_only_legitimate_memory():
         "P1_choice_posture", "o2", PLAYER_SOURCE, frozenset({("alda", "aceita_vulnerabilidade")})
     )
     assert resolve_hook(node, hook, known) == "o2"
-    # Alda never received the memory: she cannot react to it.
+    # Another NPC received the memory: Alda cannot react to it.
     unknown = CommittedChoice(
-        "P1_choice_posture", "o2", PLAYER_SOURCE, frozenset({("oren", "honestidade")})
+        "P1_choice_posture", "o2", PLAYER_SOURCE, frozenset({("dara", "aceita_vulnerabilidade")})
     )
     assert resolve_hook(node, hook, unknown) is None
 

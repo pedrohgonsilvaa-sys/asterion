@@ -326,7 +326,6 @@ _NPC_FILE_BY_FIRST_NAME = {
     "Darian": "darian veyr",
     "Doren": "doren vask",
     "Hesa": "hesa tor",
-    "Oren": "oren cal",
     "Sila": "sila renn",
     "Thorin": "torren vhal",
     "Vael": "vael orin",
