@@ -169,7 +169,7 @@ Bastidor: marca `cano_quebrado`
 
 _Foi desta casa que veio o grito. Um homem se arqueia na cama, roxo em volta da boca. Edda Roan segura com as duas mãos um cano remendado com trapo, que entra no braço dele. Ela vê a ferrugem nos seus dedos._
 
-— Foi você. Segure aqui e não solte até bater de novo.
+— Foi você. Segure aqui, ou o Miro para. Não solte até bater de novo.
 
 _Você segura. Custa a bater. Quando bate, o homem desaba no colchão e a cor volta devagar. Três casas adiante, um vizinho dorme de porta aberta, cor de cinza. Ansel limpa as botas na soleira, olha a junta de ferro e desvia os olhos._
 
@@ -262,7 +262,7 @@ Bastidor: ⚔️
 
 **🗣️ O Barqueiro**
 
-_Você conta quem está lá dentro: Miro Roan, comporta caída no peito. Uma mulher baixa a tocha. Ele calafetou o barco dela e não cobrou. Outro se lembra do casco do irmão. Metade dali navega em madeira que passou pela mão dele._
+_Você conta quem está lá dentro: Miro Roan. Uma mulher baixa a tocha. A comporta caiu no peito dele, ela lembra, e antes disso ele calafetou o barco dela e não cobrou. Outro se lembra do casco do irmão. Metade dali navega em madeira que passou pela mão dele._
 
 _Alguém atira uma pedra mesmo assim. Ela erra a janela, quica na tábua e cai na água com um estrondo oco. A superfície lisa se enruga de baixo para cima, e uma coisa comprida vem para as estacas. Os vizinhos recuam para trás de você._
 
@@ -638,7 +638,7 @@ Bastidor: sem luta. Marca `prometeu`
 
 _Você diz que vai procurar outro jeito antes de tocar em qualquer chave. Edda escuta até o fim. Depois pede que repita, e você repete, com as mesmas palavras, porque ela está guardando cada uma._
 
-_Ela solta a sua manga e ajeita o punho amarrotado. Volta pelo corredor mais devagar do que veio. Ilyan, que esperava adiante, não faz pergunta. Ele leu as quatro pilhas, e passa muito tempo sem olhar para você._
+_Ela assente e volta pelo corredor, mais devagar do que veio. Ilyan, que esperava adiante, não faz pergunta. Ele leu as quatro pilhas, e passa muito tempo sem olhar para você._
 
 [ 👣 Continuar ]
 
@@ -675,9 +675,9 @@ Bastidor: ⚔️. Marca `edda_silencio`
 
 **🚶 O Silêncio**
 
-_Você solta a manga dos dedos dela e segue sem responder. Os passos de Edda não vêm atrás. Vão para o outro lado, para dentro, onde a batida é mais forte, e levam consigo o ferro que ela trazia preso à cintura._
+_Você passa por ela e segue sem responder. Os passos de Edda não vêm atrás. Vão para o outro lado, para dentro, onde a batida é mais forte, e levam consigo o ferro que ela trazia preso à cintura._
 
-_Você volta correndo. Encontra Edda com o ferro erguido sobre um cano mais grosso que ela. A água do corredor se move entre vocês, atraída pelos golpes. Para tirar Edda dali vai ser preciso passar por aquilo._
+_Você volta correndo. Encontra Edda com o ferro erguido sobre um cano mais grosso que ela. A água do corredor se move entre vocês, atraída pelos golpes. Ilyan chega pela outra ponta e a segura pela cintura. Para tirar os dois dali vai ser preciso passar por aquilo._
 
 [ 👣 Continuar ]
 
@@ -884,7 +884,7 @@ Bastidor: padrão, sem exigir marca
 
 _Vocês chegam ao Porto já no escuro. Nas passarelas há gente de pé que ontem não levantava, segurando canecas, espantada com o próprio braço. Os canos não batem._
 
-_No quarto, Edda está sentada à cabeceira, com o pano dobrado no colo. Miro tem a boca um pouco aberta e a cor indo embora das faces. Ela não pergunta nada. Soube quando a parede ficou quieta. Depois de muito tempo, molha o pano e começa a lavar o rosto dele._
+_No quarto, Edda está sentada à cabeceira, com o pano dobrado no colo. Miro tem a boca um pouco aberta e a cor indo embora das faces. Ela não pergunta nada. Soube quando os canos se calaram. Depois de muito tempo, molha o pano e começa a lavar o rosto dele._
 
 [ 👣 Continuar ]
 
@@ -938,7 +938,7 @@ _Niva Sol calça as luvas antes de encostar em qualquer folha, e fala sem levant
 
 _Sera pesa na mão a chave da caixa grande._
 
-— A água leva a chave em um instante. Entre os três, quem desceu lá foi você. Diga.
+— A água leva a chave em um instante. Quem parou aquilo foi você. Diga.
 
 [ 🗄️ Guardar no Porto ]\
 [ 🗝️ Lacrar e Afundar ]\
@@ -1122,12 +1122,12 @@ _Sera quer saber o que bebe dos vizinhos. Desbrave as Várzeas Carmesins e procu
 ### Missão 1, com Edda encontrada
 📕 **Missão Atual** · `O Pulso sob a Lama`
 
-_Um cano antigo mantém Miro Roan vivo, e a vizinhança enfraquece. Volte ao Porto da Salmoura e fale com Sera._
+_O que mantém Miro Roan vivo sai dos vizinhos, que enfraquecem. Volte ao Porto da Salmoura e fale com Sera._
 
 ### Missão 2
 🥀 **Ato 4** · `Várzeas Carmesins`
 
-_Miro Roan vive preso a um cano, e Edda, sua mulher, não quer soltá-lo. O ramal que o alimenta é só um. O tronco segue para os brejos fundos, onde alguma coisa reparte o que tira._
+_Uma comporta caiu em Miro Roan, e ele só está vivo por causa de um cano antigo. Edda, sua mulher, não quer perdê-lo. Aquele ramal é só um. O tronco segue para os brejos fundos, onde alguma coisa reparte o que tira._
 
 📕 **Missão Atual** · `Os Registros Manchados`
 

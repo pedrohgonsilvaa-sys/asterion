@@ -234,7 +234,7 @@
     ],
     [
      "speech",
-     "— Foi você. Segure aqui e não solte até bater de novo."
+     "— Foi você. Segure aqui, ou o Miro para. Não solte até bater de novo."
     ],
     [
      "narration",
@@ -379,7 +379,7 @@
    "body": [
     [
      "narration",
-     "Você conta quem está lá dentro: Miro Roan, comporta caída no peito. Uma mulher baixa a tocha. Ele calafetou o barco dela e não cobrou. Outro se lembra do casco do irmão. Metade dali navega em madeira que passou pela mão dele."
+     "Você conta quem está lá dentro: Miro Roan. Uma mulher baixa a tocha. A comporta caiu no peito dele, ela lembra, e antes disso ele calafetou o barco dela e não cobrou. Outro se lembra do casco do irmão. Metade dali navega em madeira que passou pela mão dele."
     ],
     [
      "narration",
@@ -939,7 +939,7 @@
     ],
     [
      "narration",
-     "Ela solta a sua manga e ajeita o punho amarrotado. Volta pelo corredor mais devagar do que veio. Ilyan, que esperava adiante, não faz pergunta. Ele leu as quatro pilhas, e passa muito tempo sem olhar para você."
+     "Ela assente e volta pelo corredor, mais devagar do que veio. Ilyan, que esperava adiante, não faz pergunta. Ele leu as quatro pilhas, e passa muito tempo sem olhar para você."
     ]
    ],
    "buttons": [
@@ -998,11 +998,11 @@
    "body": [
     [
      "narration",
-     "Você solta a manga dos dedos dela e segue sem responder. Os passos de Edda não vêm atrás. Vão para o outro lado, para dentro, onde a batida é mais forte, e levam consigo o ferro que ela trazia preso à cintura."
+     "Você passa por ela e segue sem responder. Os passos de Edda não vêm atrás. Vão para o outro lado, para dentro, onde a batida é mais forte, e levam consigo o ferro que ela trazia preso à cintura."
     ],
     [
      "narration",
-     "Você volta correndo. Encontra Edda com o ferro erguido sobre um cano mais grosso que ela. A água do corredor se move entre vocês, atraída pelos golpes. Para tirar Edda dali vai ser preciso passar por aquilo."
+     "Você volta correndo. Encontra Edda com o ferro erguido sobre um cano mais grosso que ela. A água do corredor se move entre vocês, atraída pelos golpes. Ilyan chega pela outra ponta e a segura pela cintura. Para tirar os dois dali vai ser preciso passar por aquilo."
     ]
    ],
    "buttons": [
@@ -1297,7 +1297,7 @@
     ],
     [
      "narration",
-     "No quarto, Edda está sentada à cabeceira, com o pano dobrado no colo. Miro tem a boca um pouco aberta e a cor indo embora das faces. Ela não pergunta nada. Soube quando a parede ficou quieta. Depois de muito tempo, molha o pano e começa a lavar o rosto dele."
+     "No quarto, Edda está sentada à cabeceira, com o pano dobrado no colo. Miro tem a boca um pouco aberta e a cor indo embora das faces. Ela não pergunta nada. Soube quando os canos se calaram. Depois de muito tempo, molha o pano e começa a lavar o rosto dele."
     ]
    ],
    "buttons": [
@@ -1385,7 +1385,7 @@
     ],
     [
      "speech",
-     "— A água leva a chave em um instante. Entre os três, quem desceu lá foi você. Diga."
+     "— A água leva a chave em um instante. Quem parou aquilo foi você. Diga."
     ]
    ],
    "buttons": [
@@ -1610,10 +1610,10 @@
    "mission": "Sera quer saber o que bebe dos vizinhos. Desbrave as Várzeas Carmesins e procure onde o pulso bate."
   },
   "1.report": {
-   "mission": "Um cano antigo mantém Miro Roan vivo, e a vizinhança enfraquece. Volte ao Porto da Salmoura e fale com Sera."
+   "mission": "O que mantém Miro Roan vivo sai dos vizinhos, que enfraquecem. Volte ao Porto da Salmoura e fale com Sera."
   },
   "2": {
-   "act": "Miro Roan vive preso a um cano, e Edda, sua mulher, não quer soltá-lo. O ramal que o alimenta é só um. O tronco segue para os brejos fundos, onde alguma coisa reparte o que tira.",
+   "act": "Uma comporta caiu em Miro Roan, e ele só está vivo por causa de um cano antigo. Edda, sua mulher, não quer perdê-lo. Aquele ramal é só um. O tronco segue para os brejos fundos, onde alguma coisa reparte o que tira.",
    "mission": "Há uma enfermaria alagada na linha do cano. Desbrave as Várzeas Carmesins e procure as fichas."
   },
   "2.report": {
