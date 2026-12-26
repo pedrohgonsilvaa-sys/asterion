@@ -309,6 +309,14 @@ def equipment_router(
                 await _refresh_after_mutation(query, context, item_id)
             return
         except EquipmentMutationRejected as exc:
+            if exc.code == EquipmentMutationCode.ITEM_LEVEL_REQUIRED:
+                detail = await read_service.detail(query.from_user.id, item_id)
+                if detail is not None:
+                    # A tela fica como está: só o aviso com o nível exigido.
+                    await query.answer(
+                        f"Requer nível {detail.item.item_level}.", show_alert=True
+                    )
+                    return
             await _handle_rejection(query, exc.code, context, item_id)
             return
         if result is None:

@@ -127,43 +127,39 @@ EQUIPMENT_SLOT_DESCRIPTIONS = {
 
 
 # De onde o item vem, no fim da descrição (decisão do autor, 2026-12-22: sem linha própria).
-_FROM_REGION = {
-    "tdo": "das Terras do Ocaso",
-    "vde": "dos Vales dos Enforcados",
-    "nareth": "das Planícies de Nareth",
-    "varzeas": "das Várzeas Carmesins",
-    "altos": "dos Altos Cinéreos",
-    "confins": "dos Confins do Véu",
+# Frase de origem no fim da narração (textos aprovados pelo autor em 2026-12-26).
+_ORIGIN_PHRASES = {
+    "tdo": "Na fuligem que não sai, ainda se reconhecem as Terras do Ocaso.",
+    "vde": "O musgo nas frestas veio dos Vales dos Enforcados e não quer ir embora.",
+    "nareth": "A poeira presa nos cantos é dos ventos longos das Planícies de Nareth.",
+    "varzeas": "A mancha escura lembra as águas das Várzeas Carmesins.",
+    "altos": "O frio que não passa é o da pedra dos Altos Cinéreos.",
+    "confins": "A névoa dos Confins do Véu parece nunca ter largado o que saiu de lá.",
+    "veu": "Algo da Ruptura do Véu ainda treme por dentro.",
+    "vigilia": "O desgaste conta as lutas da Arena.",
+    "estandarte": "A marca gravada é a de quem luta sob um estandarte de Guilda.",
 }
-_REGION_KEYS = tuple(_FROM_REGION)
-
-
-def _origin(source: str) -> str:
-    """Só a origem, em parágrafo próprio depois da narração (decisão do autor 2026-12-26)."""
-    return f"\n\nVem {source}."
-
-
-_CONTENT_ORIGIN = {"veu": "da Ruptura do Véu", "vigilia": "da Arena", "estandarte": "da Guilda"}
+_FLAGELO_PHRASE = "Ainda guarda o rastro do Flagelo de onde foi arrancado."
+_DUNGEON_PHRASE = "Saiu da escuridão das Masmorras."
+_REGION_KEYS = ("tdo", "vde", "nareth", "varzeas", "altos", "confins")
 
 
 def _equipment_origin(name: str | None, template_id: str | None) -> str | None:
     from asterion.domain.flagelo_catalog import TEMPLATES_BY_ID
-    from asterion.domain.flagelos import FLAGELOS_BY_ID
     from asterion.domain.professions import RECIPE_BY_ID
     from asterion.domain.regional_equipment import content_template, regional_template
 
     if (template := regional_template(template_id)) is not None:
-        return _origin(_FROM_REGION[template.region_key])
+        return _ORIGIN_PHRASES[template.region_key]
     if (piece := content_template(template_id)) is not None:
-        return _origin(_CONTENT_ORIGIN[piece.region_key])
-    if (flagelo_item := TEMPLATES_BY_ID.get(template_id or "")) is not None:
-        flagelo = FLAGELOS_BY_ID[flagelo_item.flagelo_id].flagelo.short_name
-        return _origin(f"do Flagelo {flagelo}")
+        return _ORIGIN_PHRASES[piece.region_key]
+    if TEMPLATES_BY_ID.get(template_id or "") is not None:
+        return _FLAGELO_PHRASE
     if any(
         recipe.unlock_id and recipe.output_kind == "equipment" and recipe.output_name == name
         for recipe in RECIPE_BY_ID.values()
     ):
-        return _origin("das Masmorras")
+        return _DUNGEON_PHRASE
     return None
 
 
@@ -196,7 +192,7 @@ def equipment_description(name: str | None, template_id: str | None = None) -> s
     if text is None:
         return None
     origin = _equipment_origin(plain, template_id)
-    return f"{text}{origin}" if origin and "Vem d" not in text else text
+    return f"{text} {origin}" if origin and "Vem d" not in text else text
 
 
 def consumable_origin(consumable_id: str | None) -> str | None:
@@ -208,7 +204,7 @@ def consumable_origin(consumable_id: str | None) -> str | None:
     region_key = REGION_KEY_BY_DISPLAY.get(item.region or "") if item else None
     if item is None or region_key is None:
         return None
-    return _origin(_FROM_REGION[region_key])
+    return _ORIGIN_PHRASES[region_key]
 
 
 # Textos aprovados pelo autor (família → descrição); o emoji vem de ``item_names``.
@@ -272,7 +268,7 @@ def enchantment_description(name: str | None) -> str:
     text = ENCHANTMENT_ATTRIBUTE_TEXTS.get(attribute or "")
     description = f"{text} {_ENCHANTMENT_RULE}" if text else ENCHANTMENT_DESCRIPTION
     origin = _enchantment_origin(name)
-    return f"{description}{origin}" if origin else description
+    return f"{description} {origin}" if origin else description
 
 
 def _enchantment_origin(name: str | None) -> str | None:
@@ -280,7 +276,7 @@ def _enchantment_origin(name: str | None) -> str | None:
 
     for recipe in RECIPE_BY_ID.values():
         if recipe.output_kind == "enchantment" and recipe.name == name:
-            return _origin(_FROM_REGION[_REGION_KEYS[recipe.grade - 1]])
+            return _ORIGIN_PHRASES[_REGION_KEYS[recipe.grade - 1]]
     return None
 
 
