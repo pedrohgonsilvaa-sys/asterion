@@ -110,7 +110,7 @@ def test_boss_uses_the_solo_dungeon_base_with_a_single_rounding():
     [
         (2, 8, 0, True),
         (3, 4, 1, True),
-        (1, 50, 3, False),
+        (0, 50, 3, False),
         (2, 7, 0, False),
         (2, 3, 1, False),
         (0, 0, 0, False),

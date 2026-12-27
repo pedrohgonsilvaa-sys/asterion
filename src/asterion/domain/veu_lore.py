@@ -11,7 +11,7 @@ RUPTURE_TEXTS = (
     "fica aberta por uma hora, e todos os que atravessam lutam juntos, no mesmo combate. Em cada "
     "uma das duas primeiras Fases, dois Núcleos precisam cair, um depois do outro. Na terceira, "
     "espera quem abriu a fenda.",
-    "Quem cai pode voltar à luta depois de um minuto, e quem ajuda em pelo menos duas Fases "
+    "Quem cai pode voltar à luta depois de um minuto, e quem ajuda em pelo menos uma Fase "
     "leva a sua parte da recompensa.",
     "Se a hora acabar antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui.",
 )
@@ -181,7 +181,7 @@ VICTORY_TEXT = (
 )
 NO_REWARD_TEXT = (
     "A fenda se fechou, mas foram outras mãos que a costuraram. O que ela deixou para trás fica "
-    "com quem lutou em pelo menos duas Fases e feriu, protegeu ou curou o bastante. Da próxima "
+    "com quem lutou em pelo menos uma Fase e feriu, protegeu ou curou o bastante. Da próxima "
     "vez, entre cedo e fique até o fim."
 )
 COLLAPSE_TEXT = (

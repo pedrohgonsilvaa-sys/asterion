@@ -99,7 +99,7 @@ Reaproveitar a regra do Flagelo (`_spend_consumable`), com os mesmos números:
 
 - Agenda, Fases (3), Núcleos (9), N global por fase congelado, escalonamento, `PHASE_ADVANCE_RESOLVED = 2`, vitória pelo Núcleo I, prazo de 60 min (FRACASSADO).
 - IA determinística e semente; bestiário e kits; Barreira dos kits (2 turnos, `BARRIER_DURATION_TURNS`).
-- Elegibilidade (2 fases + 8 pontos de contribuição), recompensa `reward_bundle`, XP, Vigor cobrado no acerto, penalidade ×0,5 sem Vigor, Códice, acerto único (`settle_occurrence`).
+- Elegibilidade (1 fase, decisão do autor de 2026-12-26; antes 2 ; 8 pontos de contribuição), recompensa `reward_bundle`, XP, Vigor cobrado no acerto, penalidade ×0,5 sem Vigor, Códice, acerto único (`settle_occurrence`).
 - Contribuição e ranking: Ações Significativas, `major_contributions`, `heal_by_character`, `barrier_absorbed_for`, `protection_credit`. Consumível não conta como contribuição.
 - Entrada no Evento (os 60 min; decisão do autor, 2026-12-26), capacidade 200, saída voluntária, avisos 10/5 min.
 - O Flagelo e o Evento Mundial genérico não mudam.
