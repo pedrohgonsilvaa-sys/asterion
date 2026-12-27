@@ -110,6 +110,10 @@ class FallView:
     enemies: tuple[EnemyBar, ...]
     round_number: int
     reentry_seconds: int = 0
+    # Caído continua assistindo (como no Flagelo): quem segue lutando e o último turno.
+    self_id: UUID | None = None
+    group: tuple[GroupMember, ...] = ()
+    history: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -501,12 +505,27 @@ class VeuEventViews:
                 return None
             nucleus = await self._open_nucleus(session, occurrence)
             number = None
+            group: tuple[GroupMember, ...] = ()
+            history: tuple[dict, ...] = ()
             if nucleus is not None:
-                number = await session.scalar(
-                    select(func.max(VeuEventRound.round_number)).where(
-                        VeuEventRound.nucleus_id == nucleus.id
+                rounds = (
+                    await session.scalars(
+                        select(VeuEventRound)
+                        .where(VeuEventRound.nucleus_id == nucleus.id)
+                        .order_by(VeuEventRound.round_number.desc())
+                        .limit(2)
                     )
+                ).all()
+                open_round = next(
+                    (r for r in rounds if r.state == ev.RoundState.OPEN.value), None
                 )
+                last = next(
+                    (r for r in rounds if r.state == ev.RoundState.RESOLVED.value), None
+                )
+                number = rounds[0].round_number if rounds else None
+                group = await self._group(session, nucleus, open_round)
+                if last is not None:
+                    history = tuple(last.result.get("history", ()))
             wait = participant.reentry_available_at
             return FallView(
                 kind,
@@ -514,6 +533,9 @@ class VeuEventViews:
                 self._enemies(nucleus),
                 number or 1,
                 _seconds(wait, now) if kind == "defeat" and wait is not None else 0,
+                character.id,
+                group,
+                history,
             )
 
     async def _rankings(self, session, occurrence_id: UUID) -> tuple[RankingLine, ...]:
