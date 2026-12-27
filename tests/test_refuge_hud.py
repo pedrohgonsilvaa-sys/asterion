@@ -179,6 +179,8 @@ def test_flagelo_button_alone_after_arena_and_guild():
     status = RegionStatus(RegionBar("tdo", "🌑", "Ocaso", 500, 500, 100, True), True)
     screen = _screen(RefugeHud(flagelo=status))
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
+    # Sem a linha do próximo evento (🟢/🔴), que muda com a hora do dia.
+    rows = [row for row in rows if row[0][:1] not in ("🟢", "🔴")]
     assert rows == [
         ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
@@ -189,7 +191,8 @@ def test_flagelo_button_alone_after_arena_and_guild():
         ["🏆 Classificação", "🎁 Benefícios"],
         ["🌐 Comunidade", "⚙️ Configurações"],
     ]
-    assert screen.keyboard.inline_keyboard[3][0].callback_data == "flg:now"
+    # Linha 0 é o próximo evento; o Despertar fica logo abaixo de Arena e Guilda (linha 4).
+    assert screen.keyboard.inline_keyboard[4][0].callback_data == "flg:now"
 
 
 def test_removed_items_do_not_appear():
@@ -209,6 +212,7 @@ def test_removed_items_do_not_appear():
 def test_menu_layout_two_columns():
     screen = _screen()
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
+    rows = [row for row in rows if row[0][:1] not in ("🟢", "🔴")]
     assert rows == [
         ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
