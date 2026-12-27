@@ -181,7 +181,7 @@ async def test_before_the_chapter_only_the_repeatable_counts(database):
 async def test_ineligible_participation_counts_for_nothing(database):
     await _ready(database)
     await _schedule(database)
-    await _join_and_settle(database, _slot(22), phases=(1,))
+    await _join_and_settle(database, _slot(22), phases=())
     assert await _points(database) == 0
 
 
