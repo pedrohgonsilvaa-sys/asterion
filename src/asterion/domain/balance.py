@@ -124,35 +124,43 @@ CONTRA_ATAQUE_BONUS = D("0.60")
 # em níveis diferentes, então um número só não serve do Nv.1 ao Nv.60. Calibrado com peças de
 # atributos sorteados (scripts/sim_pvp.py --sorteios 24 --style -1): com um conjunto só, a tabela
 # aprendia a sorte daquele conjunto e errava até 30 pontos com os outros.
-PVP_LEVELS = (1, 5, 9, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60)
+PVP_LEVELS = (
+    1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60,
+)
 PVP_CLASS_DAMAGE: dict[str, tuple[Decimal, ...]] = {
     "sentinela": (
-        D("1.06"), D("1.07"), D("1.04"), D("1.03"), D("1.07"), D("1.06"),
+        D("1.06"), D("1.07"), D("1.08"), D("1.09"), D("1.12"), D("1.04"),
+        D("1.03"), D("1.14"), D("1.07"), D("1.03"), D("1.02"), D("1.06"),
         D("1.00"), D("1.05"), D("1.01"), D("1.02"), D("0.97"), D("1.02"),
         D("1.05"), D("1.03"), D("0.96"),
     ),
     "errante": (
-        D("1.09"), D("0.84"), D("0.89"), D("0.88"), D("0.95"), D("0.95"),
+        D("1.09"), D("0.84"), D("0.83"), D("0.90"), D("0.86"), D("0.89"),
+        D("0.88"), D("0.94"), D("0.95"), D("0.93"), D("0.89"), D("0.95"),
         D("1.00"), D("0.96"), D("1.05"), D("1.03"), D("1.03"), D("1.03"),
         D("0.90"), D("1.06"), D("1.07"),
     ),
     "vigia": (
-        D("0.91"), D("1.00"), D("1.01"), D("0.99"), D("0.96"), D("0.97"),
+        D("0.91"), D("1.00"), D("1.00"), D("0.99"), D("0.98"), D("1.01"),
+        D("0.99"), D("0.93"), D("0.96"), D("0.94"), D("0.99"), D("0.97"),
         D("0.86"), D("0.91"), D("0.91"), D("0.82"), D("0.82"), D("0.79"),
         D("0.82"), D("0.82"), D("0.80"),
     ),
     "tecelao": (
-        D("0.95"), D("0.95"), D("1.01"), D("1.00"), D("0.96"), D("0.91"),
+        D("0.95"), D("0.95"), D("0.94"), D("0.93"), D("0.98"), D("1.01"),
+        D("1.00"), D("0.94"), D("0.96"), D("0.90"), D("0.93"), D("0.91"),
         D("0.97"), D("0.97"), D("0.98"), D("0.97"), D("1.03"), D("0.95"),
         D("1.01"), D("0.97"), D("1.02"),
     ),
     "oraculo": (
-        D("1.01"), D("1.05"), D("1.02"), D("1.06"), D("1.01"), D("1.05"),
+        D("1.01"), D("1.05"), D("1.08"), D("1.02"), D("1.04"), D("1.02"),
+        D("1.06"), D("1.00"), D("1.01"), D("1.07"), D("1.11"), D("1.05"),
         D("1.08"), D("1.03"), D("0.98"), D("1.03"), D("1.14"), D("1.11"),
         D("1.04"), D("1.05"), D("1.07"),
     ),
     "luminar": (
-        D("0.99"), D("1.12"), D("1.06"), D("1.06"), D("1.05"), D("1.07"),
+        D("0.99"), D("1.12"), D("1.09"), D("1.10"), D("1.09"), D("1.06"),
+        D("1.06"), D("1.10"), D("1.05"), D("1.15"), D("1.07"), D("1.07"),
         D("1.10"), D("1.09"), D("1.10"), D("1.16"), D("1.07"), D("1.14"),
         D("1.20"), D("1.10"), D("1.10"),
     ),
@@ -695,8 +703,30 @@ DUNGEON_BOSS_TUNING = {
     ("altos.bastilha", 4): (D("0.985"), D("0.985")),
     ("confins.contradicoes", 1): (D("0.89"), D("0.89")),
     ("confins.contradicoes", 3): (D("0.98"), D("0.98")),
-    ("confins.contradicoes", 4): (D("0.99"), D("0.99")),
+    ("confins.contradicoes", 4): (D("0.99"), D("1.01")),
 }
+
+# Pressão: a partir de certo turno do Chefe, cada turno dele soma ``passo`` ao dano, até
+# ``limite`` vezes. Sem ela, quem se cura ou se protege todo turno alongava a luta e nunca
+# perdia, por mais que a vida ou o ataque do Chefe mudassem. Vários Chefes de Masmorra já usam
+# a de ``dungeons`` (turno 12, 5 vezes 3%); os covis não tinham nenhuma. Só estão aqui os casos
+# que precisaram, por covil ou Masmorra e número de jogadores: (turno, limite, passo).
+BOSS_PRESSURE = {
+    ("story.altos.coracao_colosso", 1): (30, 8, D("0.10")),
+    ("story.altos.coracao_colosso", 3): (20, 8, D("0.09")),
+    ("story.altos.coracao_colosso", 4): (20, 8, D("0.08")),
+    ("story.confins.camara_regencia", 4): (18, 8, D("0.12")),
+    ("nareth.galerias", 4): (12, 6, D("0.03")),
+    ("confins.contradicoes", 1): (10, 10, D("0.12")),
+    ("confins.contradicoes", 4): (12, 3, D("0.03")),
+}
+
+
+def apply_boss_pressure(state, encounter: str, players: int) -> None:
+    """Troca a Pressão da luta pela de ``BOSS_PRESSURE``, se houver uma para este caso."""
+    pressure = BOSS_PRESSURE.get((encounter, players))
+    if pressure is not None:
+        state.pressure_start_opportunity, state.pressure_cap, state.pressure_step = pressure
 
 
 def solo_scale(factors: tuple[Decimal, Decimal], players: int) -> StatMultipliers:

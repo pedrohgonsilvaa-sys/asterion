@@ -6,7 +6,7 @@ from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
-from asterion.domain.balance import CONTRADICTIONS, tuned_boss
+from asterion.domain.balance import CONTRADICTIONS, apply_boss_pressure, tuned_boss
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.confins_arquivo_dungeon import _dungeon_boss_scale
@@ -291,6 +291,7 @@ def create_confins_contradicoes_combat(
         state.ai_priority = state.ai_priorities[boss_key]
         state.pressure_start_opportunity = DUNGEON_RULES.pressure_start
         state.pressure_cap = 5
+        apply_boss_pressure(state, "confins.contradicoes", initial_group_size)
         state.configuration_snapshot["dungeon"]["affirmation_plate_ids"] = list(
             CONFINS_CONTRADICOES_PLATE_IDS
         )

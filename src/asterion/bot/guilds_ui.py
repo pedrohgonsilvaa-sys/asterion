@@ -917,7 +917,8 @@ OBRA_EFFECTS = {
         "O Arquivo do Véu guarda o saber dos antigos ofícios. Cada nível reduz o custo em "
         "Coroas das Receitas de Ofício para todos os Membros: "
         f"{VEIL_ARCHIVE_RECIPE_DISCOUNT_PERCENT[1]}% no Nv. 1, chegando a "
-        f"{VEIL_ARCHIVE_RECIPE_DISCOUNT_PERCENT[-1]}% no Nv. {MAX_PROJECT_LEVEL}."
+        f"{VEIL_ARCHIVE_RECIPE_DISCOUNT_PERCENT[-1]}% no Nv. {MAX_PROJECT_LEVEL}. "
+        "Em alguns itens Épicos, o desconto é um pouco menor."
         + _LOSE_ON_LEAVE,
         "Desconto",
         "Novo Desconto",
