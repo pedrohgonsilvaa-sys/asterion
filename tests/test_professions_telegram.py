@@ -10,6 +10,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.methods import AnswerCallbackQuery
 from sqlalchemy import select
 
+from asterion.application.character_surfaces import CharacterSurfacesService
 from asterion.application.crafting import CraftingService
 from asterion.application.professions import ProfessionProgress, ProfessionService
 from asterion.bot.profession_handlers import profession_router
@@ -88,7 +89,12 @@ class _Driver:
         self.professions = ProfessionService(sessions, "ocaso")
         self.dispatcher = Dispatcher(disable_fsm=True)
         self.dispatcher.include_router(
-            profession_router(self.professions, CraftingService(sessions, "ocaso"), {})
+            profession_router(
+                self.professions,
+                CraftingService(sessions, "ocaso"),
+                CharacterSurfacesService(sessions, "ocaso"),
+                {},
+            )
         )
         self.bot = _telegram()
         self.step = 0
@@ -156,7 +162,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     assert _button(screen, "🏠 Menu Principal").callback_data == "menu:back"
 
     screen = await driver.press(screen, "🔨 Escolher Ofícios")
-    assert "<i>Darian caminha lentamente" in screen.text
+    assert "<i>Darian caminha pela oficina" in screen.text
     assert _rows(screen) == [
         ["⚒️ Ferreiro"],
         ["⚙️ Artífice"],
@@ -176,10 +182,12 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
 
     screen = await driver.press(screen, "✅ Escolher Principal")
     assert "<i>Darian observa sua escolha" in screen.text
-    # 4 opções elegíveis: grade 2 × 2, sem o Principal escolhido.
+    # 4 opções elegíveis: uma por linha, sem o Principal escolhido.
     assert _rows(screen) == [
-        ["⚙️ Artífice", "⚗️ Alquimista"],
-        ["🧵 Curteiro", "💎 Joalheiro"],
+        ["⚙️ Artífice"],
+        ["⚗️ Alquimista"],
+        ["🧵 Curteiro"],
+        ["💎 Joalheiro"],
         ["↩️ Voltar"],
     ]
     assert _button(screen, "↩️ Voltar").callback_data == "prof:ip:0"
@@ -198,8 +206,10 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     assert await driver.slots() == ({}, 5000)
 
     screen = await driver.press(screen, "✅ Confirmar Escolha")
-    assert screen.text.startswith("⚔️ <b>Darian, o Veterano</b>")
-    assert "— Mãos que já aprenderam um ofício" in screen.text
+    # Confirmado: menu Personagem, com o retrato do jogador.
+    assert screen.text.startswith("👤 <b>Personagem</b>")
+    screen = await driver.click("character:professions")
+    assert screen.text == "🔨 <b>Ofícios</b>"
     assert _rows(screen) == [
         ["⚒️ Ferreiro"],
         ["⚙️ Artífice"],
@@ -212,15 +222,15 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
         5000,
     )
 
-    # Visitas seguintes: direto em Darian com Ofícios, sem repetir a introdução.
+    # Visitas seguintes: direto no menu de Ofícios, sem repetir a introdução.
     screen = await driver.click("character:professions")
     assert "Nem todo saber nasce de uma espada" not in screen.text
-    assert "— Mãos que já aprenderam um ofício" in screen.text
+    assert screen.text.startswith("🔨 <b>Ofícios</b>")
     assert _button(screen, "↩️ Retornar").callback_data == "character:root"
     # Callbacks antigos do primeiro acesso também levam ao Hub e não regravam nada.
     for stale in ("prof:init", "prof:ip:2", "prof:p:2", "prof:is:2:3", "prof:s:2:3"):
         screen = await driver.click(stale)
-        assert "— Mãos que já aprenderam um ofício" in screen.text
+        assert screen.text.startswith("🔨 <b>Ofícios</b>")
     await driver.click("prof:c:2:3")
     assert await driver.slots() == (
         {"primary": ("blacksmith", 1, 0), "secondary": ("artificer", 1, 0)},
@@ -354,7 +364,7 @@ async def test_replace_primary_and_secondary_with_cancel_and_cost(database):
 
     screen = await driver.press(screen, "🔄 Alterar Principal")
     # Todos menos o Principal atual; o Secundário aparece e vira troca de posições.
-    assert "Então quer outro ofício à frente de todos" in screen.text
+    assert "Alterar Principal" in screen.text
     assert _rows(screen) == [
         ["⚙️ Artífice", "⚗️ Alquimista"],
         ["🧵 Curteiro", "💎 Joalheiro"],
@@ -374,11 +384,11 @@ async def test_replace_primary_and_secondary_with_cancel_and_cost(database):
     preview = screen
 
     screen = await driver.press(preview, "↩️ Retornar")
-    assert "Então quer outro ofício à frente de todos" in screen.text
+    assert "Alterar Principal" in screen.text
     assert await driver.slots() == original
 
     screen = await driver.press(preview, "✅ Confirmar")
-    assert "— Mãos que já aprenderam um ofício" in screen.text
+    assert screen.text.startswith("🔨 <b>Ofícios</b>")
     # Ferreiro abandonado: progresso perdido; Secundário intacto.
     assert await driver.slots() == (
         {"primary": ("alchemist", 1, 0), "secondary": ("artificer", 9, 40)},
@@ -393,7 +403,7 @@ async def test_replace_primary_and_secondary_with_cancel_and_cost(database):
         ["🏠 Menu Principal"],
     ]
     screen = await driver.press(screen, "⚒️ Ferreiro")
-    assert "— Largar um ofício é largar o que suas mãos sabiam dele." in screen.text
+    assert "Darian" not in screen.text
     assert "⚙️ <b>Ofício Atual</b> · <code>Artífice · Nv. 9</code>" in screen.text
     assert "⚒️ <b>Novo Secundário</b> · <code>Ferreiro · Nv. 1</code>" in screen.text
     assert _button(screen, "↩️ Retornar").callback_data == "prof:slot:s"
