@@ -71,6 +71,10 @@ from asterion.domain.rounding import game_ceil
 D = Decimal
 ZERO = D(0)
 BLOCK_CAP = D(30)
+VOLEIO_ART_ID = "class_art.vigia.voleio"
+# Voleio contra um só monstro: 130% do ATQ; no Atirador, que vive de um alvo só, 160%. Entre
+# jogadores fica em 130%: com 160%, o Voleio seria obrigatório na Arena.
+VOLEIO_ATIRADOR_LONE_POWER = D("1.00")
 PERCENT_POINT_STATS = frozenset({"per", "crit", "evasion", "block"})
 
 
@@ -4092,7 +4096,14 @@ def _prepare_path_action(
                 and _fighter_side(state, key) != _fighter_side(state, actor_id)
             ]
             if len(foes) == 1:
-                entry["damage_power"] *= D(1) + action.lone_target_power
+                lone = action.lone_target_power
+                if (
+                    action_id == VOLEIO_ART_ID
+                    and actor.selected_path == "atirador"
+                    and not state.pvp_mode
+                ):
+                    lone = VOLEIO_ATIRADOR_LONE_POWER
+                entry["damage_power"] *= D(1) + lone
         if direct and _fighter_side(state, actor_id) != _fighter_side(state, target_key):
             opening_bonus = ZERO
             if contra_ataque_ready(actor):

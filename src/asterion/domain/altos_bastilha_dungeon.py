@@ -6,7 +6,7 @@ from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
-from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
+from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP, tuned_boss
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -98,7 +98,9 @@ def altos_bastilha_encounter_specs(
             creature_for(ALTOS_BASTILHA_GUARDIAO_CONTRAPESO),
             50,
             "guardiao_contrapeso",
-            stat_multipliers=_dungeon_boss_scale(initial_group_size),
+            stat_multipliers=tuned_boss(
+                _dungeon_boss_scale(initial_group_size), "altos.bastilha", initial_group_size
+            ),
         )
         anchors = tuple(
             CreatureCombatantSpec(

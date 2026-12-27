@@ -119,7 +119,7 @@ def test_profession_curve_caps_grades_and_antispam_match_global_rules():
             "recipe.tdo.blacksmith.walker_weapon.comum",
             2,
             {"material.tdo.ferro_de_fuligem": 7, "material.tdo.residuo_ocaso": 3},
-            13,
+            8,
         ),
         (
             "recipe.tdo.blacksmith.walker_greatweapon.raro",
@@ -129,7 +129,7 @@ def test_profession_curve_caps_grades_and_antispam_match_global_rules():
                 "material.tdo.residuo_ocaso": 7,
                 "material.tdo.fragmento_aprimoramento_i": 12,
             },
-            27,
+            16,
         ),
         (
             "recipe.tdo.jeweler.ash_reliquary.epico",

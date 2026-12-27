@@ -213,6 +213,9 @@ MYTHIC_REQUIREMENT = 26
 HIGH_REQUIREMENTS = {"Lendário": LEGENDARY_REQUIREMENT, "Mítico": MYTHIC_REQUIREMENT}
 LEGENDARY_COST_FACTOR = D("0.75")
 MYTHIC_COST_FACTOR = D("1.50")  # autor, 2026-12-25 (o GDD não definia)
+# Taxa menor nas receitas de Grau I (1ª Região), 8ª fase. O Épico fica de fora: com taxa menor,
+# fabricar e vender na loja daria lucro.
+GRADE_ONE_COST_FACTORS = {"Comum": D("0.15"), "Raro": D("0.21")}
 HIGH_COST_FACTORS = {"Lendário": LEGENDARY_COST_FACTOR, "Mítico": MYTHIC_COST_FACTOR}
 GRADE_REQUIREMENTS = {1: 1, 2: 3, 3: 6, 4: 9, 5: 12, 6: 15}
 RARITY_COSTS_PER_SW = {"Comum": 5, "Raro": 8, "Épico": 10}
@@ -1932,6 +1935,8 @@ def recipe_crown_cost(recipe: RecipeDefinition, item_level: int) -> int:
     if recipe.output_kind != "equipment" or recipe.rarity is None:
         return 0
     factor = HIGH_COST_FACTORS.get(recipe.rarity) or RARITY_COST_FACTORS[recipe.rarity]
+    if recipe.grade == 1:
+        factor = GRADE_ONE_COST_FACTORS.get(recipe.rarity, factor)
     return ceil_int(crowns_per_level(item_level) * recipe.sw * factor)
 
 
