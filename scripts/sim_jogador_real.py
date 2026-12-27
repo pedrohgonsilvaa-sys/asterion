@@ -124,6 +124,11 @@ def start(path: str, level: int, equipment, arts, seed: str):
 
 def pick_arts(path: str, level: int, equipment, policy: str):
     """Tres Artes: as mais fortes no papel (normal) ou as que mais rendem lutando (bom)."""
+    return best_arts(path, level, equipment, policy)[0]
+
+
+def best_arts(path: str, level: int, equipment, policy: str):
+    """Todos os trios possiveis, do que mais rende ao que menos rende."""
     cls = PATH_CLASS[path]
     prefix = f"path_art.{cls}.{path}."
     own = [
@@ -142,7 +147,7 @@ def pick_arts(path: str, level: int, equipment, policy: str):
             total += float(me.hp / me.stats.hp - foe.hp / foe.stats.hp)
         return total
 
-    return max(sets, key=margin)
+    return sorted(sets, key=margin, reverse=True)
 
 
 def job(args):

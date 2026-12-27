@@ -1,8 +1,8 @@
 """Mede e calibra qualquer luta entre jogadores com margem de erro. Sem banco, so leitura.
 
 Diferente de ``sim_times.py`` e ``sim_caminhos.py``: cada Caminho joga o mesmo numero de lutas, os
-tres estilos de Talento entram misturados, os atributos das pecas mudam a cada luta, e a saida
-separa desequilibrio de sorte:
+tres estilos de Talento entram misturados, os atributos das pecas e o trio de Artes (um dos
+``TRIOS`` que mais rendem) mudam a cada luta, e a saida separa desequilibrio de sorte:
 - "erro" e a margem de uma media (1 desvio);
 - "real" e o quanto as medias variam depois de descontar a sorte (0 = tudo igual).
 
@@ -28,11 +28,12 @@ from math import exp, log
 from pathlib import Path
 from statistics import mean, pvariance
 from tempfile import gettempdir
+from uuid import NAMESPACE_URL, uuid5
 
 import sim_pvp
 import sim_times
-from sim_caminhos import BUILDS, pick, pvp_spec
-from sim_pvp import BUILD, duel, set_build, table_row
+from sim_jogador_real import ACTIVE_ART_DEFINITIONS, best_arts, loadout
+from sim_pvp import BUILD, duel, set_build, spec, table_row
 
 from asterion.domain import balance
 from asterion.domain import combat as engine
@@ -50,7 +51,35 @@ TABLES = {
     ("pvpve", 2): ("PVPVE_PAIR_DAMAGE", "PVPVE_TEAM_LEVELS"),
     ("pvpve", 3): ("PVPVE_TEAM_DAMAGE", "PVPVE_TEAM_LEVELS"),
 }
+TRIOS = 4
+# Niveis com trios proprios. Os outros usam os dos dois vizinhos: o sorteio de um nivel solto as
+# vezes deixa de fora a Arte mais forte e finge um desequilibrio que nao existe.
+TRIO_LEVELS = (10, 11, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60)
+BUILDS: dict = {}
 REAL = (engine.pvp_damage, engine.pvpve_damage)
+
+
+def pick(key):
+    path, level = key
+    return key, best_arts(path, level, loadout(path, level), "bom")[:TRIOS]
+
+
+def trios(known, path: str, level: int):
+    near = {max(n for n in TRIO_LEVELS if n <= level), min(n for n in TRIO_LEVELS if n >= level)}
+    return sorted({
+        tuple(arts) for n in near for arts in known[f"{path}:{n}"]
+        if all(ACTIVE_ART_DEFINITIONS[art].min_level <= level for art in arts)
+    })
+
+
+def trio(path: str, level: int):
+    """O trio de Artes deste Caminho nesta luta."""
+    found = BUILDS[path, level]
+    return found[uuid5(NAMESPACE_URL, f"artes:{BUILD['luta']}:{path}").int % len(found)]
+
+
+def pvp_spec(path: str, level: int, side: str):
+    return spec(PATH_CLASS[path], level, side, path, trio(path, level))
 
 
 def start(builds) -> None:
@@ -86,7 +115,7 @@ def job(args):
         points = duel(left[0], right[0], level, index, mode, seed, pvp_spec)[0]
     else:
         BUILD["luta"] = f"{seed}:{level}:{index}"
-        builds = {path: BUILDS[path, level] for path in PATHS}
+        builds = {path: trio(path, level) for path in PATHS}
         motor, life = ("arena", 40) if mode == "pvpve" else (mode, 100)
         points = sim_times.fight(left, right, level, builds, motor, life,
                                  f"{seed}:{level}:{index}")[0]
@@ -169,14 +198,14 @@ def main() -> None:
     args = parser.parse_args()
     levels, gears = [int(v) for v in args.niveis.split(",")], args.equip.split(",")
     size, mode = args.tamanho, args.modo
-    cache = Path(gettempdir()) / "asterion_artes.json"
+    cache = Path(gettempdir()) / "asterion_trios.json"
     known = json.loads(cache.read_text()) if cache.exists() else {}
-    missing = [(p, n) for n in levels for p in PATHS if f"{p}:{n}" not in known]
+    missing = [(p, n) for n in TRIO_LEVELS for p in PATHS if f"{p}:{n}" not in known]
     if missing:
         with ProcessPoolExecutor(args.processos) as pool:
             known |= {f"{p}:{n}": arts for (p, n), arts in pool.map(pick, missing)}
         cache.write_text(json.dumps(known))
-    builds = {(p, n): tuple(known[f"{p}:{n}"]) for n in levels for p in PATHS}
+    builds = {(p, n): trios(known, p, n) for n in levels for p in PATHS}
     with ProcessPoolExecutor(args.processos, initializer=start, initargs=(builds,)) as pool:
         for level in levels:
             title = f"{mode} {size}x{size} Nv.{level}"
