@@ -1,6 +1,6 @@
 # Balanceamento geral, 8ª fase (2026-12-27)
 
-**Situação:** implementado no ramo `feat/balanceamento-geral-7`. Não publicado.
+**Situação:** implementado no ramo `feat/balanceamento-geral-7` (v1.141). Não publicado.
 Continua `BALANCEAMENTO_GERAL_2026-12-26_FASE7.md` e já contém a main com o Ato 6 e o PR 505.
 
 "Comum" joga de forma simples; "bom" escolhe a melhor ação. Os números são vitória do comum / do bom, em %. A validação usou sorteio diferente do da calibração. Com 96 lutas, cada número tem erro de até 5 pontos.
@@ -135,4 +135,5 @@ Nenhum Escudo de Flagelo existe no banco: 86 equipamentos com os jogadores, arma
 - **Masmorras 2, 5, 9 e 10:** o Chefe menor também ajudou quem joga bem, em até 8 pontos na 5ª. Nas outras ele já ganhava de 92 a 100%.
 - **Voleio em grupo e nos covis** não foi medido em separado: o jogador simulado não o leva no trio.
 - **Arena sem Caminho nos Nv. 6 a 8, 11, 13 e 14:** o fator é calculado entre colunas e mudou um pouco; não foi medido.
+- **Testes:** suíte completa com banco, 5.954 aprovados, 2 falhas de número antigo no teste (taxa de fabricação e Chefe da Masmorra 5), corrigidas e rodadas de novo; 6 pulados.
 - São simulações: falta sentir o jogo no bot beta.

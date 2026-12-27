@@ -278,7 +278,8 @@ def test_nareth_dungeon_bosses_use_global_dungeon_scaling_and_preserve_phase_ent
                 None,
                 tuned_boss(
                     StatMultipliers(expected_hp_factor, expected_attack_factor, D(1), D(1)),
-                    "nareth.observatorio" if family_id == NARETH_OBSERVATORY_FAMILY_ID else "",
+                    ("nareth.observatorio" if family_id == NARETH_OBSERVATORY_FAMILY_ID
+                     else "nareth.galerias"),
                     size,
                 ),
                 dungeon_scale(size, boss=True),
