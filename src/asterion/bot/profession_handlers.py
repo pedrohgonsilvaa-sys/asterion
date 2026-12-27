@@ -8,6 +8,7 @@ from uuid import UUID
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
+from asterion.application.character_surfaces import CharacterSurfacesService
 from asterion.application.crafting import CraftingRejected, CraftingService
 from asterion.application.professions import (
     ProfessionHomeView,
@@ -16,6 +17,7 @@ from asterion.application.professions import (
     ProfessionService,
 )
 from asterion.application.world import actor_region_key
+from asterion.bot.character_ui import render_character
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.professions_ui import (
@@ -84,6 +86,7 @@ def _valid_filter(value: str) -> bool:
 def profession_router(
     professions: ProfessionService,
     crafting: CraftingService,
+    surfaces: CharacterSurfacesService,
     images: dict[str, str],
 ) -> Router:
     router = Router(name="professions_crafting")
@@ -235,8 +238,10 @@ def profession_router(
             return
         await query.answer()
         if result is not None:
-            # Depois da escolha, Thorin volta à tela de quem já possui os Ofícios.
-            await show_home(query)
+            # Escolha feita: sai do NPC e vai para o menu Personagem.
+            identity = await surfaces.identity(query.from_user.id)
+            stats = await surfaces.attributes(query.from_user.id)
+            await show(query, render_character(identity, stats))
 
     # --- Ofícios já possuídos --------------------------------------------------------------
 
