@@ -56,6 +56,17 @@ def test_texto_do_botao_fechado_e_aberto() -> None:
     assert texto_botao(aberto) == "🟢 Arena da Vigília, 19:00 às 20:00"
 
 
+def test_expedicao_so_com_inicio_e_some_ao_comecar() -> None:
+    # Segunda 28/12: Expedição às 18h, sem fim no botão.
+    antes = proximo_evento(_at(28, 17))
+    assert antes.nome == "Expedição"
+    assert antes.fim is None
+    assert texto_botao(antes) == "🔴 Expedição, 18:00"
+    depois = proximo_evento(_at(28, 18, 30))
+    assert depois.nome == "Arena da Vigília"
+    assert depois.inicio == _at(28, 19)
+
+
 def test_callback_do_botao() -> None:
     fechado = botao_proximo_evento(_at(29, 10))
     assert fechado.callback_data == EVENTO_FECHADO_CALLBACK
