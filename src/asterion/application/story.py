@@ -37,6 +37,8 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 
+EPILOGUE_BUTTON = "🌅 Epílogo"  # no líder da Região, enquanto o epílogo não acabar
+
 _enabled = False
 
 
@@ -182,6 +184,12 @@ class StoryService:
         world = await session.get(WorldState, character_id)
         return world is not None and region_key_of(world.location) == story.ACTS[act].region
 
+    async def finished(self, actor: int) -> bool:
+        """A campanha acabou: viu a última tela do ato que tem epílogo."""
+        async with self.sessions() as session:
+            state = _state(await session.scalar(self._row_of(actor)))
+        return state.kind == "done" and story.ACTS[state.act].epilogue is not None
+
     async def act(self, actor: int) -> int:
         """Ato em que o jogador está."""
         async with self.sessions() as session:
@@ -199,6 +207,8 @@ class StoryService:
         state = _state(row)
         if region_key is not None and region_key != story.ACTS[state.act].region:
             return None
+        if story.epilogue_open(state):
+            return EPILOGUE_BUTTON
         if state.kind not in {"offer", "report", "reward"}:
             return None
         return story.mission_title(story.mission_of(state), state.act)
@@ -212,7 +222,8 @@ class StoryService:
         act = story.next_act(_state(row))
         if act is None or story.ACTS[act].region != region_key:
             return None
-        return story.screens(act)[story.INTRO_SCREEN]["title"], act
+        intro = story.variant(act, story.INTRO_SCREEN, _state(row).marks).screen
+        return story.screens(act)[intro]["title"], act
 
     async def begin_act(self, actor: int, act: int) -> StoryView:
         """Falou com quem esperava no hub: o ato novo começa, com a missão no NPC."""
@@ -225,7 +236,8 @@ class StoryService:
                 raise StoryError("far_away")
             row = _store(session, character.id, row, following)
             row.offers = None
-            return StoryView(story.INTRO_SCREEN, row.state_version, character.id, act)
+            intro = story.variant(act, story.INTRO_SCREEN, following.marks).screen
+            return StoryView(intro, row.state_version, character.id, act)
 
     async def mission_offered(self, actor: int, region_key: str) -> bool:
         """Há missão da história esperando ser aceita com o NPC desta Região."""
@@ -243,6 +255,8 @@ class StoryService:
             version = row.state_version if row is not None else 0
             if state.kind == "reward":
                 return await self._reward_view(session, character, row)
+            if story.epilogue_open(state):
+                return _view(character.id, row)
             return StoryView(story.talk_screen(state), version, character.id, state.act)
 
     async def accept(self, actor: int, version: int) -> None:

@@ -30,6 +30,7 @@ from asterion.domain.story_lair import (
     CAMARA_LAIR_ID,
     COLOSSO_LAIR_ID,
     MATRIZ_LAIR_ID,
+    REGENCIA_LAIR_ID,
 )
 from asterion.domain.veu_bestiary import VEU_CREATURES
 from asterion.domain.visuals import VISUALS, visual_art_key
@@ -280,7 +281,8 @@ def npc_key(name: str) -> str:
 
 # Pasta das artes de cada ato da história (em ``assets/missions`` e ``assets/maps``).
 _STORY_FOLDERS = {1: "terras do ocaso", 2: "vales dos enforcados", 3: "planicies de nareth",
-                  4: "varzeas carmesins", 5: "altos cinereos"}
+                  4: "varzeas carmesins", 5: "altos cinereos",
+                  6: "confins do veu"}
 # (ato, tela) -> (arte definitiva, o que usar enquanto ela não existe). O arquivo definitivo,
 # posto em ``assets/missions/<pasta>`` ou ``assets/npcs/<pasta>``, entra sozinho.
 _PLACA = "placa_antiga.v01.jpg"
@@ -296,6 +298,10 @@ _NOITE = ("a4_a_noite.v01.jpg", "s22_protocolos_sem_paciente.v01.jpg")
 _EDDA = ("retrato_edda_roan.v01.jpg", "s23_fluxo_de_emergencia.v02.jpg")
 _TESSA_ALTOS = ("retrato_tessa_marn.v01.jpg", "p29_antes_da_convergencia.v04.jpg")
 _PRECIPICIO = ("a5_ansel_no_precipicio.v01.jpg", "p30_o_colosso_cinereo.v01.jpg")
+_SERA_NOL = "npc:sera nol"
+_A6_PORTA = ("a6_a_porta_sem_casa.v01.jpg", "s32_a_casa_que_nao_chegou.v01.jpg")
+_A6_MESA = ("a6_a_mesa_para_tres.v01.jpg", "s32_a_casa_que_nao_chegou.v04.jpg")
+_A6_NO = "p34_a_ancora_central.v04.jpg"  # provisória dos retratos de quem chega ao Nó
 _STORY_NEW_ART: dict[tuple[int, str], tuple[str, str]] = {
     (1, "3.4"): (_PLACA, "p6_o_vigia_partido.v02.jpg"),
     (2, "0.1"): ("retrato_ansel_tarn.v01.jpg", "vigilia.v01.jpg"),
@@ -334,6 +340,22 @@ _STORY_NEW_ART: dict[tuple[int, str], tuple[str, str]] = {
     **{(5, s): _TESSA_ALTOS for s in ("3.0A", "3.0B", "3.0C", "3.0D")},
     **{(5, f"3.5{s}"): _PRECIPICIO for s in ("", *"ABCDEFGHIJ")},
     (5, "item"): ("a5_os_tres_volumes.v01.jpg", "npc:maro keln"),
+    (6, "0.1"): ("sera_nol.jpg", _SERA_NOL),
+    **{(6, s): ("retrato_tessa_marn.v01.jpg", _SERA_NOL) for s in ("0.1B", "0.1C")},
+    **{
+        (6, s): ("retrato_mirela_tav.v01.jpg", "s31_duas_vezes_a_mesma_estrada.v01.jpg")
+        for s in ("1.3", "1.3A", "1.3B", "1.3C")
+    },
+    **{(6, s): _A6_PORTA for s in ("1.4", "1.4A", "1.4B", "1.4C")},
+    (6, "2.2C"): ("retrato_tessa_marn.v01.jpg", _A6_NO),
+    **{(6, s): ("retrato_orsk_dhal.v01.jpg", _A6_NO) for s in ("2.2D", "2.2E")},
+    **{(6, s): ("retrato_brisa_kol.v01.jpg", _A6_NO) for s in ("2.2F", "2.2G")},
+    **{(6, s): ("retrato_edda_roan.v01.jpg", _A6_NO) for s in ("2.2H", "2.2I")},
+    (6, "2.2L"): ("retrato_hald_brun.v01.jpg", _A6_NO),
+    **{(6, f"2.4{s}"): _A6_MESA for s in ("", *"ABCDEFG")},
+    **{(6, s): (_PLACA, "p36_o_regente_fraturado.v02.jpg") for s in ("3.4", "3.4B")},
+    (6, "4.8"): ("a6_o_diario.v01.jpg", "s31_duas_vezes_a_mesma_estrada.v01.jpg"),
+    (6, "item"): ("a6_os_tres_volumes.v01.jpg", _SERA_NOL),
 }
 
 
@@ -968,12 +990,19 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
     colosso_art = "missions/altos cinereos/p30_o_colosso_cinereo.v04.jpg"
     if (base / colosso_art).is_file():
         images[COLOSSO_LAIR_ID] = f"file:{colosso_art}"
+    regencia_art = "missions/confins do veu/p36_o_regente_fraturado.v02.jpg"
+    if (base / regencia_art).is_file():
+        images[REGENCIA_LAIR_ID] = f"file:{regencia_art}"
     for act, folder in _STORY_FOLDERS.items():
         # História em 6 atos: cada cena usa um arquivo exato, o que o roteiro escolheu.
         for screen in story.screens(act).values():
-            name = screen["image"]
-            if name and (base / "missions" / folder / name).is_file():
-                images[f"story:{name}"] = f"file:missions/{folder}/{name}"
+            if not (name := screen["image"]):
+                continue
+            # A pasta do próprio ato primeiro; o epílogo usa artes das outras Regiões.
+            for found in (folder, *_STORY_FOLDERS.values()):
+                if (base / "missions" / found / name).is_file():
+                    images[f"story:{name}"] = f"file:missions/{found}/{name}"
+                    break
     for (act, screen_id), (name, fallback) in _STORY_NEW_ART.items():
         if ref := _story_art(base, images, act, name, fallback):
             images[story_art_key(act, screen_id)] = ref

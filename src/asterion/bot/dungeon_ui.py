@@ -50,6 +50,7 @@ from asterion.domain.story_lair import (
     COLOSSO_LAIR_ID,
     LAIR_ACT,
     MATRIZ_LAIR_ID,
+    REGENCIA_LAIR_ID,
     is_lair,
 )
 
@@ -83,6 +84,7 @@ LAIR_KEYS = {
     ARCONTE_LAIR_ID: "3",
     MATRIZ_LAIR_ID: "4",
     COLOSSO_LAIR_ID: "5",
+    REGENCIA_LAIR_ID: "6",
 }
 FAMILY_BY_KEY = {key: family for family, key in (FAMILY_KEYS | LAIR_KEYS).items()}
 FAMILY_CALLBACKS = {family: f"dungeon:m:{key}" for family, key in FAMILY_KEYS.items()}
@@ -257,6 +259,7 @@ LAIR_EMOJI = {
     ARCONTE_LAIR_ID: "🧭",
     MATRIZ_LAIR_ID: "⚙️",
     COLOSSO_LAIR_ID: "🏔️",
+    REGENCIA_LAIR_ID: "⌛",
 }
 
 

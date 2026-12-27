@@ -31,6 +31,7 @@ from asterion.application.recipe_items import grant_recipe_item
 from asterion.application.road import (
     ALTOS_ABRIGO,
     CHARNECA,
+    CONFINS_ULTIMO_REFUGIO,
     NARETH_POSTO,
     RUINS,
     VARZEAS_PORTO,
@@ -226,6 +227,7 @@ from asterion.domain.story_lair import (
     COLOSSO_LAIR_ID,
     LAIR_ACT,
     MATRIZ_LAIR_ID,
+    REGENCIA_LAIR_ID,
     create_lair_combat,
     is_lair,
     lair_encounter_specs,
@@ -856,6 +858,28 @@ LAIR_FAMILIES = {
         region_display="Altos Cinéreos",
         encounter_count=1,
     ),
+    REGENCIA_LAIR_ID: DungeonFamily(
+        REGENCIA_LAIR_ID,
+        "Câmara da Regência",
+        "",
+        CONFINS_ULTIMO_REFUGIO,
+        "Último Refúgio",
+        "",
+        "",
+        "",
+        "story:lair:",
+        "dungeon_story_lair_encounter",
+        "story-1.0",
+        GALLERIES_RULESET_VERSION,
+        60,
+        "codex.location.camara_da_regencia",
+        "material.special.confins.core.regente_fraturado",
+        "Registro Sobreposto",
+        "recipe.confins.regente.eco_encerramento",
+        "",
+        region_display="Confins do Véu",
+        encounter_count=1,
+    ),
 }
 # Prêmio do chefe de cada ato: criatura do marco de XP e nome da receita na tela.
 _LAIR_PRIZES = {
@@ -864,6 +888,7 @@ _LAIR_PRIZES = {
     3: ("arconte_invertido", "Calibração do Arconte"),
     4: ("matriz_rubra", "Regulação da Matriz"),
     5: ("boss.altos.colosso_cinereo", "Continuidade do Colosso"),
+    6: ("boss.confins.regente_fraturado", "Eco do Encerramento"),
 }
 ALL_FAMILIES = DUNGEON_FAMILIES | LAIR_FAMILIES
 
@@ -3054,7 +3079,7 @@ class DungeonService:
             await consolidate_character_level(session, character)
             # Feitos da Região do ato: ``<região>_feats.reconcile_<região>_feats``.
             region = story.ACTS[act].region
-            # Os Altos ainda não têm módulo de Feitos regionais.
+            # Altos e Confins ainda não têm módulo de Feitos regionais.
             if find_spec(f"asterion.application.{region}_feats"):
                 feats = import_module(f"asterion.application.{region}_feats")
                 await getattr(feats, f"reconcile_{region}_feats")(session, character)

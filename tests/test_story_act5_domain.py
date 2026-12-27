@@ -221,7 +221,7 @@ def test_next_act_opens_after_act_four():
     assert story.next_act(done) == 5
     begun = story.begin_act(done, 5)
     assert (begun.act, begun.node, begun.marks) == (5, "offer:1", done.marks)
-    assert story.next_act(StoryState(5, "done:3")) is None
+    assert story.next_act(StoryState(5, "done:3")) == 6
 
 
 def test_every_screen_fits_a_telegram_caption_and_its_buttons():
