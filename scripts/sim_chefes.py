@@ -287,7 +287,7 @@ def lair(size, level, policy, index, gear):
     specs = party_specs(size, level, policy, index, gear=gear)
     keys = [s.fighter_key for s in specs]
     # O covil do Ato que esse nivel joga: 7 a 17 e o Ato 1, 18 a 27 o Ato 2, e assim por diante.
-    act_number = max(1, min(5, (level + 2) // 10))
+    act_number = max(1, min(6, (level + 2) // 10))
     family = next(key for key, value in story_lair.LAIR_ACT.items() if value == act_number)
     lead = specs[0]
     combat = story_lair.create_lair_combat(
@@ -533,7 +533,7 @@ LEVELS = {
     "evento": tuple(range(1, 7)),
     "compasso": tuple(range(1, len(chronicle_events.ALL_DEFINITIONS) + 1)),
     "juramento": (10, 30, 60), "expedicao": (10, 30, 60),
-    "covil": (8, 18, 28, 38, 48), "grupo": (3, 13, 33, 53), "masmorra": tuple(range(1, 13)),
+    "covil": (8, 18, 28, 38, 48, 58), "grupo": (3, 13, 33, 53), "masmorra": tuple(range(1, 13)),
 }
 
 

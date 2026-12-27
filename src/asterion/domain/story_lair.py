@@ -89,10 +89,10 @@ _LAIR_FACTORS = {
         (Decimal("1.45"), Decimal("1.84")),
     ),
     REGENCIA_LAIR_ID: (
-        (Decimal("1.14"), Decimal("0.97")),
+        (Decimal("1.14"), Decimal("0.95")),
         (Decimal("1.35"), Decimal("1.85")),
-        (Decimal("1.50"), Decimal("2.47")),
-        (Decimal("1.55"), Decimal("2.95")),
+        (Decimal("1.50"), Decimal("2.34")),
+        (Decimal("1.55"), Decimal("2.80")),
     ),
 }
 
