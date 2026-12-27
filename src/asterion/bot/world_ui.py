@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -6,6 +7,7 @@ from asterion.application.world import WorldView
 from asterion.bot.asset_catalog import location_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.legacy_ui import render_legacy  # noqa: F401  (reexport; tela do Legado)
+from asterion.bot.proximo_evento_ui import botao_proximo_evento
 from asterion.bot.refuge_hud import RefugeHud
 from asterion.domain.paths import PATH_DEFINITIONS
 from asterion.domain.region_hubs import REGION_HUBS, hub_of_region
@@ -407,11 +409,18 @@ FLAGELO_AWAKE = "flg:now"
 
 
 def refuge_menu_keyboard(
-    *, gift_available: bool, flagelo_awake: bool = False, flagelo_label: str = "🔥 Despertar"
+    *,
+    gift_available: bool,
+    flagelo_awake: bool = False,
+    flagelo_label: str = "🔥 Despertar",
+    event_button: InlineKeyboardButton | None = None,
 ) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
     if gift_available:
         rows.append([InlineKeyboardButton(text=DAILY_GIFT_BUTTON, callback_data="bn:gift")])
+    if event_button is not None:
+        # Próximo evento de horário fixo: sozinho numa linha, acima de Aventura e Mapa.
+        rows.append([event_button])
     for pair in REFUGE_MENU:
         rows.append(
             [InlineKeyboardButton(text=label, callback_data=data) for label, data in pair]
@@ -454,6 +463,7 @@ def render_refuge_dashboard(
             gift_available=hud.gift_available,
             flagelo_awake=hud.flagelo is not None and hud.flagelo.flagelo_awake,
             flagelo_label=_flagelo_label(hud),
+            event_button=botao_proximo_evento(datetime.now(UTC)),
         ),
         "HTML",
     )
