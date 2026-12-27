@@ -2080,6 +2080,8 @@ Na missão 3, o jogador também escolhe 1 item entre 3: uma arma, uma armadura e
 
 A primeira vitória sobre o chefe dá, uma vez só: 30 de XP extra (3% do XP do nível 60), o núcleo do Regente (na bolsa, "Registro Sobreposto") e a receita "Eco do Encerramento".
 
+Vencer na Câmara também concede o Feito "Encerrar sem Curar", uma vez só: 149 de XP, 2 de cada material básico de Grau VI, 1 Pó de Têmpera de Grau VI e a moldura "Última Referência". Quem já tinha vencido recebe na próxima vitória no covil.
+
 As escolhas não mudam XP, Coroas, item nem chefe. O epílogo não paga nada.
 
 # CHEFE: REGENTE FRATURADO
@@ -2089,11 +2091,24 @@ As escolhas não mudam XP, Coroas, item nem chefe. O epílogo não paga nada.
 - **Âncoras:** 64 de vida cada uma (10% de um inimigo Comum nível 60). Cada Âncora de pé tira 18% do dano que o Regente recebe; com as duas, 36%. Não atacam, e a vitória não depende delas.
 - **Golpes:** valores da fonte com o corte de ×0,78 usado nos chefes dos Atos 3 e 4.
 - **Ordem dos golpes:** rodízio, na ordem da fonte.
-- **Fatores de vida e ataque:** sozinho 1,14 e 0,97; dupla 1,35 e 1,85; trio 1,50 e 2,47; quatro 1,55 e 2,95.
+- **Fatores de vida e ataque:** sozinho 1,14 e 0,95; dupla 1,35 e 1,85; trio 1,50 e 2,34; quatro 1,55 e 2,80 (8ª fase do balanceamento).
+- **Pressão, só com quatro jogadores:** do turno 18 do Regente em diante, o dano dos golpes sobe 12% por turno, até 96% (9ª fase do balanceamento).
+
+Vitórias no nível 58 com esses números, jogador comum / jogador bom, em %. Os dois atacam o Regente sem derrubar as Âncoras. Fonte: `docs/balance/BALANCEAMENTO_GERAL_2026-12-27_FASE8.md` e `BALANCEAMENTO_GERAL_2026-12-27_FASE9.md`.
+
+| Nível | Sozinho | Dupla | Trio | Quatro |
+|---|---|---|---|---|
+| 58 | 45 / 90 | 48 / 88 | 49 / 95 | 47 / 86 |
+
+Foram 96 lutas por caso, e 192 com quatro jogadores. Os níveis 57 e 60, e a vantagem de derrubar as Âncoras, não foram medidos com esses números.
+
+## Medição anterior ao balanceamento novo
+
+As tabelas abaixo são de 26/12/2026, antes da 7ª fase do balanceamento (PR 506). Ficam como histórico da calibração e não valem para o jogo atual. Os fatores do Regente eram: sozinho 1,14 e 0,97; dupla 1,35 e 1,85; trio 1,50 e 2,47; quatro 1,55 e 2,95.
 
 Vitórias em 100 lutas, jogador normal / jogador bom (200 lutas por caso, equipamento típico, margem de até 7 pontos). Os dois derrubam as Âncoras primeiro.
 
-Regente Fraturado (fatores finais):
+Regente Fraturado (fatores daquele dia):
 
 | Nível | Sozinho | Dupla | Trio | Quatro |
 |---|---|---|---|---|
@@ -2101,7 +2116,7 @@ Regente Fraturado (fatores finais):
 | 58 | 50 / 92 | 75 / 93 | 69 / 100 | 60 / 99 |
 | 60 | 98 / 100 | 100 / 100 | 100 / 100 | 99 / 100 |
 
-Os outros chefes, medidos de novo no código atual (100 a 200 lutas por caso). Os casos com † não foram medidos de novo: vêm do documento do Ato 5.
+Os outros chefes, medidos de novo no código daquele dia (100 a 200 lutas por caso). Os casos com † não foram medidos de novo: vêm do documento do Ato 5.
 
 Arconte Invertido (Ato 3):
 
@@ -2200,12 +2215,13 @@ Não medido: equipamento fraco ou forte, grupos com níveis misturados, o nível
 | Ancoragem em Conflito | A fonte não a lista na Fase I | Vale nas duas fases | O encontro antigo já faz assim |
 | Força dos golpes | Se o corte dos outros chefes vale | ×0,78 sobre a fonte, só no covil | A ficha do Regente está com os valores cheios |
 | Ordem dos golpes | Prioridade ou rodízio | Rodízio | Todos os golpes saem |
-| Vida e ataque do chefe | Fatores por tamanho de grupo | Tabela da seção do chefe | Meta dos Atos 3 e 4 |
+| Vida e ataque do chefe | Fatores por tamanho de grupo | Lista da seção do chefe | Meta dos Atos 3 e 4, refeita na 8ª e na 9ª fases do balanceamento |
 | Duas escolhas grandes | O motor previa uma por ato | A de Ansel vem na 3.0 e a da nova ordem na 3.5, em sequência | Cada uma grava as próprias marcas, sem mexer no banco |
 | Epílogo | Como abre e o que acontece se o jogador sair | Abre pelo Continuar da 3.8. Quem sair retoma pelo botão "🌅 Epílogo" da Sera ou pelo Desbravar | O prêmio já está pago, e ninguém perde o final |
 | Depois do fim | O que o jogo mostra | O Diário guarda a história completa. O Desbravar volta ao normal, e Sera fica sem botão de história | Não promete continuação |
 | Botão antigo depois do fim | O que responde | "Sua história já foi contada até o fim. Ela está no Diário, no menu Personagem." | O aviso comum mandava desbravar para seguir a história |
-| Feito do chefe | O catálogo tem o Feito, e nenhum código o concede | O covil também não concede | Mesma situação do Ato 5 |
+| Feito do chefe | O catálogo tem o Feito, e nenhum código o concedia | O covil concede "Encerrar sem Curar", com o prêmio do catálogo e a moldura "Última Referência", uma vez só | Pedido do Pedro em 26/12/2026. O Feito do Colosso, no Ato 5, continua sem código |
+| "Dominado" no Bestiário | A regra pede a missão P36 concluída e as três fases do encontro antigo | Vencer na Câmara vale como P36 concluída, e ver a Fase II do covil vale pelas fases II e III e pelas Âncoras. Também é preciso ver a Ancoragem em Conflito e o Desfecho e ter 50 pontos de conhecimento do Regente | A missão antiga saiu do jogo, e o covil juntou as Fases II e III |
 | Título da missão 1 | "A Casa que Não Chegou" passa das 2 palavras | Fica inteiro nas telas em que a missão é dada e paga | É o nome da missão no roteiro e no botão da Sera. As outras telas seguem o limite |
 | Quem ajuda no covil | Se um amigo que ainda não chegou lá recebe o prêmio do chefe | Recebe uma vez só, e a história dele não anda | Mesma regra dos outros atos |
 
