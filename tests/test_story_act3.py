@@ -194,7 +194,9 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
     assert (await _row(sessions, character_id)).node == "done:3"
     diary = await tap(data="story:diary:main")
     assert re.search(r"(\d+)/\1<", diary) and "Missão Atual" not in diary
-    assert "guardas quebrados" in diary
+    # Com o Ato 4 programado, a última página passa a ser a de antes dele.
+    closed, before = (await story.diary(ACTOR))[-2:]
+    assert "guardas quebrados" in " ".join(closed.narration) and before.act == 4
 
     assert fights == (0 if choices is CALM else 4)
     async with sessions() as session:

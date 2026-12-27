@@ -315,7 +315,8 @@ def render_region_npc(
 ) -> Screen:
     """NPC de refúgio pela função, em qualquer Região (treinador: ``render_darian``).
 
-    ``mission``: missão da história, no líder da Região do ato (Alda, Dara).
+    ``mission``: missão da história, no líder da Região do ato (Alda, Dara, Nera, Sera Morn,
+    Maro Keln).
     """
     from asterion.application.contracts import is_enabled
 

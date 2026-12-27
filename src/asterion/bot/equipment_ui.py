@@ -117,7 +117,7 @@ EMPTY_CANDIDATES_TEXT = (
     "masmorras e nas mãos de quem forja."
 )
 CANDIDATES_TEXT = (
-    "Estas são as peças da sua bolsa que cabem nesta posição e que o seu Nível já alcança. "
+    "Estas são as peças da sua bolsa que cabem nesta posição. "
     "Toque no nome de uma peça e ela passa a vestir você na hora, no lugar da atual."
 )
 BLOCKED_SLOT_TEXT = "🔒 Bloqueada pela Principal (2H)"
@@ -262,6 +262,7 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
             )  # fmt: skip
         )
     facts = [
+        _field("📈", "Nível", str(item.item_level)),
         _field("✨", "Grau", roman(equipment_grade(item.item_level))),
         _field(RARITY_ICON.get(rarity, "⚪️"), "Raridade", rarity),
         # Cada equipamento é uma instância única: a quantidade é sempre 1.
@@ -350,6 +351,7 @@ def render_equipment_candidates(view: EquipmentCandidatesView, page: int = 0) ->
     blocks = []
     for item in shown:
         lines = [f"{rarity_emoji(item.rarity)} <b>{escape(_item_name(item))}</b>"]
+        lines.append(_field("📈", "Nível", str(item.item_level)))
         lines.extend(stat_lines(item))
         blocks.append("\n".join(lines))
     version = view.combat_configuration_version

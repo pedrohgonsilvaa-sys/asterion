@@ -137,7 +137,7 @@ def test_next_act_opens_after_act_two():
     assert story.next_act(done) == 3
     begun = story.begin_act(done, 3)
     assert (begun.act, begun.node, begun.marks) == (3, "offer:1", done.marks)
-    assert story.next_act(StoryState(3, "done:3")) is None
+    assert story.next_act(StoryState(3, "done:3")) == 4
 
 
 def test_every_screen_is_reachable():

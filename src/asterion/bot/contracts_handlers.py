@@ -8,6 +8,7 @@ from aiogram.types import CallbackQuery, Message
 from asterion.application.contracts import ContractError, ContractService
 from asterion.bot.contracts_ui import (
     ABANDONED_TEXT,
+    CLAIMED_TEXT,
     error_text,
     render_board,
     render_contract,
@@ -45,6 +46,10 @@ def contracts_router(service: ContractService, images: dict[str, str]) -> Router
             await show(query, render_contract(view))
         elif action == "o":
             await show(query, render_contract(await service.get(actor, instance_id)))
+        elif action == "c":
+            view = await service.claim(actor, instance_id, version)
+            await show(query, render_contract(view))
+            return CLAIMED_TEXT
         elif action in {"x", "z"}:  # "z" era a confirmação; botões antigos ainda valem
             await service.abandon(actor, instance_id, version)
             await show(query, render_board(await service.board(actor)))

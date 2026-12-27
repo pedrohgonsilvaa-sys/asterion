@@ -10,6 +10,9 @@ D = Decimal
 
 MATRIX_PHASE_II = "varzeas.matriz.phase.ii"
 MATRIX_PHASE_III = "varzeas.matriz.phase.iii"
+# Virada única do covil da História (Ato 4); o texto está em ``boss_phase_texts``.
+MATRIX_LAIR_PHASE_II = "varzeas.matriz.lair.ii"
+MATRIX_LAIR_PHASE_II_AT = D("0.50")
 
 
 def configure_varzeas_campaign_boss(
@@ -25,6 +28,69 @@ def configure_varzeas_campaign_boss(
         _configure_quarantine_custodian(combat)
     else:
         raise ValueError(f"Not a Várzeas campaign boss: {creature_id}")
+    return combat
+
+
+def configure_matrix_lair(combat: Combat) -> Combat:
+    """Covil do Ato 4: duas fases, virada única em 50% da vida.
+
+    Valores da fonte Várzeas §14.1 com o mesmo corte dos kits (×0,78, commit 62b7d154), que o
+    kit de Campanha abaixo não recebeu. A Fase II junta as Fases II e III da fonte. Sem os
+    Reservatórios (sem efeito numérico, §14.2). Não muda o modo da luta, como no Arconte.
+    """
+    boss = combat.fighters["enemy"]
+    actions = (
+        Action(
+            "pulso_regulador", "Pulso Regulador", D("0.62"),
+            cooldown=3, target_mode="all_opponents",
+        ),
+        Action(
+            "coleta_dirigida", "Coleta Dirigida", D("0.78"),
+            cooldown=3, attack_debuff=D("0.10"), duration=2, effect_stat="defense",
+            effect_id="coleta_dirigida", skip_if_target_effect_active="coleta_dirigida",
+        ),
+        Action(
+            "membrana_contencao", "Membrana de Contenção", D(0),
+            cooldown=4, target_mode="self", self_barrier_hp_fraction=D("0.08"),
+            self_barrier_duration=2, skip_if_barrier_active=True,
+            skip_if_actor_last_action=("sobrecarga_matriz",),
+        ),
+        Action(
+            "transferencia_externa", "Transferência Externa", D("1.29"),
+            prepared=True, cooldown=4,
+            skip_if_actor_last_action=("sobrecarga_matriz",),
+        ),
+        Action(
+            "regulacao_emergencia", "Regulação de Emergência", D(0),
+            cooldown=4, phase_ids=("II",), target_mode="self",
+            heal_coefficient=boss.stats.hp * D("0.04") / boss.stats.attack,
+            max_uses_per_combat=3, skip_if_barrier_active=True,
+        ),
+        Action(
+            "sobrecarga_matriz", "Sobrecarga da Matriz", D("0.86"),
+            prepared=True, cooldown=5, phase_ids=("II",), target_mode="all_opponents",
+            skip_if_actor_last_action=("membrana_contencao", "transferencia_externa"),
+        ),
+        Action(
+            "triagem_terminal", "Triagem Terminal", D("1.05"),
+            cooldown=3, phase_ids=("II",),
+            actor_per_bonus_if_target_hp_fraction_at_most=D("0.10"),
+            actor_per_bonus_hp_fraction_threshold=D("0.40"),
+        ),
+    )
+    combat.enemy_actions = {action.id: action for action in actions}
+    # Rodízio na ordem da fonte: com lista de prioridade, a última Arte nunca saía.
+    cycle = tuple(combat.enemy_actions)
+    combat.ai_cycles = {**combat.ai_cycles, "enemy": cycle}
+    combat.ai_priorities = {**combat.ai_priorities, "enemy": ()}
+    combat.ai_cycle = cycle
+    combat.ai_priority = ()
+    combat.phase_triggers = (
+        CombatPhaseTrigger(
+            MATRIX_LAIR_PHASE_II, "enemy", MATRIX_LAIR_PHASE_II_AT, phase_id="II"
+        ),
+    )
+    combat.phase_id = "I"
     return combat
 
 

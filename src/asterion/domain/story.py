@@ -57,6 +57,12 @@ MISSION_EMOJIS = {
     "A Vila Apagada": "🏚️",
     "O Prumo Torto": "📐",
     "Câmara do Arconte": "🧭",
+    "O Pulso sob a Lama": "🫀",
+    "Os Registros Manchados": "📋",
+    "Câmara da Matriz": "⚙️",
+    "O Turno de Hald": "🌉",
+    "Os Desvelados": "🗃️",
+    "Coração do Colosso": "🏔️",
 }
 
 # Tabela aprovada em 2026-12-24: nível de referência, fração de XP(n), fator de C(n).
@@ -409,7 +415,256 @@ _ACT3 = Act(
     extras={},
 )
 
-ACTS: dict[int, Act] = {1: _ACT1, 2: _ACT2, 3: _ACT3}
+_A4_CASA = (
+    Option("🤝 Pegar na Mão", "1.3A", ("miro_ouve",)),
+    Option("❓ Perguntar a Edda", "1.3B", ("edda_sabe",)),
+    Option("🍞 Chamar Ansel", "1.3C", ("ajuste", "suspeita")),
+)
+_A4_FICHAS = (
+    Option("📜 Ler os Nomes", "2.3A", ("nomes",)),
+    Option("🔧 Procurar Desligar", "2.3B", ("desligar",)),
+    Option("👀 Vigiar os Outros", "2.3C", ("pagina", "suspeita")),
+)
+_A4_PEDIDO = (
+    Option("🤞 Prometer Tentar", "2.4A", ("prometeu",)),
+    Option("💬 Dizer a Verdade", "2.4B", ("despedida",)),
+    Option("🚶 Passar em Silêncio", "2.4C", ("edda_silencio",), fight=True),
+)
+
+_ACT4 = Act(
+    region="varzeas",
+    region_label="Várzeas Carmesins",
+    region_emoji="🥀",
+    lair_label="⚙️ Câmara da Matriz",
+    lair_seen="a4_triagem",
+    lair_group="a4_em_grupo",
+    missions={
+        1: ("O Pulso sob a Lama", "1.1", "1.2"),
+        2: ("Os Registros Manchados", "2.1", "2.2"),
+        3: ("Câmara da Matriz", "3.1", "3.2"),
+    },
+    reports={1: "1.5", 2: "2.5", 3: "3.6"},
+    paid={1: "1.6", 2: "2.6", 3: FINAL_SCREEN},
+    scenes={
+        "1.2": (
+            Option("🌬️ Respirar Junto", "1.2A", ("ritmo",)),
+            Option("🪨 Quebrar o Cano", "1.2B", ("cano_quebrado",), fight=True),
+            Option("👀 Seguir o Cano", "1.2C", ("ramal",)),
+        ),
+        "1.3": _A4_CASA,
+        "1.3D": _A4_CASA,
+        "1.3E": _A4_CASA,
+        "1.4": (
+            Option("🚪 Ficar na Soleira", "1.4A", ("edda_deve",)),
+            Option("🗣️ Contar quem é", "1.4B", fight=True),
+            Option("🔑 Chamar Morn", "1.4C", ("edda_levada",)),
+        ),
+        "2.2": (
+            # Quem aprendeu o ritmo no cano vê a 2.2D, sem luta (``variants``).
+            Option("🛏️ Deitar na Maca", "2.2A", fight=True),
+            Option("🏮 Apagar as Luzes", "2.2B"),
+            Option("🧺 Desarrumar Macas", "2.2C", fight=True),
+        ),
+        "2.3": _A4_FICHAS,
+        "2.3D": _A4_FICHAS,
+        "2.4": _A4_PEDIDO,
+        "2.4D": _A4_PEDIDO,
+        "2.4E": _A4_PEDIDO,
+        "3.3": (
+            Option("📣 Ler o Aviso", "3.3A", ("a4_triagem",)),
+            Option("⏳ Esperar um Pulso", "3.3B", ("a4_triagem",)),
+            Option("🗄️ Fechar o Registro", "3.3C", ("a4_triagem",)),
+        ),
+        # Escolha grande do Ato 4.
+        "3.5": (
+            Option("🗄️ Guardar no Porto", "3.5A", ("hemaris_porto",)),
+            Option("🗝️ Lacrar e Afundar", "3.5B", ("hemaris_lacrado",)),
+            Option("🫂 Dar às Famílias", "3.5C", ("hemaris_casas",)),
+        ),
+    },
+    # Depois da placa vem a noite (3.0) e só então a escolha grande.
+    after={**_AFTER_SCENE, "3.4": "screen:3.0", "3.0": "screen:3.5"},
+    variants={
+        # Conversa: o que o jogador fez com a verdade no Ato 3.
+        "1.1": (
+            Variant("1.1B", ("verdade_lacrada",)),
+            Variant("1.1C", ("verdade_rotas",)),
+            Variant("1.1A", ()),
+        ),
+        "1.3": (Variant("1.3D", ("cano_quebrado",)), Variant("1.3E", ("ramal",))),
+        "1.5": (
+            Variant("1.5D", ("edda_levada", "ajuste")),
+            Variant("1.5C", ("ajuste",)),
+            Variant("1.5B", ("edda_levada",)),
+            Variant("1.5A", ()),
+        ),
+        "1.6": (Variant("1.6B", ("ramal",)),),
+        "2.1": (
+            Variant("2.1B", ("verdade_lacrada",)),
+            Variant("2.1C", ("verdade_rotas",)),
+            Variant("2.1A", ()),
+        ),
+        "2.2A": (Variant("2.2D", ("ritmo",)),),
+        "2.3": (Variant("2.3D", ("suspeita",)),),
+        "2.4": (Variant("2.4E", ("edda_levada",)), Variant("2.4D", ("edda_sabe",))),
+        "2.4B": (Variant("2.4F", ("edda_levada",)),),
+        "2.5": (Variant("2.5B", ("pagina",)), Variant("2.5A", ())),
+        "3.0": (
+            Variant("3.0E", ("despedida", "miro_ouve")),
+            Variant("3.0B", ("despedida",)),
+            Variant("3.0C", ("prometeu",)),
+            Variant("3.0A", ()),
+        ),
+        "3.1": (Variant("3.1B", ("miro_ouve",)), Variant("3.1A", ())),
+        "3.3A": (Variant("3.3D", ("desligar",)),),
+        "3.5B": (Variant("3.5D", ("nomes",)),),
+        "3.6": (Variant("3.6B", ("edda_levada",)), Variant("3.6A", ())),
+    },
+    extras={},
+)
+
+_A5_PAPEL = (
+    Option("📜 Mostrar as Ordens", "1.3A", ("hald_sabe",)),
+    Option("✒️ Preencher a Branca", "1.3B", ("ordem_falsa",)),
+    Option("🔥 Queimar as Três", "1.3C", ("cinzas",)),
+)
+_A5_CABO = (
+    Option("🏠 Correr ao Abrigo", "1.4A", ("cabo_abrigo", "hald_morto"), fight=True),
+    Option("🌉 Correr ao Turno", "1.4B", ("cabo_turno", "hald_vivo")),
+    # Quem segura junto depende das marcas: as versões da resposta gravam o resto (``variants``).
+    Option("🪢 Amarrar em Mim", "1.4C"),
+)
+_A5_MAO = (
+    Option("🤲 Entregar e Perguntar", "3.5A", ("placas_entregues",)),
+    Option("✊ Fechar a Mão", "3.5B", ("mao_fechada",)),
+    Option("🧣 Passar a Tessa", "3.5C", ("placas_tessa",)),
+)
+_HEMARIS = frozenset({"hemaris_porto", "hemaris_lacrado", "hemaris_casas"})
+
+_ACT5 = Act(
+    region="altos",
+    region_label="Altos Cinéreos",
+    region_emoji="🌋",
+    lair_label="🏔️ Coração do Colosso",
+    lair_seen="a5_carga",
+    lair_group="a5_em_grupo",
+    missions={
+        1: ("O Turno de Hald", "1.1", "1.2"),
+        2: ("Os Desvelados", "2.1", "2.2"),
+        3: ("Coração do Colosso", "3.1", "3.2"),
+    },
+    reports={1: "1.5", 2: "2.5", 3: "3.6"},
+    paid={1: "1.6", 2: "2.6", 3: FINAL_SCREEN},
+    scenes={
+        "1.2": (
+            Option("🧍 Entrar na Formação", "1.2A", ("formacao",)),
+            Option("📣 Dar uma Ordem", "1.2B", fight=True),
+            Option("📋 Perguntar quem Rendeu", "1.2C", ("avo",)),
+        ),
+        "1.3": _A5_PAPEL,
+        "1.3D": _A5_PAPEL,
+        "1.4": _A5_CABO,
+        "1.4D": _A5_CABO,
+        "2.2": (
+            Option("📦 Tirar em Ordem", "2.2A", ("datas",)),
+            Option("🪓 Derrubar a Estante", "2.2B", fight=True),
+            Option("🔎 Procurar a Falta", "2.2C", ("suspeita",)),
+        ),
+        "2.3": (
+            Option("📣 Guardar o Manifesto", "2.3A", ("manifesto",)),
+            Option("🗒️ Guardar a Nota", "2.3B", ("regencia",)),
+            Option("🗂️ Deixar as Duas", "2.3C", ("as_duas",)),
+        ),
+        "2.4": (
+            Option("🙅 Negar ser Ele", "2.4A", ("abalado",)),
+            Option("🛟 Defender Ansel", "2.4B", ("abalado",)),
+            Option("❓ Perguntar por Ele", "2.4C", ("pao",)),
+        ),
+        # Quem já suspeitava ouve tudo (``variants``).
+        "2.4D": (
+            Option("👀 Admitir a Desconfiança", "2.4E", ("preparado",)),
+            Option("🛟 Defender Ansel", "2.4B", ("abalado",)),
+            Option("❓ Perguntar por Ele", "2.4C", ("pao",)),
+        ),
+        "3.3": (
+            Option("🔎 Seguir o Peso", "3.3A", ("a5_carga",)),
+            Option("📣 Dispensar o Turno", "3.3B", ("a5_carga",)),
+            Option("🧗 Subir pelo Braço", "3.3C", ("a5_carga",)),
+        ),
+        # Escolha grande do Ato 5.
+        "3.5": _A5_MAO,
+        "3.5D": _A5_MAO,
+        "3.5E": _A5_MAO,
+        "3.5F": _A5_MAO,
+        "3.5G": _A5_MAO,
+        "3.5H": _A5_MAO,
+    },
+    after={**_AFTER_SCENE, "3.4": "screen:3.0", "3.0": "screen:3.5"},
+    variants={
+        # Conversa: o que o jogador fez com os registros no Ato 4.
+        "1.1": (
+            Variant("1.1B", ("hemaris_lacrado",)),
+            Variant("1.1C", ("hemaris_casas",)),
+            Variant("1.1A", ()),
+        ),
+        "1.3": (Variant("1.3D", ("avo",)),),
+        "1.4": (Variant("1.4D", ("cinzas",)),),
+        "1.4C": (
+            Variant("1.4E", ("formacao",), ("cabo_dois", "hald_vivo")),
+            Variant("1.4F", ("hald_sabe",), ("cabo_dois", "hald_vivo")),
+            Variant("1.4C", (), ("cabo_caiu", "hald_morto")),
+        ),
+        "1.5": (
+            Variant("1.5D", ("cabo_dois",)),
+            Variant("1.5B", ("cabo_turno",)),
+            Variant("1.5C", ("cabo_caiu",)),
+            Variant("1.5A", ()),
+        ),
+        "1.6": (Variant("1.6B", ("hald_vivo",)),),
+        "2.1": (Variant("2.1B", ("ordem_falsa",)), Variant("2.1A", ())),
+        "2.4": (Variant("2.4D", ("suspeita",)),),
+        "2.5": (
+            Variant("2.5B", ("hemaris_lacrado",)),
+            Variant("2.5C", ("hemaris_casas",)),
+            Variant("2.5A", ()),
+        ),
+        "3.0": (
+            Variant("3.0B", ("folha",)),
+            Variant("3.0C", ("tessa",)),
+            Variant("3.0A", ()),
+        ),
+        "3.1": (Variant("3.1B", ("hald_vivo",)), Variant("3.1A", ())),
+        "3.5": (
+            Variant("3.5G", ("confiou", "limite")),
+            Variant("3.5H", ("confiou", "espelho")),
+            Variant("3.5D", ("limite",)),
+            Variant("3.5E", ("espelho",)),
+            Variant("3.5F", ("confiou",)),
+        ),
+        "3.6": (
+            Variant("3.6B", ("mao_fechada",)),
+            Variant("3.6C", ("placas_tessa",)),
+            Variant("3.6A", ()),
+        ),
+        "3.9": (Variant("3.9B", ("mao_fechada",)), Variant("3.9C", ("placas_tessa",))),
+    },
+    extras={
+        "2.3": (
+            ("2.3D", frozenset({"verdade_praca"})),
+            ("2.3E", frozenset({"verdade_lacrada"})),
+            ("2.3F", frozenset({"verdade_rotas"})),
+        ),
+        "2.4": (("2.4F", frozenset({"ouviu"})),),
+        "3.4": (("3.4B", _HEMARIS),),
+        "3.0": (("3.0D", frozenset({"hesitou"})),),
+        "3.5": (
+            ("3.5I", frozenset({"suspeita", "preparado"})),
+            ("3.5J", frozenset({"placas_entregues", "mao_fechada", "placas_tessa"})),
+        ),
+    },
+)
+
+ACTS: dict[int, Act] = {1: _ACT1, 2: _ACT2, 3: _ACT3, 4: _ACT4, 5: _ACT5}
 
 
 def act_of_region(region_key: str | None) -> int | None:
@@ -606,7 +861,7 @@ def diary_moment(state: StoryState) -> tuple[str, str, int | None, bool]:
     act = str(mission)
     if state.kind == "offer":
         return act, "", mission, True
-    finished = state.kind in {"report", "reward"} or state.value[:3] in {"3.4", "3.5"}
+    finished = state.kind in {"report", "reward"} or state.value[:3] in {"3.4", "3.0", "3.5"}
     return act, f"{act}.report" if finished else act, mission, False
 
 
