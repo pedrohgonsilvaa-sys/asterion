@@ -34,6 +34,7 @@ from asterion.bot.flagelo_ui import (
     _join,
     _ranking_blocks,
     _reward_lines,
+    _spectator_blocks,
     _stat_clause,
     _with_history,
     action_rows,
@@ -327,19 +328,32 @@ def _render_final(view: PanelView) -> Screen:
     )
 
 
-def render_fall(view: FallView) -> Screen:
+def render_fall(view: FallView, names: dict[str, str] | None = None) -> Screen:
     """Derrota ou Luta Abandonada. Continua vigiada: vira a tela final se o evento acabar."""
+    label = RETURN_LABEL
     if view.kind == "defeat":
+        # Como no Flagelo: quem caiu assiste à luta até poder voltar.
         blocks = [
             _story("💀 <b>Derrota</b>", lore.DEFEAT_TEXT),
-            *(_enemy_card(enemy) for enemy in view.enemies if not enemy.defeated),
+            *(_enemy_card(enemy) for enemy in view.enemies),
+            *(_spectator_blocks(view) if view.group else ()),
         ]
+        lines = history_lines(
+            view.history,
+            names or {},
+            viewer=str(view.self_id or ""),
+            large=len(view.group) > PAGED_GROUP_MAX,
+        )
+        heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.round_number}</code>"
+        text = _with_history(blocks, heading, lines)
+        if view.reentry_seconds:
+            label = f"⏳{RETURN_LABEL} ({view.reentry_seconds}s)"
     else:
-        blocks = [_story("🚪 <b>Luta Abandonada</b>", lore.IDLE_TEXT)]
+        text = _story("🚪 <b>Luta Abandonada</b>", lore.IDLE_TEXT)
     return Screen(
-        text="\n\n".join(blocks),
+        text=text,
         keyboard=InlineKeyboardMarkup(
-            inline_keyboard=[[_button(RETURN_LABEL, "veu:enter")], *back_home("veu:hub")]
+            inline_keyboard=[[_button(label, "veu:enter")], *back_home("veu:hub")]
         ),
         parse_mode="HTML",
         timer=f"veu:{view.event_id.hex}",

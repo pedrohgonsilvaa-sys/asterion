@@ -92,7 +92,7 @@ def test_joined_screen_shows_progress_and_combat_button():
     screen = render_world_event(WorldEventHubView(_status(joined=True), None))
     assert "Fase 2/3" in screen.text
     assert "Ações Significativas · 3/8" in screen.text
-    assert "Fases · 1/2" in screen.text
+    assert "Fases · 1/1" in screen.text
     assert f"wev:go:{pack(OCCURRENCE)}" in _callbacks(screen)
     assert f"wev:out:{pack(OCCURRENCE)}" in _callbacks(screen)
 

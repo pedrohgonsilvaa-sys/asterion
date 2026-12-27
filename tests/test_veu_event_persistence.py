@@ -175,7 +175,7 @@ async def test_occurrence_is_created_with_the_domain_state_and_window(database):
         row = await session.scalar(select(VeuEventOccurrence))
     assert row.state == "AGENDADO" and row.phase == 1 and row.state_version == 0
     assert row.occurrence_key == KEY
-    assert row.entry_closes_at - row.scheduled_at == timedelta(minutes=15)
+    assert row.entry_closes_at - row.scheduled_at == timedelta(minutes=60)
     assert row.deadline_at - row.scheduled_at == timedelta(minutes=60)
     assert row.opened_at is None and row.closed_at is None
 

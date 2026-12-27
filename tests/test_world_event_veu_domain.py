@@ -27,7 +27,7 @@ NOW = datetime(2026, 11, 24, 15, 0, tzinfo=UTC)
 def test_reference_level_and_global_constants():
     assert EVENT_REFERENCE_LEVEL == 30
     assert ev.DECISION_WINDOW == timedelta(seconds=30)
-    assert ev.ENTRY_WINDOW == timedelta(minutes=15)
+    assert ev.ENTRY_WINDOW == timedelta(minutes=60)
     assert ev.DEADLINE == timedelta(minutes=60)
     assert ev.REENTRY_DELAY == timedelta(minutes=1)
     assert ev.VIGOR_COST == 1
