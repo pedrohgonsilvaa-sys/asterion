@@ -194,7 +194,7 @@ COLLAPSE_TEXT = (
 OPEN_NOTICE = (
     "Primeiro foram as sombras, apontando todas para o mesmo lado. Depois o som sumiu, como se o "
     "mundo prendesse a respiração. Então o Véu cedeu, e a fenda se abriu.",
-    "Ela fica aberta por uma hora, mas só nos primeiros 15 minutos ainda se pode atravessar. Quem "
+    "Ela fica aberta por uma hora, e enquanto durar ainda se pode atravessar. Quem "
     "entrar luta ao lado de todos. Quem ficar vai ouvir de longe.",
 )
 PHASE_TWO_NOTICE = (

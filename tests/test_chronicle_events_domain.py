@@ -80,7 +80,7 @@ def test_event_objectives_accept_their_own_event():
 def test_next_occurrence_is_live_during_the_entry_window():
     live = next_occurrence(CAL, RESSONANCIA, _slot(22) + timedelta(minutes=10))
     assert live is not None and live.live and live.at == _slot(22)
-    after = next_occurrence(CAL, RESSONANCIA, _slot(22) + timedelta(minutes=20))
+    after = next_occurrence(CAL, RESSONANCIA, _slot(22) + timedelta(minutes=70))
     assert after is not None and not after.live and after.at == _slot(22, 20)
     # Ressonância stops when the Plena starts, so cap_04_obj_03 ends at D43.
     assert next_occurrence(CAL, RESSONANCIA, _slot(41, 21)) is None
@@ -219,4 +219,4 @@ def test_chapter_line_tells_when_and_where():
         "📍 Ressonância · Quinta 24/12 às 20:00 · Eventos Mundiais, versão Terras do Ocaso"
     )
     live = ActionView(objective, OCASO, False, event_at=_slot(22), event_live=True)
-    assert "acontecendo agora, entrada até 12:15" in _action_line(live)
+    assert "acontecendo agora, entrada até 13:00" in _action_line(live)

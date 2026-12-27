@@ -786,8 +786,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🕳️ Ruptura do Véu",
              "Em horas marcadas, o Véu se rasga e criaturas atravessam a fenda. A Ruptura "
              "acontece às terças, quintas e sábados, às 12:00 e às 20:00 (Brasília), em 3 "
-             "fases de 30 a 45 minutos no total. Dá para entrar nos primeiros 15 minutos ou "
-             "até a fase final. Quem cai pode voltar depois de 1 minuto. Quem está "
+             "fases. A fenda fica aberta por 1 hora, e dá para entrar a qualquer momento "
+             "enquanto ela durar. Quem cai pode voltar depois de 1 minuto. Quem está "
              "abaixo do Nv. 30 luta amparado pelo Véu: causa mais dano e recebe menos, até "
              "alcançar os outros. Os valores vêm do código e podem mudar no próximo patch."),
             ("🏅 Participar",
