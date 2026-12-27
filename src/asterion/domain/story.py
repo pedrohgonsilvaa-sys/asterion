@@ -11,7 +11,7 @@ O progresso é um nó em texto:
 - ``lair:3.2``        o covil foi achado e o botão dele fica fixo;
 - ``report:<missão>`` falta contar ao NPC;
 - ``reward:3``        o item do ato espera a escolha no NPC;
-- ``meet:3``          Ansel aparece no próximo Desbravar;
+- ``meet:3``          Ansel aparece no próximo Desbravar (Atos 1 a 5);
 - ``done:3``          ato concluído.
 
 Os números de tela se repetem entre os atos ("1.2" existe em todos): catálogo, cenas,
@@ -63,6 +63,9 @@ MISSION_EMOJIS = {
     "O Turno de Hald": "🌉",
     "Os Desvelados": "🗃️",
     "Coração do Colosso": "🏔️",
+    "A Casa que Não Chegou": "🧱",
+    "A Noite da Convergência": "🌌",
+    "Câmara da Regência": "⌛",
 }
 
 # Tabela aprovada em 2026-12-24: nível de referência, fração de XP(n), fator de C(n).
@@ -109,6 +112,10 @@ class Act:
     variants: dict[str, tuple[Variant, ...]]
     # cena -> telas extras depois da resposta, em ordem (basta uma das marcas).
     extras: dict[str, tuple[tuple[str, frozenset[str]], ...]]
+    # Cenas em que aparecem TODAS as extras que valem, em ordem, e não só a primeira.
+    chained: frozenset[str] = frozenset()
+    # Primeira tela do epílogo: vem depois da recompensa final, no lugar do encontro.
+    epilogue: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -664,7 +671,182 @@ _ACT5 = Act(
     },
 )
 
-ACTS: dict[int, Act] = {1: _ACT1, 2: _ACT2, 3: _ACT3, 4: _ACT4, 5: _ACT5}
+_A6_ALICERCE = (
+    Option("🥾 Pisar nas Pegadas", "1.2A", ("cheiro",)),
+    Option("🪜 Subir a Escada", "1.2B", fight=True),
+    Option("🪨 Deixar uma Marca", "1.2C", ("marca_nova",)),
+)
+_A6_NOITE = (
+    Option("📜 Ler quem Mandou", "2.3A"),
+    Option("🪓 Ler quem Sabotou", "2.3B"),
+    Option("🕯️ Ler o Plantão", "2.3C"),
+)
+_A6_ENTRADA = (
+    # Antes do chefe: as três levam à mesma luta. ``a6_ordem`` = já viu a cena.
+    Option("🏠 Chamar pela Filha", "3.3A", ("a6_ordem",)),
+    Option("⌛ Ir ao Regente", "3.3B", ("a6_ordem",)),
+    Option("🤲 Segurar Ansel", "3.3C", ("a6_ordem",)),
+)
+_A6_MAO = (
+    Option("🤝 Puxar", "3.0A", ("ansel_puxado", "ansel_voltou")),
+    Option("🍃 Soltar", "3.0B", ("ansel_solto", "ansel_partiu")),
+    # Voltar ou partir depende de quem recebe a mão: as versões gravam (``variants``).
+    Option("🧣 Dar a Tessa", "3.0C", ("ansel_tessa",)),
+)
+_A6_ORDEM = (
+    Option("🕊️ Podem Parar", "3.5A", ("ordem_parar",)),
+    Option("🔥 Agora É Conosco", "3.5B", ("ordem_nossa",)),
+    Option("🗣️ Não Obedeçam", "3.5C", ("ordem_ninguem",)),
+)
+
+_ACT6 = Act(
+    region="confins",
+    region_label="Confins do Véu",
+    region_emoji="🌫️",
+    lair_label="⌛ Câmara da Regência",
+    lair_seen="a6_ordem",
+    lair_group="a6_em_grupo",
+    missions={
+        1: ("A Casa que Não Chegou", "1.1", "1.2"),
+        2: ("A Noite da Convergência", "2.1", "2.2"),
+        3: ("Câmara da Regência", "3.1", "3.2"),
+    },
+    reports={1: "1.5", 2: "2.5", 3: "3.6"},
+    paid={1: "1.6", 2: "2.6", 3: FINAL_SCREEN},
+    scenes={
+        "1.2": _A6_ALICERCE,
+        "1.2D": _A6_ALICERCE,
+        "1.3": (
+            Option("🍞 Perguntar por Ansel", "1.3A", ("lis",)),
+            Option("🌱 Perguntar da Vida", "1.3B", ("hoje",)),
+            Option("🪨 Mostrar as Frases", "1.3C", fight=True),
+        ),
+        "1.4": (
+            Option("✊ Bater e Esperar", "1.4A", ("cantiga",)),
+            Option("🚪 Abrir a Porta", "1.4B", ("brinquedo",), fight=True),
+            Option("🍃 Encostar a Testa", "1.4C", ("deixou_ir",)),
+        ),
+        "2.0": (
+            Option("🗣️ Dizer as Frases", "2.0A", ("vozes",)),
+            Option("🚶 Ir na Frente", "2.0B", ("sozinho",), fight=True),
+            Option("🧣 Seguir Tessa", "2.0C"),
+        ),
+        "2.3": _A6_NOITE,
+        "2.3D": _A6_NOITE,
+        "2.4": (
+            Option("🥣 Sentar à Mesa", "2.4A", ("sentou",)),
+            Option("🪨 Desfazer o Círculo", "2.4B", ("circulo",), fight=True),
+            Option("🎁 Deixar Algo", "2.4C", ("presente",)),
+        ),
+        "3.3": _A6_ENTRADA,
+        "3.3D": _A6_ENTRADA,
+        "3.3E": _A6_ENTRADA,
+        # Penúltima escolha: a mão de Ansel.
+        "3.0": _A6_MAO,
+        "3.0D": _A6_MAO,
+        # Escolha final: a nova ordem.
+        "3.5": _A6_ORDEM,
+        "3.5D": _A6_ORDEM,
+    },
+    after={
+        "1.2": "screen:1.0", "1.0": "screen:1.3", "1.3": "screen:1.4", "1.4": "report:1",
+        "2.2": "screen:2.0", "2.0": "screen:2.3", "2.3": "screen:2.7", "2.7": "screen:2.4",
+        "2.4": "report:2",
+        "3.3": "lair:3.2", "3.4": "screen:3.0", "3.0": "screen:3.5", "3.5": "report:3",
+        # Epílogo: uma tela por ato e a última.
+        **{f"4.{number}": f"screen:4.{number + 1}" for number in range(1, 8)},
+        "4.8": "done:3",
+    },
+    variants={
+        # Abertura e conversa: o que o jogador fez com a sexta placa no Ato 5.
+        "0.1": (Variant("0.1B", ("mao_fechada",)), Variant("0.1C", ("placas_tessa",))),
+        "1.1": (
+            Variant("1.1B", ("mao_fechada",)),
+            Variant("1.1C", ("placas_tessa",)),
+            Variant("1.1A", ()),
+        ),
+        "1.2": (Variant("1.2D", ("casa",)),),
+        "1.5": (
+            Variant("1.5B", ("brinquedo",)),
+            Variant("1.5C", ("cantiga",)),
+            Variant("1.5A", ()),
+        ),
+        "2.2": (Variant("2.2B", ("mao_fechada",)), Variant("2.2B", ("placas_tessa",))),
+        # Quem chega ao Nó (``extras`` de "2.2").
+        "2.2D": (Variant("2.2E", ("segredo",)),),
+        "2.2F": (Variant("2.2G", ("brisa_exposta",)),),
+        "2.2K": (
+            Variant("2.2H", ("despedida",)),
+            Variant("2.2I", ("edda_deve",)),
+            Variant("2.2J", ("prometeu",)),
+        ),
+        "2.2M": (Variant("2.2L", ("hald_vivo",)),),
+        "2.3": (Variant("2.3D", ("datas",)),),
+        "2.3A": (Variant("2.3E", ("regencia",)),),
+        "2.3B": (Variant("2.3F", ("manifesto",)),),
+        "2.3C": (Variant("2.3G", ("as_duas",)),),
+        "2.4A": (Variant("2.4D", ("abalado",)),),
+        "2.4C": (Variant("2.4F", ("brinquedo",)), Variant("2.4G", ("lenco",))),
+        "2.5": (
+            Variant("2.5B", ("sozinho",)),
+            Variant("2.5C", ("circulo",)),
+            Variant("2.5A", ()),
+        ),
+        "3.3": (Variant("3.3D", ("mao_fechada",)), Variant("3.3E", ("placas_tessa",))),
+        "3.3A": (Variant("3.3F", ("lis",)), Variant("3.3G", ("cantiga",))),
+        "3.3C": (Variant("3.3H", ("presente",)), Variant("3.3I", ("cheiro",))),
+        "3.4": (Variant("3.4B", ("vozes",)),),
+        "3.0": (Variant("3.0D", ("sentou",)),),
+        "3.0A": (Variant("3.0E", ("hoje",)),),
+        "3.0B": (Variant("3.0F", ("deixou_ir",)),),
+        "3.0C": (
+            Variant("3.0G", ("tessa",), ("ansel_voltou",)),
+            Variant("3.0G", ("placas_tessa",), ("ansel_voltou",)),
+            Variant("3.0C", (), ("ansel_partiu",)),
+        ),
+        "3.5": (Variant("3.5D", ("ordem_falsa",)),),
+        "3.6": (Variant("3.6B", ("ansel_voltou",)), Variant("3.6A", ())),
+        # Epílogo: a escolha grande de cada ato. Sem marca, vale a própria tela.
+        "4.1": (Variant("4.1B", ("porta_aberta",)), Variant("4.1C", ("porta_tessa",))),
+        "4.2": (
+            Variant("4.2B", ("nomes_copiados",)),
+            Variant("4.2C", ("berco_contornado", "orsk_expulso")),
+            Variant("4.2D", ("berco_contornado",)),
+        ),
+        "4.3": (Variant("4.3B", ("verdade_lacrada",)), Variant("4.3C", ("verdade_rotas",))),
+        "4.4": (Variant("4.4B", ("hemaris_lacrado",)), Variant("4.4C", ("hemaris_casas",))),
+        "4.5": (Variant("4.5B", ("mao_fechada",)), Variant("4.5C", ("placas_tessa",))),
+        "4.6": (
+            Variant("4.6B", ("ansel_puxado",)),
+            Variant("4.6C", ("ansel_tessa", "ansel_voltou")),
+            Variant("4.6D", ("ansel_tessa",)),
+        ),
+        "4.7": (Variant("4.7B", ("ordem_nossa",)), Variant("4.7C", ("ordem_ninguem",))),
+    },
+    extras={
+        "1.2": (("1.2E", frozenset({"pao"})),),
+        "2.2": (
+            ("2.2C", frozenset({"lenco"})),
+            ("2.2D", frozenset({"orsk_livre"})),
+            ("2.2F", frozenset({"brisa_ajuda", "brisa_exposta"})),
+            ("2.2K", frozenset(
+                {"despedida", "edda_deve", "prometeu", "edda_silencio", "edda_levada"}
+            )),
+            ("2.2M", frozenset({"hald_vivo", "hald_morto"})),
+            ("2.2N", frozenset({"porta_aberta"})),
+        ),
+        "2.4": (("2.4E", frozenset({"pagina"})),),
+        "3.0": (("3.0H", frozenset({"suspeita"})),),
+        "3.5": (
+            ("3.5E", frozenset({"marca_nova"})),
+            ("3.5F", frozenset({"ordem_parar", "ordem_nossa", "ordem_ninguem"})),
+        ),
+    },
+    chained=frozenset({"2.2"}),
+    epilogue="4.1",
+)
+
+ACTS: dict[int, Act] = {1: _ACT1, 2: _ACT2, 3: _ACT3, 4: _ACT4, 5: _ACT5, 6: _ACT6}
 
 
 def act_of_region(region_key: str | None) -> int | None:
@@ -802,6 +984,20 @@ def proceed(state: StoryState, *, fight_won: bool = False) -> StoryState:
         raise StoryError("fight_pending")
     scene = state.value[:3]
     rules = act.extras.get(scene, ())
+    if scene in act.chained:
+        # Segue da tela extra onde está (ou da própria cena) para a próxima que vale.
+        position = next(
+            (
+                index
+                for index, (screen, _) in enumerate(rules)
+                if state.value in _versions(state.act, screen)
+            ),
+            -1,
+        )
+        following = next(
+            (screen for screen, marks in rules[position + 1 :] if state.marks & marks), None
+        )
+        return _enter(state, f"screen:{following}" if following else act.after[scene])
     if state.value not in {screen for screen, _ in rules}:
         extra = next((screen for screen, marks in rules if state.marks & marks), None)
         if extra:
@@ -841,6 +1037,9 @@ def deliver(state: StoryState) -> StoryState:
 def take_reward(state: StoryState) -> StoryState:
     if state.kind != "reward":
         raise StoryError("nothing_to_take")
+    epilogue = ACTS[state.act].epilogue
+    if epilogue is not None:
+        return _enter(state, f"screen:{epilogue}")
     return replace(state, node="meet:3")
 
 
@@ -850,6 +1049,12 @@ def meet_ansel(state: StoryState) -> StoryState:
     return replace(state, node="done:3")
 
 
+def epilogue_open(state: StoryState) -> bool:
+    """Recompensa final entregue e epílogo ainda por ver."""
+    epilogue = ACTS[state.act].epilogue
+    return epilogue is not None and state.kind == "screen" and state.value[0] == epilogue[0]
+
+
 def diary_moment(state: StoryState) -> tuple[str, str, int | None, bool]:
     """(narração do ato, texto da missão, missão, ainda não aceita) do Diário.
 
@@ -857,6 +1062,8 @@ def diary_moment(state: StoryState) -> tuple[str, str, int | None, bool]:
     """
     if state.kind in {"meet", "done"}:
         return "done", "", None, False
+    if epilogue_open(state):
+        return "3", "3.epilogue", 3, False
     mission = mission_of(state)
     act = str(mission)
     if state.kind == "offer":

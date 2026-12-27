@@ -36,7 +36,8 @@ from asterion.domain.story_lair import LAIR_ACT
 
 CB_TALK = "story:talk"
 CB_NEXT = "story:next"
-CB_ALDA = "refuge:alda"  # líder do refúgio da Região do ato: Alda, Dara, Nera, Sera Morn, Maro Keln
+# Líder do refúgio da Região do ato: Alda, Dara, Nera, Sera Morn, Maro Keln e Sera Nol.
+CB_ALDA = "refuge:alda"
 CB_HUB = "refuge:local"
 CONTINUE_LABEL = "👣 Continuar"
 FAR_AWAY = {
@@ -45,10 +46,15 @@ FAR_AWAY = {
     3: "Sua história continua nas Planícies de Nareth.",
     4: "Sua história continua nas Várzeas Carmesins.",
     5: "Sua história continua nos Altos Cinéreos.",
+    6: "Sua história continua nos Confins do Véu.",
 }
 STALE = "Esta tela é antiga. Toque em Desbravar para seguir a história."
+FINISHED = "Sua história já foi contada até o fim. Ela está no Diário, no menu Personagem."
 # Retrato de quem dá e paga as missões de cada ato.
-_NPC = {1: "alda veyr", 2: "dara venn", 3: "nera voss", 4: "sera morn", 5: "maro keln"}
+_NPC = {
+    1: "alda veyr", 2: "dara venn", 3: "nera voss",
+    4: "sera morn", 5: "maro keln", 6: "sera nol",
+}
 # Telas do Ato 1 sem imagem marcada no documento (roteiro §12.3).
 _FALLBACK_IMAGE = {(1, "2.4"): "p5_a_porta_do_poente.v02.jpg",
                    (1, "3.9"): "p1_vozes_na_estrada.v04.jpg"}
@@ -145,7 +151,7 @@ def _diary_screen(parts: list, rows: list) -> Screen:
     return Screen(blocks(*parts), CHARACTER_SKIN, keyboard(*rows), "HTML")
 
 
-def render_diary_menu(*, contracts: bool = True) -> Screen:
+def render_diary_menu(*, contracts: bool = True, finished: bool = False) -> Screen:
     """Capa do Diário: o que ele guarda e uma entrada por tipo de missão."""
     rows = [
         [button("🌟 Missões Principais", "story:diary:main")],
@@ -153,7 +159,9 @@ def render_diary_menu(*, contracts: bool = True) -> Screen:
         *([[button("📜 Contratos", "story:diary:ctr")]] if contracts else []),
         *back_home("character:root"),
     ]
-    return _diary_screen([f"<b>{DIARY_LABEL}</b>", f"<i>{DIARY_MENU_TEXT}</i>"], rows)
+    # Com a história contada até o fim, o Diário já está nas mãos do jogador (tela 4.8).
+    intro = story.diary(6)["intro_done"]["act"] if finished else DIARY_MENU_TEXT
+    return _diary_screen([f"<b>{DIARY_LABEL}</b>", f"<i>{escape(intro, quote=False)}</i>"], rows)
 
 
 def _pages(page: int, total: int, kind: str) -> tuple[list, str | None]:
@@ -261,7 +269,7 @@ def render_story(view: StoryView) -> Screen:
         ]
     elif view.enter is not None:
         rows = [[button(CONTINUE_LABEL, _lair_fight(act, view.enter))]]
-    elif view.screen == story.INTRO_SCREEN:
+    elif view.screen[:3] == story.INTRO_SCREEN:
         rows = back_home(CB_HUB)
     elif view.screen in story.accept_screens(act):
         action = button("✍️ Aceitar Missão", f"story:accept:{view.version}")
@@ -269,6 +277,9 @@ def render_story(view: StoryView) -> Screen:
     elif view.screen in story.report_screens(act):
         action = button("✅ Concluir Missão", f"story:deliver:{view.version}")
         rows = [[action], *back_home(CB_ALDA)]
+    elif view.screen == story.FINAL_SCREEN and story.ACTS[act].epilogue:
+        # A recompensa final abre o epílogo, que já está gravado.
+        rows = [[button(CONTINUE_LABEL, CB_NEXT)], *back_home(CB_ALDA)]
     elif view.screen in story.paid_screens(act):
         rows = back_home(CB_ALDA)
     elif view.screen[:3] == story.MEET_SCREEN:

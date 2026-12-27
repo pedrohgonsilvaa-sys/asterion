@@ -120,6 +120,10 @@ PHASE_TEXTS: dict[str, tuple[str, str]] = {
         '<i>O joelho do Colosso bate no chão, e três escoras de ferro sobem do piso até as costas dele. Enquanto estiverem de pé, ele sente menos cada golpe, mas dá para derrubá-las. Com um braço livre, ele começa a varrer o chão.</i>',
         '<i>O joelho do Colosso bate no chão, e três escoras de ferro sobem do piso até as costas dele. Enquanto estiverem de pé, ele sente menos cada golpe, mas dá para derrubá-las. Com um braço livre, ele começa a varrer o chão.</i>',
     ),
+    "confins.regent.lair.ii": (
+        '<i>Duas Âncoras de Registro sobem do piso, uma de cada lado do Regente, cobertas de folhas escritas. Enquanto estiverem de pé, ele sente menos cada golpe, mas dá para derrubá-las. Ele passa a dar duas ordens ao mesmo tempo e começa a preparar a última.</i>',
+        '<i>Duas Âncoras de Registro sobem do piso, uma de cada lado do Regente, cobertas de folhas escritas. Enquanto estiverem de pé, ele sente menos cada golpe, mas dá para derrubá-las. Ele passa a dar duas ordens ao mesmo tempo e começa a preparar a última.</i>',
+    ),
 }
 
 # Linha curta do Histórico (a descrição longa fica só na narração do topo). Vale para solo e grupo.
@@ -152,4 +156,5 @@ SHORT_LOG_TEXTS: dict[str, str] = {
     "nareth.arconte.phase.ii": "Carga, Guarda e Ritmo se erguem em volta do Arconte.",
     "varzeas.matriz.lair.ii": "A Matriz passa a se curar e a sobrecarregar os canos.",
     "altos.colosso.lair.ii": "Três Escoras de Sustentação sobem e protegem o Colosso.",
+    "confins.regent.lair.ii": "Duas Âncoras de Registro sobem e protegem o Regente.",
 }

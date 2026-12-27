@@ -787,14 +787,16 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🕳️ Ruptura do Véu",
              "Em horas marcadas, o Véu se rasga e criaturas atravessam a fenda. A Ruptura "
              "acontece às terças, quintas e sábados, às 12:00 e às 20:00 (Brasília), em 3 "
-             "fases de 30 a 45 minutos no total. Dá para entrar nos primeiros 15 minutos ou "
-             "até a fase final. Quem cai pode voltar depois de 1 minuto. Quem está "
+             "fases. A fenda fica aberta por 1 hora, e dá para entrar a qualquer momento "
+             "enquanto ela durar. Quem cai pode voltar depois de 1 minuto. Quem está "
              "abaixo do Nv. 30 luta amparado pelo Véu: causa mais dano e recebe menos, até "
              "alcançar os outros. Os valores vêm do código e podem mudar no próximo patch."),
             ("🏅 Participar",
-             "Dar um golpe e sair não basta. Você precisa estar em 2 das 3 fases e fazer 8 "
-             "ações significativas. A recompensa por participação é 0,40 vez C em Coroas, 2 "
-             "materiais básicos e 1 Fragmento, além de XP. Custa 1 Vigor."),
+             "Para ganhar a recompensa, lute em pelo menos 1 das 3 Fases e junte 8 pontos. "
+             "Cada turno em que você causa dano, cura ou protege alguém vale 1 ponto. Derrubar "
+             "um inimigo vale 4 pontos a mais. Depois de chegar a 8, a recompensa é a mesma "
+             "para todos: 0,40 vez C em Coroas, 2 materiais básicos, 1 Fragmento e XP. Custa "
+             "1 Vigor."),
             ("🌫️ Sintonização do Véu",
              "Em eventos antigos de Regiões inferiores, o Véu reduz o seu poder para perto "
              "do nível do evento, sem apagar as suas Artes, Talentos e equipamentos. Não "
