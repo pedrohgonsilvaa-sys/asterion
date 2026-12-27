@@ -6,7 +6,7 @@ Horários de Brasília. Eventos com início:
 - Ruptura do Véu: terça, quinta e sábado, em ``SCHEDULE_TIMES``; dura ``DEADLINE``.
 - Expedição: segunda, 18h (só início; a duração de 72 h não entra no botão).
 - Juramento: sexta, 18h (só início; a janela de 48 h não entra no botão).
-- Batalha de Guildas: quarta e domingo, 21h (só início; sem fim no código).
+- Batalha de Guildas: quarta e domingo, 21h, dura 2 h no botão (``BATALHA_DURACAO``).
 
 Eventos sem fim aparecem só com o horário de início, como 🔴. Depois que começam,
 saem do botão e o próximo aparece. Assim nunca há dois eventos ao mesmo tempo.
@@ -27,6 +27,9 @@ from asterion.domain.guild_battle import (
 )
 from asterion.domain.oaths import OATH_TIMEZONE, OPENING_TIME, OPENING_WEEKDAY
 from asterion.domain.world_events import DEADLINE, SCHEDULE_TIMES, SCHEDULE_WEEKDAYS
+
+# Duração da Batalha de Guildas só para o botão (decisão do autor, 2026-12-26).
+BATALHA_DURACAO = timedelta(hours=2)
 
 
 @dataclass(frozen=True)
@@ -59,8 +62,11 @@ def _ocorrencias(local: datetime) -> list[EventoProximo]:
             ini = datetime.combine(dia, OPENING_TIME, OATH_TIMEZONE)
             ocorrencias.append(EventoProximo("Juramento", ini, None, None, False))
         if dia.weekday() in BATTLE_WEEKDAYS:
+            # Decisão do autor (2026-12-26): a Batalha de Guildas dura 2 horas no botão.
             ini = datetime.combine(dia, BATTLE_START_TIME, GUILD_BATTLE_TIMEZONE)
-            ocorrencias.append(EventoProximo("Batalha de Guildas", ini, None, None, False))
+            ocorrencias.append(
+                EventoProximo("Batalha de Guildas", ini, ini + BATALHA_DURACAO, "guild:root", False)
+            )
     return ocorrencias
 
 

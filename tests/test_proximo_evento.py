@@ -67,6 +67,17 @@ def test_expedicao_so_com_inicio_e_some_ao_comecar() -> None:
     assert depois.inicio == _at(28, 19)
 
 
+def test_batalha_de_guildas_dura_duas_horas() -> None:
+    # Quarta 30/12: Batalha às 21h, 2 horas no botão.
+    aberta = proximo_evento(_at(30, 21, 30))
+    assert aberta.nome == "Batalha de Guildas"
+    assert aberta.aberto is True
+    assert texto_botao(aberta) == "🟢 Batalha de Guildas, 21:00 às 23:00"
+    depois = proximo_evento(_at(30, 23))
+    assert depois.nome == "Arena da Vigília"
+    assert depois.inicio == _at(31, 11)
+
+
 def test_callback_do_botao() -> None:
     fechado = botao_proximo_evento(_at(29, 10))
     assert fechado.callback_data == EVENTO_FECHADO_CALLBACK
