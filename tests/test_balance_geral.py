@@ -234,9 +234,18 @@ def test_field_reinforcement_starts_after_the_first_levels():
 
 
 def test_pvpve_has_its_own_factor_and_only_there():
-    assert set(balance.PVPVE_PATH_DAMAGE) <= set(balance.PVP_PATH_DAMAGE)
-    assert balance.pvpve_damage(None, 30) == balance.pvpve_damage("atirador", 30) == 1
-    assert balance.pvpve_damage("bastiao", 30) > 1 > balance.pvpve_damage("invocador", 30)
+    paths = set(balance.PVP_PATH_DAMAGE)
+    for table, levels in (
+        (balance.PVPVE_DUEL_DAMAGE, balance.PVPVE_LEVELS),
+        (balance.PVPVE_PAIR_DAMAGE, balance.PVPVE_TEAM_LEVELS),
+        (balance.PVPVE_TEAM_DAMAGE, balance.PVPVE_TEAM_LEVELS),
+    ):
+        assert set(table) == paths
+        assert all(len(row) == len(levels) for row in table.values())
+    for team in (1, 2, 3, 4):
+        assert balance.pvpve_damage(None, 30, team) == 1
+        assert balance.pvpve_damage("bastiao", 30, team) > 1
+    assert balance.pvpve_damage("bastiao", 30, 3) == balance.pvpve_damage("bastiao", 30, 4)
 
 
 def test_expedition_boss_level_leans_to_the_strongest_member():

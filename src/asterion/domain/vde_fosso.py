@@ -6,7 +6,7 @@ from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
-from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
+from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP, tuned_boss
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.dungeons import DUNGEON_RULES
@@ -102,7 +102,12 @@ def fosso_encounter_specs(
         )
         root_scale = StatMultipliers(D("0.25"), D(0), D(1), D(0))
         return (
-            CreatureCombatantSpec(VDE_PIT_HANGER, 17, "enemy", stat_multipliers=boss_scale),
+            CreatureCombatantSpec(
+                VDE_PIT_HANGER,
+                17,
+                "enemy",
+                stat_multipliers=tuned_boss(boss_scale, "vde.fosso", initial_group_size),
+            ),
             CreatureCombatantSpec(
                 VDE_HANGING_ROOT,
                 17,
