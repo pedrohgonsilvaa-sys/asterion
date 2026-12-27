@@ -686,16 +686,15 @@ CONTRADICTIONS = StatMultipliers(D("0.97"), D("0.95"), D(1), D(1))
 DUNGEON_BOSS_TUNING = {
     ("tdo.galerias", 3): (D("0.975"), D("0.975")),
     ("vde.fosso", 3): (D("0.97"), D("0.97")),
-    ("nareth.galerias", 4): (D("0.93"), D("0.93")),
+    ("nareth.galerias", 4): (D("0.98"), D("0.98")),
     ("nareth.observatorio", 3): (D("0.90"), D("0.92")),
     ("nareth.observatorio", 4): (D("0.93"), D("0.93")),
     ("varzeas.enfermaria", 1): (D("0.87"), D("0.88")),
-    ("altos.pedreira", 3): (D("0.96"), D("0.96")),
-    ("altos.pedreira", 4): (D("0.96"), D("0.96")),
-    ("altos.bastilha", 4): (D("0.94"), D("0.94")),
-    ("confins.contradicoes", 1): (D("0.92"), D("0.92")),
+    ("altos.pedreira", 3): (D("0.98"), D("0.98")),
+    ("altos.pedreira", 4): (D("0.975"), D("0.975")),
+    ("altos.bastilha", 4): (D("0.985"), D("0.985")),
+    ("confins.contradicoes", 1): (D("0.89"), D("0.89")),
     ("confins.contradicoes", 3): (D("0.98"), D("0.98")),
-    ("confins.contradicoes", 4): (D("0.985"), D("0.985")),
 }
 
 
