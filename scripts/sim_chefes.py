@@ -286,8 +286,17 @@ def expedition(size, level, policy, index, gear):
 def lair(size, level, policy, index, gear):
     specs = party_specs(size, level, policy, index, gear=gear)
     keys = [s.fighter_key for s in specs]
-    enemies = story_lair.lair_encounter_specs(story_lair.CAMARA_LAIR_ID, size)
-    combat = build(f"covil:{size}:{level}:{index}", specs, enemies, level, player_first=True)
+    # O covil do Ato que esse nivel joga: 7 a 17 e o Ato 1, 18 a 27 o Ato 2, e assim por diante.
+    act_number = max(1, min(5, (level + 2) // 10))
+    family = next(key for key, value in story_lair.LAIR_ACT.items() if value == act_number)
+    lead = specs[0]
+    combat = story_lair.create_lair_combat(
+        uuid5(NAMESPACE_URL, f"covil:{size}:{level}:{index}"), family_id=family,
+        environment="Covil", name=lead.name, character_class=lead.character_class, race=RACE,
+        hp=lead.hp, level=level, equipment=lead.equipment_configuration,
+        active_art_ids=lead.active_art_ids, run_seed=str(index), initial_group_size=size,
+        party=specs if size > 1 else None,
+    )
     combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
     return summary(combat, keys, combat.result == "victory", rounds)
 
@@ -524,7 +533,7 @@ LEVELS = {
     "evento": tuple(range(1, 7)),
     "compasso": tuple(range(1, len(chronicle_events.ALL_DEFINITIONS) + 1)),
     "juramento": (10, 30, 60), "expedicao": (10, 30, 60),
-    "covil": (7, 8, 10), "grupo": (3, 13, 33, 53), "masmorra": tuple(range(1, 13)),
+    "covil": (8, 18, 28, 38, 48), "grupo": (3, 13, 33, 53), "masmorra": tuple(range(1, 13)),
 }
 
 
