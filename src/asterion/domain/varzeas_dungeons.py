@@ -11,6 +11,7 @@ from asterion.domain.balance import (
     GROUP_ATTACK_STEP,
     GROUP_HP_STEP,
     solo_scale,
+    tuned_boss,
 )
 from asterion.domain.combat import ActionEffect, Combat, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
@@ -116,7 +117,9 @@ def varzeas_dungeon_encounter_specs(
                     VARZEAS_DUNGEON_PERSISTENT,
                     reference_level,
                     "enemy",
-                    stat_multipliers=_boss_scale(initial_group_size),
+                    stat_multipliers=tuned_boss(
+                        _boss_scale(initial_group_size), "varzeas.enfermaria", initial_group_size
+                    ),
                 ),
             )
     elif family_id == VARZEAS_CISTERN_FAMILY_ID:

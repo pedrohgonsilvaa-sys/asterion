@@ -11,6 +11,7 @@ from asterion.domain.balance import (
     GROUP_HP_STEP,
     HARD_DUNGEON_SOLO,
     solo_scale,
+    tuned_boss,
 )
 from asterion.domain.combat import (
     Combat,
@@ -237,7 +238,12 @@ def _room_specs(
             axis_scale = StatMultipliers(D("0.25"), D(0), D(1), D(0))
             return (
                 CreatureCombatantSpec(
-                    _REFERENCE_GUARDIAN, 30, "guardian", stat_multipliers=boss_scale
+                    _REFERENCE_GUARDIAN,
+                    30,
+                    "guardian",
+                    stat_multipliers=tuned_boss(
+                        boss_scale, "nareth.observatorio", initial_group_size
+                    ),
                 ),
                 *(
                     CreatureCombatantSpec(

@@ -154,6 +154,8 @@ def choose(combat, key, keys, policy: str, potions: int):
     foes = [
         k for k, f in combat.fighters.items() if k not in keys and f.hp > 0
     ]
+    # Raizes, Nos e afins nao contam para a vitoria: o alvo e quem precisa cair.
+    foes = [k for k in foes if combat.fighters[k].required_for_victory is not False] or foes
     foe = min(foes, key=lambda k: combat.fighters[k].hp) if foes else ENEMY
     allowed = allowed_actions(combat, key)
     low = D("0.50") if policy == "bom" else D("0.45")
@@ -284,8 +286,17 @@ def expedition(size, level, policy, index, gear):
 def lair(size, level, policy, index, gear):
     specs = party_specs(size, level, policy, index, gear=gear)
     keys = [s.fighter_key for s in specs]
-    enemies = story_lair.lair_encounter_specs(story_lair.CAMARA_LAIR_ID, size)
-    combat = build(f"covil:{size}:{level}:{index}", specs, enemies, level, player_first=True)
+    # O covil do Ato que esse nivel joga: 7 a 17 e o Ato 1, 18 a 27 o Ato 2, e assim por diante.
+    act_number = max(1, min(5, (level + 2) // 10))
+    family = next(key for key, value in story_lair.LAIR_ACT.items() if value == act_number)
+    lead = specs[0]
+    combat = story_lair.create_lair_combat(
+        uuid5(NAMESPACE_URL, f"covil:{size}:{level}:{index}"), family_id=family,
+        environment="Covil", name=lead.name, character_class=lead.character_class, race=RACE,
+        hp=lead.hp, level=level, equipment=lead.equipment_configuration,
+        active_art_ids=lead.active_art_ids, run_seed=str(index), initial_group_size=size,
+        party=specs if size > 1 else None,
+    )
     combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
     return summary(combat, keys, combat.result == "victory", rounds)
 
@@ -344,6 +355,26 @@ def dungeon_specs(module, function, family, ordinal, size):
     return build_specs(**{key: values[key] for key in wanted if key in values})
 
 
+def dungeon_combat(choice, tag, specs, level, ordinal, size):
+    """A luta como ``application/dungeons`` a monta, com fases, Pressao e apoios do Chefe."""
+    module, _, family = choice
+    create = next(value for name, value in vars(module).items()
+                  if name.startswith("create_") and name.endswith("_combat")
+                  and value.__module__ == module.__name__)
+    lead = specs[0]
+    values = {
+        "family_id": family, "reference_level": REFERENCE_LEVEL.get(family, level),
+        "name": lead.name, "character_class": lead.character_class, "race": RACE, "hp": lead.hp,
+        "level": level, "equipment": lead.equipment_configuration,
+        "active_art_ids": lead.active_art_ids, "ordinal": ordinal, "run_seed": "sim",
+        "initial_group_size": size, "party": specs if size > 1 else None,
+    }
+    wanted = inspect.signature(create).parameters
+    return create(
+        uuid5(NAMESPACE_URL, tag), **{key: values[key] for key in wanted if key in values}
+    )
+
+
 def dungeon(size, level, policy, index, gear):
     """Masmorra inteira: vida e 3 Poções seguem de sala em sala; o Braseiro cura depois da
     3ª sala. ``level`` é o número da Masmorra, de 1 a 12, na ordem de ``DUNGEONS``."""
@@ -351,12 +382,12 @@ def dungeon(size, level, policy, index, gear):
     rooms = [dungeon_specs(*choice, n, size) for n in range(1, 6)]
     level = max(spec.level for spec in rooms[-1])
     hp, potions, total, combat, keys = None, {}, 0, None, []
-    for number, enemies in enumerate(rooms):
+    for number in range(len(rooms)):
         specs = party_specs(size, level, policy, index, None if number == 3 else hp, gear)
         keys = [s.fighter_key for s in specs]
         potions = potions or dict.fromkeys(keys, POTIONS)
         tag = f"mas:{choice[0].__name__}:{choice[2]}:{size}:{index}:{number}"
-        combat = build(tag, specs, enemies, level, player_first=True, dungeon_size=size)
+        combat = dungeon_combat(choice, tag, specs, level, number + 1, size)
         for spec in specs:
             fighter = combat.fighters[spec.fighter_key]
             fighter.hp = min(spec.hp, fighter.stats.hp) if spec.active else D(0)
@@ -502,7 +533,7 @@ LEVELS = {
     "evento": tuple(range(1, 7)),
     "compasso": tuple(range(1, len(chronicle_events.ALL_DEFINITIONS) + 1)),
     "juramento": (10, 30, 60), "expedicao": (10, 30, 60),
-    "covil": (7, 8, 10), "grupo": (3, 13, 33, 53), "masmorra": tuple(range(1, 13)),
+    "covil": (8, 18, 28, 38, 48), "grupo": (3, 13, 33, 53), "masmorra": tuple(range(1, 13)),
 }
 
 

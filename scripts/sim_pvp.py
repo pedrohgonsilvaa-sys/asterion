@@ -34,7 +34,7 @@ from asterion.domain.balance import PVP_CLASS_DAMAGE
 from asterion.domain.combat import choice_state, resolve_simultaneous_round
 from asterion.domain.paths import PATH_CLASS
 
-BUILD = {"raridade": None, "grau": 0, "style": 0, "luta": ""}
+BUILD = {"raridade": None, "grau": 0, "style": 0, "luta": "", "sorteios": 0}
 POLICY_RNG_OFFSET = 1_000_003
 MAX_ROUNDS = 100
 ARTS: dict[tuple[str, int], tuple[str, ...]] = {}  # preenchido uma vez, para todos os processos
@@ -81,7 +81,11 @@ def gear_of(cls: str, level: int, path: str | None):
     style = BUILD["style"]
     if style < 0:  # misto: cada lado, em cada luta, tem a sua preferencia de Talentos
         style = uuid5(NAMESPACE_URL, f"talentos:{BUILD['luta']}:{cls}:{path}").int % 3
-    equipment = loadout(donor, level, BUILD["raridade"], BUILD["grau"], style)
+    roll = 0
+    if BUILD["sorteios"]:  # cada lado, em cada luta, tem pecas com outros atributos
+        roll = 1 + uuid5(NAMESPACE_URL, f"pecas:{BUILD['luta']}:{cls}:{path}").int % (
+            BUILD["sorteios"])
+    equipment = loadout(donor, level, BUILD["raridade"], BUILD["grau"], style, roll)
     return replace(equipment, selected_path=path if level >= 10 else None)
 
 
@@ -287,6 +291,8 @@ def add_build_options(parser) -> None:
     )
     parser.add_argument("--raridade", default=None, help="vazio: personagem tipico")
     parser.add_argument("--grau", type=int, default=0)
+    parser.add_argument("--sorteios", type=int, default=0,
+                        help="cada luta sorteia as pecas entre estes tantos conjuntos")
 
 
 def report(rows, levels, names) -> None:
@@ -326,7 +332,8 @@ def main() -> None:
     add_build_options(parser)
     args = parser.parse_args()
     levels = [int(value) for value in args.niveis.split(",")]
-    build = {"raridade": args.raridade, "grau": args.grau, "style": args.style}
+    build = {"raridade": args.raridade, "grau": args.grau, "style": args.style,
+             "sorteios": args.sorteios}
     with ProcessPoolExecutor(args.processos) as pool:
         arts = dict(pool.map(pick_arts, [(cls, n) for cls in CLASSES for n in levels]))
     ARTS.update(arts)
