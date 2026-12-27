@@ -59,7 +59,7 @@ A validação usou sorteio diferente do da calibração. "Normal" joga de forma 
 
 - De 80 a 93% das médias estão entre 45 e 55%. Cada média tem erro de cerca de 3 pontos, então parte do que sai dessa faixa é sorte.
 - Somando todos os níveis, nenhum Caminho sai de 47 a 54% em nenhum modo.
-- **Pares da Arena:** os 56 que chegaram a 85% com 20 lutas, e Bastião contra Inquisidor, foram repetidos com 100. Os que deram 80% (cerca de 2 desvios de sorte acima de 60%) não foram repetidos. O maior deu 69% (Bastião contra Agoureiro, Nv. 10, Épico +6). Bastião contra Inquisidor no Nv. 60 com Épico +6 foi de 73% para 50%.
+- **Pares da Arena:** os 56 que chegaram a 85% com 20 lutas, e Bastião contra Inquisidor, foram repetidos com 100. Os que ficaram entre 76 e 84% não foram repetidos. O maior deu 69% (Bastião contra Agoureiro, Nv. 10, Épico +6). Bastião contra Inquisidor no Nv. 60 com Épico +6 foi de 73% para 50%.
 
 **Arena sem Caminho (900 lutas por nível, 13 níveis):** antes, 26 a 80% no Nv. 10, 21 a 89% no Nv. 9 e 18 a 74% no Nv. 20. Depois, 41 a 58%, menos no Nv. 9 (40 a 57, com um par em 77%) e no Nv. 12 (42 a 61).
 
