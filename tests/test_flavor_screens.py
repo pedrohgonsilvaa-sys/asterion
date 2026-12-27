@@ -73,7 +73,7 @@ SPEC_SCREENS = {
     "inventario": lambda: render_inventory(_inventory_view()),
     "equipamentos": lambda: render_equipment_root(_equipment_root()),
     "artes": lambda: render_art_root(_art_view()),
-    # Hub de Edran: ASTERION_OFICIOS_FLUXO_COMPLETO.md, sem linha de Flavor.
+    # Ofícios no menu Personagem: só título e botões, sem Flavor.
     "oficios": lambda: render_profession_home(_profession_view()),
     # Legado (spec Recursos de Classe 4.5): descrição própria em itálico, sem Flavor.
     "legado": lambda: render_legacy(_legacy_view()),
@@ -131,7 +131,9 @@ def test_consolidated_spec_screens_have_no_flavor_line(name, fixed_clock):
         FlavorContext(kind=FlavorKind.SYSTEM, scope="system", key=name, now_epoch=NOW_EPOCH),
     )
     assert entry is None or escape(entry.text, quote=False) not in screen.text
-    assert screen.text.count("<i>") == 1  # só a descrição fechada da tela
+    # Só a descrição fechada da tela; Ofícios não tem descrição (sem NPC).
+    assert name != "oficios" or screen.image_key == "character"
+    assert screen.text.count("<i>") == (0 if name == "oficios" else 1)
 
 
 def test_flavor_is_stable_inside_the_window_and_changes_screen_only_by_text():
