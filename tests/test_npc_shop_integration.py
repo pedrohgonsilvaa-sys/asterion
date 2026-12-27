@@ -152,8 +152,8 @@ async def test_equipment_purchase_and_buyback(database):
     entry = next(i for i in shop_equipment("tdo") if i.slot == "Mãos")
 
     bought = await shop.buy_equipment(910002, entry.template_id)
-    assert entry.price == 26
-    assert bought.ok and bought.crowns_delta == -26
+    assert entry.price == 15
+    assert bought.ok and bought.crowns_delta == -15
     async with sessions() as session:
         item = await session.scalar(
             select(EquipmentItem).where(EquipmentItem.character_id == character_id)

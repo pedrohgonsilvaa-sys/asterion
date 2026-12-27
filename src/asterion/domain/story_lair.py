@@ -68,8 +68,8 @@ _LAIR_FACTORS = {
     ARCONTE_LAIR_ID: (
         (Decimal("1.07"), Decimal("1.14")),
         (Decimal("1.42"), Decimal("2.00")),
-        (Decimal("1.60"), Decimal("2.57")),
-        (Decimal("1.72"), Decimal("3.10")),
+        (Decimal("1.60"), Decimal("2.47")),
+        (Decimal("1.72"), Decimal("2.92")),
     ),
     MATRIZ_LAIR_ID: (
         (Decimal("1.14"), Decimal("1.58")),
@@ -78,10 +78,10 @@ _LAIR_FACTORS = {
         (Decimal("1.55"), Decimal("2.98")),
     ),
     COLOSSO_LAIR_ID: (
-        (Decimal("1.14"), Decimal("0.90")),
-        (Decimal("1.28"), Decimal("1.53")),
-        (Decimal("1.45"), Decimal("1.78")),
-        (Decimal("1.45"), Decimal("2.05")),
+        (Decimal("1.14"), Decimal("0.87")),
+        (Decimal("1.28"), Decimal("1.40")),
+        (Decimal("1.36"), Decimal("1.68")),
+        (Decimal("1.45"), Decimal("1.84")),
     ),
 }
 

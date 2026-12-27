@@ -9,6 +9,8 @@ volta de Raro/Épico.
 - Equipamento: ``ceil(1,5 × (Σ Materiais × P + taxa em Coroas))``, taxa no nível do item.
 - Poção de Cura: ``ceil(0,25 × C(nível máximo))``; Antídoto e Purificação, o mesmo preço.
 - Compra de volta: 25% do preço de referência do próprio item, com ``ceil``.
+- 1ª Região (8ª fase do balanceamento): a loja vende equipamento a 55% do preço de
+  referência. A compra de volta não muda, para não mexer no que o jogador ganha.
 """
 
 from __future__ import annotations
@@ -45,6 +47,8 @@ REGION_MAX_LEVEL = {key: 10 * (index + 1) for index, key in enumerate(REGION_ORD
 MATERIAL_PRICE_FACTOR = D("0.05")
 POTION_PRICE_FACTOR = D("0.25")
 EQUIPMENT_MARKUP = D("1.5")
+# Fator do preço de venda do equipamento na loja. Medir com ``scripts/sim_coroas.py``.
+SHOP_EQUIPMENT_FACTOR = {"tdo": D("0.55")}
 BUYBACK_FRACTION = D("0.25")
 FRAGMENT_PRICE_MULTIPLIER = 2
 CATALYST_PRICE_MULTIPLIER = 4
@@ -120,6 +124,12 @@ def buyback_price(reference_price: int) -> int:
     return ceil_int(D(reference_price) * BUYBACK_FRACTION)
 
 
+def shop_equipment_price(region_key: str, slot: str) -> int:
+    """Preço do Comum da loja, no nível máximo da Região."""
+    reference = equipment_reference_price("Comum", slot, REGION_MAX_LEVEL[region_key]) or 0
+    return ceil_int(D(reference) * SHOP_EQUIPMENT_FACTOR.get(region_key, D(1)))
+
+
 @dataclass(frozen=True, slots=True)
 class ShopEquipment:
     template_id: str
@@ -132,7 +142,6 @@ class ShopEquipment:
 
 def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
     """Os 42 Comuns da Região (20 armas, 16 armaduras, 3 Selos, 3 Relicários)."""
-    level = REGION_MAX_LEVEL[region_key]
     items: list[ShopEquipment] = []
     for weapon in regional_weapon_templates(region_key):
         slot = weapon_definition(weapon.weapon_type_id).persisted_item_slot
@@ -141,7 +150,7 @@ def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
                 weapon.template_id,
                 weapon.display_name,
                 slot,
-                equipment_reference_price("Comum", slot, level) or 0,
+                shop_equipment_price(region_key, slot),
                 weapon.weapon_type_id,
                 weapon.region_id,
             )
@@ -152,7 +161,7 @@ def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
                 armor.template_id,
                 armor.display_name,
                 armor.slot,
-                equipment_reference_price("Comum", armor.slot, level) or 0,
+                shop_equipment_price(region_key, armor.slot),
                 None,
                 armor.region_id,
             )
@@ -163,7 +172,7 @@ def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
                 jewel.template_id,
                 jewel.display_name,
                 jewel.slot,
-                equipment_reference_price("Comum", jewel.slot, level) or 0,
+                shop_equipment_price(region_key, jewel.slot),
                 None,
                 jewel.region_id,
             )

@@ -187,6 +187,16 @@ def test_voleio_resolves_80_percent_per_living_enemy_once_per_action(target_coun
     assert updated_player.opportunity == opportunity_before + 1
 
 
+@pytest.mark.parametrize(("path", "lone"), (("atirador", "1.60"), ("rastreador", "1.30")))
+def test_voleio_hits_a_lone_monster_harder_only_for_the_atirador(path, lone):
+    # Entre jogadores (``pvp_mode``) o fator extra não vale: ver a condição em ``combat``.
+    result = act(_battle(count=1, path=path), VOLEIO)
+    (event,) = _art_events(result)
+    assert event.calculated_damage == direct_damage(
+        D(200), D(lone), D(0), 34, critical=False
+    )
+
+
 def test_voleio_resolves_target_specific_evasion_and_excludes_invalid_targets():
     dodger = _fighter("enemy-dodge", fighter_id="enemy-dodge", evasion="100")
     dead = _fighter("enemy-dead", fighter_id="enemy-dead", hp="0")

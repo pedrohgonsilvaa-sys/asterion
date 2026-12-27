@@ -10,6 +10,7 @@ from asterion.domain.balance import (
     GROUP_HP_STEP,
     HARD_DUNGEON_SOLO,
     solo_scale,
+    tuned_boss,
 )
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger, CombatStatAura
 from asterion.domain.combat_math import StatMultipliers
@@ -99,7 +100,11 @@ def _room_specs(
                 CUSTODIO_PRIMEIRO_SELO,
                 10,
                 "enemy",
-                stat_multipliers=StatMultipliers(hp_factor, attack_factor, D(1), D(1)),
+                stat_multipliers=tuned_boss(
+                    StatMultipliers(hp_factor, attack_factor, D(1), D(1)),
+                    "tdo.galerias",
+                    initial_group_size,
+                ),
             ),
             CreatureCombatantSpec(
                 SEAL_GUARD_FRAGMENT,

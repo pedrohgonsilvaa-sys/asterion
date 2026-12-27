@@ -582,7 +582,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "12 e VI no 15."),
             ("💰 Custo",
              "Além dos materiais, a fabricação cobra uma taxa em Coroas, que cresce com o "
-             "seu nível, o espaço do item e a raridade. Comum, Raro, Épico e Lendário "
+             "seu nível, o espaço do item e a raridade; nas Receitas de Grau I, a taxa de "
+             "Comum e Raro é menor. Comum, Raro, Épico e Lendário "
              "exigem, respectivamente, nível de Ofício 1, 5, 10 e 16."),
             ("🛠️ Serviços",
              "Um Serviço é a sua Receita vendida como trabalho, na sua Loja (ver a página "

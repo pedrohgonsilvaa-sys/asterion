@@ -183,7 +183,12 @@ def _room_specs(
             marker_scale = StatMultipliers(D("0.25"), D(0), D(1), D(0))
             return (
                 CreatureCombatantSpec(
-                    _RETURNING_BOSS, 27, "enemy", stat_multipliers=boss_scale
+                    _RETURNING_BOSS,
+                    27,
+                    "enemy",
+                    stat_multipliers=tuned_boss(
+                        boss_scale, "nareth.galerias", initial_group_size
+                    ),
                 ),
                 *(
                     CreatureCombatantSpec(

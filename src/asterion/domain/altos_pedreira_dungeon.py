@@ -11,6 +11,7 @@ from asterion.domain.balance import (
     GROUP_HP_STEP,
     HARD_DUNGEON_SOLO,
     solo_scale,
+    tuned_boss,
 )
 from asterion.domain.combat import ActionEffect, Combat, CombatPhaseTrigger, CombatStatAura
 from asterion.domain.combat_math import StatMultipliers
@@ -115,7 +116,9 @@ def _room_specs(
                 creature_for(ALTOS_PEDREIRA_PESO_SEM_FIM),
                 47,
                 "peso_sem_fim",
-                stat_multipliers=_dungeon_boss_scale(initial_group_size),
+                stat_multipliers=tuned_boss(
+                    _dungeon_boss_scale(initial_group_size), "altos.pedreira", initial_group_size
+                ),
             ),
         )
     raise ValueError("Altos dungeon encounter ordinal must be between 1 and 5.")

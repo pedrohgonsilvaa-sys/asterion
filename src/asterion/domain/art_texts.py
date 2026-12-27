@@ -172,7 +172,7 @@ ART_DESCRIPTIONS: dict[str, str] = {
     'class_art.vigia.voleio': (
         'Você aponta para o alto e solta uma chuva de flechas sobre o grupo inimigo. '
         'Ninguém escapa inteiro. Causa 80% do ATQ em todos os inimigos, ou 130% se '
-        'houver um só.'
+        'houver um só. No Caminho do Atirador, contra um só monstro, causa 160%.'
     ),
     'path_art.vigia.atirador.tiro_perfurante': (
         'Você solta uma flecha de ponta pesada, feita para atravessar couro e placa. Ela '

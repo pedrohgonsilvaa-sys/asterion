@@ -6,7 +6,7 @@ from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
-from asterion.domain.balance import CONTRADICTIONS
+from asterion.domain.balance import CONTRADICTIONS, tuned_boss
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.confins_arquivo_dungeon import _dungeon_boss_scale
@@ -120,7 +120,9 @@ def _room_specs(
             creature_for(CONFINS_CONTRADICOES_BOSS),
             60,
             "testemunha",
-            stat_multipliers=_dungeon_boss_scale(initial_group_size),
+            stat_multipliers=tuned_boss(
+                _dungeon_boss_scale(initial_group_size), "confins.contradicoes", initial_group_size
+            ),
         )
         plates = tuple(
             CreatureCombatantSpec(
