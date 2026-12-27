@@ -10,6 +10,7 @@ from asterion.domain.balance import (
     GROUP_ATTACK_STEP,
     GROUP_HP_STEP,
     HARD_DUNGEON_SOLO,
+    apply_boss_pressure,
     solo_scale,
     tuned_boss,
 )
@@ -337,6 +338,7 @@ def create_nareth_dungeon_combat(
             ),
         )
     elif family_id == NARETH_GALLERIES_FAMILY_ID and ordinal == 5:
+        apply_boss_pressure(state, "nareth.galerias", initial_group_size)
         state.enemy_actions["e0_colisao_recorrente"] = replace(
             state.enemy_actions["e0_colisao_recorrente"], phase_ids=("III",)
         )

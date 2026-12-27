@@ -22,11 +22,15 @@ from decimal import Decimal
 from asterion.domain.chronicle import daily_cycle
 from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.economy import ceil_crowns, crowns_per_level
+from asterion.domain.guild_works import discounted
 from asterion.domain.professions import (
     RARITY_COST_FACTORS,
     RARITY_COSTS_PER_SW,
     RECIPE_BY_ID,
     SLOT_ECONOMY_SW,
+    RecipeDefinition,
+    recipe_crown_cost,
+    recipe_materials,
 )
 from asterion.domain.recipe_items import recipe_for_item_family
 from asterion.domain.regional_equipment import (
@@ -307,6 +311,38 @@ def _crafted_buyback_price(recipe) -> int | None:
             region_key, factor = parts[1], 1
         total += requirement.quantity * factor * material_price(region_key)
     return buyback_price(ceil_int(EQUIPMENT_MARKUP * D(total)))
+
+
+def recipe_fee(recipe: RecipeDefinition, item_level: int, discount: int = 0) -> int:
+    """Taxa em Coroas da Receita com o desconto do Arquivo do Véu (``discount`` em %).
+
+    O desconto para no valor em que fabricar e vender na loja daria lucro: a taxa nunca fica
+    abaixo do que a loja paga pelo item menos o que ela pagaria pelos Materiais usados.
+    """
+    full = recipe_crown_cost(recipe, item_level)
+    reduced = discounted(full, discount)
+    if reduced == full:
+        return full
+    sale = recipe_sale_price(recipe, item_level)
+    if sale is None:
+        return reduced
+    materials = sum(
+        item.quantity * (material_buyback_price(item.material_id) or 0)
+        for item in recipe_materials(recipe, item_level)
+    )
+    return min(full, max(reduced, sale - materials))
+
+
+def recipe_sale_price(recipe: RecipeDefinition, item_level: int) -> int | None:
+    """Quanto a loja paga pelo que a Receita fabrica; ``None`` se ela não compra."""
+    if recipe.output_kind == "equipment":
+        if recipe.rarity is None or recipe.output_slot is None:
+            return None
+        reference = equipment_reference_price(recipe.rarity, recipe.output_slot, item_level)
+        return None if reference is None else buyback_price(reference)
+    if recipe.output_kind == "consumable":
+        return consumable_buyback_price(recipe.output_id)
+    return _crafted_buyback_price(recipe)
 
 
 def stack_buyback_price(family: str, rarity: str, grade: int) -> int | None:

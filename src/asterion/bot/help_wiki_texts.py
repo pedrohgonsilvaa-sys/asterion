@@ -263,7 +263,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Uma run tem 5 encontros: introdutório, misto, Elite ou minichefe, mecânico ou "
              "Elite, e o Chefe final. Você avança um de cada vez com o botão Avançar; o "
              "combate nunca começa sozinho. O HP persiste entre os encontros, mas Recargas e"
-             " efeitos comuns recomeçam a cada um."),
+             " efeitos comuns recomeçam a cada um. Contra alguns Chefes de Masmorra e da "
+             "história, uma luta longa demais deixa os golpes deles mais fortes."),
             ("🔥 Braseiro de Masmorra",
              "Algumas runs têm um Braseiro depois do 3º encontro (70% de "
              "chance). Ele existe ou não desde o início, e você só descobre ao "

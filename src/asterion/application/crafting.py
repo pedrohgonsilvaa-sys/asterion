@@ -33,13 +33,12 @@ from asterion.domain.equipment_modifications import (
     enchantment_potency_for,
 )
 from asterion.domain.flagelo_catalog import TEMPLATES_BY_RECIPE
-from asterion.domain.guild_works import discounted
+from asterion.domain.npc_shop import recipe_fee
 from asterion.domain.professions import (
     MATERIAL_NAMES,
     ProfessionSlot,
     RecipeDefinition,
     canonical_recipe,
-    recipe_crown_cost,
     recipe_item_level,
     recipe_materials,
 )
@@ -521,7 +520,7 @@ class CraftingService:
         required = recipe_materials(recipe, item_level or character.level)
         ingredients, bound = self._plan_ingredients(required, material_rows)
         # Arquivo do Véu of the character's current Guilda (domain/guild_works.py).
-        cost = discounted(recipe_crown_cost(recipe, item_level or character.level), recipe_discount)
+        cost = recipe_fee(recipe, item_level or character.level, recipe_discount)
         if not recipe.creation_enabled:
             # Família antiga, trocada pelos itens do catálogo regional (spec Receitas §7).
             reason = CraftingErrorCode.UNKNOWN_RECIPE

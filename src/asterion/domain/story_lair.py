@@ -11,6 +11,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from asterion.domain.altos_colossus import configure_colossus_lair
+from asterion.domain.balance import apply_boss_pressure
 from asterion.domain.campaign_combat import campaign_boss_multipliers
 from asterion.domain.combat import Combat
 from asterion.domain.combat_math import StatMultipliers
@@ -85,8 +86,8 @@ _LAIR_FACTORS = {
     COLOSSO_LAIR_ID: (
         (Decimal("1.14"), Decimal("0.87")),
         (Decimal("1.28"), Decimal("1.40")),
-        (Decimal("1.36"), Decimal("1.68")),
-        (Decimal("1.45"), Decimal("1.84")),
+        (Decimal("1.36"), Decimal("1.67")),
+        (Decimal("1.45"), Decimal("1.82")),
     ),
     REGENCIA_LAIR_ID: (
         (Decimal("1.14"), Decimal("0.95")),
@@ -152,6 +153,7 @@ def create_lair_combat(
         configure_colossus_lair(state)
     elif family_id == REGENCIA_LAIR_ID:
         configure_regent_lair(state)
+    apply_boss_pressure(state, family_id, initial_group_size)
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "dungeon": {
             "family_id": family_id,
