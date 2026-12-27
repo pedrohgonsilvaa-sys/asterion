@@ -314,6 +314,20 @@ def test_fall_screen_keeps_watching_for_the_end():
     screen = handlers.render_fall(FallView("defeat", uuid4(), _screen().enemies, 3, 90))
     assert screen.timer.startswith("veu:")
     assert _callbacks(screen) == ["veu:enter", "veu:hub", "menu:back"]
+    button = screen.keyboard.inline_keyboard[0][0]
+    assert button.text == "⏳⚔️ Voltar à Luta (90s)"
+
+
+def test_fallen_player_watches_the_fight():
+    fight = _screen()
+    view = FallView(
+        "defeat", fight.event_id, fight.enemies, 3, 0, uuid4(), fight.group,
+        ({"kind": "enemy_defeated", "enemy": fight.enemies[0].code},),
+    )
+    screen = handlers.render_fall(view)
+    assert fight.group[0].name in screen.text and "caiu." in screen.text
+    assert "Turno 3" in screen.text
+    assert screen.keyboard.inline_keyboard[0][0].text == "⚔️ Voltar à Luta"
 
 
 @pytest.mark.asyncio
