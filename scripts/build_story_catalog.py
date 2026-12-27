@@ -20,6 +20,7 @@ SOURCES = {
     3: ROOT / "docs/specs/ASTERION_HISTORIA_ATO_3_TELAS_PROPOSTA_2026-12-25.md",
     4: ROOT / "docs/specs/ASTERION_HISTORIA_ATO_4_TELAS_PROPOSTA_2026-12-26.md",
     5: ROOT / "docs/specs/ASTERION_HISTORIA_ATO_5_TELAS_PROPOSTA_2026-12-26.md",
+    6: ROOT / "docs/specs/ASTERION_HISTORIA_ATO_6_TELAS_PROPOSTA_2026-12-26.md",
 }
 # Os trechos do Diário do Ato 1 estão nos moldes.
 DIARY_SOURCE = ROOT / "docs/MOLDES_HISTORIA_6_ATOS.md"
@@ -132,6 +133,20 @@ DIARY_MOMENTS = {
         "3": "### Missão 3, com o chefe de pé",
         "3.report": "### Missão 3, com o chefe derrotado",
         "done": "### Ato concluído",
+    },
+    6: {
+        "before": "### Antes do Refúgio",
+        "waiting": "### Sera espera",
+        "1": "### Missão 1",
+        "1.report": "### Missão 1, com a porta encontrada",
+        "2": "### Missão 2",
+        "2.report": "### Missão 2, com o acampamento encontrado",
+        "3": "### Missão 3, com o chefe de pé",
+        "3.report": "### Missão 3, com o chefe derrotado",
+        "3.epilogue": "### Epílogo aberto",
+        "done": "### Ato concluído",
+        # Capa do Diário para quem viu a última tela.
+        "intro_done": "### Abertura do Diário depois do fim",
     },
 }
 

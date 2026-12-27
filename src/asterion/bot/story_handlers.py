@@ -17,6 +17,7 @@ from asterion.bot.refuge_ui import render_region_npc
 from asterion.bot.road_ui import render_road
 from asterion.bot.story_ui import (
     FAR_AWAY,
+    FINISHED,
     STALE,
     render_diary_contracts,
     render_diary_main,
@@ -58,7 +59,7 @@ def story_router(
         return None
 
     async def show_npc(query: CallbackQuery, actor: int) -> None:
-        """O NPC do ato, um por ato: Alda, Dara, Nera, Sera Morn e Maro Keln."""
+        """O NPC do ato, um por ato: Alda, Dara, Nera, Sera Morn, Maro Keln e Sera Nol."""
         region = story.ACTS[await service.act(actor)].region
         screen = render_region_npc(
             region,
@@ -82,7 +83,10 @@ def story_router(
             elif section == "ctr" and with_contracts:
                 screen = render_diary_contracts(await contracts.mine(actor), page or 0)
             else:
-                screen = render_diary_menu(contracts=with_contracts)
+                screen = render_diary_menu(
+                    contracts=with_contracts,
+                    finished=is_enabled() and await service.finished(actor),
+                )
             await present(query.message, screen, images, edit=True)
             return None
         blocking = await close_result(actor)
@@ -165,7 +169,9 @@ def story_router(
             notice = await handle(query, query.from_user.id, parts)
         except StoryError as exc:
             message = STALE
-            if str(exc) == "far_away":
+            if await service.finished(query.from_user.id):
+                message = FINISHED
+            elif str(exc) == "far_away":
                 act = await service.act(query.from_user.id)
                 # A abertura de um ato ainda não começado avisa o lugar dele.
                 message = FAR_AWAY[int(parts[2]) if parts[1] == "begin" else act]
