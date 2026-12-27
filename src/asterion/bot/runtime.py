@@ -99,6 +99,7 @@ from asterion.bot.oath_handlers import oath_group_router, oath_router, runtime_o
 from asterion.bot.path_handlers import path_router
 from asterion.bot.popup_text import PopupPlainTextMiddleware
 from asterion.bot.profession_handlers import profession_router
+from asterion.bot.proximo_evento_handlers import proximo_evento_router
 from asterion.bot.pvp_handlers import pvp_router
 from asterion.bot.pvpve_handlers import pvpve_router
 from asterion.bot.ranking_handlers import ranking_router
@@ -232,6 +233,7 @@ def get_bot_runtime() -> BotRuntime:
     )
     # First on purpose: /start and /menu must resume a PvP activity (39.4).
     pvp_service = PvpService(SessionFactory, settings.server_id)
+    dispatcher.include_router(proximo_evento_router())
     dispatcher.include_router(pvp_router(pvp_service, settings.creation_images))
     dispatcher.include_router(
         ranking_router(
@@ -422,7 +424,11 @@ def get_bot_runtime() -> BotRuntime:
     dispatcher.include_router(
         character_progression_router(talents, active_arts, settings.creation_images)
     )
-    dispatcher.include_router(profession_router(professions, crafting, settings.creation_images))
+    dispatcher.include_router(
+        profession_router(
+            professions, crafting, character_surfaces, settings.creation_images
+        )
+    )
     dispatcher.include_router(class_trial_router(class_trials, settings.creation_images))
     dispatcher.include_router(dungeon_router(dungeons, settings.creation_images, groups))
     dispatcher.include_router(

@@ -343,7 +343,9 @@ async def test_settings_commands_navigation_and_no_noop_buttons(database):
     )
     screen = _last_screen(bot)
     # HUD do Refúgio: Menu Principal (Contrato Mestre §5), sem Missões.
-    assert {button.text for row in screen.reply_markup.inline_keyboard for button in row} == {
+    # Sem o botão do próximo evento (🟢/🔴), que muda com a hora do dia.
+    menu_labels = {button.text for row in screen.reply_markup.inline_keyboard for button in row}
+    assert {text for text in menu_labels if text[:1] not in ("🟢", "🔴")} == {
         "⛰️ Aventura", "🌌 Eventos",
         "👤 Personagem", "🗺️ Mapa", "🏰 Guilda", "🏪 Mercado", "🏟️ Arena", "📖 Códice",
         "🏆 Classificação", "🌐 Comunidade", "🎁 Benefícios", "⚙️ Configurações",

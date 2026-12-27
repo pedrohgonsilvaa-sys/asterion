@@ -72,6 +72,11 @@ def test_rewards_block_has_blank_line_and_no_plus_or_multiplier():
 # ---- §2 HUD e Refúgio -----------------------------------------------------------------
 
 
+def _sem_evento(rows):
+    """Tira a linha do próximo evento (🟢/🔴 + horário), que muda com a hora do dia."""
+    return [row for row in rows if row[0][:1] not in ("🟢", "🔴")]
+
+
 def test_hud_layout_and_menu_order():
     screen = render_refuge_dashboard(_view(legacy_level=1))
     blocks = screen.text.split("\n\n")
@@ -91,7 +96,7 @@ def test_hud_layout_and_menu_order():
         "🟦" + "⬜" * 9,
     ]
     assert len(blocks) == 4
-    assert _labels(screen) == [
+    assert _sem_evento(_labels(screen)) == [
         ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
@@ -107,7 +112,7 @@ def test_hud_daily_gift_is_full_width_first_row():
 
     screen = render_refuge_dashboard(_view(), hud=RefugeHud(gift_available=True))
     assert _labels(screen)[0] == ["🎁 Resgatar Dádiva Diária"]
-    assert _labels(screen)[1] == ["⛰️ Aventura", "🗺️ Mapa"]
+    assert _sem_evento(_labels(screen))[1] == ["⛰️ Aventura", "🗺️ Mapa"]
 
 
 def test_refuge_local_uses_refuge_art_and_lists_services():
