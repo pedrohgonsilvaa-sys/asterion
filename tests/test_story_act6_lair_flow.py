@@ -9,18 +9,24 @@ import pytest
 from sqlalchemy import func, select
 
 from asterion.application import story as story_app
+from asterion.application.confins_feats import REGENT_FEAT
 from asterion.application.dungeons import DungeonService
 from asterion.application.story import StoryService
 from asterion.bot.dungeon_ui import render_dungeons
 from asterion.bot.story_lair_texts import LAIR_TEXTS
 from asterion.bot.story_ui import render_story
 from asterion.domain.combat import action_target_ids, active_player_key
+from asterion.domain.confins_regent import REGENT_ID
 from asterion.domain.leveling import boss_milestone_xp
 from asterion.domain.road import CONFINS_ULTIMO_REFUGIO
 from asterion.domain.story_lair import REGENCIA_LAIR_ID
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
+    Achievement,
+    BestiaryEntry,
+    BestiaryEvidence,
     Character,
+    CharacterCosmetic,
     CombatRecord,
     DungeonRun,
     MaterialStack,
@@ -28,6 +34,7 @@ from asterion.infrastructure.db.models import (
     RewardEvent,
     SocialGroup,
     SocialGroupMember,
+    StoryProgress,
 )
 from tests.test_dungeon_multiplayer import _seed_party
 from tests.test_masmorras_v1 import _wipe_solo
@@ -470,3 +477,97 @@ async def test_milestone_already_paid_by_the_bestiary_is_not_paid_again(database
                 RewardComponent.item_id == "recipe.confins.regente.eco_encerramento"
             )
         ) == 1
+
+
+async def _regent_records(sessions, character_id):
+    async with sessions() as session:
+        stage = await session.scalar(
+            select(BestiaryEntry.stage).where(
+                BestiaryEntry.character_id == character_id, BestiaryEntry.creature_id == REGENT_ID
+            )
+        )
+        feats = await session.scalar(
+            select(func.count()).where(
+                Achievement.character_id == character_id, Achievement.achievement_id == REGENT_FEAT
+            )
+        )
+        frames = await session.scalar(
+            select(func.count()).where(
+                CharacterCosmetic.character_id == character_id,
+                CharacterCosmetic.cosmetic_id == "cosmetic.frame.confins.ultima_referencia",
+            )
+        )
+        xp = await session.scalar(
+            select(func.count()).where(
+                RewardComponent.kind == "achievement_xp", RewardComponent.item_id == REGENT_FEAT,
+                RewardComponent.reward_event_id == RewardEvent.id,
+                RewardEvent.character_id == character_id,
+            )
+        )
+    return stage, feats, frames, xp
+
+
+@pytest.mark.asyncio
+async def test_seeing_the_whole_fight_dominates_the_regent_and_grants_the_feat(database):
+    character_id, sessions = await _seed(database, actor=ACTOR, level=60)
+    async with sessions.begin() as session:
+        character = await session.get(Character, character_id)
+        character.max_hp = character.hp = Decimal(20000)
+    await _progress(sessions, character_id, 6, "lair:3.2", ["a6_ordem"], location=HUB)
+    service = DungeonService(sessions, "ocaso")
+    view = await service.start_solo(ACTOR, REGENCIA_LAIR_ID)
+    seen = set()
+
+    def keep_going(state):
+        boss = state.fighters["enemy"]
+        boss.hp = boss.stats.hp * Decimal("0.40")
+        for key, fighter in state.fighters.items():
+            if key != "enemy" and fighter.side != "enemy":
+                fighter.hp = fighter.stats.hp
+
+    for _ in range(40):
+        await _mutate(sessions, view, keep_going)
+        view = await service.resume(ACTOR)
+        view = await service.action(
+            ACTOR, view.run_id, view.activity_id, view.combat.version, "attack", "enemy"
+        )
+        assert view.kind == "combat"
+        async with sessions() as session:
+            seen = set(
+                await session.scalars(
+                    select(BestiaryEvidence.evidence_id).where(
+                        BestiaryEvidence.character_id == character_id,
+                        BestiaryEvidence.creature_id == REGENT_ID,
+                    )
+                )
+            )
+        if {"action:ancoragem_conflito", "action:desfecho_ultima_ordem"} <= seen:
+            break
+    assert {
+        "phase:manter", "phase:referencias_incompativeis", "phase:protocolo_que_nao_pode_concluir",
+        "mechanic:anchor_registry_observed", "action:ancoragem_conflito",
+        "action:desfecho_ultima_ordem",
+    } <= seen
+    stage, feats, frames, xp = await _regent_records(sessions, character_id)
+    assert stage != "dominated" and (feats, frames, xp) == (0, 0, 0)
+
+    won = await _win_together(service, sessions, (ACTOR,), view)
+    assert won.kind == "completed"
+    assert await _regent_records(sessions, character_id) == ("dominated", 1, 1, 1)
+
+
+@pytest.mark.asyncio
+async def test_the_regent_feat_is_paid_once_to_everyone_even_when_helping_again(database):
+    sessions, ids = await _group_seed(database)
+    service = DungeonService(sessions, "ocaso")
+    for turn in range(2):
+        if turn:  # volta o líder ao covil: a segunda vitória não paga de novo
+            async with sessions.begin() as session:
+                row = await session.get(StoryProgress, ids[0])
+                row.node = "lair:3.2"
+        await _heal(sessions, *ids)
+        fight = await _group_fight(service, ACTORS)
+        won = await _win_together(service, sessions, ACTORS, fight)
+        assert won.kind == "completed"
+        for character_id in ids:
+            assert (await _regent_records(sessions, character_id))[1:] == (1, 1, 1)

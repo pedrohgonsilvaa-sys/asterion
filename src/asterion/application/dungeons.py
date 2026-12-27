@@ -145,6 +145,7 @@ from asterion.domain.confins_contradictions_dungeon import (
     confins_contradicoes_enemy_rewards,
     create_confins_contradicoes_combat,
 )
+from asterion.domain.confins_regent import REGENT_ID, REGENT_LAIR_PHASE_II
 from asterion.domain.consumables import ConsumableFamily
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.dungeons import (
@@ -3019,12 +3020,19 @@ class DungeonService:
                 session, character.id, LAIR_ACT[family.family_id]
             )
             await self._ensure_codex_entry(session, character.id, family.codex_entry)
+            if family.family_id == REGENCIA_LAIR_ID:
+                # A Missão P36 da fonte virou este covil: vencer aqui vale como ela concluída.
+                await self._add_bestiary_evidence(
+                    session, character.id, REGENT_ID, "p36_completed", "completion", 0
+                )
+                await self.bestiary.refresh_boss_mastery(session, character.id, REGENT_ID)
             source = f"{family.reward_prefix}{family.family_id}"
             if await session.scalar(
                 select(RewardEvent.id).where(
                     RewardEvent.character_id == character.id, RewardEvent.source_id == source
                 )
             ):
+                await self._reconcile_lair_feats(session, character, LAIR_ACT[family.family_id])
                 continue
             event = RewardEvent(character_id=character.id, source_id=source)
             session.add(event)
@@ -3077,12 +3085,7 @@ class DungeonService:
                 lines.append(f"📜 Receita · {recipe} · Revelada")
             reward_lines[str(character.id)] = lines
             await consolidate_character_level(session, character)
-            # Feitos da Região do ato: ``<região>_feats.reconcile_<região>_feats``.
-            region = story.ACTS[act].region
-            # Altos e Confins ainda não têm módulo de Feitos regionais.
-            if find_spec(f"asterion.application.{region}_feats"):
-                feats = import_module(f"asterion.application.{region}_feats")
-                await getattr(feats, f"reconcile_{region}_feats")(session, character)
+            await self._reconcile_lair_feats(session, character, act)
         progress.update(
             completed=True,
             reward_lines_by_character=reward_lines,
@@ -3092,6 +3095,15 @@ class DungeonService:
         run.status = "completed"
         run.completed_at = run.last_activity_at = datetime.now(UTC)
         run.state_version += 1
+
+    @staticmethod
+    async def _reconcile_lair_feats(session, character, act: int) -> None:
+        """Feitos da Região do ato: ``<região>_feats.reconcile_<região>_feats``."""
+        region = story.ACTS[act].region
+        # Os Altos ainda não têm módulo de Feitos regionais.
+        if find_spec(f"asterion.application.{region}_feats"):
+            feats = import_module(f"asterion.application.{region}_feats")
+            await getattr(feats, f"reconcile_{region}_feats")(session, character)
 
     async def _settle_run(self, session, character, run, members, character_by_id) -> None:
         family = _family(run.dungeon_family_id)
@@ -4056,6 +4068,17 @@ class DungeonService:
                 await self._ensure_codex_entry(
                     session, character.id, ALTOS_BASTILHA_PROTOCOLS_CODEX_ENTRY
                 )
+            elif event.action == f"phase:{REGENT_LAIR_PHASE_II}":
+                # Virada única: a Fase II do covil junta as Fases II e III da fonte.
+                for evidence_id, category in (
+                    ("phase:manter", "phase"),
+                    ("phase:referencias_incompativeis", "phase"),
+                    ("phase:protocolo_que_nao_pode_concluir", "phase"),
+                    ("mechanic:anchor_registry_observed", "mechanic"),
+                ):
+                    await self._add_bestiary_evidence(
+                        session, character.id, REGENT_ID, evidence_id, category, 5
+                    )
             elif event.action == f"phase:{NARETH_GALLERIES_RETURN_RESOLVED}":
                 await self._add_bestiary_evidence(
                     session,
