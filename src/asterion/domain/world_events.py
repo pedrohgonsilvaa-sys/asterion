@@ -44,8 +44,9 @@ SCHEDULE_WEEKDAYS = frozenset({1, 3, 5})
 SCHEDULE_TIMES = (time(12, 0), time(20, 0))
 
 PHASE_COUNT = 3
-ENTRY_WINDOW = timedelta(minutes=15)
 DEADLINE = timedelta(minutes=60)
+# Decisão do autor (2026-12-26): a entrada fica aberta enquanto o evento durar.
+ENTRY_WINDOW = DEADLINE
 REENTRY_DELAY = timedelta(minutes=1)
 # Author decision: the source has no participants to count at the opening.
 GATHERING_WINDOW = timedelta(minutes=5)
@@ -55,7 +56,7 @@ HP_SCALE_EXPONENT = EVENT_HP_EXPONENT
 ATTACK_PER_EXTRA_PARTICIPANT = EVENT_ATTACK_STEP
 ATTACK_SCALE_CAP = EVENT_ATTACK_CAP
 
-ELIGIBILITY_MIN_PHASES = 2
+ELIGIBILITY_MIN_PHASES = 1  # decisão do autor, 2026-12-26 (eram 2)
 ELIGIBILITY_MIN_ACTIONS = 8
 MAJOR_CONTRIBUTION_VALUE = 4
 

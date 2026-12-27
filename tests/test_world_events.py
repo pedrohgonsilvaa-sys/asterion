@@ -252,14 +252,14 @@ async def test_entry_without_vigor_is_not_blocked_and_reserves_nothing(database)
 
 
 @pytest.mark.asyncio
-async def test_entry_closes_after_15_minutes(database):
+async def test_entry_stays_open_after_15_minutes(database):
     await _seed(database)
     service = _service(database)
     occurrence_id = await _open(service)
     await service.enter(A, occurrence_id, now=OPENING)
-    late = OPENING + timedelta(minutes=15)
+    late = OPENING + timedelta(minutes=20)
     await service.hub(A, now=late)
-    assert await _code(service.enter(B, occurrence_id, now=late)) == "entry_closed"
+    await service.enter(B, occurrence_id, now=late)
 
 
 @pytest.mark.asyncio
