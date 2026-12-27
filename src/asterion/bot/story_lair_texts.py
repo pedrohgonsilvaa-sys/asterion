@@ -6,6 +6,7 @@ from asterion.domain.story_lair import (
     CAMARA_LAIR_ID,
     COLOSSO_LAIR_ID,
     MATRIZ_LAIR_ID,
+    REGENCIA_LAIR_ID,
 )
 
 
@@ -93,6 +94,20 @@ _A5_WON = _i(
 _A5_LATE = _i(
     "Você demorou demais. O Colosso torna a encaixar o ombro no lugar, os cabos esticam e "
     "tudo volta ao começo. A luta terá de recomeçar do início."
+)
+
+# Câmara da Regência (Ato 6), do documento de 26/12/2026.
+_A6_ENTRY = _i(
+    "As folhas do manto se agitam sem vento, e o Regente já está de pé em dois lugares."
+)
+_A6_WON = _i(
+    "O último golpe atravessa o manto e encontra papel, metal, pedra. Os dois vultos "
+    "tentam dar o mesmo passo e se encontram no meio dele. O que resta é um só, e ele "
+    "dobra os joelhos."
+)
+_A6_LATE = _i(
+    "Você demorou demais. O Regente fecha o manto, volta uma folha atrás e começa a mesma "
+    "página. A luta terá de recomeçar do início."
 )
 
 LAIR_TEXTS = {
@@ -376,6 +391,64 @@ LAIR_TEXTS = {
             ),
         },
     },
+    REGENCIA_LAIR_ID: {
+        "openings": {
+            1: {
+                "solo": (
+                    _i(
+                        "O Regente abre o manto nos dois lugares ao mesmo tempo. Uma das "
+                        "mãos aponta para você, a outra aponta para onde você vai estar, e "
+                        "as duas vozes leem a mesma linha com um passo de atraso."
+                    ),
+                ),
+                "group": (
+                    _i(
+                        "As duas cabeças contam vocês, uma pela esquerda, outra pela "
+                        "direita, e chegam a números diferentes. O Regente abre o manto e "
+                        "começa a corrigir a conta."
+                    ),
+                ),
+            }
+        },
+        "entry": {"solo": _A6_ENTRY, "group": _A6_ENTRY},
+        "brazier": {"solo": "", "group": ""},
+        "completed": {"solo": _A6_WON, "group": _A6_WON},
+        "defeat_final": {
+            "solo": _i(
+                "A mão desce sobre a sua cabeça, sem raiva, e uma voz diz que o seu turno "
+                "não terminou. As pernas obedecem antes de você. Depois cedem.",
+                "Você acorda nos degraus, com tinta fresca nos dedos. Lá embaixo, o "
+                "Regente voltou aos dois lugares gastos no piso."
+            ),
+            "group": _i(
+                "O último de vocês cai, e as duas vozes leem os nomes de todos, um por um, "
+                "na ordem em que caíram.",
+                "Vocês acordam nos degraus, com tinta fresca nos dedos. Lá embaixo, o "
+                "Regente voltou aos dois lugares gastos no piso."
+            ),
+        },
+        "expired": {"solo": _A6_LATE, "group": _A6_LATE},
+        "abandon": {
+            "solo": _i(
+                "A escada está às suas costas. Se você sair agora, ele recupera o que "
+                "perdeu, e a luta vai recomeçar do início quando você voltar."
+            ),
+            "group": _i(
+                "A escada está às suas costas. Se você sair agora, os outros continuam sem "
+                "você, e o que acontecer nesta Câmara já não será seu."
+            ),
+        },
+        "left": {
+            "solo": _i(
+                "Você recua até o último degrau. Um dos vultos acompanha com a cabeça. O "
+                "outro continua olhando para onde você estava."
+            ),
+            "group": _i(
+                "Você recua até o último degrau. Lá dentro a luta continua, e cada golpe "
+                "chega aos seus ouvidos duas vezes."
+            ),
+        },
+    },
 }
 LAIR_CLOSED = {
     CAMARA_LAIR_ID: (
@@ -397,5 +470,9 @@ LAIR_CLOSED = {
     COLOSSO_LAIR_ID: (
         "O poço está quieto. Os contrapesos pendem nos trilhos, esticando os cabos, e o "
         "gigante continua dobrado de lado, sem nada nas costas."
+    ),
+    REGENCIA_LAIR_ID: (
+        "A Câmara está quieta. No meio do piso ficou um manto de papel dobrado sobre si "
+        "mesmo, e nos arcos a névoa entra e sai devagar."
     ),
 }

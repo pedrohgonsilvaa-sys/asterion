@@ -291,6 +291,13 @@ CODEX_ENTRIES = (
         201,
         "location.altos.coracao_colosso",
     ),
+    CodexPresentation(
+        "codex.location.camara_da_regencia",
+        "Câmara da Regência",
+        "regions",
+        202,
+        "location.confins.camara_regencia",
+    ),
     CodexPresentation("codex.figure.iven_raal", "Iven Raal", "figures", 30),
     CodexPresentation("codex.mystery.o_no_antigo", "O Nó Antigo", "mysteries", 50),
     CodexPresentation(

@@ -159,7 +159,7 @@ def test_story_mission_stays_with_the_act_leader_and_diary_is_in_every_refuge():
     for key in REGION_HUBS:
         leader = refuge_ui.render_region_npc(key, NpcRole.LEADER, mission="Missão")
         assert ("story:talk" in _buttons(leader).values()) is (
-            key in ("tdo", "vde", "nareth", "varzeas", "altos")
+            key in ("tdo", "vde", "nareth", "varzeas", "altos", "confins")
         )
         assert "character:path" in _buttons(leader).values()
         plain = refuge_ui.render_region_npc(key, NpcRole.REGISTRAR)
