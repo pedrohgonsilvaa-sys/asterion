@@ -135,6 +135,8 @@ class PvpCombatView:
     chosen: tuple[str, str | None] | None
     seconds_left: int
     can_surrender: bool
+    # Telegram id do adversário: a tela de combate mostra o personagem dele (aparência e moldura).
+    opponent_telegram_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -339,6 +341,15 @@ def _choice(member: PvpMatchMember) -> tuple[str, str | None] | None:
 def _standing(combat: Combat, member: PvpMatchMember) -> bool:
     fighter = combat.fighters.get(member.actor_key)
     return fighter is not None and fighter.hp > 0
+
+
+def _opponent_telegram_id(members, by_id, member) -> int | None:
+    """Telegram id do primeiro adversário (outro lado) da partida, se houver."""
+    for row in members:
+        if row.side != member.side:
+            opponent = by_id.get(row.character_id)
+            return opponent.telegram_id if opponent is not None else None
+    return None
 
 
 def _seconds_left(deadline: datetime | None, now: datetime) -> int:
@@ -665,7 +676,21 @@ class PvpService:
             waited = 0 if entry is None else int((now - entry.entered_at).total_seconds())
             return QueueView(max(0, waited))
         match, member = row
-        return self._combat_view(character, activity.id, match, member, self._decode(match), now)
+        opponent_tg = await session.scalar(
+            select(Character.telegram_id)
+            .join(PvpMatchMember, PvpMatchMember.character_id == Character.id)
+            .where(PvpMatchMember.match_id == match.id, PvpMatchMember.side != member.side)
+            .limit(1)
+        )
+        return self._combat_view(
+            character,
+            activity.id,
+            match,
+            member,
+            self._decode(match),
+            now,
+            opponent_telegram_id=opponent_tg,
+        )
 
     @staticmethod
     def _decode(match: PvpMatch) -> Combat:
@@ -681,6 +706,7 @@ class PvpService:
         member: PvpMatchMember,
         combat: Combat,
         now: datetime,
+        opponent_telegram_id: int | None = None,
     ) -> PvpCombatView:
         battle = CombatView(
             activity_id,
@@ -699,6 +725,7 @@ class PvpService:
             _choice(member),
             _seconds_left(match.deadline_at, now),
             combat.round >= SURRENDER_MIN_ROUND,
+            opponent_telegram_id,
         )
 
     # ----------------------------------------------------------------- arena
@@ -973,6 +1000,7 @@ class PvpService:
                 member,
                 combat,
                 now,
+                opponent_telegram_id=_opponent_telegram_id(members, by_id, member),
             )
             for member in members
         }
@@ -1002,7 +1030,15 @@ class PvpService:
                 return PvpOutcome(await self._after_match(session, character, now))
             combat = self._decode(match)
             current = PvpOutcome(
-                self._combat_view(character, member.game_activity_id, match, member, combat, now)
+                self._combat_view(
+                    character,
+                    member.game_activity_id,
+                    match,
+                    member,
+                    combat,
+                    now,
+                    opponent_telegram_id=_opponent_telegram_id(members, by_id, member),
+                )
             )
             if version != match.state_version or not _standing(combat, member):
                 return current
@@ -1016,7 +1052,13 @@ class PvpService:
             if any(_standing(combat, row) and not row.pending_choice for row in members):
                 return PvpOutcome(
                     self._combat_view(
-                        character, member.game_activity_id, match, member, combat, now
+                        character,
+                        member.game_activity_id,
+                        match,
+                        member,
+                        combat,
+                        now,
+                        opponent_telegram_id=_opponent_telegram_id(members, by_id, member),
                     )
                 )
             return await self._resolve_round(session, match, members, by_id, combat, now, actor)

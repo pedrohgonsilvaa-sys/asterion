@@ -297,11 +297,13 @@ def test_history_screen():
     )
     screen = render_history(HistoryView(rows, 0, 1))
     assert screen.text.endswith(
-        "🗡️ <b>Oblek</b> <b>vs.</b> <code>🛡️ Kael</code>\n"
-        "🏆 <b>Vitória</b> · ⭐ <code>+24 Renome</code>\n"
+        "🗡️ Oblek vs. 🛡️ Kael\n"
+        "🏆 <code>Vitória</code>\n"
+        "⭐ <code>+24 Renome</code>\n"
         "⚒️ <code>Forjado II</code>\n\n"
-        "🗡️ <b>Oblek</b> <b>vs.</b> <code>🔮 Mira</code>\n"
-        "💀 <b>Derrota</b> · ⭐ <code>-18 Renome</code>\n"
+        "🗡️ Oblek vs. 🔮 Mira\n"
+        "💀 <code>Derrota</code>\n"
+        "⭐ <code>-18 Renome</code>\n"
         "⚒️ <code>Forjado II</code>"
     )
     assert _labels(screen) == ["↩️ Retornar"]

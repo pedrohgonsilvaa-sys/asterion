@@ -404,20 +404,22 @@ def render_history(view: HistoryView) -> Screen:
     for row in view.rows:
         icon, label = _OUTCOME[row.outcome]
         if row.renome_delta is not None:
-            detail = f" · ⭐ <code>{row.renome_delta:+d} Renome</code>"
+            detail = f"⭐ <code>{row.renome_delta:+d} Renome</code>"
         elif row.placement_played is not None and row.elo is None:
             detail = (
-                f" · 🏅 <code>Colocação {row.placement_played}/{PLACEMENT_MATCHES}</code>"
+                f"🏅 <b>Colocação</b> · <code>{row.placement_played}/{PLACEMENT_MATCHES}</code>"
             )
         else:
             detail = ""
         lines = [
             f"{class_emoji(row.character_class)} "
-            f"<b>{escape(_tag_name(row.guild_tag, row.name))}</b> <b>vs.</b> "
-            f"<code>{class_emoji(row.opponent_class)} "
-            f"{escape(_tag_name(row.opponent_guild_tag, row.opponent))}</code>",
-            f"{icon} <b>{label}</b>{detail}",
+            f"{escape(_tag_name(row.guild_tag, row.name))} vs. "
+            f"{class_emoji(row.opponent_class)} "
+            f"{escape(_tag_name(row.opponent_guild_tag, row.opponent))}",
+            f"{icon} <code>{label}</code>",
         ]
+        if detail:
+            lines.append(detail)
         if row.elo is not None:
             lines.append(f"{elo_emoji(row.elo)} <code>{escape(row.elo)}</code>")
         entries.append("\n".join(lines))
@@ -620,7 +622,15 @@ def _render_combat(view: PvpCombatView) -> Screen:
             rows.append([_button(label, callback.pack())])
     if view.can_surrender:
         rows.append([_button("🏳️ Render", f"pvp:sur:{token}")])
-    return Screen("\n".join(lines).rstrip(), battle.context, _keyboard(*rows), "HTML")
+    # Retrato do adversário (aparência e moldura, como no Personagem); sem ele, a arte da arena.
+    opponent = view.opponent_telegram_id
+    return Screen(
+        "\n".join(lines).rstrip(),
+        "character" if opponent is not None else battle.context,
+        _keyboard(*rows),
+        "HTML",
+        portrait_owner=opponent,
+    )
 
 
 def render_targets(view: PvpCombatView, action_index: int) -> Screen:
