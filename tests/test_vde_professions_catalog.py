@@ -1,3 +1,4 @@
+from asterion.domain.consumables import ConsumableFamily, definition
 from asterion.domain.equipment_modifications import (
     enchantment_compatible,
     enchantment_potency_for,
@@ -23,6 +24,16 @@ def _materials(recipe_id: str) -> dict[str, int]:
     recipe = canonical_recipe(recipe_id)
     assert recipe is not None
     return {item.material_id: item.quantity for item in recipe_materials(recipe, 20)}
+
+
+FIRST_FAMILIES = {
+    ConsumableFamily.HEALING,
+    ConsumableFamily.PURIFICATION,
+    ConsumableFamily.ANTIDOTE,
+    ConsumableFamily.VIGOR,
+    ConsumableFamily.PROTECTION,
+    ConsumableFamily.DISPELLER,
+}
 
 
 def test_vde_grade_ii_equipment_catalog_has_all_thirteen_families():
@@ -126,7 +137,13 @@ def test_vde_grade_ii_alchemy_catalog_matches_published_recipes():
         for recipe in RECIPE_DEFINITIONS
         if recipe.recipe_id.startswith("recipe.vde.alchemist.")
     ]
-    assert {recipe.recipe_id for recipe in recipes} == set(expected)
+    # As receitas novas (misturas, óleos, arremessáveis, cinto e Odre) são da etapa 2 do cinto.
+    published = {
+        recipe.recipe_id
+        for recipe in recipes
+        if definition(recipe.output_id).family in FIRST_FAMILIES
+    }
+    assert published == set(expected)
     for recipe_id, (output_id, level, crowns, materials) in expected.items():
         recipe = canonical_recipe(recipe_id)
         assert recipe is not None

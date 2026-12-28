@@ -269,3 +269,12 @@ def test_pvp_spread_stays_in_range_and_keeps_the_other_rolls():
         assert rng.cursor == cursor
     assert min(factors) >= D("0.80") and max(factors) <= D("1.20")
     assert abs(sum(factors) / len(factors) - 1) < D("0.02")
+
+
+def test_bosses_grow_with_the_belt_slots_the_level_opens():
+    """Ajuste mínimo da etapa 2: 2% de ATQ por espaço que o nível abre, além dos 3 do começo."""
+    assert balance.belt_attack(1) == 1
+    assert balance.belt_attack(5) == D("1.02")
+    assert balance.belt_attack(5, "0.5") == D("1.01")
+    healing = balance.belt_attack(60) / (1 + 7 * balance.BELT_SLOT_ATTACK)
+    assert round(healing, 2) == D("1.18")

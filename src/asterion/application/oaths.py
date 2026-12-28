@@ -49,7 +49,6 @@ from asterion.domain.combat import (
     Combat,
     combat_consumable_options,
 )
-from asterion.domain.consumables import ConsumableFamily
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.engagement import material_name
 from asterion.domain.equipment_stats import equipment_configuration_from_data
@@ -1038,10 +1037,17 @@ class OathService:
                 consumable_screen="items",
                 consumable_notice="⚠️ Consumível · Não está disponível.",
             )
+        if screen in {"choose_item", "targets"} and item.targets_enemy:
+            targets = tuple(dict.fromkeys(option.target_id for option in options))
+            if len(targets) > 1:
+                return replace(
+                    current, consumable_screen="targets", selected_consumable_id=item.id
+                )
+            screen, target_id = "choose_target", targets[0]
         if screen in {"choose_item", "choose_target"}:
             chosen = (
                 target_id
-                if item.family == ConsumableFamily.DISPELLER and target_id
+                if item.targets_enemy and target_id
                 else current.combat_actor_key
             )
             selected = tuple(option for option in options if option.target_id == chosen)

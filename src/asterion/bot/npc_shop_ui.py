@@ -152,6 +152,7 @@ CONSUMABLE_EMOJI = {
     ConsumableFamily.HEALING: "❤️‍🩹",
     ConsumableFamily.ANTIDOTE: "🧪",
     ConsumableFamily.PURIFICATION: "🧪",
+    ConsumableFamily.BELT_UPGRADE: "🎗️",
 }
 # Filtros do Equipamento (índice = filtro gravado no botão). Tipo exato aparece em cada item.
 EQUIPMENT_FILTERS = ("📋 Todos", "🗡️ Armas", "🛡️ Armaduras", "💍 Acessórios", "🧿 Artefatos")

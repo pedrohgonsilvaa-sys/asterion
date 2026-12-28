@@ -7,6 +7,7 @@ from asterion.application.inventory import (
 )
 from asterion.bot.inventory_ui import render_inventory
 from asterion.domain.consumables import CONSUMABLE_CATALOG, grade_label
+from asterion.domain.item_descriptions import MIXTURE_TEXTS
 from asterion.domain.item_names import consumable_emoji
 
 
@@ -68,6 +69,7 @@ def test_all_seven_families_resolve_names_grades_and_context_in_details():
         assert f"✨ <b>Grau</b> · <code>{grade_label(item.grade)}</code>" in screen.text
         assert "🏷️ <b>Tipo</b> · <code>Consumível</code>" in screen.text
         assert "<b>Alvo</b>" not in screen.text and "☣️" not in screen.text
+        assert "{" not in screen.text
         assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
         assert "consumable." not in screen.text
         assert not any(
@@ -75,7 +77,7 @@ def test_all_seven_families_resolve_names_grades_and_context_in_details():
             for row in screen.keyboard.inline_keyboard
             for button in row
         )
-    assert families == set(expected_family_lines)
+    assert families == set(expected_family_lines) | set(MIXTURE_TEXTS)
 
 
 def test_vigor_detail_only_exposes_use_when_backend_marks_it_available():
@@ -619,5 +621,11 @@ def test_warehouse_sources_keep_deposit_buttons_and_explain_unavailable_items():
 
 
 def test_every_consumable_has_its_own_emoji():
-    emojis = [consumable_emoji(item.name) for item in CONSUMABLE_CATALOG.values()]
-    assert len(emojis) == len(set(emojis))
+    # Misturas, óleos, arremessáveis e melhorias têm um emoji por tipo, igual em toda Região.
+    kinds = {}
+    for item in CONSUMABLE_CATALOG.values():
+        new = item.family.value in MIXTURE_TEXTS
+        kind = (item.family, item.dot_kind) if new else item.id
+        kinds.setdefault(kind, set()).add(consumable_emoji(item.name))
+    assert all(len(found) == 1 for found in kinds.values())
+    assert len({min(found) for found in kinds.values()}) == len(kinds)

@@ -2431,7 +2431,7 @@ class RoadService:
                 return current
 
             if screen == "choose_item":
-                if item.family == ConsumableFamily.DISPELLER:
+                if item.targets_enemy:
                     target_ids = tuple(dict.fromkeys(option.target_id for option in item_options))
                     if len(target_ids) > 1:
                         return replace(
@@ -2450,7 +2450,7 @@ class RoadService:
                     current, item, target_id, selected, parent=parent
                 )
 
-            if screen == "choose_target" and item.family == ConsumableFamily.DISPELLER:
+            if screen == "choose_target" and item.targets_enemy:
                 selected = tuple(option for option in item_options if option.target_id == target_id)
                 if not selected:
                     return replace(
@@ -2462,7 +2462,7 @@ class RoadService:
                     current, item, target_id, selected, parent="targets"
                 )
 
-            if screen == "targets" and item.family == ConsumableFamily.DISPELLER:
+            if screen == "targets" and item.targets_enemy:
                 target_ids = tuple(dict.fromkeys(option.target_id for option in item_options))
                 if len(target_ids) > 1:
                     return replace(

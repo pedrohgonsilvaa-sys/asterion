@@ -4827,6 +4827,7 @@ def create_creature_party_combat(
             defeat_on_zero=specification.defeat_on_zero,
             required_for_victory=specification.required_for_victory,
             damage_taken_modifiers=dict(creature.damage_taken_modifiers),
+            boss=creature.category == "boss",
         )
         ai_cycles[specification.fighter_key] = cycle
         ai_positions[specification.fighter_key] = 0

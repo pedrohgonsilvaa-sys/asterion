@@ -4,7 +4,10 @@ Juramento e Expedição usam a rodada simultânea do jogo (``oath_rounds``); cov
 grupo usam turnos um a um. O Juramento é medido inteiro (3 etapas, vida e Poções seguem: a
 Provação é uma luta só para o cinto).
 Personagem de ``sim_jogador_real`` (``--equip`` troca por fraco ou forte), 12 Caminhos em rodízio,
-cinto só com Poções de Cura da Região: 3, ou o que ``SIM_CINTO`` disser (até 10).
+cinto só com Poções de Cura da Região: 3, ou o que ``SIM_CINTO`` disser (até 10, ou ``nivel``:
+todos os espaços que o nível abre). ``SIM_MISTURAS`` troca o conteúdo do cinto: ``vida`` (Orvalho,
+Sangue e Pedra e Último Fôlego) ou ``ataque`` (Fúria, óleo, Quebra-Guarda e frasco de dano, com o
+resto em cura).
 
 Jogadores simulados:
 - normal: Poção com HP <= 45%, Arte de dano quando pronta, senão Atacar. Ignora o golpe avisado.
@@ -29,13 +32,14 @@ from __future__ import annotations
 import argparse
 import inspect
 import os
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from decimal import Decimal
 from functools import cache, partial
 from uuid import NAMESPACE_URL, uuid5
 
-from sim_desbravar import CLASSES, RACE, region_of, road, use_heal_consumable, value
+from sim_desbravar import CLASSES, RACE, region_of, road, value
 from sim_jogador_real import loadout, pick_arts, stats_of
 
 from asterion.application.group_hunts import group_hunt_scaling
@@ -62,16 +66,24 @@ from asterion.domain.combat import (
     act,
     active_player_key,
     allowed_actions,
+    coated_oil,
     consumable_available,
     pass_turn,
+    use_combat_consumable,
 )
-from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
+from asterion.domain.consumables import (
+    BELT_START_SLOTS,
+    BELT_UPGRADES,
+    CONSUMABLE_CATALOG,
+    ConsumableFamily,
+)
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.oath_rounds import resolve_round, viewer_combat
 from asterion.domain.paths import PATH_CLASS
 
 D = Decimal
-POTIONS = int(os.environ.get("SIM_CINTO", "3"))  # Poções no cinto: 3 no começo, até 10
+# Frascos no cinto: 3 no começo, até 10; ``nivel`` abre todos os espaços que o nível permite.
+SLOTS = os.environ.get("SIM_CINTO", "3")
 MODES = ("juramento", "expedicao", "covil", "grupo", "masmorra", "cronica", "regioes",
          "prologo", "evento", "compasso")
 ENEMY = "enemy"
@@ -155,11 +167,82 @@ HEALS = {
     for item in CONSUMABLE_CATALOG.values()
     if item.family is ConsumableFamily.HEALING
 }
+# Conteúdo do cinto, na ordem em que os espaços se enchem (10 posições).
+BELTS = {
+    "": ("heal",) * 10,
+    "vida": ("dew", "last_breath", "blood_stone", "dew", "blood_stone", "dew", "last_breath",
+             "blood_stone", "dew", "dew"),
+    "ataque": ("fury", "dew", "last_breath", "oil_bleed", "fury", "guard_break", "dew",
+               "bomb_poison", "fury", "last_breath"),
+}
+BELT = BELTS[os.environ.get("SIM_MISTURAS", "")]
 
 
-def choose(combat, key, keys, policy: str, potions: int):
-    """Devolve (intenção, combate resultante) para o personagem da vez."""
+def full_belt(level: int) -> Counter:
+    if SLOTS == "nivel":
+        opened = [slot for slot, (needed, *_) in BELT_UPGRADES.items() if level >= needed]
+        return Counter(BELT[: max(opened, default=BELT_START_SLOTS)])
+    return Counter(BELT[: int(SLOTS)])
+
+
+def belts(specs) -> dict[str, Counter]:
+    return {spec.fighter_key: full_belt(spec.level) for spec in specs}
+
+
+def flask_id(code: str, level: int) -> str:
+    grade = max(1, min(6, (level + 9) // 10))
+    if code == "heal":
+        return HEALS[grade]
+    prefix = f"consumable.{code}."
+    return next(
+        item.id for item in CONSUMABLE_CATALOG.values()
+        if item.grade == grade and item.id.startswith(prefix)
+    )
+
+
+def wanted_flasks(me, foe, low):
+    """Frascos que valem a vez agora, do mais urgente para o menos."""
+    active = {effect.id for effect in me.effects if effect.remaining > 0}
+    hp = me.hp / me.stats.hp
+    if hp < D("0.30"):
+        yield "last_breath"
+    if hp <= low:
+        yield from ("blood_stone", "heal")
+    if hp <= D("0.70") and "consumable.orvalho" not in active:
+        yield "dew"
+    if hp <= D("0.50") or foe is None or foe.hp < foe.stats.hp * D("0.30"):
+        return
+    if "consumable.mistura.attack" not in active:
+        yield "fury"
+    if not coated_oil(me):
+        yield "oil_bleed"
+    if not any(effect.id == "consumable.quebra_guarda" for effect in foe.effects):
+        yield "guard_break"
+    yield "bomb_poison"
+
+
+def drink(combat, key, foe, low, belt):
+    """``(intenção, combate)`` do primeiro frasco útil do cinto, ou ``None``."""
     me = combat.fighters[key]
+    for code in wanted_flasks(me, combat.fighters.get(foe), low):
+        if belt[code] <= 0:
+            continue
+        item_id = flask_id(code, me.level)
+        target = foe if CONSUMABLE_CATALOG[item_id].targets_enemy else key
+        after = use_combat_consumable(combat, item_id, target_id=target, actor_key=key)
+        if after is not combat:
+            return {"item": item_id, "target": target}, after
+    return None
+
+
+def spend(belt: Counter, intent) -> None:
+    code = intent["item"].split(".")[1]
+    belt[code] -= 1
+
+
+def choose(combat, key, keys, policy: str, belt: Counter):
+    """Devolve (intenção, combate resultante) para o personagem da vez."""
+    combat.fighters[key]
     foes = [
         k for k, f in combat.fighters.items() if k not in keys and f.hp > 0
     ]
@@ -174,11 +257,10 @@ def choose(combat, key, keys, policy: str, potions: int):
             after = act(combat, "defend", target_id=foe, actor_key=key)
             return {"action": "defend", "target": foe}, after
         return {"action": "defend", "target": key}, after
-    if potions and me.hp / me.stats.hp <= low and consumable_available(combat, key):
-        healed = use_heal_consumable(combat, actor_key=key)
-        if healed is not combat:
-            grade = max(1, min(6, (me.level + 9) // 10))
-            return {"item": HEALS[grade], "target": key}, healed
+    if belt.total() and consumable_available(combat, key):
+        used = drink(combat, key, foe, low, belt)
+        if used:
+            return used
     if policy == "normal":
         arts = [a for a in allowed if a not in ("attack", "defend")]
         arts = [a for a in arts if combat.player_actions[a].coefficient >= 1] if arts else []
@@ -216,7 +298,7 @@ def fight_rounds(combat, keys, policy, potions):
                 intents[key] = intent
         outcome = resolve_round(combat, intents)
         for key in outcome.consumed:
-            potions[key] -= 1
+            spend(potions[key], intents[key])
         if outcome.combat.version == combat.version:
             break
         combat = outcome.combat
@@ -231,9 +313,9 @@ def fight_turns(combat, keys, policy, potions):
         if key is None:
             break
         turns += 1
-        _, after = choose(combat, key, keys, policy, potions[key])
+        intent, after = choose(combat, key, keys, policy, potions[key])
         if after.consumable_uses > combat.consumable_uses:
-            potions[key] -= 1
+            spend(potions[key], intent)
         if after is combat:
             after = pass_turn(combat, key)
         if after is combat:
@@ -256,7 +338,7 @@ def oath(size, level, policy, index, gear):
         specs = party_specs(size, middle, policy, index, hp, gear)
         level = oaths.enemy_level(tuple(spec.level for spec in specs))
         keys = [s.fighter_key for s in specs]
-        potions = potions or dict.fromkeys(keys, POTIONS)
+        potions = potions or belts(specs)
         enemy = road.CreatureCombatantSpec(
             creature, level, ENEMY, stat_multipliers=oaths.engine_multipliers(creature, size)
         )
@@ -289,7 +371,7 @@ def expedition(size, level, policy, index, gear):
     combat.fighters[ENEMY].stats = expeditions.boss_stats(creature, level, size)
     for fighter in combat.fighters.values():
         fighter.hp = fighter.stats.hp
-    combat, rounds = fight_rounds(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    combat, rounds = fight_rounds(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -307,7 +389,7 @@ def lair(size, level, policy, index, gear):
         active_art_ids=lead.active_art_ids, run_seed=str(index), initial_group_size=size,
         party=specs if size > 1 else None,
     )
-    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    combat, rounds = fight_turns(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -325,7 +407,7 @@ def group(size, level, policy, index, gear):
         stat_multipliers=group_hunt_scaling(size) if size > 1 else None,
     )
     combat = build(f"{seed}:{size}", specs, (enemy,), level, field=True)
-    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    combat, rounds = fight_turns(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -395,7 +477,7 @@ def dungeon(size, level, policy, index, gear):
     for number in range(len(rooms)):
         specs = party_specs(size, level, policy, index, None if number == 3 else hp, gear)
         keys = [s.fighter_key for s in specs]
-        potions = dict.fromkeys(keys, POTIONS)
+        potions = belts(specs)
         tag = f"mas:{choice[0].__name__}:{choice[2]}:{size}:{index}:{number}"
         combat = dungeon_combat(choice, tag, specs, level, number + 1, size)
         for spec in specs:
@@ -420,7 +502,7 @@ def chronicle_fight(size, code, policy, index, gear):
         chronicle_encounters.enemy_specs(encounter.creature, level, size), level,
         configure_combat=chronicle_encounters.configure_encounter,
     )
-    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    combat, rounds = fight_turns(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -439,7 +521,7 @@ def campaign(size, number, policy, index, gear):
     keys = [s.fighter_key for s in specs]
     enemy = road.CreatureCombatantSpec(creature, level, ENEMY, campaign_boss_group_size=size)
     combat = build(f"regiao:{number}:{size}:{index}", specs, (enemy,), level)
-    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    combat, rounds = fight_turns(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -459,7 +541,7 @@ def prologue_fight(size, number, policy, index, gear):
             prologue.P1PartyMember(key, uuid5(tag, key), key, cls, RACE, 1, full, empty)
             for key, cls, full in zip(keys, seats, hp, strict=True)
         ))
-    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, 0))
+    combat, rounds = fight_turns(combat, keys, policy, {key: Counter() for key in keys})
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -476,7 +558,7 @@ def shared_event(definitions):
         actions = falls = 0
         clock = [0] * size  # quando cada um volta a agir, em segundos
         hp: list = [None] * size
-        potions = [POTIONS] * size
+        potions = [full_belt(spec.level) for spec in specs]
         for number_phase in (1, 2, 3):
             phase = definition.phase(number_phase)
             stats = event_rules.boss_stats(phase.creature, level, size)
@@ -504,9 +586,9 @@ def shared_event(definitions):
                     me = combat.fighters["player"]
                     me.hp = me.stats.hp if hp[seat] is None else min(hp[seat], me.stats.hp)
                 combat.fighters[ENEMY].hp = shared
-                _, after = choose(combat, "player", ["player"], policy, potions[seat])
+                intent, after = choose(combat, "player", ["player"], policy, potions[seat])
                 if after.consumable_uses > combat.consumable_uses:
-                    potions[seat] -= 1
+                    spend(potions[seat], intent)
                 if after is combat:
                     after = pass_turn(combat, "player")
                 shared = min(shared, max(D(0), after.fighters[ENEMY].hp))
@@ -516,7 +598,7 @@ def shared_event(definitions):
                 if hp[seat] <= 0 or (after.result and shared > 0):
                     falls += 1
                     fights[seat] = hp[seat] = None
-                    potions[seat] = POTIONS
+                    potions[seat] = full_belt(specs[seat].level)
                     clock[seat] += int(event_rules.REENTRY_DELAY.total_seconds())
             if shared > 0:
                 return False, falls / size, round(actions / size)

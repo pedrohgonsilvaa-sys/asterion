@@ -14,7 +14,6 @@ from asterion.application.equipment_configuration import (
 )
 from asterion.application.progression import consolidate_character_level
 from asterion.domain.combat import act, combat_consumable_options, use_combat_consumable
-from asterion.domain.consumables import ConsumableFamily
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.road import RULESET, create_creature_combat
 from asterion.infrastructure.db.combat_codec import decode, encode
@@ -156,12 +155,12 @@ def derive_consumable_selection(current, *, screen, item_id=None, target_id=None
         )
     if screen == "choose_item":
         targets = tuple(dict.fromkeys(option.target_id for option in options))
-        if item.family == ConsumableFamily.DISPELLER and len(targets) > 1:
+        if item.targets_enemy and len(targets) > 1:
             return replace(current, consumable_screen="targets", selected_consumable_id=item.id)
-        target_id = targets[0] if item.family == ConsumableFamily.DISPELLER and targets else "player"
+        target_id = targets[0] if item.targets_enemy and targets else "player"
         selected = tuple(option for option in options if option.target_id == target_id)
         return _selection_after_target(current, item.id, target_id, selected, parent="items")
-    if screen == "choose_target" and item.family == ConsumableFamily.DISPELLER:
+    if screen == "choose_target" and item.targets_enemy:
         selected = tuple(option for option in options if option.target_id == target_id)
         if not selected:
             return replace(
@@ -170,7 +169,7 @@ def derive_consumable_selection(current, *, screen, item_id=None, target_id=None
                 consumable_notice="⚠️ Dissipador · Sem Alvo Válido",
             )
         return _selection_after_target(current, item.id, target_id, selected, parent="targets")
-    if screen == "targets" and item.family == ConsumableFamily.DISPELLER:
+    if screen == "targets" and item.targets_enemy:
         targets = tuple(dict.fromkeys(option.target_id for option in options))
         return replace(
             current,

@@ -1357,6 +1357,25 @@ def world_router(
         if view is not None:
             await present(query.message, render_inventory(view), images, edit=True)
 
+    @router.callback_query(F.data.startswith("consumable:use:"))
+    async def use_upgrade(query: CallbackQuery):
+        if consumables is None or inventory is None or not isinstance(query.message, Message):
+            await query.answer()
+            return
+        item_id = (query.data or "").split(":", maxsplit=2)[-1]
+        result = await consumables.use_upgrade(query.from_user.id, item_id)
+        notice = {
+            "used": "Pronto. A melhoria vale para sempre.",
+            "done": "Você já tem essa melhoria.",
+            "order": "As melhorias abrem em ordem. Use a anterior primeiro.",
+            "level": "Seu nível ainda não alcança esta melhoria.",
+            "busy": "Termine a luta ou a atividade antes de usar.",
+        }.get(result, "Item indisponível.")
+        await query.answer(notice, show_alert=result != "used")
+        view = await inventory.consumable_detail(query.from_user.id, item_id)
+        if view is not None:
+            await present(query.message, render_inventory(view), images, edit=True)
+
     @router.callback_query(F.data.startswith("pending:root"))
     async def pending_root(query: CallbackQuery):
         await query.answer()

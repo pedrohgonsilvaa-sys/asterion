@@ -82,6 +82,16 @@ CONSUMABLE_FAMILIES = (
     cons.ConsumableFamily.ANTIDOTE,
     cons.ConsumableFamily.DISPELLER,
     cons.ConsumableFamily.WARDING,
+    cons.ConsumableFamily.BLOOD_STONE,
+    cons.ConsumableFamily.DEW,
+    cons.ConsumableFamily.WAR,
+    cons.ConsumableFamily.PURITY,
+    cons.ConsumableFamily.FURY,
+    cons.ConsumableFamily.LAST_BREATH,
+    cons.ConsumableFamily.OIL,
+    cons.ConsumableFamily.BOMB,
+    cons.ConsumableFamily.GUARD_BREAK,
+    cons.ConsumableFamily.BLINDING_ASH,
 )
 
 
@@ -98,7 +108,7 @@ def _has_consumable_target(item, enemy_state: dict, participant) -> bool:
     ]
     if family is cons.ConsumableFamily.ANTIDOTE:
         return bool(dots)
-    if family is cons.ConsumableFamily.PURIFICATION:
+    if family in {cons.ConsumableFamily.PURIFICATION, cons.ConsumableFamily.PURITY}:
         debuffs = [
             e
             for e in state.get("effects", ())
@@ -987,12 +997,17 @@ class VeuEventService:
         )
         if used_before is not None:
             raise VeuEventError("consumable_cooldown")
-        if item.family is cons.ConsumableFamily.HEALING:
+        if item.family in {
+            cons.ConsumableFamily.HEALING,
+            cons.ConsumableFamily.LAST_BREATH,
+        }:
             character = await session.get(Character, participant.character_id)
             top = Decimal(
                 (participant.combat_state or {}).get("max_hp")
                 or (character.max_hp if character is not None else 0)
             )
+            if item.family is cons.ConsumableFamily.LAST_BREATH:
+                top *= cons.LAST_BREATH_BELOW
             if participant.hp is None or character is None or participant.hp >= top:
                 raise VeuEventError("consumable_useless")
         if not _has_consumable_target(item, nucleus.enemy_state, participant):

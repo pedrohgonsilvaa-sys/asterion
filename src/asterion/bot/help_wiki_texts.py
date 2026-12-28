@@ -187,6 +187,16 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "faltar um frasco, o espaço fica vazio e a tela avisa. Sem montagem sua, ele usa "
              "as Poções de Cura mais fortes que você tem. Frascos de Regiões mais altas são "
              "mais fortes e exigem mais nível."),
+            ("🎗️ Frasco Reforçado e Odre de Vigor",
+             "Cada Frasco Reforçado abre mais 1 espaço no Cinto, até 10. O 4º e o 5º também "
+             "são vendidos nas lojas das duas primeiras Regiões; os outros, só o Alquimista faz. "
+             "O Odre de Vigor libera mais Poções de Vigor por dia, até 10. Use pelo Inventário, "
+             "em ordem: a melhoria fica para sempre."),
+            ("🧪 Misturas, Óleos e Frascos de Jogar",
+             "Feitos pelo Alquimista. As misturas curam, protegem ou deixam você mais forte por "
+             "alguns turnos; só uma mistura de ataque ou defesa age por vez. O óleo vale nos "
+             "seus próximos 3 golpes que acertarem. Os de jogar pedem um alvo: causam dano, "
+             "quebram a DEF ou baixam o ATQ. Em Chefes, baixar DEF e ATQ vale metade."),
             ("⚔️ Frascos entre Jogadores",
              "Contra outros jogadores valem até 3 frascos por luta, e só 1 que cure. A cura e "
              "a Barreira valem a metade. O frasco usado é gasto, inclusive na Arena."),

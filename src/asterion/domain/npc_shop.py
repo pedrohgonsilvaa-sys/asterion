@@ -76,7 +76,12 @@ STOCK_MAXIMUM = {
     ConsumableFamily.HEALING: 5,
     ConsumableFamily.ANTIDOTE: 3,
     ConsumableFamily.PURIFICATION: 3,
+    ConsumableFamily.BELT_UPGRADE: 1,
 }
+
+# Os dois primeiros Frascos Reforçados também saem na loja (decisão do autor, 2026-12-28); os
+# outros vêm só do Alquimista. ``Região -> (item, Coroas)``.
+SHOP_BELT_UPGRADES = {"tdo": ("consumable.belt.4", 50), "vde": ("consumable.belt.5", 80)}
 
 
 # Equipamento: 3 unidades de cada peça, repostas no mesmo corte diário (autor, 2026-12-21).
@@ -194,7 +199,7 @@ class ShopConsumable:
 
 
 def shop_consumables(region_key: str) -> tuple[ShopConsumable, ...]:
-    """Poção de Cura, Antídoto e Purificação da Região (Poção de Vigor fica de fora)."""
+    """Cura, Antídoto e Purificação da Região e, nas duas primeiras, o Frasco Reforçado."""
     price = potion_price(region_key)
     found = [
         definition
@@ -203,10 +208,15 @@ def shop_consumables(region_key: str) -> tuple[ShopConsumable, ...]:
         and REGION_KEY_BY_DISPLAY.get(definition.region or "") == region_key
     ]
     found.sort(key=lambda d: (list(DAILY_PURCHASE_LIMITS).index(d.family), d.id))
-    return tuple(
+    entries = [
         ShopConsumable(d.id, d.name, d.family, price, DAILY_PURCHASE_LIMITS[d.family])
         for d in found
-    )
+    ]
+    if region_key in SHOP_BELT_UPGRADES:
+        item_id, crowns = SHOP_BELT_UPGRADES[region_key]
+        upgrade = CONSUMABLE_CATALOG[item_id]
+        entries.append(ShopConsumable(upgrade.id, upgrade.name, upgrade.family, crowns, 1))
+    return tuple(entries)
 
 
 def shop_consumable(consumable_id: str) -> tuple[str, ShopConsumable] | None:

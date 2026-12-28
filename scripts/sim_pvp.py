@@ -125,15 +125,20 @@ def standing_view(combat, key: str, engine: str):
 
 
 # Cinto (decisão do autor, 2026-12-28): SIM_FRASCOS=1 deixa os dois lados usarem a Poção de Cura
-# e o Preparado de Proteção da Região deles. O motor aplica os limites de PvP (3 e 1 cura).
+# e o Preparado de Proteção da Região deles; SIM_FRASCOS=2 abre todos os frascos de luta, com as
+# misturas, os óleos e os arremessáveis. O motor aplica os limites de PvP (3 e 1 cura).
 FLASKS = {
     grade: tuple(
         item.id for item in CONSUMABLE_CATALOG.values()
         if item.grade == grade
-        and item.family in {ConsumableFamily.HEALING, ConsumableFamily.PROTECTION}
+        and item.belt_item
+        and (
+            os.environ["SIM_FRASCOS"] == "2"
+            or item.family in {ConsumableFamily.HEALING, ConsumableFamily.PROTECTION}
+        )
     )
     for grade in range(1, 7)
-} if os.environ.get("SIM_FRASCOS") == "1" else {}
+} if os.environ.get("SIM_FRASCOS") in {"1", "2"} else {}
 
 
 def _grade(combat, key: str) -> int:
@@ -151,9 +156,12 @@ def options_of(combat, key: str, foe: str, engine: str):
                 found.append(((action, target), value(view, after, key, foe)))
                 break
     for option in combat_consumable_options(view, FLASKS.get(_grade(view, key), ()), actor_key=key):
-        after = use_combat_consumable(view, option.item_id, actor_key=key)
+        if option.effect_id:
+            continue  # Purificação e afins: fora da conta
+        target = option.target_id or key
+        after = use_combat_consumable(view, option.item_id, target_id=target, actor_key=key)
         if after is not view:
-            choice = (f"{CONSUMABLE_ACTION}{option.item_id}", key)
+            choice = (f"{CONSUMABLE_ACTION}{option.item_id}", target)
             found.append((choice, value(view, after, key, foe)))
     return found
 
