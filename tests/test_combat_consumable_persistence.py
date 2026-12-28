@@ -31,6 +31,7 @@ from asterion.infrastructure.db.models import (
     GameActivity,
     HuntContext,
 )
+from tests.helpers.belt import OWNED, belted
 from tests.helpers.pvpve import start_hunt
 from tests.test_creation_ui import callback_update
 from tests.test_road_integration import ROAD, _seed_road
@@ -47,11 +48,9 @@ async def _stock(database, actor: int, items: dict[str, int], *, hp: int | None 
             character.hp = Decimal(hp)
         for item_id, quantity in items.items():
             session.add(
-                ConsumableStack(
-                    character_id=character.id,
-                    consumable_id=item_id,
-                    quantity=quantity,
-                )
+                ConsumableStack(character_id=character.id, consumable_id=item_id, quantity=quantity)
+                if ".vigor" in item_id
+                else belted(character.id, item_id, quantity)
             )
         await session.commit()
 
@@ -73,7 +72,7 @@ async def _stack_quantity(database, actor: int, item_id: str) -> int:
         )
         assert character is not None
         quantity = await session.scalar(
-            select(ConsumableStack.quantity).where(
+            select(OWNED).where(
                 ConsumableStack.character_id == character.id,
                 ConsumableStack.consumable_id == item_id,
             )
@@ -371,7 +370,7 @@ async def test_cd2_rejection_keeps_other_combat_item_and_budget(database):
 
 
 @pytest.mark.asyncio
-async def test_common_encounter_budget_rejection_does_not_consume_stock(database):
+async def test_three_uses_no_longer_close_the_belt(database):
     actor = 770303
     service, view = await _combat(
         database,
@@ -398,15 +397,15 @@ async def test_common_encounter_budget_rejection_does_not_consume_stock(database
         encounter.snapshot = encode(combat)
         await session.commit()
 
-    rejected = await service.action(
+    used = await service.action(
         actor,
         view.activity_id,
         view.combat.version,
         consumable_id="consumable.protection.vde.ii",
     )
-    assert rejected is not None and rejected.combat.version == view.combat.version
-    assert rejected.combat.consumable_uses == 3
-    assert await _stack_quantity(database, actor, "consumable.protection.vde.ii") == 1
+    assert used is not None and used.combat.version > view.combat.version
+    assert used.combat.consumable_uses == 4
+    assert await _stack_quantity(database, actor, "consumable.protection.vde.ii") == 0
 
 
 @pytest.mark.asyncio
@@ -603,8 +602,8 @@ async def test_postgres_stock_change_under_lock_rejects_old_callback(database):
             )
             .with_for_update()
         )
-        assert stack is not None and stack.quantity == 1
-        stack.quantity = 0
+        assert stack is not None and stack.belt_quantity == 1
+        stack.belt_quantity = 0
         await writer.flush()
 
         action_task = asyncio.create_task(

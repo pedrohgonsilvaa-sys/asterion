@@ -153,7 +153,7 @@ def _guardian_reference(size, group_hp, group_attack):
             D(1),
             D(1),
         ),
-        dungeon_scale(size, boss=True),
+        dungeon_scale(size, boss=True, level=20),
     )
 
 

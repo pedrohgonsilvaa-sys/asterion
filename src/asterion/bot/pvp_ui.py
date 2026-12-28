@@ -12,6 +12,7 @@ from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from asterion.application.belt import FLASK_ACTION
 from asterion.application.pvp import (
     HallView,
     HistoryView,
@@ -30,6 +31,7 @@ from asterion.bot import combat_duel_hud as duel
 from asterion.bot.combat_ui import HISTORY_HEADING, PvpCombatCallback, art_label, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
+from asterion.bot.pvp_flask_ui import FLASK_LABEL
 from asterion.bot.ui_format import back_home, home, options
 from asterion.domain.arena import (
     ARENA_TIMEZONE,
@@ -620,6 +622,10 @@ def _render_combat(view: PvpCombatView) -> Screen:
                 battle.activity_id, state.version, index, target
             )
             rows.append([_button(label, callback.pack())])
+        callback = PvpCombatCallback.for_intent(
+            battle.activity_id, state.version, FLASK_ACTION, "s"
+        )
+        rows.append([_button(FLASK_LABEL, callback.pack())])
     if view.can_surrender:
         rows.append([_button("🏳️ Render", f"pvp:sur:{token}")])
     # Retrato do adversário (aparência e moldura, como no Personagem); sem ele, a arte da arena.

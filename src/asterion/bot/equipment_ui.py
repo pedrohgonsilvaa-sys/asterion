@@ -146,6 +146,7 @@ def slot_block(emoji: str, label: str, item: EquipmentItemView | None, *, blocke
         return f"{head}\n🚫 Vazio"
     favorite = "⭐" if item.favorite else ""
     lines = [head, f"{favorite}{rarity_emoji(item.rarity)} {escape(_item_name(item))}"]
+    lines.append(_field("📈", "Nível", str(item.item_level)))
     lines.extend(stat_lines(item))
     return "\n".join(lines)
 

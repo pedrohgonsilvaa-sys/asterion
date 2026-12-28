@@ -60,9 +60,9 @@ from asterion.domain.combat_math import (
     stable_priority,
 )
 from asterion.domain.consumables import (
-    ANTIDOTE_HEAL_MAX_HP,
-    PROTECTION_MAX_HP,
-    PURIFICATION_HEAL_MAX_HP,
+    HEAL_BY_GRADE,
+    PVP_CONSUMABLE_LIMIT,
+    PVP_HEALING_LIMIT,
     ConsumableFamily,
     UseContext,
     definition,
@@ -1783,8 +1783,9 @@ def _next_application_event(state: Combat) -> str:
 
 
 def _consume_ward(target: Fighter) -> None:
-    target.ward_charges = 0
-    target.ward_remaining = 0
+    target.ward_charges = max(0, target.ward_charges - 1)
+    if target.ward_charges == 0:
+        target.ward_remaining = 0
 
 
 def _matching_effect_index(effects: list[Effect], candidate: Effect) -> int | None:
@@ -2124,7 +2125,7 @@ def consumable_effect_options(
             (option.effect_id, option.label)
             for option in _dot_removal_options_for_target(state, target_id)
         )
-    if item.family == ConsumableFamily.DISPELLER and target_id != "player":
+    if item.family == ConsumableFamily.DISPELLER and (target_id != "player" or state.pvp_mode):
         return tuple(
             (option.effect_id, option.label)
             for option in _effect_removal_options_for_target(state, "dispel", target_id)
@@ -2245,7 +2246,7 @@ def combat_consumable_options(
     state: Combat,
     item_ids: tuple[str, ...] | list[str],
     *,
-    budget_limit: int,
+    budget_limit: int | None = None,
     actor_key: str | None = None,
 ) -> tuple[CombatConsumableOption, ...]:
     """Project stock-backed, currently valid actions for a combat screen."""
@@ -6291,7 +6292,7 @@ def _perform(
             "attack_debuff_bonus", ZERO
         )
         if target_attack_debuff and target.hp > 0 and effect_trigger_applies:
-            had_ward = target.ward_charges > 0 and target.ward_remaining > 0
+            wards_before = target.ward_charges if target.ward_remaining > 0 else 0
             applied_effect_id = action.effect_id or action.id
             effect_application_event_id = (
                 f"{state.id.hex}:{state.version}:{len(state.events)}:effect:"
@@ -6321,7 +6322,7 @@ def _perform(
             )
             if status_applied and guard_integrity_applied:
                 target.path_state.pop("guard_integrity_debuff", None)
-            if had_ward and not status_applied and target.ward_charges == 0:
+            if not status_applied and target.ward_charges < wards_before:
                 ward_blocked.append(action.id)
             if not status_applied:
                 effect_application_event_id = ""
@@ -6421,7 +6422,7 @@ def _perform(
             chosen = native_kind or rider
             if chosen and effect_trigger_applies:
                 snapshot = actor.stat("attack")
-                had_ward = target.ward_charges > 0 and target.ward_remaining > 0
+                wards_before = target.ward_charges if target.ward_remaining > 0 else 0
                 candidate_application_event_id = (
                     f"{state.id.hex}:{state.version}:{len(state.events)}:dot:"
                     f"{chosen}:{target.id}"
@@ -6438,7 +6439,7 @@ def _perform(
                 if applied:
                     dot_application_event_id = candidate_application_event_id
                     dot_application_kind = chosen
-                if had_ward and not applied and target.ward_charges == 0:
+                if not applied and target.ward_charges < wards_before:
                     ward_blocked.append(chosen)
 
         if actor.character_class == "errante":
@@ -7272,6 +7273,41 @@ def _finish_consumable_turn(
     barrier_duration: int = 0,
     actor_key: str = "player",
 ) -> Combat:
+    _record_consumable(
+        state,
+        action,
+        healed,
+        target=target,
+        effect_id=effect_id,
+        effect_removal_kind=effect_removal_kind,
+        barrier_value=barrier_value,
+        barrier_absorbed=barrier_absorbed,
+        barrier_source=barrier_source,
+        barrier_duration=barrier_duration,
+        actor_key=actor_key,
+    )
+    if not state.result:
+        _end_turn(state)
+        _advance_to_player(state)
+    state.version += 1
+    return state
+
+
+def _record_consumable(
+    state: Combat,
+    action: str,
+    healed: Decimal | None = None,
+    *,
+    target: str = "player",
+    effect_id: str = "",
+    effect_removal_kind: str | None = None,
+    barrier_value: Decimal = ZERO,
+    barrier_absorbed: Decimal = ZERO,
+    barrier_source: str = "",
+    barrier_duration: int = 0,
+    actor_key: str = "player",
+) -> None:
+    """Cooldown, event and use count of one flask, without moving the turn."""
     healed = D(0) if healed is None else healed
     player = state.fighters[actor_key]
     player.last_action = action
@@ -7295,11 +7331,6 @@ def _finish_consumable_turn(
         )
     )
     state.consumable_uses += 1
-    if not state.result:
-        _end_turn(state)
-        _advance_to_player(state)
-    state.version += 1
-    return state
 
 
 def healing_received_multiplier(state: Combat, target_id: str = "player") -> Decimal:
@@ -7331,7 +7362,7 @@ def healing_received_multiplier(state: Combat, target_id: str = "player") -> Dec
     return multiplier
 
 
-POTION_HEAL_MAX_HP = D("0.22")
+POTION_HEAL_MAX_HP = HEAL_BY_GRADE[0]
 
 
 def effective_heal_amount(
@@ -7339,12 +7370,14 @@ def effective_heal_amount(
 ) -> Decimal:
     target = state.fighters[target_id]
     multiplier = healing_received_multiplier(state, target_id)
-    amount = game_ceil(target.stats.hp * fraction * multiplier)
+    amount = _pvp_adjusted_healing(state, game_ceil(target.stats.hp * fraction * multiplier))
     return min(max(D(0), amount), max(D(0), target.stats.hp - target.hp))
 
 
-def use_heal_consumable(state: Combat, *, actor_key: str | None = None) -> Combat:
-    """Apply the official 22% HP-Max heal as a normal player action."""
+def use_heal_consumable(
+    state: Combat, *, actor_key: str | None = None, fraction: Decimal = POTION_HEAL_MAX_HP
+) -> Combat:
+    """Heal a fraction of HP Max as a normal player action (used by the simulators)."""
     actor_key = actor_key or active_player_key(state) or "player"
     if not consumable_available(state, actor_key):
         return state
@@ -7352,7 +7385,7 @@ def use_heal_consumable(state: Combat, *, actor_key: str | None = None) -> Comba
         ctx.prec = PRECISION
         updated = deepcopy(state)
         player = updated.fighters[actor_key]
-        healed = effective_heal_amount(updated, actor_key)
+        healed = effective_heal_amount(updated, actor_key, fraction)
         if healed <= 0:
             return state
         player.hp += healed
@@ -7502,6 +7535,30 @@ def _remaining_effect_stack_count(
     return 0
 
 
+CONSUMABLE_ACTION = "consumable:"
+
+
+def consumables_used(state: Combat, actor_key: str) -> tuple[int, int]:
+    """``(frascos, frascos que curam)`` que o combatente já usou nesta luta."""
+    used = [
+        definition(event.action.removeprefix(CONSUMABLE_ACTION))
+        for event in state.events
+        if event.actor == actor_key and event.action.startswith(CONSUMABLE_ACTION)
+    ]
+    return len(used), sum(1 for item in used if item is not None and item.heal_fraction > 0)
+
+
+def pvp_consumable_blocked(state: Combat, item_id: str, actor_key: str) -> bool:
+    """PvP: no máximo 3 frascos por luta, e só 1 que cura (decisão do autor, 2026-12-28)."""
+    if not state.pvp_mode:
+        return False
+    used, healing = consumables_used(state, actor_key)
+    item = definition(item_id)
+    return used >= PVP_CONSUMABLE_LIMIT or bool(
+        item is not None and item.heal_fraction > 0 and healing >= PVP_HEALING_LIMIT
+    )
+
+
 def combat_consumable_usable(
     state: Combat,
     item_id: str,
@@ -7524,11 +7581,12 @@ def combat_consumable_usable(
         or not _is_player_turn_actor(state, actor_key)
         or actor.hp <= 0
         or (budget_limit is not None and state.consumable_uses >= budget_limit)
+        or pvp_consumable_blocked(state, item_id, actor_key)
     ):
         return False
     if item.family == ConsumableFamily.HEALING:
         return (
-            effective_heal_amount(state, actor_key) > 0
+            effective_heal_amount(state, actor_key, item.heal_fraction) > 0
             and effect_id is None
             and target_id in {None, actor_key}
         )
@@ -7568,7 +7626,7 @@ def use_combat_consumable(
     budget_limit: int | None = None,
     actor_key: str | None = None,
 ) -> Combat:
-    """Apply a valid PvE Consumable as one normal, versioned combat action."""
+    """Apply a valid Consumable as one normal, versioned combat action."""
     actor_key = actor_key or active_player_key(state) or "player"
     if actor_key == active_player_key(state) and turn_expired(state):
         # Turno esgotado: recusa sem agir. Passar o turno aqui mudava a versão, e os
@@ -7584,10 +7642,64 @@ def use_combat_consumable(
         actor_key=actor_key,
     ):
         return state
+    updated = deepcopy(state)
+    outcome = _apply_consumable(updated, item_id, actor_key, target_id, effect_id)
+    if outcome is None:
+        return state
+    return _finish_consumable_turn(updated, f"{CONSUMABLE_ACTION}{item_id}", **outcome)
+
+
+def commit_round_consumable(
+    state: Combat,
+    actor_key: str,
+    item_id: str,
+    target_id: str | None,
+    effect_id: str | None,
+) -> bool:
+    """Use a flask inside an open simultaneous round: changes ``state``, keeps the turn."""
+    turn_index = state.turn_index
+    state.turn_index = state.order.index(actor_key)
+    try:
+        effect_id = _live_consumable_effect(state, item_id, actor_key, target_id, effect_id)
+        if not combat_consumable_usable(
+            state, item_id, target_id=target_id, effect_id=effect_id, actor_key=actor_key
+        ):
+            return False
+        outcome = _apply_consumable(state, item_id, actor_key, target_id, effect_id)
+        if outcome is None:
+            return False
+        _record_consumable(state, f"{CONSUMABLE_ACTION}{item_id}", **outcome)
+        return True
+    finally:
+        state.turn_index = turn_index
+
+
+def _live_consumable_effect(
+    state: Combat, item_id: str, actor_key: str, target_id: str | None, effect_id: str | None
+) -> str | None:
+    """Turnos simultâneos: se o efeito escolhido já saiu, vale o primeiro que restou."""
+    if effect_id is None:
+        return None
+    choices = [
+        option
+        for option, _ in consumable_effect_options(
+            state, item_id, target_id=target_id or actor_key
+        )
+    ]
+    return effect_id if effect_id in choices or not choices else choices[0]
+
+
+def _apply_consumable(
+    state: Combat,
+    item_id: str,
+    actor_key: str,
+    target_id: str | None,
+    effect_id: str | None,
+) -> dict | None:
+    """Apply the flask's effect to ``state``; ``None`` when nothing could be done."""
     item = definition(item_id)
     assert item is not None
-    updated = deepcopy(state)
-    player = updated.fighters[actor_key]
+    player = state.fighters[actor_key]
     resolved_target = target_id or actor_key
     healed = D(0)
     effect_name = ""
@@ -7597,26 +7709,26 @@ def use_combat_consumable(
     barrier_duration = 0
 
     if item.family == ConsumableFamily.HEALING:
-        healed = effective_heal_amount(updated, actor_key)
+        healed = effective_heal_amount(state, actor_key, item.heal_fraction)
         if healed <= 0:
-            return state
+            return None
         player.hp += healed
     elif item.family == ConsumableFamily.PURIFICATION:
         assert effect_id is not None
         removed = _remove_selected_effect_component(
-            updated, actor_key, effect_id, "purification"
+            state, actor_key, effect_id, "purification"
         )
         if removed is None:
-            return state
+            return None
         effect_name, _removal_kind = removed
-        healed = effective_heal_amount(updated, actor_key, PURIFICATION_HEAL_MAX_HP)
+        healed = effective_heal_amount(state, actor_key, item.heal_fraction)
         player.hp += healed
     elif item.family == ConsumableFamily.ANTIDOTE:
         assert effect_id is not None
-        effect_name = _remove_selected_dot(updated, actor_key, effect_id, all_stacks=True) or ""
+        effect_name = _remove_selected_dot(state, actor_key, effect_id, all_stacks=True) or ""
         if not effect_name:
-            return state
-        healed = effective_heal_amount(updated, actor_key, ANTIDOTE_HEAL_MAX_HP)
+            return None
+        healed = effective_heal_amount(state, actor_key, item.heal_fraction)
         player.hp += healed
     elif item.family == ConsumableFamily.PROTECTION:
         barrier_multiplier = D("1.10") if player.selected_path == "bastiao" else D(1)
@@ -7628,13 +7740,13 @@ def use_combat_consumable(
         )
         barrier_value = game_ceil(
             player.stats.hp
-            * PROTECTION_MAX_HP
+            * item.barrier_fraction
             * barrier_multiplier
             * application_multiplier
-            * _barrier_received_multiplier(updated, actor_key)
+            * _barrier_received_multiplier(state, actor_key)
         )
         if barrier_value <= 0:
-            return state
+            return None
         barrier_value = _apply_barrier(
             player,
             applier_id=player.id,
@@ -7645,36 +7757,41 @@ def use_combat_consumable(
             round_number=state.round,
         )
         if barrier_value <= ZERO:
-            return state
+            return None
         barrier_source = f"{player.id}:consumable.protecao"
         barrier_duration = 2
     elif item.family == ConsumableFamily.DISPELLER:
         assert effect_id is not None
         removed = _remove_selected_effect_component(
-            updated, resolved_target, effect_id, "dispel"
+            state, resolved_target, effect_id, "dispel"
         )
         if removed is None:
-            return state
+            return None
         effect_name, effect_removal_kind = removed
+        for _ in range(item.dispel_count - 1):
+            left = _effect_removal_options_for_target(state, "dispel", resolved_target)
+            if not left:
+                break
+            _remove_selected_effect_component(
+                state, resolved_target, left[0].effect_id, "dispel"
+            )
     elif item.family == ConsumableFamily.WARDING:
-        player.ward_charges = 1
+        player.ward_charges = item.ward_charges
         player.ward_remaining = 2
         player.ward_applied_opportunity = player.opportunity
     else:
-        return state
+        return None
 
-    return _finish_consumable_turn(
-        updated,
-        f"consumable:{item_id}",
-        healed,
-        target=resolved_target,
-        effect_id=effect_name,
-        effect_removal_kind=effect_removal_kind,
-        barrier_value=barrier_value,
-        barrier_source=barrier_source,
-        barrier_duration=barrier_duration,
-        actor_key=actor_key,
-    )
+    return {
+        "healed": healed,
+        "target": resolved_target,
+        "effect_id": effect_name,
+        "effect_removal_kind": effect_removal_kind,
+        "barrier_value": barrier_value,
+        "barrier_source": barrier_source,
+        "barrier_duration": barrier_duration,
+        "actor_key": actor_key,
+    }
 
 
 def _action_has_primary_component(action: Action) -> bool:
@@ -7945,9 +8062,20 @@ def choice_state(state: Combat, fighter_key: str) -> Combat:
     return view
 
 
-def _spend_choice(state: Combat, key: str, choice: tuple[str, str | None] | None) -> Combat:
+def _spend_choice(state: Combat, key: str, choice: tuple[str | None, ...] | None) -> Combat:
+    if choice is not None and choice[0].startswith(CONSUMABLE_ACTION):
+        item_id = choice[0].removeprefix(CONSUMABLE_ACTION)
+        target, effect = choice[1], choice[2] if len(choice) > 2 else None
+        updated = use_combat_consumable(
+            state,
+            item_id,
+            target_id=target,
+            effect_id=_live_consumable_effect(state, item_id, key, target, effect),
+            actor_key=key,
+        )
+        return updated if updated is not state else pass_turn(state, key)
     if choice is not None:
-        action, target = choice
+        action, target = choice[:2]
         updated = act(state, action, target_id=target, actor_key=key)
         if updated is not state:
             return updated
@@ -7962,7 +8090,7 @@ def _spend_choice(state: Combat, key: str, choice: tuple[str, str | None] | None
 
 
 def resolve_simultaneous_round(
-    state: Combat, choices: dict[str, tuple[str, str | None]]
+    state: Combat, choices: dict[str, tuple[str | None, ...]]
 ) -> Combat:
     """Resolve uma rodada inteira de uma vez, na ordem de iniciativa (Agilidade).
 

@@ -39,6 +39,7 @@ from asterion.infrastructure.db.models import (
     WorldEventOccurrence,
     WorldEventParticipation,
 )
+from tests.helpers.belt import belted
 
 D = Decimal
 # Tuesday 2026-11-10, 12:00 in Sao Paulo.
@@ -654,7 +655,7 @@ async def test_action_after_the_deadline_deals_no_damage(database):
 
 
 @pytest.mark.asyncio
-async def test_consumables_stop_at_three_per_occurrence(database):
+async def test_consumables_stop_when_the_belt_is_empty(database):
     await _seed(database)
     service = _service(database)
     occurrence_id = await _open(service)
@@ -664,7 +665,7 @@ async def test_consumables_stop_at_three_per_occurrence(database):
     async with database[1].begin() as session:
         character = await _char(session, A)
         session.add(
-            ConsumableStack(character_id=character.id, consumable_id="consumable.heal", quantity=5)
+            belted(character.id, "consumable.heal", 1, 4)
         )
         # Baseline 2.0: os 500 HP de _make_tough passam do máximo do Nv.30 e a cura não teria
         # efeito; HP baixo para a Poção ser consumida.
@@ -677,7 +678,6 @@ async def test_consumables_stop_at_three_per_occurrence(database):
             .values(hp=D("50"))
         )
     view = await service.fight(A, occurrence_id, now=FIGHTING)
-    assert view.consumable_budget_limit == 3
     used = await service.consume_for_activity(
         A,
         view.activity_id,
@@ -688,13 +688,6 @@ async def test_consumables_stop_at_three_per_occurrence(database):
         now=FIGHTING,
     )
     assert isinstance(used, CombatView)
-    assert used.consumable_budget_limit == 2
-    async with database[1].begin() as session:
-        await session.execute(
-            update(WorldEventParticipation)
-            .where(WorldEventParticipation.occurrence_id == occurrence_id)
-            .values(consumable_uses=3)
-        )
     blocked = await service.consume_for_activity(
         A,
         view.activity_id,
@@ -704,13 +697,13 @@ async def test_consumables_stop_at_three_per_occurrence(database):
         effect_id=None,
         now=FIGHTING,
     )
-    assert blocked.consumable_budget_limit == 0
+    assert blocked.combat.version == used.combat.version
     async with database[1]() as session:
         character = await _char(session, A)
         stack = await session.scalar(
             select(ConsumableStack).where(ConsumableStack.character_id == character.id)
         )
-    assert stack.quantity == 4
+    assert (stack.belt_quantity, stack.quantity) == (0, 4)
 
 
 @pytest.mark.asyncio

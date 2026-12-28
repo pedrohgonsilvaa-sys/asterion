@@ -89,6 +89,7 @@ class Character(Base):
         UniqueConstraint("telegram_id", "server_id", name="uq_character_actor_server"),
         Index("uq_character_server_name", "server_id", text("lower(name)"), unique=True),
         CheckConstraint("name ~ '^[A-Z][a-z]{2,15}$'", name="ck_character_name"),
+        CheckConstraint("belt_slots BETWEEN 3 AND 10", name="ck_character_belt_slots"),
         CheckConstraint(
             "race IN ('remanescente','velado','cinereo','hemario','alvorano')",
             name="ck_character_race",
@@ -188,6 +189,11 @@ class Character(Base):
     )
     tracked_secondary_quest_id: Mapped[str | None] = mapped_column(String(32))
     vigor_consumable_cycle: Mapped[date | None] = mapped_column(Date)
+    # Cinto de frascos: espaços abertos e se o jogador já escolheu a própria montagem.
+    belt_slots: Mapped[int] = mapped_column(Integer, nullable=False, default=3, server_default="3")
+    belt_configured: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     # Last paid Marca de Legado removal; the next one waits RESPEC_COOLDOWN.
     legacy_mark_respec_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     combat_configuration_version: Mapped[int] = mapped_column(
@@ -2440,12 +2446,23 @@ class ConsumableStack(Base):
     __table_args__ = (
         UniqueConstraint("character_id", "consumable_id", name="uq_character_consumable"),
         CheckConstraint("quantity BETWEEN 0 AND 99", name="ck_consumable_quantity"),
+        CheckConstraint(
+            "belt_quantity BETWEEN 0 AND 10 AND belt_target BETWEEN 0 AND 10",
+            name="ck_consumable_belt",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     character_id: Mapped[UUID] = mapped_column(ForeignKey("characters.id"), nullable=False)
     consumable_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    # ``quantity`` é a bolsa; o cinto é contado à parte (``application/belt.py``).
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    belt_quantity: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    belt_target: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
 
 class WarehouseRuneStack(Base):

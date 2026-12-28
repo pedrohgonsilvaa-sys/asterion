@@ -16,7 +16,7 @@ from asterion.bot.contracts_ui import mission_text, progress_lines
 from asterion.bot.creation_ui import Screen
 from asterion.bot.dungeon_ui import family_key
 from asterion.bot.equipment_ui import render_equipment_detail
-from asterion.bot.item_lines import rarity_emoji
+from asterion.bot.item_lines import level_suffix, rarity_emoji
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
     back_home,
@@ -236,7 +236,11 @@ def render_story(view: StoryView) -> Screen:
         lines = [
             reward_line("✨", f"{number(xp)} XP"),
             reward_line("🪙", f"{number(crowns)} Coroas"),
-            *(reward_line(rarity_emoji(item.rarity), item.name) for item in view.items),
+            *(
+                reward_line(rarity_emoji(item.rarity), item.name)
+                + level_suffix(item.name, item.item_level)
+                for item in view.items
+            ),
         ]
         parts.append("\n".join(lines))
     if view.screen == story.LAIR_SCREEN:

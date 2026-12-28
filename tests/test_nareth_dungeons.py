@@ -282,7 +282,7 @@ def test_nareth_dungeon_bosses_use_global_dungeon_scaling_and_preserve_phase_ent
                      else "nareth.galerias"),
                     size,
                 ),
-                dungeon_scale(size, boss=True),
+                dungeon_scale(size, boss=True, level=creature.unlock_level),
             )
             assert state.fighters[key].stats.hp == expected.hp
             assert state.fighters[key].stats.attack == expected.attack

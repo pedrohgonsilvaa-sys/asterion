@@ -17,11 +17,13 @@ from asterion.application.pvp import PvpError, PvpService
 from asterion.domain import flagelos as fl
 from asterion.infrastructure.db.models import (
     Character,
+    ConsumableStack,
     DungeonRun,
     FlageloParticipant,
     GameActivity,
 )
 from tests.flagelo_open_round import open_or_current
+from tests.helpers.belt import belted
 from tests.helpers.pvpve import start_hunt
 from tests.test_dungeon_multiplayer import _seed_party
 from tests.test_flagelos_service import (
@@ -143,14 +145,20 @@ async def test_leaving_releases_and_the_hunt_opens_again(service, database):
 
 async def test_defeat_of_the_player_releases(database):
     service = FlageloService(database[1], SERVER, FakeSimulator(damage=1, player_hp=1))
-    ((actor, _),) = await _characters(database, 1)
+    ((actor, character_id),) = await _characters(database, 1)
     await _spawn(database, service)
+    async with database[1].begin() as session:
+        flask = belted(character_id, "consumable.heal", 2, 5)
+        flask.belt_quantity = 0  # os dois já foram usados
+        session.add(flask)
     await service.enter(actor, now=T0)
     round_ = await open_or_current(service, T0)
     assert await service.resolve_round(round_.id, now=T0 + fl.DECISION_WINDOW)
     async with database[1]() as session:
         participant = (await session.scalars(select(FlageloParticipant))).one()
         assert not participant.in_combat and participant.defeated_at is not None
+        stack = (await session.scalars(select(ConsumableStack))).one()
+        assert (stack.belt_quantity, stack.quantity) == (3, 2)  # a derrota enche o cinto
     assert await _active_contents(database, actor) == []
 
 

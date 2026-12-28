@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import FLASK_ACTION, flask_choice, spend_used
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment_configuration import (
@@ -606,12 +607,17 @@ class PvpveService:
                 return True, await self._view_after_resolution(session, character, activity)
             combat, meta = _load_round(collision)
             choice = None
-            # Consumíveis externos não entram no PvP: o clique só redesenha a luta.
-            if (
-                collision.state_version == version
-                and _standing(combat, member)
-                and consumable_id is None
-            ):
+            # No PvP os frascos têm lista própria; o botão do Desbravar só redesenha a luta.
+            open_now = collision.state_version == version and _standing(combat, member)
+            if open_now and action_index == FLASK_ACTION:
+                choice = await flask_choice(
+                    session,
+                    character.id,
+                    choice_state(combat, member.actor_key),
+                    member.actor_key,
+                    target_code or "",
+                )
+            elif open_now and consumable_id is None:
                 choice = self._choice(
                     combat, member.actor_key, action, target_id, action_index, target_code
                 )
@@ -697,6 +703,10 @@ class PvpveService:
     ) -> None:
         choices = {key: tuple(value) for key, value in (meta.get("choices") or {}).items()}
         updated = resolve_simultaneous_round(combat, choices)
+        for row in members:
+            await spend_used(
+                session, row.character_id, row.actor_key, updated.events[len(combat.events) :]
+            )
         await self._advance(
             session, collision, members, characters, activities, updated, meta, now
         )
@@ -1127,7 +1137,6 @@ class PvpveService:
             max_hp=character.max_hp,
             consumable_options=(),
             consumable_quantities=(),
-            consumable_budget_limit=0,
             combat_context="pvpve",
             combat_actor_key=member.actor_key,
             pvpve_ready=tuple(meta.get("choices") or {}),

@@ -81,7 +81,6 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
     assert family.crowns == 77
     assert family.basic_material_weights == CONFINS_ARQUIVO_BASIC_MATERIAL_WEIGHTS
     assert DUNGEON_RULES.vigor == 1
-    assert DUNGEON_RULES.consumable_limit == 6
     assert DUNGEON_RULES.brazier_percent == 70
     assert DUNGEON_RULES.basic_materials == 8
     assert DUNGEON_RULES.catalysts == 2

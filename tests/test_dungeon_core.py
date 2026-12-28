@@ -42,7 +42,6 @@ def test_reward_rolls_are_seeded_and_pity_boundaries_are_deterministic():
     assert roll_brazier("same-run") == roll_brazier("same-run")
     assert material_for_ordinal("same-run", 0) == material_for_ordinal("same-run", 0)
     assert DUNGEON_RULES.vigor == 1
-    assert DUNGEON_RULES.consumable_limit == 6
     assert rarity_with_pity("x", 23, 199)[0] in {"Lendário", "Mítico"}
     assert rarity_with_pity("x", 0, 199) == ("Mítico", 0, 0)
     assert rune_grade(6) == 1

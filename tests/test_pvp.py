@@ -186,7 +186,7 @@ async def test_pairing_starts_the_fight_at_once_without_confirmation(database):
     assert isinstance(view, PvpCombatView)
     combat = view.battle.combat
     assert all(fighter.hp == fighter.stats.hp for fighter in combat.fighters.values())
-    assert combat.pvp_mode is True and combat.external_consumables_allowed is False
+    assert combat.pvp_mode is True and combat.external_consumables_allowed is True
     async with database[1]() as session:
         assert (await _char(session, A)).hp == Decimal("7")
         # Partida de PvP custa 1 Vigor por jogador (decisão de 2026-11-30).

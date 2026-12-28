@@ -35,7 +35,7 @@ from asterion.bot.expedition_handlers import (
     register_expedition_notices,
 )
 from asterion.bot.expedition_ui import render_community_notice, render_expedition
-from asterion.domain.consumables import CONSUMABLE_CATALOG, consumable_limit
+from asterion.domain.consumables import CONSUMABLE_CATALOG
 from asterion.domain.expedition_catalog import EXPEDITION_ROUTE_CATALOG
 from asterion.domain.expeditions import (
     IDLE_ROUNDS,
@@ -60,6 +60,7 @@ from asterion.infrastructure.db.models import (
     GuildTreasuryEntry,
     OutboxMessage,
 )
+from tests.helpers.belt import belted
 from tests.test_expeditions import (
     END,
     FAVORABLE,
@@ -195,7 +196,6 @@ def test_boss_clock_waits_two_hours_and_restarts_after_an_outage():
     assert boss_starts_at(END, END + timedelta(seconds=15)) == FIGHT
     late = END + timedelta(hours=5)
     assert boss_starts_at(END, late) == late + timedelta(hours=2)
-    assert consumable_limit("expedition") == 3
     assert reward_xp(20) == 32
 
 
@@ -444,18 +444,15 @@ async def test_only_the_fallen_may_abandon(database):
     assert await service.foreground(MEMBER_A, now=END) is not None
 
 
-async def test_consumables_are_spent_with_the_limit_of_three(database):
+async def test_consumables_are_spent_from_the_belt(database):
     service, _ = await _travel(database)
     character = await _character_id(database, LEADER)
     async with database[1].begin() as session:
         for item in CONSUMABLE_CATALOG:
-            session.add(
-                ConsumableStack(character_id=character, consumable_id=item, quantity=5)
-            )
+            session.add(belted(character, item, 1, 4))
     await _all_in(service, END)
     await _edit(database, lambda c: setattr(c.fighters["p1"], "hp", Decimal(10)))
     view = await service.foreground(LEADER, now=END)
-    assert view.consumable_budget_limit == 3
     option = next(row for row in view.consumable_options if row.effect_id is None)
     target, item = option.target_id, option.item_id
     used = await service.consume_for_activity(
@@ -474,7 +471,7 @@ async def test_consumables_are_spent_with_the_limit_of_three(database):
                 ConsumableStack.character_id == character, ConsumableStack.consumable_id == item
             )
         )
-        assert (member.consumable_uses, stack.quantity) == (1, 4)
+        assert (member.consumable_uses, stack.belt_quantity, stack.quantity) == (1, 0, 4)
 
 
 async def test_who_left_the_guild_still_fights(database):

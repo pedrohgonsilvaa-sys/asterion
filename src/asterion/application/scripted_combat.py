@@ -14,10 +14,7 @@ from asterion.application.equipment_configuration import (
 )
 from asterion.application.progression import consolidate_character_level
 from asterion.domain.combat import act, combat_consumable_options, use_combat_consumable
-from asterion.domain.consumables import (
-    ENCOUNTER_CONSUMABLE_LIMITS,
-    ConsumableFamily,
-)
+from asterion.domain.consumables import ConsumableFamily
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.road import RULESET, create_creature_combat
 from asterion.infrastructure.db.combat_codec import decode, encode
@@ -99,7 +96,7 @@ async def apply_action(
             .where(
                 ConsumableStack.character_id == character.id,
                 ConsumableStack.consumable_id == consumable_id,
-                ConsumableStack.quantity > 0,
+                ConsumableStack.belt_quantity > 0,
             )
             .with_for_update()
         )
@@ -110,11 +107,10 @@ async def apply_action(
             consumable_id,
             target_id=target_id,
             effect_id=effect_id,
-            budget_limit=ENCOUNTER_CONSUMABLE_LIMITS.get(category, 0),
         )
         if updated.version == combat.version:
             return combat
-        stack.quantity -= 1
+        stack.belt_quantity -= 1
     if updated.version == combat.version:
         return combat
     activity.state_version = updated.version
@@ -124,26 +120,24 @@ async def apply_action(
     return updated
 
 
-async def consumable_state(session, character, combat, category, *, actor_key=None):
+async def consumable_state(session, character, combat, *, actor_key=None):
     stacks = (
         await session.scalars(
             select(ConsumableStack)
             .where(
                 ConsumableStack.character_id == character.id,
-                ConsumableStack.quantity > 0,
+                ConsumableStack.belt_quantity > 0,
             )
             .order_by(ConsumableStack.consumable_id)
         )
     ).all()
-    budget = ENCOUNTER_CONSUMABLE_LIMITS.get(category, 0)
-    quantities = tuple((stack.consumable_id, stack.quantity) for stack in stacks)
+    quantities = tuple((stack.consumable_id, stack.belt_quantity) for stack in stacks)
     options = combat_consumable_options(
         combat,
         tuple(stack.consumable_id for stack in stacks),
-        budget_limit=budget,
         actor_key=actor_key,
     )
-    return options, quantities, budget
+    return options, quantities
 
 
 def derive_consumable_selection(current, *, screen, item_id=None, target_id=None, parent="items"):

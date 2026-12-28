@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.account import notification_enabled
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import FLASK_ACTION, flask_choice, spend_used
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_names import combat_display_name
 from asterion.application.competitive_cycle import current_cycle_started_at, entry_closed
@@ -592,7 +593,14 @@ class GuildBattleService:
                 or key not in standing(combat)
             ):
                 return current
-            intent = campaign_action_intent(seat(combat, key), key, action_index, target_code)
+            if action_index == FLASK_ACTION:
+                intent = await flask_choice(
+                    session, character.id, seat(combat, key), key, target_code
+                )
+            else:
+                intent = campaign_action_intent(
+                    seat(combat, key), key, action_index, target_code
+                )
             if intent is None or not valid_choice(combat, key, intent):
                 return current
             member.consecutive_timeouts = 0
@@ -649,6 +657,7 @@ class GuildBattleService:
             self._store_choices(fight, choices)
             return GuildBattleOutcome(self._fight_view(character, fight, member, combat, now))
         updated = resolve_round(combat, choices, withdrawn=gone)
+        await self._spend_flasks(session, members, combat, updated)
         notices = await self._advance(session, fight, members, updated, now)
         # The first own notice replaces the open screen; the others (result and
         # reward, when this action ended the battle) still have to be sent.
@@ -1126,7 +1135,18 @@ class GuildBattleService:
                     member.withdrawn_at = now
                     withdrawn.append(member.actor_key)
             updated = resolve_round(combat, choices, withdrawn=withdrawn)
+            await self._spend_flasks(session, members, combat, updated)
             return await self._advance(session, fight, members, updated, now)
+
+    @staticmethod
+    async def _spend_flasks(session, members, before: Combat, after: Combat) -> None:
+        for member in members:
+            await spend_used(
+                session,
+                member.character_id,
+                member.actor_key,
+                after.events[len(before.events) :],
+            )
 
     async def _advance(self, session, fight, members, combat, now) -> list[GuildBattleNotice]:
         self._store_combat(fight, combat, now)
@@ -1420,7 +1440,7 @@ class GuildBattleService:
     @staticmethod
     def _choices(fight: GuildBattleFight) -> dict[str, Choice]:
         stored = (fight.combat_snapshot or {}).get(_CHOICES, {})
-        return {key: (action, target) for key, (action, target) in stored.items()}
+        return {key: tuple(choice) for key, choice in stored.items()}
 
     @staticmethod
     def _store_choices(fight: GuildBattleFight, choices: dict[str, Choice]) -> None:

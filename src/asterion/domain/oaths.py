@@ -19,7 +19,7 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
+from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP, belt_attack
 from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stats
 from asterion.domain.creature_kits import build_creature
 from asterion.domain.dungeons import catalyst_material_id, rune_grade
@@ -493,7 +493,7 @@ def encounter_stats(creature: Creature, level: int, roster_size: int) -> CombatS
         base,
         ARCHETYPE[creature.archetype],
         scale,
-        StatMultipliers(factor, factor, D(1), D(1)),
+        StatMultipliers(factor, factor * belt_attack(level), D(1), D(1)),
     )
 
 

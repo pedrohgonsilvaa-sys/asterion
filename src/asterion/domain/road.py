@@ -4523,7 +4523,6 @@ def create_player_versus_player_combat(
             party_mode=True,
             pvp_mode=True,
             manual_sides=("player", "enemy"),
-            external_consumables_allowed=False,
         )
     )
 
@@ -4792,7 +4791,14 @@ def create_creature_party_combat(
         if specification.rarity:
             scales = (*scales, RARITY_STATS[specification.rarity])
         if dungeon_size is not None and not specification.passive:
-            scales = (*scales, dungeon_scale(dungeon_size, boss=creature.category == "boss"))
+            scales = (
+                *scales,
+                dungeon_scale(
+                    dungeon_size,
+                    boss=creature.category == "boss",
+                    level=specification.level,
+                ),
+            )
         if field and _roams(creature):
             scales = (
                 *scales, StatMultipliers(field_hp_factor(specification.level), D(1), D(1), D(1))

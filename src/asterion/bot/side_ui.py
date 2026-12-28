@@ -10,7 +10,7 @@ from aiogram.types import InlineKeyboardMarkup
 from asterion.application.side_missions import SideDiary, SideView
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
-from asterion.bot.item_lines import rarity_emoji
+from asterion.bot.item_lines import level_suffix, rarity_emoji
 from asterion.bot.region_npcs import REFUGES
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
@@ -118,12 +118,18 @@ def render_side(view: SideView) -> Screen:
                     reward_line("✨", f"{number(xp)} XP"),
                     reward_line("🪙", f"{number(crowns)} Coroas"),
                     *(
-                        [reward_line(rarity_emoji(view.item[0]), view.item[1])]
+                        [
+                            reward_line(rarity_emoji(view.item[0]), view.item[1])
+                            + level_suffix(view.item[1], 10 * side.region_number(view.mission))
+                        ]
                         if view.item
                         else []
                     ),
                     *(
-                        [reward_line(consumable_emoji(view.potion), view.potion)]
+                        [
+                            reward_line(consumable_emoji(view.potion), view.potion)
+                            + level_suffix(view.potion)
+                        ]
                         if view.potion
                         else []
                     ),

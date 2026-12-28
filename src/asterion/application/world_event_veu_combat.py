@@ -278,8 +278,9 @@ class EngineRoundSimulator:
         """Efeito do Consumível, medido pelo motor sobre o estado inicial.
 
         Roda ``use_combat_consumable`` (o mesmo do Desbravar) numa instância solo e devolve o que
-        mudou: Cura 22% e Proteção 20% do HP Máximo, Purificação (1 efeito/pilha), Antídoto (todas
-        as pilhas de 1 DoT), Dissipador (buff de ATQ do inimigo) e Resguardo (1 carga, 2 turnos).
+        mudou: Cura e Proteção (a força vem do Grau), Purificação (1 efeito/pilha), Antídoto (todas
+        as pilhas de 1 DoT), Dissipador (buff de ATQ do inimigo) e Resguardo (cargas do
+        Grau, 2 turnos).
         Quando há mais de um alvo possível, vale o primeiro da ordem do motor. Não conta nas
         métricas de participação.
         """
@@ -337,7 +338,12 @@ class EngineRoundSimulator:
             if updated.fighters[_ACTOR].ward_charges > 0:
                 results.append(
                     vc.SupportResult(
-                        who, who, "ward", barrier_turns=WARD_DURATION, credited=False
+                        who,
+                        who,
+                        "ward",
+                        updated.fighters[_ACTOR].ward_charges,
+                        WARD_DURATION,
+                        credited=False,
                     )
                 )
         if event.healed > 0:

@@ -11,7 +11,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from asterion.domain.altos_colossus import configure_colossus_lair
-from asterion.domain.balance import apply_boss_pressure
+from asterion.domain.balance import apply_boss_pressure, belt_attack
 from asterion.domain.campaign_combat import campaign_boss_multipliers
 from asterion.domain.combat import Combat
 from asterion.domain.combat_math import StatMultipliers
@@ -108,6 +108,7 @@ def lair_encounter_specs(
     boss, level = _LAIR_BOSS[family_id]
     scale = campaign_boss_multipliers(initial_group_size)
     hp, attack = _LAIR_FACTORS[family_id][initial_group_size - 1]
+    attack *= belt_attack(level)
     factors = StatMultipliers(scale.hp * hp, scale.attack * attack, Decimal(1), Decimal(1))
     return (CreatureCombatantSpec(boss, level, "enemy", stat_multipliers=factors),)
 
