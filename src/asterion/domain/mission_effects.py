@@ -32,21 +32,19 @@ COLOSSO_DURATION = 2
 REGENTE_DAMAGE = D("1.25")
 
 EFFECT_TEXT: Mapping[str, str] = {
-    VIGIA: "o 1º golpe recebido causa 15% menos",
-    MATRIARCA: "+12% de dano em alvo com qualquer efeito negativo",
-    ARCONTE: "+6% de Precisão nos 3 primeiros turnos",
-    MATRIZ: "a cada 3 turnos seus, cura 1% do HP",
-    COLOSSO: "na 1ª vez com 30% de HP ou menos, Barreira de 2% do HP por 2 turnos",
-    REGENTE: "depois de Defender, o próximo golpe causa +25% de dano",
+    VIGIA: "O primeiro golpe que você recebe na luta causa 15% menos dano.",
+    MATRIARCA: "Seus golpes causam 12% mais dano em alvos com qualquer efeito negativo.",
+    ARCONTE: "Nos seus 3 primeiros turnos da luta, você tem +6% de Precisão.",
+    MATRIZ: "A cada 3 turnos seus, você recupera 1% do HP máximo.",
+    COLOSSO: (
+        "Na primeira vez que o seu HP chega a 30% ou menos, você ganha uma Barreira de 2% do "
+        "HP máximo por 2 turnos."
+    ),
+    REGENTE: "Depois de Defender, o seu próximo golpe causa 25% mais dano.",
 }
 
 
 ONE_EFFECT_NOTE = "Só vale 1 efeito de missão por vez: o do item equipado de maior nível."
-
-
-def effect_line(effect_id: str) -> str:
-    """Linha de tela do efeito."""
-    return f"Efeito: {EFFECT_TEXT[effect_id]}."
 
 
 def mission_effect_of(payload: Mapping[str, Any]) -> str | None:

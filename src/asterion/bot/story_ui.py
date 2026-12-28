@@ -16,7 +16,7 @@ from asterion.bot.contracts_ui import mission_text, progress_lines
 from asterion.bot.creation_ui import Screen
 from asterion.bot.dungeon_ui import family_key
 from asterion.bot.equipment_ui import render_equipment_detail
-from asterion.bot.item_lines import rarity_emoji, stat_parts
+from asterion.bot.item_lines import rarity_emoji
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
     back_home,
@@ -111,17 +111,7 @@ def _level_notice(act: int, item) -> str | None:
 
 
 def _render_items(view: StoryView, title: str, narration: list[str]) -> Screen:
-    """Os 3 itens, cada um com os atributos que o Inventário mostra."""
-    parts = [title, *narration]
-    for item in view.items:
-        stats = [
-            field(emoji, label, value)
-            for emoji, label, value in stat_parts(item.contribution, attack_icon="🗡️")
-        ]
-        head = f"{rarity_emoji(item.rarity)} <b>{escape(item.name, quote=False)}</b>"
-        notice = _level_notice(view.act, item)
-        effect = [f"🌟 <b>{escape(item.special_line)}</b>"] if item.special_line else []
-        parts.append("\n".join((head, *stats, *effect, *([notice] if notice else []))))
+    """Os 3 itens só nos botões: atributos e efeito ficam no detalhe de cada um."""
     # A joia é acessório nos atos ímpares e artefato nos pares.
     emojis = ("⚔️", "🛡️", "💍" if view.act % 2 else "🔮")
     rows = [
@@ -129,19 +119,19 @@ def _render_items(view: StoryView, title: str, narration: list[str]) -> Screen:
         for index, (emoji, item) in enumerate(zip(emojis, view.items, strict=True))
     ]
     image = _image(view.act, story.ITEM_SCREEN)
-    return Screen(blocks(*parts), image, keyboard(*rows, home()), "HTML")
+    return Screen(blocks(title, *narration), image, keyboard(*rows, home()), "HTML")
 
 
 def render_story_item(view: StoryView, index: int) -> Screen:
     """Detalhe igual ao do Inventário, com Escolher no lugar das ações de dono."""
     detail = render_equipment_detail(
-        EquipmentDetailView(view.character_id, 0, 0, view.items[0]), context="s"
+        EquipmentDetailView(view.character_id, 0, 0, view.items[0]),
+        context="s",
+        notice=_level_notice(view.act, view.items[0]),
     )
     take = button("✅ Escolher Item", f"story:take:{view.version}:{index}")
-    notice = _level_notice(view.act, view.items[0])
     return replace(
         detail,
-        text=f"{detail.text}\n\n{notice}" if notice else detail.text,
         image_key=story_art_key(view.act, "item") or _image(view.act, story.ITEM_SCREEN),
         keyboard=keyboard([take], *back_home(CB_TALK)),
     )

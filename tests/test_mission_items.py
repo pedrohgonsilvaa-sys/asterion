@@ -14,7 +14,7 @@ from asterion.bot.story_ui import render_story, render_story_item
 from asterion.domain import side_missions as side
 from asterion.domain.equipment_special import special_label
 from asterion.domain.item_descriptions import equipment_description
-from asterion.domain.mission_effects import EFFECT_TEXT, mission_effect_of
+from asterion.domain.mission_effects import EFFECT_TEXT, ONE_EFFECT_NOTE, mission_effect_of
 from asterion.domain.professions import equipment_profession
 from asterion.domain.region_hubs import REGION_HUBS
 from asterion.domain.regional_equipment import (
@@ -71,7 +71,7 @@ def test_act_items_are_usable_epic_and_share_the_effect(act, character_class):
             assert identity is not WeaponIdentity.SHIELD
             assert armor_class_of(slot=armor["slot"], template_id=armor["template_id"]) == "leve"
             assert jewel["slot"] == ("Acessório" if act % 2 else "Artefato")
-            assert special_label(jewel).startswith("Efeito: ")
+            assert special_label(jewel) == EFFECT_TEXT[mission_effect_of(jewel)]
 
 
 def test_the_six_sets_are_complete_and_leak_nowhere():
@@ -163,10 +163,18 @@ async def test_choice_at_the_end_of_every_act(database, act):
         )
     offer = await service.deliver(ACTOR, 0)
     drawn = render_story(offer)
-    assert drawn.text.count("🌟 <b>Efeito: ") == 3 and _visible(drawn) <= 1024
+    # Os itens ficam só nos botões; o texto fecha com a fala do líder.
+    assert "🌟" not in drawn.text and "🟣" not in drawn.text and "\n\n— " in drawn.text
+    assert _visible(drawn) <= 1024
+    labels = [row[0].text for row in drawn.keyboard.inline_keyboard[:3]]
+    assert all(item.name in label for item, label in zip(offer.items, labels, strict=True))
     one = await service.reward_item(ACTOR, offer.version, 2)
     detail = render_story_item(one, 2)
-    assert "Só vale 1 efeito" in detail.text and _visible(detail) <= 1024
+    effect = detail.text.index("🌟 <b>")
+    assert detail.text.rindex("🗡️", 0, effect) < effect < detail.text.index("📈")
+    assert detail.text.endswith(f"<i>• {ONE_EFFECT_NOTE}</i>") and _visible(detail) <= 1024
+    # O aviso de Nível do Ato 2 em diante fica no detalhe, antes da regra do efeito.
+    assert (f"Equipa no Nv. {10 * act}" in detail.text) is (act > 1)
     await service.take(ACTOR, offer.version, 2)
     async with sessions() as session:
         item = await session.scalar(

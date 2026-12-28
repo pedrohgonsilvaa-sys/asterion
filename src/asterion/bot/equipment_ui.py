@@ -43,7 +43,7 @@ from asterion.domain.item_descriptions import (
     rune_description,
 )
 from asterion.domain.item_names import display_name, rune_emoji, rune_title
-from asterion.domain.mission_effects import ONE_EFFECT_NOTE
+from asterion.domain.mission_effects import EFFECT_TEXT, ONE_EFFECT_NOTE
 
 SLOT_PRESENTATION = (
     (EquipmentSlot.PRINCIPAL, "Arma Principal", "🗡️", "p"),
@@ -211,7 +211,9 @@ def _default_description(item) -> str | None:
     return EQUIPMENT_SLOT_DESCRIPTIONS.get(item.slot.value)
 
 
-def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Screen:
+def render_equipment_detail(
+    view: EquipmentDetailView, *, context: str, notice: str | None = None
+) -> Screen:
     """Detalhe aprovado: ações somente Trocar, Desequipar, Favoritar e Retornar.
 
     Runas, Encantamento, Aprimoramento e Desmontagem pertencem ao fluxo da Forja e
@@ -235,6 +237,10 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     ]
     if stats:
         parts.append("\n".join(stats))
+    # Efeito de missão logo abaixo dos atributos; a regra de 1 por vez fecha a tela.
+    mission_effect = item.special_line in EFFECT_TEXT.values()
+    if mission_effect:
+        parts.append(f"🌟 <b>{escape(item.special_line)}</b>")
     for rune in item.runes:
         family = str(rune.get("family") or "")
         attribute = rune_family_attribute(family, rune.get("grade"))
@@ -277,10 +283,8 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     if item.bound:
         facts.append(_field("🔗", "Vínculo", "Vinculado"))
     parts.append("\n".join(facts))
-    if item.special_line:
+    if item.special_line and not mission_effect:
         parts.append(f"🌟 <b>{escape(item.special_line)}</b>")
-        if item.special_line.startswith("Efeito:"):
-            parts.append(f"<i>{ONE_EFFECT_NOTE}</i>")
     for ability in item.special_abilities:
         heading = f"🌟 <b>{escape(str(ability.get('name', '')))}</b>"
         if ability.get("type"):
@@ -289,6 +293,10 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
         if ability.get("description"):
             text.append(f"\n<i>{escape(str(ability['description']))}</i>")
         parts.append("\n".join(text))
+    if notice:
+        parts.append(notice)
+    if mission_effect:
+        parts.append(f"<i>• {ONE_EFFECT_NOTE}</i>")
 
     version = view.combat_configuration_version
     token = item.item_instance_id.hex

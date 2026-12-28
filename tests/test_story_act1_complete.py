@@ -172,7 +172,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
     assert "Alda, a Guardiã" in shown[-1].text
     await tap("🌇 Câmara do Poente")
     text = await tap("✅ Concluir Missão")
-    assert "Três coisas esperam" in text and text.count("🟣") == 3 and "XP" not in text
+    assert "Três coisas esperam" in text and "🟣" not in text and "XP" not in text
     weapon, armor, jewel, menu = labels()
     # Só espadas (a proficiência dele) e armadura pesada (a classe de armadura dele).
     swords = usable_weapons("vigia", "sentinela", frozenset({ProficiencyFamily.SWORDS}))
