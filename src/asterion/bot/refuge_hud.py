@@ -64,7 +64,7 @@ class RefugeHudLoader:
             except ContractError:
                 views = ()
             contracts = hud_missions.contract_lines(views)
-        return hud_missions.missions_block([main] if main else [], others, contracts)
+        return hud_missions.missions_block(main, others, contracts)
 
     async def __call__(self, actor: int, *, now: datetime | None = None) -> RefugeHud:
         moment = now or datetime.now(UTC)
