@@ -26,8 +26,9 @@ from asterion.domain import combat as engine
 from asterion.domain.balance import GUILD_FALLEN_DAMAGE
 from asterion.domain.combat import Combat
 
-# (action id, internal key of the target or None)
-Choice = tuple[str, str | None]
+# (action id, internal key of the target or None); a flask also carries the chosen effect:
+# ("consumable:<item id>", target, effect id or None)
+Choice = tuple[str | None, ...]
 
 
 def standing(state: Combat) -> tuple[str, ...]:
@@ -53,8 +54,16 @@ def valid_choice(state: Combat, fighter_key: str, choice: Choice) -> bool:
     """Whether the engine would accept this action right now."""
     if fighter_key not in standing(state):
         return False
-    action, target = choice
+    action, target = choice[:2]
     seated = seat(state, fighter_key)
+    if action.startswith(engine.CONSUMABLE_ACTION):
+        return engine.combat_consumable_usable(
+            seated,
+            action.removeprefix(engine.CONSUMABLE_ACTION),
+            target_id=target,
+            effect_id=choice[2] if len(choice) > 2 else None,
+            actor_key=fighter_key,
+        )
     tried = engine.act(seated, action, target_id=target, actor_key=fighter_key)
     return tried.version != seated.version
 
@@ -143,8 +152,13 @@ def _resolve_one(state: Combat, key: str, choice: Choice | None, opening) -> Non
             state.fighters[key] = fallen
 
 
-def _commit(state: Combat, key: str, action_id: str, target: str | None) -> bool:
+def _commit(
+    state: Combat, key: str, action_id: str, target: str | None, effect: str | None = None
+) -> bool:
     """What ``combat.act`` does for one action, without moving the turn."""
+    if action_id.startswith(engine.CONSUMABLE_ACTION):
+        item_id = action_id.removeprefix(engine.CONSUMABLE_ACTION)
+        return engine.commit_round_consumable(state, key, item_id, target, effect)
     action = engine.player_actions_for(state, key).get(action_id)
     removal_plan: tuple[tuple[str, str], ...] = ()
     targets: tuple[str, ...] = ()

@@ -37,6 +37,7 @@ from asterion.bot.combat_duel_hud import (
 from asterion.bot.combat_ui import consumable_block, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.equipment_ui import RARITY_ICON
+from asterion.bot.item_lines import level_suffix
 from asterion.bot.prologue_ui import art_label, class_emoji
 from asterion.bot.ui_format import NEXT_LABEL, PREVIOUS_LABEL, back_home, page_bounds, page_nav
 from asterion.bot.ui_format import rewards as rewards_block
@@ -80,7 +81,6 @@ _ERRORS = {
     "consumable_cooldown": "Consumível em recarga: aguarde uma oportunidade.",
     "consumable_useless": "Sua vida já está cheia.",
     "consumable_no_target": "Esse Consumível não tem efeito para remover agora.",
-    "consumable_limit": "Limite de 3 Consumíveis nesta luta atingido.",
 }
 
 
@@ -632,17 +632,20 @@ def _reward_lines(reward: dict) -> list[str]:
     if reward.get("crowns"):
         lines.append(f"🪙 <code>{_fmt(int(reward['crowns']))} Coroas</code>")
     totals: dict[str, int] = {}
+    levels: dict[str, int | None] = {}
     for item in reward.get("items", ()):
+        levels[item["name"]] = item.get("item_level")
         totals[item["name"]] = totals.get(item["name"], 0) + int(item["quantity"])
     lines.extend(
         f"{material_emoji(name, '📦')} <code>{quantity} {escape(pluralize_item(name, quantity))}"
-        "</code>"
+        f"</code>{level_suffix(name, levels[name])}"
         for name, quantity in totals.items()
     )
     equipment = reward.get("equipment")
     if isinstance(equipment, dict):
         icon = RARITY_ICON.get(equipment["rarity"], "🎁")
-        lines.append(f"{icon} <code>{escape(equipment['name'])}</code>")
+        level = level_suffix(equipment["name"], equipment.get("item_level"))
+        lines.append(f"{icon} <code>{escape(equipment['name'])}</code>{level}")
     if reward.get("recipe_name"):
         lines.append(f"📜 <code>{escape(reward['recipe_name'])}</code> (Receita)")
     return lines

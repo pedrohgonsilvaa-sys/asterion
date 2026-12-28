@@ -3,7 +3,7 @@
 import base64
 from dataclasses import replace
 from decimal import Decimal, localcontext
-from html import escape
+from html import escape, unescape
 from uuid import UUID
 
 from aiogram.filters.callback_data import CallbackData
@@ -44,6 +44,7 @@ from asterion.domain.consumables import (
     CONSUMABLE_CATALOG,
     ConsumableFamily,
     definition,
+    percent,
 )
 from asterion.domain.item_names import consumable_emoji, consumable_short_name
 
@@ -499,13 +500,25 @@ def _consumable_summary(item_id: str) -> str:
     item = definition(item_id)
     if item is None:
         return ""
+    heal = percent(item.heal_fraction)
+    dispels, wards = item.dispel_count, item.ward_charges
     return {
-        ConsumableFamily.HEALING: "❤️ Recupera 22% do HP Máximo",
-        ConsumableFamily.PURIFICATION: "✨ Remove 1 Efeito Negativo e cura 10%",
-        ConsumableFamily.ANTIDOTE: "☣️ Remove 1 DoT inteiro e cura 10%",
-        ConsumableFamily.PROTECTION: "🔰 Barreira 20% do HP Máximo (2T)",
-        ConsumableFamily.DISPELLER: "💨 Remove 1 Efeito Positivo do inimigo",
-        ConsumableFamily.WARDING: "🛡️ Bloqueia 1º Efeito Negativo (2T)",
+        ConsumableFamily.HEALING: f"❤️ Recupera {heal} do HP Máximo",
+        ConsumableFamily.PURIFICATION: f"✨ Remove 1 Efeito Negativo e cura {heal}",
+        ConsumableFamily.ANTIDOTE: f"☣️ Remove 1 DoT inteiro e cura {heal}",
+        ConsumableFamily.PROTECTION: (
+            f"🔰 Barreira {percent(item.barrier_fraction)} do HP Máximo (2T)"
+        ),
+        ConsumableFamily.DISPELLER: (
+            f"💨 Remove até {dispels} Efeitos Positivos do inimigo"
+            if dispels > 1
+            else "💨 Remove 1 Efeito Positivo do inimigo"
+        ),
+        ConsumableFamily.WARDING: (
+            f"🛡️ Bloqueia {wards} Efeitos Negativos (2T)"
+            if wards > 1
+            else "🛡️ Bloqueia 1º Efeito Negativo (2T)"
+        ),
     }.get(item.family, "")
 
 
@@ -517,7 +530,7 @@ def consumable_block(item_id: str, name: str, quantity: int) -> str:
         for part in (
             f"{emoji} <b>{escape(consumable_short_name(name))}</b>",
             _consumable_summary(item_id),
-            f"📦 <b>Quantidade</b> · <code>{quantity}</code>",
+            f"🎒 <b>No Cinto</b> · <code>{quantity}</code>",
         )
         if part
     )
@@ -569,6 +582,11 @@ def _choice_name_and_state(
     return name, f"{selected.remaining}T"
 
 
+def consumable_choice_name(state: Combat, item_id: str, target_id: str, effect_id: str) -> str:
+    """Nome do efeito que o frasco vai tirar, sem marcação (vai no texto de um botão)."""
+    return unescape(_choice_name_and_state(state, item_id, target_id, effect_id)[0])
+
+
 def _effect_display_name(state: Combat, target_id: str, selection: str) -> str:
     if selection.startswith("dot:"):
         return escape(
@@ -581,6 +599,16 @@ def _effect_display_name(state: Combat, target_id: str, selection: str) -> str:
     effect_id = selection.removeprefix("effect:")
     actions = state.enemy_actions if target_id != "player" else state.player_actions
     action = actions.get(effect_id)
+    if action is None and state.pvp_mode:
+        # Entre jogadores o efeito pode vir das Artes de qualquer lutador.
+        action = next(
+            (
+                found
+                for key in state.fighters
+                if (found := player_actions_for(state, key).get(effect_id)) is not None
+            ),
+            None,
+        )
     return escape(action.name if action is not None else "Efeito")
 
 
@@ -601,14 +629,11 @@ def _render_consumable_selection(view: CombatView) -> Screen:
         lines = [
             "🧪 <b>Consumíveis</b>",
             "",
-            "<i>Escolha o consumível que vai usar agora. Cada um gasta a sua ação e tem "
-            "um limite de usos por luta.</i>",
+            "<i>Escolha o frasco que vai usar agora. Cada um gasta a sua ação, e só vale o "
+            "que está no seu Cinto.</i>",
             "",
             *([f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>", ""] if pages > 1 else []),
         ]
-        budget = int(getattr(view, "consumable_budget_limit", 0) or 0)
-        if budget:
-            lines.extend([f"🏥 <b>Usos</b> · <code>{state.consumable_uses}/{budget}</code>", ""])
         if view.consumable_notice:
             lines.extend([escape(view.consumable_notice), ""])
         quantities = dict(view.consumable_quantities)

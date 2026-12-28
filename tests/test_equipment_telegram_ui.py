@@ -276,12 +276,14 @@ def test_equipment_root_shows_four_slots_per_page():
         "<b>🛡️ Equipamentos</b>\n\n<i>Cada peça que você carrega conta um pedaço da estrada"
     )
     assert "📄 <b>Página</b> · <code>1/2</code>" in screen.text
-    assert "✋ <b>Principal:</b>\n⭐⚪️ Adaga\n🗡️ <code>+6 ATQ</code>" in screen.text
+    assert "✋ <b>Principal:</b>\n⭐⚪️ Adaga\n📈 <b>Nível</b> · <code>" in screen.text
     assert (
-        "🤚 <b>Secundária:</b>\n🔵 Espada Curta +1\n🗡️ <code>+9 ATQ</code> · 💨 <code>+2 AGI</code>"
+        "🤚 <b>Secundária:</b>\n🔵 Espada Curta +1\n📈 <b>Nível</b> · <code>"
     ) in screen.text
+    assert "🗡️ <code>+9 ATQ</code> · 💨 <code>+2 AGI</code>" in screen.text
     assert (
-        "🪖 <b>Cabeça:</b>\n⚪️ Elmo de Cinza\n❤️ <code>+8 HP</code> · 🛡️ <code>+3 DEF</code>"
+        "🪖 <b>Cabeça:</b>\n⚪️ Elmo de Cinza\n📈 <b>Nível</b> · <code>3</code>\n"
+        "❤️ <code>+8 HP</code> · 🛡️ <code>+3 DEF</code>"
     ) in screen.text
     assert "🥋 <b>Torso:</b>\n🔵 Gibão do Caminhante +3" in screen.text
     assert "+0" not in screen.text
@@ -299,11 +301,15 @@ def test_equipment_root_shows_four_slots_per_page():
     second = render_equipment_root(view, 1)
     assert "📄 <b>Página</b> · <code>2/2</code>" in second.text
     assert (
-        "🧤 <b>Mãos:</b>\n⚪️ Luvas de Cinza\n💨 <code>+3 AGI</code>\n💥 <code>+1% Crítico</code>"
+        "🧤 <b>Mãos:</b>\n⚪️ Luvas de Cinza\n📈 <b>Nível</b> · <code>3</code>\n"
+        "💨 <code>+3 AGI</code>\n💥 <code>+1% Crítico</code>"
     ) in second.text
     assert "🥾 <b>Pés:</b>\n🚫 Vazio" in second.text
     assert "💍 <b>Acessório:</b>\n🚫 Vazio" in second.text
-    assert "🔮 <b>Artefato:</b>\n⚪️ Orbe do Ocaso\n🎯 <code>+2% Precisão</code>" in second.text
+    assert (
+        "🔮 <b>Artefato:</b>\n⚪️ Orbe do Ocaso\n📈 <b>Nível</b> · <code>3</code>\n"
+        "🎯 <code>+2% Precisão</code>"
+    ) in second.text
     assert [b.callback_data for b in _buttons(second)] == [
         "eq:s:m:4", "eq:s:f:4", "eq:s:a:4", "eq:s:r:4", "eq:r", "character:root", "menu:back",
     ]  # fmt: skip

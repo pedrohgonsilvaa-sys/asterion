@@ -16,7 +16,7 @@ from asterion.bot.contracts_ui import mission_text, progress_lines
 from asterion.bot.creation_ui import Screen
 from asterion.bot.dungeon_ui import family_key
 from asterion.bot.equipment_ui import render_equipment_detail
-from asterion.bot.item_lines import rarity_emoji, stat_parts
+from asterion.bot.item_lines import level_line, level_suffix, rarity_emoji, stat_parts
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
     back_home,
@@ -119,7 +119,7 @@ def _render_items(view: StoryView, title: str, narration: list[str]) -> Screen:
             for emoji, label, value in stat_parts(item.contribution, attack_icon="🗡️")
         ]
         head = f"{rarity_emoji(item.rarity)} <b>{escape(item.name, quote=False)}</b>"
-        notice = _level_notice(view.act, item)
+        notice = _level_notice(view.act, item) or level_line(item.item_level)
         parts.append("\n".join((head, *stats, *([notice] if notice else []))))
     # A joia é acessório nos atos ímpares e artefato nos pares.
     emojis = ("⚔️", "🛡️", "💍" if view.act % 2 else "🔮")
@@ -254,7 +254,11 @@ def render_story(view: StoryView) -> Screen:
         lines = [
             reward_line("✨", f"{number(xp)} XP"),
             reward_line("🪙", f"{number(crowns)} Coroas"),
-            *(reward_line(rarity_emoji(item.rarity), item.name) for item in view.items),
+            *(
+                reward_line(rarity_emoji(item.rarity), item.name)
+                + level_suffix(item.name, item.item_level)
+                for item in view.items
+            ),
         ]
         parts.append("\n".join(lines))
     if view.screen == story.LAIR_SCREEN:

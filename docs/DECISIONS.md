@@ -206,3 +206,23 @@ O autor deixou a escolha com o Claude ("pode fazer o que você achar melhor").
 - O equipamento que cai sorteia a raridade: 20% Raro, 60% Épico, 19% Lendário, 1% Mítico. Peça de Torso não tem Mítico (GDD §24.6): o sorteio Mítico dá Lendário.
 - A Receita aprendida do Flagelo fabrica Épico, Lendário (Ofício 16) e Mítico (Ofício 26); Torso só Épico e Lendário. Custos do GDD §49.11.
 - Fator da taxa em Coroas do Mítico: 1,50 (decisão do autor; o GDD não definia).
+
+## 2026-12-28 — Itens, cinto de frascos e Ofícios v0.2.0 (aprovada inteira)
+
+O autor aprovou a proposta `docs/specs/ASTERION_ITENS_CINTO_E_OFICIOS_v0.2.0_PARA_APROVACAO.md` inteira. Ela é programada em etapas (§10). **Etapa 1, programada:**
+
+- Cinto com 3 espaços (o banco aceita até 10; o que abre espaços vem na etapa 2). O limite de frascos da luta é o cinto. Usar gasta o turno e não vale em dois turnos seguidos, como antes.
+- O jogador monta uma vez. O cinto se enche com a bolsa quando a luta termina e no Descansar; na Masmorra, entre as lutas; no Flagelo e na Ruptura, depois de uma derrota. Falta frasco: espaço vazio e aviso, sem troca automática.
+- A força e o nível exigido vêm da Região do frasco (tabelas do §2, em `domain/consumables.py`).
+- Entre jogadores: até 3 frascos por luta, só 1 de cura; cura e Barreira valem 50%; o frasco usado é gasto, também na Arena.
+- Todo item que exige nível mostra "Nível"; quem está abaixo lê "Requer nível N".
+
+Escolhas de implementação, que a proposta não detalhava:
+
+- Quem nunca montou o cinto recebe a montagem automática: as Poções de Cura mais fortes que o nível permite. Assim ninguém entra em luta com o cinto vazio sem querer.
+- O Juramento inteiro (3 etapas) conta como uma luta só, e a Ruptura também: o cinto não se enche entre as etapas ou os Núcleos.
+- Sair do Flagelo encerra a luta daquele jogador, então o cinto se enche, como na derrota (a espera para voltar é a mesma).
+- Ajuste mínimo dos Chefes (§10): as poções das Regiões altas curam mais, então o ATQ do Chefe sobe na mesma medida (`balance.belt_attack`): +0% na Região 1 até +18% na 6 em covis e Juramento, e metade disso na Expedição. Nas Masmorras da Região 2 em diante, quem entra sozinho enfrenta inimigos com +30% de ATQ (`balance.DUNGEON_BELT_SOLO_ATTACK`), porque o cinto se enche entre as salas; em grupo nada muda. Os números finos ficam para o balanceamento geral.
+- Nenhum dado existente é convertido: as poções continuam na bolsa, e a migração `20261228_0091` só cria colunas.
+
+**Substitui:** os limites de 3 por luta e de 6 na Masmorra; a proibição de consumíveis em PvP; a Poção de Cura fixa em 22%; a decisão de 2026-12-15 de esconder o Nível na recompensa da Masmorra. O limite de 1 Poção de Vigor por dia, os níveis de Ofício 10/16/26 e o vínculo por material só mudam nas etapas 2 e 3.

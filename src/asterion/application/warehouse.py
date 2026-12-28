@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.belt import emptied
 from asterion.application.combat_configuration_guard import (
     CombatConfigurationLocked,
     lock_for_combat_configuration_mutation,
@@ -161,6 +162,7 @@ class WarehouseView:
     source_id: UUID | None = None
     inventory_capacity: int = INVENTORY_CAPACITY
     warehouse_capacity: int = WAREHOUSE_CAPACITY
+    character_level: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +196,7 @@ class WarehouseService:
             return WarehouseView(
                 kind="warehouse_root",
                 character_id=character.id,
+                character_level=character.level,
                 accessible=safe is not None,
                 location=safe[1] if safe else None,
                 inventory_used=sum(counts.values()),
@@ -260,6 +263,7 @@ class WarehouseService:
             return WarehouseView(
                 kind="warehouse_inventory_sources",
                 character_id=character.id,
+                character_level=character.level,
                 accessible=True,
                 location=safe[1],
                 inventory_used=sum(counts.values()),
@@ -291,6 +295,7 @@ class WarehouseService:
             return WarehouseView(
                 kind="warehouse_quantity",
                 character_id=character.id,
+                character_level=character.level,
                 accessible=True,
                 location=safe[1],
                 inventory_used=sum(counts.values()),
@@ -354,6 +359,7 @@ class WarehouseService:
             return WarehouseView(
                 kind="warehouse_operation",
                 character_id=character.id,
+                character_level=character.level,
                 accessible=True,
                 location=safe[1],
                 inventory_used=sum(counts.values()),
@@ -434,6 +440,7 @@ class WarehouseService:
             return WarehouseView(
                 kind="warehouse_operation",
                 character_id=character.id,
+                character_level=character.level,
                 accessible=True,
                 location=safe[1] if safe else None,
                 inventory_used=sum(counts.values()),
@@ -566,7 +573,7 @@ class WarehouseService:
             stack.quantity = leftover
             session.add(stack)
         record.quantity -= amount
-        if record.quantity == 0:
+        if record.quantity == 0 and emptied(record):
             await session.delete(record)
 
     async def _stack_plan(self, session, character_id, direction, kind, record, amount):

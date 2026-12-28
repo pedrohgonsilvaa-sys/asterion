@@ -107,7 +107,6 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
         ("material.confins.po_referencia", 3_500),
     )
     assert DUNGEON_RULES.vigor == 1
-    assert DUNGEON_RULES.consumable_limit == 6
     assert catalyst_material_id(60).endswith("catalisador_elite_vi")
     assert fragment_material_id(60).endswith("fragmento_aprimoramento_vi")
 

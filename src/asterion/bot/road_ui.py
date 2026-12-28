@@ -332,7 +332,6 @@ def render_road(view: RoadView) -> Screen:
                 selection_parent=view.selection_parent,
                 consumable_notice=view.consumable_notice,
                 consumable_quantities=view.consumable_quantities,
-                consumable_budget_limit=view.consumable_budget_limit,
                 ready_consumable_option=view.ready_consumable_option,
             )
         )

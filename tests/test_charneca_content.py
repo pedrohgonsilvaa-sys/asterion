@@ -486,7 +486,7 @@ async def test_charneca_hunt_defeat_recovers_at_discovered_brazier_and_persists(
         assert world.location == expected_location
         assert character.hp == 0  # derrota: tomba com 0 (v1.93)
         assert character.vigor == 99
-        assert stack.quantity == 1
+        assert stack.quantity + stack.belt_quantity == 1
         assert activity.status == "failed"
         assert await session.scalar(
             select(func.count(RewardEvent.id)).where(

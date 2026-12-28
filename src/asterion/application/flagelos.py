@@ -51,6 +51,7 @@ from asterion.application.battle_recharge import (
     blocked_turns,
     remaining_turns,
 )
+from asterion.application.belt import give_back, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.combat_configuration_guard import (
     FLAGELO_ACTIVITY_CONTENT,
@@ -117,9 +118,6 @@ CONSUMABLE_FAMILIES = (
     cons.ConsumableFamily.DISPELLER,
     cons.ConsumableFamily.WARDING,
 )
-# Máximo de Consumíveis por jogador por luta: da entrada no combate até sair (ou o Flagelo
-# morrer). Reentrar abre uma luta nova. Decisão do autor (2026-12-11).
-CONSUMABLE_LIMIT_PER_FIGHT = 3
 NOTICE_TOPIC = "flagelo.community_notice"
 # Mensagem privada com a recompensa, uma por participante pago.
 REWARD_TOPIC = "flagelo.reward_notice"
@@ -978,6 +976,8 @@ class FlageloService:
             await self._refund_open_consumable(session, event, character.id)
             self._exit(participant, now)
             await self._release_activities(session, [character.id])
+            # A luta deste jogador acabou: o cinto se enche, como na derrota.
+            await refill_belts(session, (character.id,))
             await session.flush()
             await self._mark_idle_if_empty(session, event, now)
 
@@ -1133,23 +1133,6 @@ class FlageloService:
             or item.family not in CONSUMABLE_FAMILIES
         ):
             raise FlageloError("invalid_action")
-        # Luta atual = desde a última entrada (``combat_entered_at``); uso devolvido ao sair
-        # apaga a linha, então não conta.
-        count = (
-            select(func.count())
-            .select_from(FlageloAction)
-            .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
-            .where(
-                FlageloRound.flagelo_id == event.id,
-                FlageloAction.character_id == character.id,
-                FlageloAction.action_type == "consumable",
-            )
-        )
-        if participant.combat_entered_at is not None:
-            count = count.where(FlageloAction.registered_at >= participant.combat_entered_at)
-        used_this_fight = int(await session.scalar(count) or 0)
-        if used_this_fight >= CONSUMABLE_LIMIT_PER_FIGHT:
-            raise FlageloError("consumable_limit")
         used_before = await session.scalar(
             select(FlageloAction.id)
             .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
@@ -1173,13 +1156,13 @@ class FlageloService:
             .where(
                 ConsumableStack.character_id == character.id,
                 ConsumableStack.consumable_id == item.id,
-                ConsumableStack.quantity > 0,
+                ConsumableStack.belt_quantity > 0,
             )
             .with_for_update()
         )
         if stack is None:
             raise FlageloError("no_consumable")
-        stack.quantity -= 1
+        stack.belt_quantity -= 1
 
     @staticmethod
     async def _refund_open_consumable(session, event, character_id: UUID) -> None:
@@ -1199,22 +1182,7 @@ class FlageloService:
         if found is None:
             return
         action = found[0]
-        stack = await session.scalar(
-            select(ConsumableStack)
-            .where(
-                ConsumableStack.character_id == character_id,
-                ConsumableStack.consumable_id == action.target_ref,
-            )
-            .with_for_update()
-        )
-        if stack is None:
-            session.add(
-                ConsumableStack(
-                    character_id=character_id, consumable_id=action.target_ref, quantity=1
-                )
-            )
-        else:
-            stack.quantity = min(99, stack.quantity + 1)
+        await give_back(session, character_id, action.target_ref)
         await session.delete(action)
 
     @staticmethod
@@ -1519,6 +1487,9 @@ class FlageloService:
                         self._exit(participant, now, idle=True)
                         released.append(participant.character_id)
         await self._release_activities(session, released)
+        await refill_belts(
+            session, [p.character_id for p in participants if not p.in_combat]
+        )
         return outcome.history
 
     @staticmethod
@@ -1631,10 +1602,12 @@ class FlageloService:
                 )
             ).all()
         )
+        fighting = [p.character_id for p in participants if p.in_combat]
         for participant in participants:
             if participant.in_combat:
                 participant.in_combat = False
         await self._release_activities(session, [p.character_id for p in participants])
+        await refill_belts(session, fighting)
         eligible = [p for p in participants if fl.is_eligible(_metrics(p))]
         names = {
             row.id: row.name
@@ -1908,6 +1881,7 @@ class FlageloService:
             "template_id": template_id,
             "name": template.name,
             "rarity": rarity,
+            "item_level": instance["item_level"],
             "slot": template.slot,
             "item_id": str(instance_id),
         }
@@ -2242,12 +2216,12 @@ class FlageloService:
             return action.target_mode if action is not None else None
 
     async def consumable_options(self, actor: int) -> list[tuple[str, str, int]]:
-        """Consumíveis do personagem que o combate do Flagelo aceita: (id, nome, quantidade)."""
+        """Consumíveis do cinto que o combate do Flagelo aceita: (id, nome, quantidade)."""
         async with self.sessions() as session:
             character = await self._character(session, actor)
             rows = await session.execute(
-                select(ConsumableStack.consumable_id, ConsumableStack.quantity).where(
-                    ConsumableStack.character_id == character.id, ConsumableStack.quantity > 0
+                select(ConsumableStack.consumable_id, ConsumableStack.belt_quantity).where(
+                    ConsumableStack.character_id == character.id, ConsumableStack.belt_quantity > 0
                 )
             )
             options = []

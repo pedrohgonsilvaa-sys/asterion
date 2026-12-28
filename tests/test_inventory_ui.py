@@ -33,13 +33,14 @@ def test_protection_detail_matches_player_facing_source_without_floor():
     assert "<i>" in screen.text
     assert "🏷️ <b>Tipo</b> · <code>Consumível</code>" in screen.text
     # v1.4: efeito e alvo vivem só na descrição, com o efeito em negrito.
-    assert "<b>cria em você uma Barreira de 20% do seu HP Máximo por 2 turnos</b>" in screen.text
+    assert "<b>cria em você uma Barreira de 22% do seu HP Máximo por 2 turnos</b>" in screen.text
     assert "🔰 <b>Barreira</b>" not in screen.text and "🎯 <b>Alvo</b>" not in screen.text
     assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
-    assert "⚔️ <b>Uso</b> · <code>Combate PvE</code>" in screen.text
+    assert "⚔️ <b>Uso</b> · <code>Combate</code>" in screen.text
+    assert "📈 <b>Nível</b> · <code>11</code>" in screen.text
     assert "floor(" not in screen.text
     assert "Usar" not in [button.text for row in screen.keyboard.inline_keyboard for button in row]
-    assert _callbacks(screen) == ["inventory:back", "menu:back"]
+    assert _callbacks(screen) == ["belt:root", "inventory:back", "menu:back"]
 
 
 def test_all_seven_families_resolve_names_grades_and_context_in_details():
@@ -393,7 +394,8 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
         ["🛡️ Equipamentos", "🧪 Consumíveis"],
         ["🧱 Materiais", "🔷 Runas"],
         ["✨ Encantamentos", "📖 Receitas"],
-        ["📦 Entregas", "🗄️ Armazém"],
+        ["🧪 Cinto", "📦 Entregas"],
+        ["🗄️ Armazém"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
@@ -453,7 +455,7 @@ def test_inventory_paginates_eight_items_per_page_with_nav_above_return():
     assert "inventory:category:all:2" in _callbacks(middle)
     last = render_inventory(view, 2)
     assert _rows(last)[-3:] == [["◀️ Anterior"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
-    assert len(_rows(last)) == 8 + 4 + 3  # 8 itens, 4 filas de filtros, navegação, retorno e menu
+    assert len(_rows(last)) == 8 + 5 + 3  # 8 itens, 5 filas de filtros, navegação, retorno e menu
     assert render_inventory(view, 99).text == last.text
     assert all(len(render_inventory(view, page).text) <= 4096 for page in range(3))
 

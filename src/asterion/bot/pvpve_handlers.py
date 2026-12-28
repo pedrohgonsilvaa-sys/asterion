@@ -8,12 +8,15 @@ from aiogram import F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.types import CallbackQuery, Message
 
+from asterion.application.belt import FLASK_ACTION, BeltService
 from asterion.application.road import RoadService
 from asterion.bot.combat_timer import Tick
 from asterion.bot.combat_timer import register as register_timer
 from asterion.bot.creation_handlers import present
-from asterion.bot.pvpve_ui import PvpveCombatCallback
+from asterion.bot.pvp_flask_ui import NO_FLASK
+from asterion.bot.pvpve_ui import PvpveCombatCallback, render_fight_flasks
 from asterion.bot.road_ui import render_road
+from asterion.domain.combat import choice_state
 
 # A tela de cada jogador se relê sozinha: é assim que o movimento do rival aparece.
 REFRESH_SECONDS = 2.0
@@ -23,6 +26,7 @@ SEARCH_REFRESH_SECONDS = 1.0
 
 def pvpve_router(road: RoadService, images: dict[str, str]) -> Router:
     router = Router(name="pvpve")
+    belt = BeltService(road.sessions, road.server_id)
     router.callback_query.filter(F.message.chat.type == "private")
 
     def pvpve_timer(message: Message, activity_id: UUID):
@@ -95,6 +99,30 @@ def pvpve_router(road: RoadService, images: dict[str, str]) -> Router:
             index = callback_data.action_index
         except ValueError:
             await query.answer()
+            return
+        if index == FLASK_ACTION and callback_data.target in {"s", "r"}:
+            view = await road.resume(query.from_user.id)
+            fighting = (
+                view is not None
+                and view.combat_context == "pvpve"
+                and view.combat is not None
+                and view.combat.version == version
+            )
+            if fighting and callback_data.target == "s":
+                key = view.combat_actor_key
+                options, stock = await belt.flasks(
+                    query.from_user.id, choice_state(view.combat, key), key
+                )
+                if not options:
+                    await query.answer(NO_FLASK, show_alert=True)
+                    return
+                await query.answer()
+                await present(
+                    query.message, render_fight_flasks(view, options, stock), images, edit=True
+                )
+                return
+            await query.answer()
+            await show(query, view)
             return
         view = await road.pvpve.action_intent(
             query.from_user.id, activity_id, version, index, callback_data.target

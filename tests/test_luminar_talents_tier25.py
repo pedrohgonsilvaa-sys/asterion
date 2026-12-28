@@ -308,7 +308,7 @@ def test_egide_densa_boosts_a_consumable_barrier_when_luminar_is_the_applier():
         if event.action == "consumable:consumable.protection.vde.ii"
     )
 
-    assert event.barrier_value == D(216)  # ceil(1000 HP × 20% × 108%)
+    assert event.barrier_value == D(238)  # ceil(1000 HP × 22% × 108%)
     assert event.barrier_applied_source == (
         f"{result.fighters['player'].id}:consumable.protecao"
     )

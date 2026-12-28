@@ -21,6 +21,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import refill_belts
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_names import tagged_label
 from asterion.application.equipment_configuration import (
@@ -40,7 +41,6 @@ from asterion.application.expedition_views import (
 from asterion.application.guild_upkeep import record_treasury
 from asterion.application.oaths import OathCombatView, OathRoundInfo, OathService
 from asterion.domain.combat import Combat, combat_consumable_options
-from asterion.domain.consumables import consumable_limit
 from asterion.domain.equipment_stats import equipment_configuration_from_data
 from asterion.domain.expeditions import (
     FIGHT_LIMIT,
@@ -363,9 +363,8 @@ class ExpeditionFights:
         route = self._by_id[expedition.route_id]
         acted = member.pending_action is not None
         down = combat.fighters[member.actor_key].hp <= 0
-        limit = consumable_limit(FIGHT_CONTEXT)
         seen = viewer_combat(combat, member.actor_key, can_act=not acted and not down)
-        # O motor conta os usos do grupo; a tela e o limite são de cada personagem.
+        # O motor conta os usos do grupo; a tela é de cada personagem.
         seen.consumable_uses = member.consumable_uses
         quantities: tuple[tuple[str, int], ...] = ()
         options = ()
@@ -373,15 +372,14 @@ class ExpeditionFights:
             stacks = await session.scalars(
                 select(ConsumableStack)
                 .where(
-                    ConsumableStack.character_id == character.id, ConsumableStack.quantity > 0
+                    ConsumableStack.character_id == character.id, ConsumableStack.belt_quantity > 0
                 )
                 .order_by(ConsumableStack.consumable_id)
             )
-            quantities = tuple((row.consumable_id, row.quantity) for row in stacks.all())
+            quantities = tuple((row.consumable_id, row.belt_quantity) for row in stacks.all())
             options = combat_consumable_options(
                 seen,
                 tuple(item for item, _ in quantities),
-                budget_limit=limit,
                 actor_key=member.actor_key,
             )
         state = fight.round_state
@@ -395,7 +393,6 @@ class ExpeditionFights:
             context=FIGHT_CONTEXT,
             consumable_options=options,
             consumable_quantities=quantities,
-            consumable_budget_limit=limit,
             combat_actor_key=member.actor_key,
             round=OathRoundInfo(
                 attempt_id=fight.expedition_id,
@@ -522,16 +519,15 @@ class ExpeditionFights:
         ):
             return
         seen = viewer_combat(combat, member.actor_key, can_act=True)
-        budget = consumable_limit(FIGHT_CONTEXT) - member.consumable_uses
         if consumable is not None:
             item_id, target_id, effect_id = consumable
             owned = await session.scalar(
-                select(ConsumableStack.quantity).where(
+                select(ConsumableStack.belt_quantity).where(
                     ConsumableStack.character_id == character.id,
                     ConsumableStack.consumable_id == item_id,
                 )
             )
-            if budget <= 0 or not owned:
+            if not owned:
                 return
             intent = {"item": item_id, "target": target_id, "effect": effect_id}
         else:
@@ -540,7 +536,7 @@ class ExpeditionFights:
                 return
             intent = {"action": chosen[0], "target": chosen[1]}
         # Ensaio na cópia: uma escolha que o motor recusaria nem chega a ser registrada.
-        tried = apply_intent(seen, member.actor_key, intent, consumable_budget=budget)
+        tried = apply_intent(seen, member.actor_key, intent)
         if tried.version == seen.version:
             return
         member.pending_action = intent
@@ -561,6 +557,7 @@ class ExpeditionFights:
                 combat.fighters[row.actor_key].hp = Decimal(0)
         if all(combat.fighters[row.actor_key].hp <= 0 for row in members):
             self._finish_fight(fight, combat, "lost", now)
+            await refill_belts(session, [row.character_id for row in members])
             return
         events_from, mechanics_from = len(combat.events), len(combat.mechanic_events)
         intents = {row.actor_key: row.pending_action for row in members if row.pending_action}
@@ -574,7 +571,7 @@ class ExpeditionFights:
                 .where(
                     ConsumableStack.character_id == row.character_id,
                     ConsumableStack.consumable_id == intent["item"],
-                    ConsumableStack.quantity > 0,
+                    ConsumableStack.belt_quantity > 0,
                 )
                 .with_for_update()
             )
@@ -582,14 +579,11 @@ class ExpeditionFights:
                 intents.pop(row.actor_key)
             else:
                 stacks[row.actor_key] = stack
-        limit = consumable_limit(FIGHT_CONTEXT)
-        outcome = resolve_round(
-            combat, intents, {row.actor_key: limit - row.consumable_uses for row in members}
-        )
+        outcome = resolve_round(combat, intents)
         updated = outcome.combat
         for row in members:
             if row.actor_key in outcome.consumed:
-                stacks[row.actor_key].quantity -= 1
+                stacks[row.actor_key].belt_quantity -= 1
                 row.consumable_uses += 1
             row.stats = add_stats(
                 row.stats,
@@ -609,6 +603,8 @@ class ExpeditionFights:
             # A versão sempre avança, para um botão antigo nunca valer na rodada nova.
             updated.version = max(updated.version, fight.state_version + 1)
             _open_round(fight, updated, now, events_from, mechanics_from, downed)
+        if fight.status != "active":
+            await refill_belts(session, [row.character_id for row in members])
 
     @staticmethod
     def _finish_fight(fight, combat, status: str, now: datetime) -> None:

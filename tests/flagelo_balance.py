@@ -36,13 +36,13 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.flagelo_combat import BossEffects, FlageloRoundSimulator
-from asterion.application.flagelos import CONSUMABLE_LIMIT_PER_FIGHT
 from asterion.domain import flagelos as fl
 from asterion.domain import veu_combat as vc
 from asterion.domain.arts import SENTINEL_ART_IDS, SENTINEL_ART_LEVELS
 from asterion.domain.balance import flagelo_hp_factor
 from asterion.domain.class_trials import sentinel_player_actions
 from asterion.domain.combat_math import resolve_combat_stats
+from asterion.domain.consumables import BELT_START_SLOTS
 from asterion.domain.road import materialize_equipment
 from asterion.domain.rounding import game_ceil
 from asterion.domain.talents import (
@@ -386,8 +386,8 @@ def simulate(
     # Recargas por jogador: rodada a partir da qual cada Arte (e a Poção) volta a servir.
     art_ready = {i: [0] * len(own[i].arts) for i in ids}
     potion_ready = dict.fromkeys(ids, 0)
-    # Limite de consumíveis por luta (decisão do autor, 2026-12-11): 3 Poções por luta.
-    potion_left = dict.fromkeys(ids, CONSUMABLE_LIMIT_PER_FIGHT)
+    # Cinto de quem começa: 3 Poções por luta (decisão do autor, 2026-12-28).
+    potion_left = dict.fromkeys(ids, BELT_START_SLOTS)
     returns_at: dict[UUID, int] = {}
     result = Result(code, participants, False, 0, max_hp)
     by_action: dict[str, dict[str, int]] = defaultdict(
@@ -400,7 +400,7 @@ def simulate(
                 players[character_id] = fresh(character_id)
                 art_ready[character_id] = [0] * len(own[character_id].arts)
                 potion_ready[character_id] = 0
-                potion_left[character_id] = CONSUMABLE_LIMIT_PER_FIGHT
+                potion_left[character_id] = BELT_START_SLOTS
                 del returns_at[character_id]
         present = sorted(i for i in ids if i not in returns_at)
         result.rounds = number

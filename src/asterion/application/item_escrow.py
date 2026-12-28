@@ -17,6 +17,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from asterion.application.belt import emptied
 from asterion.application.combat_configuration_guard import (
     CombatConfigurationLocked,
     lock_for_combat_configuration_mutation,
@@ -324,7 +325,7 @@ async def take_from_inventory(
         quantity=quantity,
     )
     row.quantity -= quantity
-    if row.quantity == 0:
+    if row.quantity == 0 and emptied(row):
         await session.delete(row)
     await session.flush()
     return taken

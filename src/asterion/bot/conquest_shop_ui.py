@@ -10,6 +10,7 @@ from html import escape
 
 from asterion.application.conquest_shop import ConquestShopView
 from asterion.bot.creation_ui import Screen
+from asterion.bot.item_lines import consumable_level, level_line
 from asterion.bot.ui_format import (
     back_home,
     blocks,
@@ -25,10 +26,9 @@ from asterion.bot.ui_format import (
 )
 from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
 from asterion.domain.conquest_shop import ARENA, CATEGORIES, GUILD, Offer
-from asterion.domain.consumables import definition
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.item_descriptions import (
-    CONSUMABLE_DESCRIPTIONS,
+    consumable_text,
     equipment_description,
 )
 from asterion.domain.item_names import consumable_emoji
@@ -114,6 +114,12 @@ def render_root(view: ConquestShopView) -> Screen:
     return _screen(view, text, rows, EXIT[view.shop])
 
 
+def _offer_level(view: ConquestShopView, offer: Offer) -> str:
+    """Equipamento nasce no Nível do comprador; o frasco tem o Nível da Região dele."""
+    required = consumable_level(offer.key) if offer.kind == "consumable" else view.level
+    return level_line(required, view.level) or ""
+
+
 def render_list(view: ConquestShopView, category_index: int, page: int) -> Screen:
     token = TOKEN[view.shop]
     category = CATEGORIES[category_index]
@@ -122,6 +128,7 @@ def render_list(view: ConquestShopView, category_index: int, page: int) -> Scree
     visible = entries[start : start + PAGE_SIZE]
     listing = "\n".join(
         f"{_emoji(offer)} <b>{escape(offer.name)}</b> · <code>{coin(view.shop, offer.price)}</code>"
+        f"\n{_offer_level(view, offer)}"
         for _, offer in visible
     )
     rows = pairs(
@@ -162,7 +169,8 @@ def render_detail(view: ConquestShopView, index: int, notice: str | None = None)
             field("🔒", "Vínculo", "Vinculado"),
         ]
     else:
-        description = CONSUMABLE_DESCRIPTIONS.get(definition(offer.key).family.value)
+        description = consumable_text(offer.key)
+        lines.append(level_line(consumable_level(offer.key), view.level) or "")
     text = blocks(
         notice,
         f"{_emoji(offer)} <b>{escape(offer.name)}</b>",

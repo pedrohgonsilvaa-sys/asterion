@@ -13,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.belt import emptied
 from asterion.application.combat_configuration_guard import (
     CombatConfigurationLocked,
     lock_for_combat_configuration_mutation,
@@ -122,7 +123,10 @@ class DiscardService:
                         session, character, parse_equipment_slot(slot)
                     )
             title = _title(kind, row)
-            await session.delete(row)
+            if emptied(row):
+                await session.delete(row)
+            else:
+                row.quantity = 0
             return DiscardResult("DISCARDED", kind, title, quantity)
 
     async def _character(self, session, actor):

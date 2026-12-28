@@ -7,7 +7,7 @@ from uuid import UUID
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from asterion.application.class_trials import TRIAL_CONSUMABLE_LIMIT, ClassTrialView
+from asterion.application.class_trials import ClassTrialView
 from asterion.application.prologue import CombatView
 from asterion.bot import class_trial_scene_texts as scenes
 from asterion.bot import class_trial_texts as texts
@@ -411,7 +411,6 @@ async def trial_consumable_fields(service, actor: int, combat: Combat) -> dict:
     return {
         "consumable_options": options,
         "consumable_quantities": quantities,
-        "consumable_budget_limit": max(0, TRIAL_CONSUMABLE_LIMIT - combat.consumable_uses),
     }
 
 

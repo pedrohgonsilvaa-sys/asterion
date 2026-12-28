@@ -51,6 +51,7 @@ from asterion.infrastructure.db.models import (
     OathRoomMember,
     OutboxMessage,
 )
+from tests.helpers.belt import belted
 
 D = Decimal
 # Friday 2026-11-13, 18:00 in Sao Paulo.
@@ -746,11 +747,11 @@ async def test_consumable_is_spent_only_when_the_round_resolves(database):
     )
     async with database[1].begin() as session:
         character = await _char(session, A)
-        session.add(ConsumableStack(character_id=character.id, consumable_id=item, quantity=2))
+        session.add(belted(character.id, item, 2))
 
     async def left() -> int:
         async with database[1]() as session:
-            return await session.scalar(select(ConsumableStack.quantity))
+            return await session.scalar(select(ConsumableStack.belt_quantity))
 
     now = datetime.now(UTC)
     view = await service.foreground(A)
@@ -1053,24 +1054,36 @@ async def test_hub_outside_a_cycle_shows_the_next_opening(database):
     assert view.deadline is None and view.next_opening == OPENING
 
 
-async def test_consumable_budget_is_three_per_provacao_across_its_combats(database):
+async def test_belt_is_not_refilled_between_the_stages_of_the_provacao(database):
     await _seed(database)
     service = _service(database)
-    view = await _start(service)
-    assert view.consumable_budget_limit == 3
-    await _win_stage(service, database)
     async with database[1].begin() as session:
-        await session.execute(update(OathAttemptMember).values(consumable_uses=3))
+        character_id = await session.scalar(
+            select(Character.id).where(Character.telegram_id == A)
+        )
+        session.add(belted(character_id, "consumable.heal", 3, 5))
+    await _start(service)
+    async with database[1].begin() as session:
+        await session.execute(
+            update(ConsumableStack)
+            .where(ConsumableStack.character_id == character_id)
+            .values(belt_quantity=0)
+        )
+    await _win_stage(service, database)
     resumed = await service.foreground(A)
-    assert resumed.combat.consumable_uses == 3
     assert resumed.consumable_options == ()
     unchanged = await service.consume_for_activity(
         A,
         resumed.activity_id,
         resumed.combat.version,
-        item_id="qualquer",
+        item_id="consumable.heal",
         target_id="player",
         effect_id=None,
         now=PLAYING,
     )
     assert unchanged.combat.version == resumed.combat.version
+    async with database[1]() as session:
+        stack = await session.scalar(
+            select(ConsumableStack).where(ConsumableStack.character_id == character_id)
+        )
+        assert (stack.belt_quantity, stack.quantity) == (0, 5)

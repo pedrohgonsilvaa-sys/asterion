@@ -29,7 +29,7 @@ from uuid import NAMESPACE_URL, uuid5
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
-from sim_criaturas_morte import RACE, kit  # noqa: E402
+from sim_criaturas_morte import RACE, kit, use_heal_consumable  # noqa: E402
 
 from asterion.domain import road  # noqa: E402
 from asterion.domain.arts import ACTIVE_ART_DEFINITIONS, ART_IDS_BY_CLASS  # noqa: E402
@@ -37,7 +37,6 @@ from asterion.domain.combat import (  # noqa: E402
     act,
     allowed_actions,
     consumable_available,
-    use_heal_consumable,
 )
 from asterion.domain.combat_math import resolve_combat_stats  # noqa: E402
 from asterion.domain.creation import CLASSES  # noqa: E402
