@@ -173,7 +173,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, o
     await tap(data="refuge:alda")
     await tap("⌛ Câmara da Regência")
     text = await tap("✅ Concluir Missão")
-    assert text.count("🟣") == 3 and ("Equipa no Nv. 60" in text) is (level < 60)
+    assert "🟣" not in text and "Equipa no Nv." not in text
     weapon, _armor, jewel, _menu = labels()
     assert jewel.startswith("🔮 ")
     version = (await _row(sessions, character_id)).state_version

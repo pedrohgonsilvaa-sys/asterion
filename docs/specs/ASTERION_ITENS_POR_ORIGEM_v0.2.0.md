@@ -99,5 +99,5 @@ Atributos de um Lendário comum, mais o efeito acima (`domain/legendary_effects.
 
 ## 8. Pendências
 
-1. Recompensa à escolha da missão principal, depois que as missões forem refeitas.
+1. Recompensa à escolha da missão principal, depois que as missões forem refeitas. **Feito em 2026-12-28:** ver a sincronização dessa data em `SOURCE_AUTHORITY.md`.
 2. Sudário Final (Barreira de 10% para 5%) e Duas Verdades (chance de 20% para 10%) foram enfraquecidos pelo autor em 2026-12-23. Em espelho no Nv. 35: 64% e 61% de vitória no PvP, contra 53% sem efeito (com o balanceamento geral). Observar no beta.
