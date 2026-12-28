@@ -19,9 +19,12 @@ from asterion.application.belt import (
     refill_belts,
     spend_used,
 )
+from asterion.application.inventory import InventoryService
+from asterion.application.world import WorldService
 from asterion.bot.belt_handlers import belt_router
 from asterion.bot.belt_ui import render_belt
 from asterion.bot.item_lines import level_line, level_suffix
+from asterion.bot.world_handlers import world_router
 from asterion.domain.combat import (
     CONSUMABLE_ACTION,
     choice_state,
@@ -249,6 +252,39 @@ def test_belt_screen_pages_and_fits_telegram():
         for row in screen.keyboard.inline_keyboard:
             assert all(len(button.callback_data.encode()) <= 64 for button in row)
     assert "🔒 <b>Requer nível 11</b>" in "".join(render_belt(view, n).text for n in range(4))
+
+
+def test_belt_row_and_the_counts_of_each_flask():
+    entries = (
+        BeltEntry(HEAL, "Poção de Cura", 1, 1, 2, 2, 5),
+        BeltEntry(PURE, definition(PURE).name, 1, 1, 0, 1, 0),
+    )
+    screen = render_belt(BeltView(3, 1, True, False, entries))
+    assert "👝 <b>Cinto</b>" in screen.text and "🧪 <b>Cinto" not in screen.text
+    assert "🗳️ <b>Espaços</b> · <code>3/3</code>" in screen.text
+    first = screen.keyboard.inline_keyboard[0]
+    assert [button.text for button in first] == ["#1 ❤️\u200d🩹", "➕", "➖"]
+    index = list(CONSUMABLE_CATALOG).index(HEAL)
+    assert first[0].callback_data == f"belt:item:{index}:0"
+
+
+async def test_flask_opened_from_the_belt_returns_to_the_belt(database):
+    belt, _ = await _setup(database, {HEAL: 5})
+    inventory = InventoryService(database[1], belt.server_id)
+    dispatcher, telegram = Dispatcher(disable_fsm=True), Bot("1:test")
+    telegram.session.make_request = AsyncMock(return_value=True)
+    dispatcher.include_router(belt_router(belt, {}))
+    dispatcher.include_router(
+        world_router(WorldService(database[1], belt.server_id), {}, inventory=inventory)
+    )
+    index = list(CONSUMABLE_CATALOG).index(HEAL)
+    await dispatcher.feed_raw_update(
+        telegram, callback_update(f"belt:item:{index}:1", update_id=1, actor=ACTOR)
+    )
+    detail = telegram.session.make_request.call_args.args[1]
+    assert "Poção de Cura" in detail.text
+    rows = detail.reply_markup.inline_keyboard
+    assert [b.callback_data for row in rows for b in row] == ["belt:root:1", "menu:back"]
 
 
 async def test_belt_buttons_change_the_belt(database):
