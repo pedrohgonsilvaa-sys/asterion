@@ -45,7 +45,7 @@ As médias dos itens 1 e 2 são conta de probabilidade, sem simulação: precisa
 O Pedro aprovou os textos, as regras e os números, com os acertos da seção 4 e estas decisões. Esta seção vale sobre todas as outras partes e documentos.
 
 1. **Quadro sorteado todo dia, nunca igual ao do dia anterior.** Substitui a composição fixa (2 Caça, 1 Mista, 1 Busca, 1 Elite, 1 Narrativo). O sorteio usa todos os contratos da Região que o nível alcança e deixa fora os que estavam no Quadro do jogador nessa Região no dia de jogo anterior. Só se faltarem opções para 6 vagas, completa com os de ontem, e mesmo assim o conjunto não pode ser idêntico quando houver outra combinação possível. O Quadro não muda durante o dia.
-2. **Sem arte nova.** Só NPCs com tela, criaturas e imagens que já existem. Os seis nomes novos (Lauro, Teles, Nilo, Cora, Lia, Bento) ficam só no texto, sem retrato nem menu.
+2. **Sem arte nova.** Só NPCs com tela, criaturas e imagens que já existem. Os seis nomes novos (Korvin, Theyl, Tavik, Ysel, Vaela, Odrim) ficam só no texto, sem retrato nem menu.
 3. **Elite** fica como proposta, opcional e limitada a 1 aceite por dia. **Mista livre**, também 1 por dia.
 4. **Recompensas** da tabela 2.3 do documento de números, com a seção 4 deste briefing.
 6. A segunda cena da Secundária vem logo depois da primeira, como na história principal e nos textos aprovados. Substitui a §2.4 do documento de regras.

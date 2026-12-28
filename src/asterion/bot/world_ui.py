@@ -379,6 +379,8 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
     ]
     hub = hub_of_region(view.region) or REGION_HUBS["tdo"]
     parts = [f"<b>{hub.emoji} {hub.region}</b>", *header, "\n".join(stats)]
+    if hud.missions:
+        parts.append(hud.missions)
     if hud.group is not None:
         # Grupo (party): mostra em qual grupo o jogador está, quem está nele e quem lidera.
         from asterion.bot.groups_ui import hud_member_lines

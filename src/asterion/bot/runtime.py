@@ -213,6 +213,9 @@ def get_bot_runtime() -> BotRuntime:
         guild_tag=GuildService(SessionFactory, settings.server_id).tag_of,
         flagelos=FlageloService(SessionFactory, settings.server_id),
         groups=groups,
+        story=StoryService(SessionFactory, settings.server_id),
+        side=SideMissionService(SessionFactory, settings.server_id),
+        contracts=ContractService(SessionFactory, settings.server_id, road),
     )
     inventory = InventoryService(SessionFactory, settings.server_id)
     warehouse = WarehouseService(SessionFactory, settings.server_id)

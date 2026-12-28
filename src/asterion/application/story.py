@@ -195,6 +195,18 @@ class StoryService:
         async with self.sessions() as session:
             return _state(await session.scalar(self._row_of(actor))).act
 
+    async def state(self, actor: int) -> StoryState | None:
+        """Ponto atual da história (Menu Principal); ``None`` sem personagem."""
+        async with self.sessions() as session:
+            character_id = await session.scalar(
+                select(Character.id).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            if character_id is None:
+                return None
+            return _state(await session.get(StoryProgress, character_id))
+
     async def mission_button(self, actor: int, region_key: str | None = None) -> str | None:
         """Nome da missão no menu do NPC, só quando há o que receber ou entregar.
 

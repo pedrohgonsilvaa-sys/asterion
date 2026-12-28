@@ -254,3 +254,5 @@ Cada uma já tem a recomendação aplicada no texto.
 1. **Secundárias ativas:** 1 por Região (recomendado), 1 no jogo todo, ou sem limite.
 2. **Onde pegar:** botão único `🧭 Pedidos` no refúgio (recomendado) ou dentro do menu de cada NPC (limita os NPCs aos que têm menu).
 3. **Quadro:** 2 Caça, 1 Mista, 1 Busca, 1 Elite e 1 Narrativo (recomendado), ou sorteio livre entre todos os tipos (há dias sem novidade).
+
+> Decisão do autor (2026-12-28): não há limite de Secundárias aceitas ao mesmo tempo, nem por Região. Substitui o limite de uma por Região.

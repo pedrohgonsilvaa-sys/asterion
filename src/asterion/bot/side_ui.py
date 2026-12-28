@@ -29,8 +29,6 @@ from asterion.domain.region_hubs import NpcRole
 
 CONTINUE_LABEL = "👣 Continuar"
 STALE = "Esta tela está desatualizada."
-# Aviso de uma linha; não há tela aprovada para a segunda missão da mesma Região.
-BUSY = "Você já tem um pedido em andamento nesta Região."
 DIARY_TITLE = "<b>🧭 Missões Secundárias</b>"
 DIARY_EMPTY = "Nenhuma missão secundária anotada por enquanto."
 _CAPTION_LIMIT = 1024
@@ -101,7 +99,8 @@ def render_side(view: SideView) -> Screen:
             *back_home(_back(view.mission)),
         ]
     elif view.kind == "reminder":
-        parts = [parts[0], _italic(side.catalog()[view.mission]["diary"]["active"])]
+        # A conversa do pedido continua à vista, com o que falta fazer logo abaixo.
+        parts.append(f"🎯 {_italic(side.catalog()[view.mission]['diary']['active'])}")
         rows = [[button("❌ Abandonar", f"side:abandon:{ref}")], *back_home(_back(view.mission))]
     elif view.kind == "deliver":
         rows = [

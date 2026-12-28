@@ -252,15 +252,9 @@ class SideMissionService:
 
     async def accept(self, actor: int, mission: str, version: int) -> None:
         async with self.sessions.begin() as session:
-            character, rows, row, state = await self._npc_state(session, actor, mission, version)
+            character, _, row, state = await self._npc_state(session, actor, mission, version)
+            # Sem limite de pedidos ao mesmo tempo (decisão do autor, 2026-12-28).
             following = side.accept(state)
-            if any(
-                key != mission
-                and side.region_key(key) == side.region_key(mission)
-                and _state(key, other).active
-                for key, other in rows.items()
-            ):
-                raise SideError("busy")
             _store(session, character.id, row, following)
 
     async def abandon(self, actor: int, mission: str, version: int) -> None:
@@ -340,12 +334,17 @@ class SideMissionService:
             world = await session.get(WorldState, character.id)
             region = _region_of(world.location) if world else None
             kinds = {"find"} if roll else {"screen", "answer"}
-            for mission, row in rows.items():
-                state = _state(mission, row)
-                if side.region_key(mission) == region and state.active and state.kind in kinds:
-                    break
-            else:
+            waiting = [
+                (mission, row, state)
+                for mission, row in sorted(rows.items())
+                if side.region_key(mission) == region
+                and (state := _state(mission, row)).active
+                and state.kind in kinds
+            ]
+            if not waiting:
                 return None
+            # Com vários pedidos procurando, cada Desbravar tenta um deles.
+            mission, row, state = random.choice(waiting) if roll else waiting[0]
             if not roll:
                 return _scene_view(character.id, row)
             found = side.search(state, self._roll())

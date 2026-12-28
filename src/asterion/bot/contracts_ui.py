@@ -196,6 +196,8 @@ def _goal(definition: ContractDefinition) -> str:
         )
     if definition.contract_type == cfg.SEARCH:
         return definition.objective[0].upper() + definition.objective[1:]
+    if definition.contract_type == cfg.STORY:
+        return "Encontrar o Alvo"
     return f"{definition.target} {definition.target_name}"
 
 

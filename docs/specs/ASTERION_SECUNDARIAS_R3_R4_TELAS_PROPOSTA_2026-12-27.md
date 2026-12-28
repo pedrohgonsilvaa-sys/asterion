@@ -131,7 +131,7 @@ Imagem: `lira_mav.jpg` · pelo botão `🌱 Sementes Tardias`
 
 _Lira separa sementes sobre o pano claro, mas os montes estão misturados. Ela percebe, junta tudo de novo com o lado da mão e tira o chapéu._
 
-— Bento saiu para colher a última leva há três dias. Ele sempre volta em um.
+— Odrim saiu para colher a última leva há três dias. Ele sempre volta em um.
 
 _Ela dobra um saquinho vazio, de costura torta, e o alisa sobre o balcão. Há outro igual preso no cinto dela._
 
@@ -207,7 +207,7 @@ Bastidor: ⚔️. Marca `s32_cesto`
 
 **🧺 A Subida**
 
-_Você passa a alça do cesto no peito e dá a ele um galho para apoiar. Sobem devagar, parando a cada dez passos. Bento reclama do galho, do tornozelo e da sua maneira de segurar o cesto._
+_Você passa a alça do cesto no peito e dá a ele um galho para apoiar. Sobem devagar, parando a cada dez passos. Odrim reclama do galho, do tornozelo e da sua maneira de segurar o cesto._
 
 _Na borda da vala, o peso dos dois faz a terra descer com barulho. Alguma coisa que passava por ali para e vira a cabeça._
 
@@ -218,7 +218,7 @@ Bastidor: sem luta. Marca `s32_bento`
 
 **🤝 O Ombro**
 
-_Você põe o braço dele sobre os seus ombros. Bento olha para o cesto, olha para você e não pede. Fica calado a subida inteira._
+_Você põe o braço dele sobre os seus ombros. Odrim olha para o cesto, olha para você e não pede. Fica calado a subida inteira._
 
 _Lá em cima, ele pede um instante. Escolhe uma única pedra chata e a deita sobre a boca do cesto, para o vento não levar. Depois vai embora sem olhar para trás._
 
@@ -231,7 +231,7 @@ Bastidor: sem luta. Marca `s32_bolsos`
 
 _Vocês passam o resto da luz abrindo vagens e enchendo bolsos, saquinhos e o forro do chapéu dele. O cesto fica vazio. Sobra semente no chão, mais do que você gostaria._
 
-_A subida sai no escuro. Bento vai no seu ombro, chacoalhando, e a cada tropeço apalpa o bolso do peito para conferir se não caiu nada._
+_A subida sai no escuro. Odrim vai no seu ombro, chacoalhando, e a cada tropeço apalpa o bolso do peito para conferir se não caiu nada._
 
 [ 👣 Continuar ]
 
@@ -240,7 +240,7 @@ Imagem: `lira_mav.jpg` · pelo botão `🌱 Sementes Tardias`
 
 **🌱 Sementes Tardias**
 
-_Lira está no portão com uma lanterna que não precisa mais estar acesa. Vê Bento, vê o tornozelo, e a primeira coisa que faz é chamá-lo de teimoso, com a voz falhando no meio._
+_Lira está no portão com uma lanterna que não precisa mais estar acesa. Vê Odrim, vê o tornozelo, e a primeira coisa que faz é chamá-lo de teimoso, com a voz falhando no meio._
 
 — Três dias. Você podia ter comido tudo e voltado leve.
 
@@ -257,7 +257,7 @@ Imagem: `lira_mav.jpg`
 
 **🌱 Sementes Tardias**
 
-_Lira tira as moedas de um pote onde também guarda sementes e sopra as cascas antes de entregar. Bento, do banco, confere a conta em voz alta e acha que ela pagou pouco pelo ombro._
+_Lira tira as moedas de um pote onde também guarda sementes e sopra as cascas antes de entregar. Odrim, do banco, confere a conta em voz alta e acha que ela pagou pouco pelo ombro._
 
 **🎁 Recompensas:**
 
@@ -831,7 +831,7 @@ _Bento está vivo, com o tornozelo ruim. Volte ao Posto de Nareth e fale com Lir
 #### S3.2 Concluída
 🌱 **Missão Atual** · `Sementes Tardias`
 
-_Lira enfaixou o tornozelo de Bento e chamou o velho de teimoso até a voz falhar._
+_Lira enfaixou o tornozelo de Odrim e chamou o velho de teimoso até a voz falhar._
 
 ## S3.3 O Posto Calado
 
@@ -922,4 +922,4 @@ Cada escolha grava uma marca, uma única vez. Nenhuma muda XP, Coroas ou força 
 
 1. **S4.2:** o Portador Rubro aparece nas três saídas da última cena, porque a antiga S20 pede que ele seja derrubado. Para a luta ser contra ele, o código precisa fixar o inimigo (um Portador Rubro normal). Se a luta tiver de ser sorteada entre os inimigos da Região, essa cena precisa ser reescrita. Pode fixar?
 2. **S4.3:** a ala das doze camas, a regra dos quarenta dias e os doentes que não saíram são criação desta proposta. A fonte antiga só diz que era contenção de doença, e não castigo. Aprova?
-3. **Personagem novo:** Bento, o colhedor de sementes da S3.2, não existe nas fontes. Aprova?
+3. **Personagem novo:** Odrim, o colhedor de sementes da S3.2, não existe nas fontes. Aprova?
