@@ -541,7 +541,7 @@ class Fighter:
     barrier_debuff_magnitude_reduction: InitVar[Decimal] = ZERO
     selected_path: str | None = None
     talent_ids: tuple[str, ...] = ()
-    mission_effect: str | None = None
+    mission_effects: tuple[str, ...] = ()
     path_state: dict[str, Any] = field(default_factory=dict)
     action_use_counts: dict[str, int] = field(default_factory=dict)
     barrier_layers: list[BarrierLayer] = field(default_factory=list)
@@ -2854,7 +2854,7 @@ def _grant_nv55_hp_threshold_effects(
 
     if (
         fighter.hp > ZERO
-        and fighter.mission_effect == missions.COLOSSO
+        and missions.COLOSSO in fighter.mission_effects
         and fighter.hp <= fighter.stats.hp * missions.COLOSSO_HP
         and not fighter.path_state.get("mission_load_used")
     ):
@@ -3063,7 +3063,7 @@ def _advance_turn_cursor(state: Combat) -> None:
 def _heal_matrix_pulse(state: Combat, fighter: Fighter) -> None:
     """Item da Matriz: cura um pouco a cada 3 turnos de quem o usa."""
     if (
-        fighter.mission_effect != missions.MATRIZ
+        missions.MATRIZ not in fighter.mission_effects
         or fighter.opportunity <= 0
         or fighter.opportunity % missions.MATRIZ_EVERY
         or not ZERO < fighter.hp < fighter.stats.hp
@@ -3959,13 +3959,13 @@ def _trama_component_bonus(actor: Fighter, component: str) -> Decimal:
 def _apply_mission_strike(
     state: Combat, actor: Fighter, target: Fighter, entry: dict
 ) -> None:
-    """Bônus do item de missão em um golpe direto."""
-    effect = actor.mission_effect
-    if effect == missions.ARCONTE and actor.opportunity <= missions.ARCONTE_TURNS:
+    """Bônus dos itens de missão em um golpe direto."""
+    effects = actor.mission_effects
+    if missions.ARCONTE in effects and actor.opportunity <= missions.ARCONTE_TURNS:
         entry["per_bonus"] += missions.ARCONTE_PER
-    elif effect == missions.MATRIARCA and _has_valid_negative_effect(state, target):
+    if missions.MATRIARCA in effects and _has_valid_negative_effect(state, target):
         entry["damage_power"] *= missions.MATRIARCA_DAMAGE
-    elif effect == missions.REGENTE and actor.path_state.get("mission_guarded"):
+    if missions.REGENTE in effects and actor.path_state.get("mission_guarded"):
         entry["damage_power"] *= missions.REGENTE_DAMAGE
 
 
@@ -4154,7 +4154,7 @@ def _prepare_path_action(
                 ):
                     lone = VOLEIO_ATIRADOR_LONE_POWER
                 entry["damage_power"] *= D(1) + lone
-        if direct and actor.mission_effect:
+        if direct and actor.mission_effects:
             _apply_mission_strike(state, actor, target, entry)
         if direct and _fighter_side(state, actor_id) != _fighter_side(state, target_key):
             opening_bonus = ZERO
@@ -5038,7 +5038,7 @@ def _perform(
     if action_id == "defend":
         actor.defending = True
         actor.last_action = action_id
-        if actor.mission_effect == missions.REGENTE:
+        if missions.REGENTE in actor.mission_effects:
             actor.path_state["mission_guarded"] = True
         if response_to_prepared_action_instance_id:
             actor.path_state[CONTRA_ATAQUE_KEY] = {
@@ -6077,7 +6077,7 @@ def _perform(
         if (
             direct_eligible
             and damage > 0
-            and target.mission_effect == missions.VIGIA
+            and missions.VIGIA in target.mission_effects
             and not target.path_state.get("mission_gate_used")
         ):
             # Item do Vigia: mesma etapa dos Talentos de primeiro golpe, antes da Barreira.

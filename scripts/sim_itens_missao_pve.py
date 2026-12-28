@@ -24,16 +24,17 @@ from asterion.domain import mission_effects as missions
 from asterion.domain.paths import PATH_CLASS
 
 EFFECTS = {
-    name.lower(): value for name, value in vars(missions).items()
+    name.lower(): (value,) for name, value in vars(missions).items()
     if name.isupper() and isinstance(value, str) and value.startswith("missao:")
 }
+EFFECTS["todos"] = tuple(effect for (effect,) in EFFECTS.values())
 
 
-def with_effect(equipment, effect: str | None):
-    if effect is None:
-        return equipment
-    first, *rest = equipment.items
-    return replace(equipment, items=(replace(first, mission_effect=effect), *rest))
+def with_effects(equipment, effects):
+    items = list(equipment.items)
+    for index, effect in enumerate(effects):
+        items[index] = replace(items[index], mission_effect=effect)
+    return replace(equipment, items=tuple(items))
 
 
 def one(path, level, equipment, arts, policy, seed, elite):
@@ -62,7 +63,7 @@ def job(args):
         seed, elite = f"{tag}:{path}:{level}:{index}", index % 2 == 0
         plain = one(path, level, base, arts, policy, seed, elite)
         for name in chosen:
-            other = one(path, level, with_effect(base, EFFECTS[name]), arts, policy, seed, elite)
+            other = one(path, level, with_effects(base, EFFECTS[name]), arts, policy, seed, elite)
             rows.append((name, elite, other[0] - plain[0], other[1], plain[1]))
     return rows
 

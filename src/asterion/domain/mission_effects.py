@@ -1,8 +1,8 @@
 """Efeitos de combate dos itens exclusivos das Missões Principais, um por chefe de ato.
 
-O efeito é reconhecido pelo ``special_effect_id`` gravado no item. Só um vale por personagem:
-o do item de maior nível. Juntos, os 6 venciam cerca de 70% das lutas entre iguais
-(``scripts/sim_itens_missao.py``).
+O efeito é reconhecido pelo ``special_effect_id`` gravado no item. Efeitos de peças diferentes
+somam (decisão do autor, 2026-12-28): a peça de cada ato tem o Nível dele, então usar muitas custa
+atributos.
 """
 
 from __future__ import annotations
@@ -44,16 +44,12 @@ EFFECT_TEXT: Mapping[str, str] = {
 }
 
 
-ONE_EFFECT_NOTE = "Só vale 1 efeito de missão por vez: o do item equipado de maior nível."
-
-
 def mission_effect_of(payload: Mapping[str, Any]) -> str | None:
     """O efeito do item, ou ``None`` se ele não for exclusivo de missão."""
     effect_id = payload.get("special_effect_id")
     return effect_id if isinstance(effect_id, str) and effect_id in EFFECT_TEXT else None
 
 
-def active_mission_effect(items: Iterable[Any]) -> str | None:
-    """O único efeito que vale: o do item de maior nível (empate, ordem estável)."""
-    found = [(item.item_level, item.mission_effect) for item in items if item.mission_effect]
-    return max(found)[1] if found else None
+def active_mission_effects(items: Iterable[Any]) -> tuple[str, ...]:
+    """Os efeitos das peças equipadas, cada um uma vez e em ordem estável."""
+    return tuple(sorted({item.mission_effect for item in items if item.mission_effect}))

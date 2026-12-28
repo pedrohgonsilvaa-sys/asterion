@@ -43,7 +43,7 @@ from asterion.domain.item_descriptions import (
     rune_description,
 )
 from asterion.domain.item_names import display_name, rune_emoji, rune_title
-from asterion.domain.mission_effects import EFFECT_TEXT, ONE_EFFECT_NOTE
+from asterion.domain.mission_effects import EFFECT_TEXT
 
 SLOT_PRESENTATION = (
     (EquipmentSlot.PRINCIPAL, "Arma Principal", "🗡️", "p"),
@@ -235,7 +235,7 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     ]
     if stats:
         parts.append("\n".join(stats))
-    # Efeito de missão logo abaixo dos atributos; a regra de 1 por vez fecha a tela.
+    # Efeito de missão logo abaixo dos atributos.
     mission_effect = item.special_line in EFFECT_TEXT.values()
     if mission_effect:
         parts.append(f"🌟 {escape(item.special_line)}")
@@ -291,8 +291,6 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
         if ability.get("description"):
             text.append(f"\n<i>{escape(str(ability['description']))}</i>")
         parts.append("\n".join(text))
-    if mission_effect:
-        parts.append(f"<i>• {ONE_EFFECT_NOTE}</i>")
 
     version = view.combat_configuration_version
     token = item.item_instance_id.hex

@@ -22,7 +22,7 @@ from asterion.domain.equipment_modifications import (
     rune_family_attribute,
     rune_potency_for,
 )
-from asterion.domain.mission_effects import active_mission_effect, mission_effect_of
+from asterion.domain.mission_effects import active_mission_effects, mission_effect_of
 from asterion.domain.regional_equipment import (
     ARMOR_CLASS_BONUS,
     ARMOR_CLASSES,
@@ -208,9 +208,9 @@ class EquipmentConfigurationSnapshot:
     talent_choices: tuple[tuple[int, str], ...] = ()
 
     @property
-    def mission_effect(self) -> str | None:
-        """O efeito de item de Missão Principal que vale (só um)."""
-        return active_mission_effect(self.items)
+    def mission_effects(self) -> tuple[str, ...]:
+        """Os efeitos dos itens de Missão Principal equipados."""
+        return active_mission_effects(self.items)
 
     def contribution(self) -> EquipmentStatContribution:
         slots: set[EquipmentSlot] = set()

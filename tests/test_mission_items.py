@@ -2,6 +2,7 @@
 
 import re
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
@@ -14,7 +15,7 @@ from asterion.bot.story_ui import render_story, render_story_item
 from asterion.domain import side_missions as side
 from asterion.domain.equipment_special import special_label
 from asterion.domain.item_descriptions import equipment_description
-from asterion.domain.mission_effects import EFFECT_TEXT, ONE_EFFECT_NOTE, mission_effect_of
+from asterion.domain.mission_effects import EFFECT_TEXT, active_mission_effects, mission_effect_of
 from asterion.domain.professions import equipment_profession
 from asterion.domain.region_hubs import REGION_HUBS
 from asterion.domain.regional_equipment import (
@@ -72,6 +73,12 @@ def test_act_items_are_usable_epic_and_share_the_effect(act, character_class):
             assert armor_class_of(slot=armor["slot"], template_id=armor["template_id"]) == "leve"
             assert jewel["slot"] == ("Acessório" if act % 2 else "Artefato")
             assert special_label(jewel) == EFFECT_TEXT[mission_effect_of(jewel)]
+
+
+def test_effects_of_different_pieces_add_up():
+    pieces = [SimpleNamespace(mission_effect=effect) for effect in (*EFFECT_TEXT, None)]
+    assert active_mission_effects(pieces) == tuple(sorted(EFFECT_TEXT))
+    assert active_mission_effects(pieces[:1] * 2) == (next(iter(EFFECT_TEXT)),)
 
 
 def test_the_six_sets_are_complete_and_leak_nowhere():
@@ -172,7 +179,7 @@ async def test_choice_at_the_end_of_every_act(database, act):
     detail = render_story_item(one, 2)
     effect = detail.text.index(f"🌟 {one.items[0].special_line}\n")
     assert detail.text.rindex("🗡️", 0, effect) < effect < detail.text.index("📈")
-    assert detail.text.endswith(f"<i>• {ONE_EFFECT_NOTE}</i>") and _visible(detail) <= 1024
+    assert "Só vale 1" not in detail.text and _visible(detail) <= 1024
     assert "Equipa no Nv." not in detail.text
     await service.take(ACTOR, offer.version, 2)
     async with sessions() as session:

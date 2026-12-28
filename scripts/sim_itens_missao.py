@@ -26,6 +26,7 @@ EFFECTS = {
     "colosso": (missions.COLOSSO,),
     "regente": (missions.REGENTE,),
 }
+EFFECTS["todos"] = tuple(effect for (effect,) in EFFECTS.values())
 EFFECTS["nenhum"] = ()
 
 
