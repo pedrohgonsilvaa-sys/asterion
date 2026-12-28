@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application import scene_fights
 from asterion.application import side_missions as _side_missions  # noqa: F401 (dono de cena)
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import refill_belts
 from asterion.application.bestiary import BESTIARY_STAGE_LABELS, BestiaryRecorder
 from asterion.application.chronicle_activities import desbravar_offer, settle_desbravar
 from asterion.application.combat_configuration_guard import (
@@ -69,7 +70,6 @@ from asterion.domain.combat import (
     use_combat_consumable,
 )
 from asterion.domain.consumables import (
-    ENCOUNTER_CONSUMABLE_LIMITS,
     HEALING_POTION_BY_REGION,
     ConsumableFamily,
 )
@@ -832,6 +832,15 @@ def _thousands(value) -> str:
     return f"{int(value):,}".replace(",", ".")
 
 
+def _combat_outcome(attempt) -> str | None:
+    """Como terminou uma luta do Desbravar que não foi vencida."""
+    if attempt is None or attempt.category != "combat":
+        return None
+    if (attempt.progress or {}).get("fled"):
+        return "fled"
+    return "defeat" if attempt.status == "failed" else None
+
+
 @dataclass(frozen=True)
 class RoadView:
     kind: str
@@ -850,6 +859,8 @@ class RoadView:
     story_fight: bool = False
     # Luta de cena de uma Missão Secundária: o Continuar segue a missão.
     side_fight: bool = False
+    # Luta do Desbravar sem vitória: "defeat" ou "fled". None nos demais casos.
+    combat_outcome: str | None = None
     state_version: int = 0
     vigor: int = 0
     max_vigor: int = 100
@@ -871,7 +882,6 @@ class RoadView:
     selection_parent: str = "items"
     consumable_notice: str | None = None
     consumable_quantities: tuple[tuple[str, int], ...] = ()
-    consumable_budget_limit: int = 0
     consumable_page: int = 0
     ready_consumable_option: CombatConsumableOption | None = None
     route_available: bool = False
@@ -1299,6 +1309,7 @@ class RoadService:
             # Reaching this point guarantees there is no active encounter whose
             # state could be mutated or resumed after the rest.
             c.hp = c.max_hp
+            await refill_belts(s, (c.id,))
             location = hub_location
             if acknowledge_defeat:
                 await self._acknowledge_failed_results(s, c)
@@ -2177,9 +2188,7 @@ class RoadService:
                 if consumable_id is not None:
                     return replace(
                         current,
-                        consumable_notice=self._consumable_rejection_notice(
-                            current.combat, current.consumable_budget_limit
-                        )
+                        consumable_notice=self._consumable_rejection_notice(current.combat)
                         or "⚠️ Consumível · A tela ficou desatualizada.",
                     )
                 return current
@@ -2201,20 +2210,12 @@ class RoadService:
                     )
                 )
             else:
-                context = await s.scalar(
-                    select(HuntContext).where(HuntContext.game_activity_id == activity.id)
-                )
-                budget_limit = (
-                    ENCOUNTER_CONSUMABLE_LIMITS.get(context.category, 0)
-                    if context is not None
-                    else 0
-                )
                 stack = await s.scalar(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == c.id,
                         ConsumableStack.consumable_id == consumable_id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .with_for_update()
                 )
@@ -2229,16 +2230,15 @@ class RoadService:
                     consumable_id,
                     target_id=target_id,
                     effect_id=effect_id,
-                    budget_limit=budget_limit,
                 )
                 if updated.version == before:
                     current = await self._combat_view(s, c, activity)
-                    notice = self._consumable_rejection_notice(current.combat, budget_limit)
+                    notice = self._consumable_rejection_notice(current.combat)
                     return replace(
                         current,
                         consumable_notice=notice or "⚠️ Consumível · Não está mais disponível.",
                     )
-                stack.quantity -= 1
+                stack.belt_quantity -= 1
             if updated.version == combat.version:
                 return await self._combat_view(s, c, activity)
             activity.state_version = updated.version
@@ -2419,17 +2419,13 @@ class RoadService:
                     return replace(current, consumable_screen="items")
                 return replace(
                     current,
-                    consumable_notice=self._consumable_rejection_notice(
-                        current.combat, current.consumable_budget_limit
-                    )
+                    consumable_notice=self._consumable_rejection_notice(current.combat)
                     or "⚠️ Consumível · Nenhum disponível agora.",
                 )
             if activity.state_version != version:
                 return replace(
                     current,
-                    consumable_notice=self._consumable_rejection_notice(
-                        current.combat, current.consumable_budget_limit
-                    )
+                    consumable_notice=self._consumable_rejection_notice(current.combat)
                     or "⚠️ Consumível · A tela ficou desatualizada.",
                 )
 
@@ -2546,7 +2542,7 @@ class RoadService:
         )
 
     @staticmethod
-    def _consumable_rejection_notice(combat, budget_limit):
+    def _consumable_rejection_notice(combat):
         key = active_player_key(combat) or "player"
         player = combat.fighters.get(key) or combat.fighters.get("player")
         if player is None:
@@ -2555,8 +2551,6 @@ class RoadService:
             return "⏳ Consumíveis · Turno Esgotado"
         if player.cooldowns.get("consumable", 0) > player.opportunity:
             return "⏳ Consumíveis · Em Recarga"
-        if budget_limit and combat.consumable_uses >= budget_limit:
-            return "🔒 Consumíveis · Limite Atingido"
         return None
 
     async def retry_blocked_deliveries(self, actor: int) -> bool:
@@ -6535,91 +6529,40 @@ class RoadService:
                 world.location = REFUGE
             await self._ensure_refuge_brazier(s, c)
             return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[REFUGE]][1], REFUGE
-        region_key = self._travel_region(_location_label(local_id))
-        if region_key != "tdo":
-            # Decisão do autor 2026-12-24: nas outras Regiões a queda termina no Braseiro do
-            # refúgio da própria Região, como no Ocaso.
-            hub_location = MAP_REGION_HUBS[region_key]
-            if world is None:
-                world = await s.scalar(
-                    select(WorldState).where(WorldState.character_id == c.id).with_for_update()
-                )
-            if world is not None:
-                world.region = REGION_NAMES[region_key]
-                world.location = hub_location
-            await self._ensure_hub_brazier(s, c, hub_location)
-            return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[hub_location]][1], hub_location
-        if local_id not in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
-            return None, None
+        # Decisão do autor 2026-12-28: a queda leva ao Braseiro descoberto mais próximo na
+        # Região (o do próprio Local, ou o de um Local anterior); sem nenhum, ao da cidade.
+        location = _location_label(local_id)
+        region_key = self._travel_region(location)
+        hub_location = MAP_REGION_HUBS[region_key]
         if world is None:
             world = await s.scalar(
                 select(WorldState).where(WorldState.character_id == c.id).with_for_update()
             )
-        if local_id == RUINS_LOCATION:
-            poente = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == RUINS_BRAZIER,
-                )
-            )
-            galhos = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == BOSQUE_BRAZIER,
-                )
-            )
-            vento = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == CHARNECA_BRAZIER,
-                )
-            )
-            brazier_id = (
-                RUINS_BRAZIER
-                if poente is not None
-                else BOSQUE_BRAZIER
-                if galhos is not None
-                else CHARNECA_BRAZIER
-                if vento is not None
-                else BRAZIER_FOR_LOCATION[REFUGE]
-            )
-            recovery_location = BRAZIER_DETAILS[brazier_id][0]
-        elif local_id == BOSQUE_LOCATION:
-            galhos = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == BOSQUE_BRAZIER,
-                )
-            )
-            vento = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == CHARNECA_BRAZIER,
-                )
-            )
-            brazier_id = (
-                BOSQUE_BRAZIER
-                if galhos is not None
-                else CHARNECA_BRAZIER
-                if vento is not None
-                else BRAZIER_FOR_LOCATION[REFUGE]
-            )
-            recovery_location = BRAZIER_DETAILS[brazier_id][0]
-        else:
-            vento = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == CHARNECA_BRAZIER,
-                )
-            )
-            brazier_id = CHARNECA_BRAZIER if vento is not None else BRAZIER_FOR_LOCATION[REFUGE]
-            recovery_location = BRAZIER_DETAILS[brazier_id][0]
+        region_locations = [
+            place for place in BRAZIER_FOR_LOCATION if self._travel_region(place) == region_key
+        ]
+        nearest_first = (
+            region_locations[region_locations.index(location) :: -1]
+            if location in region_locations
+            else []
+        )
+        discovered = set(
+            await s.scalars(select(Brazier.brazier_id).where(Brazier.character_id == c.id))
+        )
+        recovery_location = next(
+            (
+                place
+                for place in nearest_first
+                if place == hub_location or BRAZIER_FOR_LOCATION[place] in discovered
+            ),
+            hub_location,
+        )
         if world is not None:
-            world.region = REGION
+            world.region = REGION_NAMES[region_key]
             world.location = recovery_location
-        if brazier_id == BRAZIER_FOR_LOCATION[REFUGE]:
-            await self._ensure_refuge_brazier(s, c)
-        return BRAZIER_DETAILS[brazier_id][1], recovery_location
+        if recovery_location == hub_location:
+            await self._ensure_hub_brazier(s, c, hub_location)
+        return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[recovery_location]][1], recovery_location
 
     async def _ensure_refuge_brazier(self, s, c) -> None:
         """Registra o Braseiro do Refúgio quando a derrota recua o personagem para lá.
@@ -7010,21 +6953,18 @@ class RoadService:
         context = await s.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == activity.id)
         )
-        budget_limit = (
-            ENCOUNTER_CONSUMABLE_LIMITS.get(context.category, 0) if context is not None else 0
-        )
         stock = (
             await s.scalars(
                 select(ConsumableStack)
                 .where(
                     ConsumableStack.character_id == c.id,
-                    ConsumableStack.quantity > 0,
+                    ConsumableStack.belt_quantity > 0,
                 )
                 .order_by(ConsumableStack.consumable_id)
             )
         ).all()
         stock_ids = tuple(row.consumable_id for row in stock)
-        consumable_options = combat_consumable_options(combat, stock_ids, budget_limit=budget_limit)
+        consumable_options = combat_consumable_options(combat, stock_ids)
         return RoadView(
             "combat",
             c.id,
@@ -7039,8 +6979,7 @@ class RoadService:
             hp=c.hp,
             max_hp=c.max_hp,
             consumable_options=consumable_options,
-            consumable_quantities=tuple((row.consumable_id, row.quantity) for row in stock),
-            consumable_budget_limit=budget_limit,
+            consumable_quantities=tuple((row.consumable_id, row.belt_quantity) for row in stock),
         )
 
     @staticmethod
@@ -8588,6 +8527,7 @@ class RoadService:
                 reward_lines.append(
                     f"{consumable_emoji(consumable_name)} <code>{_thousands(row.quantity)} "
                     f"{html_escape(pluralize_item(consumable_name, int(row.quantity)))}</code>"
+                    f" · Nv.{consumable_definition(row.item_id).required_level}"
                 )
             elif row.kind == "bestiary":
                 reward_lines.append("📖 <code>Códice Atualizado</code>")
@@ -8676,6 +8616,7 @@ class RoadService:
             result_id=attempt.result_id if attempt else None,
             result_text=text or persisted,
             exploration_category=attempt.category if attempt else None,
+            combat_outcome=_combat_outcome(attempt),
             story_fight=bool((attempt.progress or {}).get("story_screen")) if attempt else False,
             side_fight=(
                 ((attempt.progress or {}).get("scene") or {}).get("owner") == "side"
@@ -8739,13 +8680,15 @@ def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
 def _loot_line(kind: str, item_id: str | None, quantity: int, payload: dict) -> str:
     """Linha do Saque no resultado do Desbravar: nome exibido do item, nunca o código."""
     if kind == "equipment":
-        return f"🛡️ {html_escape(str(payload['item_name']))} · {payload['rarity']}"
+        level = f" · Nv.{payload['item_level']}" if payload.get("item_level") else ""
+        return f"🛡️ {html_escape(str(payload['item_name']))} · {payload['rarity']}{level}"
     if kind == "rune":
         name = rune_title(payload["family"], payload.get("grade"))
         return f"{rune_emoji(name)} {html_escape(name)} · {payload['rarity']}"
     if kind == "consumable":
         name = consumable_definition(item_id).name
-        return f"{consumable_emoji(name)} {html_escape(name)} · {quantity}"
+        level = consumable_definition(item_id).required_level
+        return f"{consumable_emoji(name)} {html_escape(name)} · {quantity} · Nv.{level}"
     known = MATERIAL_TEXTS.get(item_id or "")
     name = known[0] if known else MATERIAL_LABELS.get(item_id, item_id)
     return f"📦 {html_escape(str(name))} · {quantity}"

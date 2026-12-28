@@ -8,7 +8,8 @@ from html import escape
 from asterion.application.encounters import EncounterView, Gains
 from asterion.bot.asset_catalog import encounter_key, location_key
 from asterion.bot.creation_ui import Screen
-from asterion.bot.inventory_ui import CONSUMABLE_DESCRIPTIONS_MARKED, marked_html
+from asterion.bot.inventory_ui import marked_html
+from asterion.bot.item_lines import consumable_level, level_line
 from asterion.bot.ui_format import (
     back,
     blocks,
@@ -26,6 +27,7 @@ from asterion.domain import encounters as enc
 from asterion.domain.consumables import CONSUMABLE_CATALOG
 from asterion.domain.encounters import EncounterError
 from asterion.domain.engagement import material_name
+from asterion.domain.item_descriptions import consumable_text
 from asterion.domain.item_names import consumable_emoji, material_emoji, pluralize_item
 
 STALE = "Esta cena já ficou para trás."
@@ -108,6 +110,7 @@ class _Ware:
     stock: str
     price: int
     description: str
+    level: str | None = None  # linha do Nível exigido
 
 
 def _wares(view: EncounterView) -> tuple[_Ware, _Ware]:
@@ -116,17 +119,17 @@ def _wares(view: EncounterView) -> tuple[_Ware, _Ware]:
     kind, item_id, quantity = view.goods[0]
     emoji, name = _item_name(kind, item_id)
     stock = str(quantity)
-    description = MATERIALS_TEXT
+    description, level = MATERIALS_TEXT, None
     if kind == "consumable":
-        family = CONSUMABLE_CATALOG[item_id].family.value
-        description = marked_html(CONSUMABLE_DESCRIPTIONS_MARKED[family])
+        description = marked_html(consumable_text(item_id, marked=True))
+        level = level_line(consumable_level(item_id), view.level)
     elif len(view.goods) > 1:
         emoji, name = "🧱", "Lote de Materiais"
         stock = ", ".join(
             f"{amount} {pluralize_item(_item_name(k, i)[1], amount)}" for k, i, amount in view.goods
         )
     return (
-        _Ware(emoji, name, stock, open_price, description),
+        _Ware(emoji, name, stock, open_price, description, level),
         _Ware(data["options"][1].partition(" ")[0], data["closed"], "1", closed_price, CLOSED_TEXT),
     )
 
@@ -146,6 +149,7 @@ def _render_stall(view: EncounterView) -> Screen:
                 "\n".join(
                     [
                         f"{ware.emoji} <b>{escape(ware.name)}</b>",
+                        *([ware.level] if ware.level else []),
                         field("📦", "Quantidade", ware.stock),
                         field("🪙", "Valor", f"{number(ware.price)} Coroas"),
                     ]
@@ -177,6 +181,7 @@ def render_ware(view: EncounterView, index: int) -> Screen:
             field("🪙", "Possui", f"{number(view.crowns)} Coroas"),
             "\n".join(
                 [
+                    *([ware.level] if ware.level else []),
                     field("📦", "Quantidade", ware.stock),
                     field("🪙", "Total", f"{number(ware.price)} Coroas"),
                 ]

@@ -14,6 +14,7 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
+from asterion.application.belt import BeltService
 from asterion.application.world_event_veu import VeuEventError, VeuEventService
 from asterion.domain import consumables as cons
 from asterion.domain import world_event_veu as ev
@@ -25,6 +26,7 @@ from asterion.infrastructure.db.models import (
     VeuEventParticipant,
     VeuEventRound,
 )
+from tests.helpers.belt import OWNED, belted
 from tests.test_world_event_veu_application import (  # noqa: F401  (fixture automática)
     SERVER,
     SLOT,
@@ -53,7 +55,7 @@ def svc(database) -> VeuEventService:
 async def _give(database, character_id: UUID, item_id: str, quantity: int = 3) -> None:
     async with database[1].begin() as session:
         session.add(
-            ConsumableStack(character_id=character_id, consumable_id=item_id, quantity=quantity)
+            belted(character_id, item_id, min(quantity, 3), max(0, quantity - 3))
         )
 
 
@@ -61,7 +63,7 @@ async def _quantity(database, character_id: UUID, item_id: str) -> int:
     async with database[1]() as session:
         return int(
             await session.scalar(
-                select(ConsumableStack.quantity).where(
+                select(OWNED).where(
                     ConsumableStack.character_id == character_id,
                     ConsumableStack.consumable_id == item_id,
                 )
@@ -295,7 +297,7 @@ async def _round_with_action(svc, occurrence_id, key, now, character, action_typ
 
 
 @pytest.mark.asyncio
-async def test_cooldown_blocks_the_next_round_and_the_fourth_use_hits_the_limit(svc, database):
+async def test_cooldown_blocks_the_next_round_and_then_the_belt_runs_out(svc, database):
     occurrence_id, (alfa, _beta) = await _running(svc, database)
     await svc.enter_nucleus(occurrence_id, alfa, "A", now=T)
     await _give(database, alfa, PROTECTION, 4)
@@ -319,7 +321,7 @@ async def test_cooldown_blocks_the_next_round_and_the_fourth_use_hits_the_limit(
     round_ = await svc.open_round(occurrence_id, "A", now=now)  # 7: o 4º uso
     with pytest.raises(VeuEventError) as error:
         await svc.register_action(round_.id, alfa, "consumable", now=now, **use)
-    assert error.value.code == "consumable_limit"
+    assert error.value.code == "no_consumable"
     assert await _quantity(database, alfa, PROTECTION) == 1  # só os 3 usos gastaram
     assert await _action_count(database, alfa, "consumable") == 3
 
@@ -370,25 +372,27 @@ async def test_leaving_the_event_or_switching_also_drops_the_open_action(svc, da
 
 
 @pytest.mark.asyncio
-async def test_leaving_and_reentering_does_not_reset_the_limit_but_a_defeat_does(svc, database):
+async def test_leaving_the_nucleus_keeps_the_belt_empty(svc, database):
     occurrence_id, (alfa, _beta) = await _running(svc, database)
     await svc.enter_nucleus(occurrence_id, alfa, "A", now=T)
     await _give(database, alfa, PROTECTION, 6)
     use = {"target_ref": PROTECTION}
     now = T
-    for index in range(5):
+    for index in range(6):
         now += timedelta(seconds=1)
         action = "consumable" if index in (0, 2, 4) else "defend"
         await _round_with_action(
             svc, occurrence_id, "A", now, alfa, action, **(use if action == "consumable" else {})
         )
         await svc.leave_nucleus(occurrence_id, alfa, now=now)
+        async with database[1]() as session:
+            assert await BeltService._locked(session, alfa)  # nem encher à mão entre Núcleos
         await svc.enter_nucleus(occurrence_id, alfa, "A", now=now)
     now += timedelta(seconds=1)
     round_ = await svc.open_round(occurrence_id, "A", now=now)
     with pytest.raises(VeuEventError) as error:
         await svc.register_action(round_.id, alfa, "consumable", now=now, **use)
-    assert error.value.code == "consumable_limit"
+    assert error.value.code == "no_consumable"
     # Derrota: fora do Núcleo com HP 0; antes de 1 min a reentrada não abre.
     await svc.register_action(round_.id, alfa, "attack", now=now)
     await _set_participant(
@@ -414,10 +418,10 @@ async def test_leaving_and_reentering_does_not_reset_the_limit_but_a_defeat_does
     round_ = await svc.open_round(occurrence_id, "A", now=back_at)
     assert (
         await svc.register_action(
-            round_.id, alfa, "consumable", now=back_at + timedelta(seconds=1), **use
+            round_.id, alfa, "defend", now=back_at + timedelta(seconds=1)
         )
-    ).created  # luta nova: a contagem recomeça
-    assert await _quantity(database, alfa, PROTECTION) == 2
+    ).created
+    assert await _quantity(database, alfa, PROTECTION) == 3
 
 
 @pytest.mark.asyncio

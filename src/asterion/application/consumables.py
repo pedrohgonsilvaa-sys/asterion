@@ -10,6 +10,7 @@ from asterion.application.vigor import add_vigor_state, reconcile_character_vigo
 from asterion.domain.consumables import (
     ConsumableFamily,
     definition,
+    usable_at,
     vigor_potion_restore,
     vigor_potion_usable,
 )
@@ -62,6 +63,7 @@ class ConsumableService:
                 await reconcile_character_vigor(session, character, now=now)
             if (
                 character is None
+                or not usable_at(item_id, character.level)
                 or not vigor_potion_usable(character.vigor, character.max_vigor)
                 or character.vigor_consumable_cycle == cycle
             ):

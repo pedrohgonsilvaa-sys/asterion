@@ -40,6 +40,7 @@ from asterion.application.battle_recharge import (
     blocked_turns,
     remaining_turns,
 )
+from asterion.application.belt import give_back, ready_belt, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.engagement import grant_bundle
 from asterion.application.equipment import equipment_instance_payload
@@ -84,7 +85,6 @@ CONSUMABLE_FAMILIES = (
     cons.ConsumableFamily.DISPELLER,
     cons.ConsumableFamily.WARDING,
 )
-CONSUMABLE_LIMIT_PER_FIGHT = ev.CONSUMABLE_LIMIT_PER_FIGHT
 
 
 def _has_consumable_target(item, enemy_state: dict, participant) -> bool:
@@ -352,6 +352,7 @@ class VeuEventService:
                 occurrence.state = _event_move(occurrence.state, ev.EventState.CONCLUIDO)
                 occurrence.state_version += 1
                 self._community_notice(session, occurrence, "victory")
+                await refill_belts(session, [row.character_id for row in freed])
             else:
                 if ev.phase_should_advance(occurrence.phase, resolved):
                     occurrence.phase += 1
@@ -401,6 +402,7 @@ class VeuEventService:
             )
             session.add(participant)
             await session.flush()
+            await ready_belt(session, character_id)
             return await self._participant_view(session, participant)
 
     async def leave_event(
@@ -417,6 +419,7 @@ class VeuEventService:
                 participant.voluntary_exit = True
                 participant.left_at = now
                 participant.current_nucleus_id = None
+                await refill_belts(session, (character_id,))  # não há volta: a luta acabou
             view = await self._participant_view(session, participant)
         if reopened is not None:
             await self._close_early_if_done(reopened, now)
@@ -939,24 +942,7 @@ class VeuEventService:
         )
         if action is not None:
             if action.action_type == "consumable" and action.target_ref:
-                stack = await session.scalar(
-                    select(ConsumableStack)
-                    .where(
-                        ConsumableStack.character_id == participant.character_id,
-                        ConsumableStack.consumable_id == action.target_ref,
-                    )
-                    .with_for_update()
-                )
-                if stack is None:
-                    session.add(
-                        ConsumableStack(
-                            character_id=participant.character_id,
-                            consumable_id=action.target_ref,
-                            quantity=1,
-                        )
-                    )
-                else:
-                    stack.quantity = min(99, stack.quantity + 1)
+                await give_back(session, participant.character_id, action.target_ref)
             await session.delete(action)
             await session.flush()
         return round_.id
@@ -997,9 +983,8 @@ class VeuEventService:
     ) -> None:
         """Valida e gasta 1 unidade do Consumível ao registrar a ação (spec do Véu §8).
 
-        Mesmas regras do Flagelo. Luta = desde a última derrota na ocorrência; sair e entrar
-        de novo em Núcleo não zera o limite. Recarga CD2: não pode na rodada seguinte ao uso
-        (mesmo Núcleo). Uso devolvido ao sair apaga a linha, então não conta.
+        Mesmas regras do Flagelo: só vale o que está no cinto. Recarga CD2: não pode na rodada
+        seguinte ao uso (mesmo Núcleo).
         """
         item = cons.definition(item_id or "")
         if (
@@ -1008,19 +993,6 @@ class VeuEventService:
             or item.family not in CONSUMABLE_FAMILIES
         ):
             raise VeuEventError("invalid_action_type")
-        used = (
-            select(func.count())
-            .select_from(VeuEventAction)
-            .where(
-                VeuEventAction.occurrence_id == occurrence.id,
-                VeuEventAction.character_id == participant.character_id,
-                VeuEventAction.action_type == "consumable",
-            )
-        )
-        if participant.defeated_at is not None:
-            used = used.where(VeuEventAction.registered_at > participant.defeated_at)
-        if int(await session.scalar(used) or 0) >= CONSUMABLE_LIMIT_PER_FIGHT:
-            raise VeuEventError("consumable_limit")
         used_before = await session.scalar(
             select(VeuEventAction.id)
             .join(VeuEventRound, VeuEventRound.id == VeuEventAction.round_id)
@@ -1048,13 +1020,13 @@ class VeuEventService:
             .where(
                 ConsumableStack.character_id == participant.character_id,
                 ConsumableStack.consumable_id == item.id,
-                ConsumableStack.quantity > 0,
+                ConsumableStack.belt_quantity > 0,
             )
             .with_for_update()
         )
         if stack is None:
             raise VeuEventError("no_consumable")
-        stack.quantity -= 1
+        stack.belt_quantity -= 1
 
     async def _record_observations(
         self, session: AsyncSession, nucleus: VeuEventNucleus, character_ids: set[UUID]
@@ -1148,6 +1120,7 @@ class VeuEventService:
             participant = by_id.get(supporter)
             if participant is not None:
                 participant.significant_actions += 1
+        fallen: list[UUID] = []
         for character_id, unit in inputs.players.items():
             participant = by_id.get(character_id)
             if participant is None:
@@ -1160,6 +1133,8 @@ class VeuEventService:
                 participant.reentry_available_at = now + ev.REENTRY_DELAY
                 participant.current_nucleus_id = None
                 participant.afk_streak = 0
+                fallen.append(character_id)
+        await refill_belts(session, fallen)
         # Mesmas medidas do ranking dos Flagelos: dano efetivo; dano impedido pelo Defender e
         # Barreira absorvida; cura efetiva em aliados.
         metrics = {}
@@ -1338,7 +1313,7 @@ class VeuEventService:
                     "items": [
                         {"name": item.name, "quantity": item.quantity} for item in granted.items
                     ]
-                    + ([{"name": piece, "quantity": 1}] if piece else []),
+                    + ([{**piece, "quantity": 1}] if piece else []),
                 }
             participant.eligible = eligible
             participant.reward = reward
@@ -1346,7 +1321,7 @@ class VeuEventService:
             return 1 if eligible else 0
 
     @staticmethod
-    async def _veu_equipment(session, character, seed: str, penalized: bool) -> str | None:
+    async def _veu_equipment(session, character, seed: str, penalized: bool) -> dict | None:
         """1 peça Épica do conjunto do Véu, se o balanceamento já definiu a chance."""
         chance = conquest_shop.NUMBERS.veu_equipment_chance
         if not chance:
@@ -1384,7 +1359,7 @@ class VeuEventService:
             1,
             source_key,
         )
-        return payload["item_name"]
+        return {"name": payload["item_name"], "item_level": payload["item_level"]}
 
     async def fail_at_deadline(self, occurrence_id: UUID, *, now: datetime | None = None) -> bool:
         """EM_ANDAMENTO -> FRACASSADO quando o prazo (``DEADLINE``) esgota. Idempotente."""
@@ -1394,6 +1369,17 @@ class VeuEventService:
             if occurrence.state != ev.EventState.EM_ANDAMENTO.value or now < occurrence.deadline_at:
                 return False
             occurrence.state = _event_move(occurrence.state, ev.EventState.FRACASSADO)
+            await refill_belts(
+                session,
+                (
+                    await session.scalars(
+                        select(VeuEventParticipant.character_id).where(
+                            VeuEventParticipant.occurrence_id == occurrence.id,
+                            VeuEventParticipant.current_nucleus_id.is_not(None),
+                        )
+                    )
+                ).all(),
+            )
             occurrence.state_version += 1
             self._community_notice(session, occurrence, "collapse")
             return True

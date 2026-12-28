@@ -489,7 +489,9 @@ async def test_real_veu_victory_gives_a_veu_piece(database, open_shops, monkeypa
     )]
     assert len(pieces) == 1  # a segunda liquidação não entrega de novo
     assert (pieces[0].rarity, pieces[0].bound) == ("Épico", True)
-    assert {"name": pieces[0].item_name, "quantity": 1} in reward["items"]
+    assert {
+        "name": pieces[0].item_name, "item_level": pieces[0].item_level, "quantity": 1
+    } in reward["items"]
 
 
 @pytest.mark.asyncio

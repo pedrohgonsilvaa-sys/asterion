@@ -75,6 +75,7 @@ class EncounterView:
     prices: tuple[int, int] | None = None  # mercador: à vista e a caixa fechada
     goods: tuple[tuple[str, str, int], ...] = ()  # mercador: o que a compra à vista entrega
     crowns: int = 0
+    level: int | None = None  # do personagem, para o Nível exigido pela mercadoria
 
 
 def _result(open_: dict) -> dict:
@@ -101,6 +102,7 @@ def _view(character: Character, row: EncounterProgress, location: str) -> Encoun
         prices=_prices(open_, character),
         goods=_goods(open_),
         crowns=character.crowns,
+        level=character.level,
     )
 
 

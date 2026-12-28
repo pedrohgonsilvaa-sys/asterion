@@ -50,9 +50,11 @@ def test_narration_starts_with_the_main_monster_emoji():
     assert dungeon_narration_with_emoji("", _state(), None) == ""
 
 
-def test_dungeon_equipment_reward_has_rarity_emoji_quantity_and_no_level():
+def test_dungeon_equipment_reward_has_rarity_emoji_quantity_and_level():
     view = SimpleNamespace(family_id="x")
-    assert _reward("🛡️ Selo Enegrecido · Épico · Nv.9", view) == "🟣 <code>1 Selo Enegrecido</code>"
+    assert _reward("🛡️ Selo Enegrecido · Épico · Nv.9", view) == (
+        "🟣 <code>1 Selo Enegrecido</code> · Nv.9"
+    )
 
 
 def test_brazier_narrations_are_split_in_two_paragraphs():

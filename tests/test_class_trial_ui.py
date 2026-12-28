@@ -47,10 +47,10 @@ from asterion.infrastructure.db.models import (
     Account,
     Character,
     ClassTrialState,
-    ConsumableStack,
     GameActivity,
     WorldState,
 )
+from tests.helpers.belt import belted
 from tests.test_creation_ui import callback_update, message_update
 
 D = Decimal
@@ -399,7 +399,7 @@ async def test_dispatch_start_menu_stale_callback_and_reconnect_keep_same_attemp
         telegram, callback_update("character:path", update_id=1, actor=actor)
     )
     shown = telegram.session.make_request.call_args.args[1].text
-    assert "Provações de Classe" in shown and "três consumíveis" in shown
+    assert "Provações de Classe" in shown and "o cinto vai junto" in shown
 
     begin = ClassTrialPageCallback.for_action("begin", available.state_version).pack()
     await dispatcher.feed_raw_update(
@@ -595,9 +595,7 @@ async def test_consumable_can_be_used_during_a_trial(database, telegram):
     begun = await service.begin(actor, 0)
     async with service.sessions.begin() as session:
         session.add(
-            ConsumableStack(
-                character_id=character_id, consumable_id="consumable.heal", quantity=5
-            )
+            belted(character_id, "consumable.heal", 3, 2)
         )
     started = await service.start_attempt(actor, begun.state_version)
     combat = await service.combat(actor, started.attempt_id)
@@ -621,7 +619,7 @@ async def test_consumable_can_be_used_during_a_trial(database, telegram):
     after = await service.combat(actor, started.attempt_id)
     assert after.consumable_uses == 1
     _, stock = await service.consumables(actor, after)
-    assert dict(stock)["consumable.heal"] == 4
+    assert dict(stock)["consumable.heal"] == 2  # o que resta no cinto
 
 
 def test_tecelao_first_stage_ends_when_the_principal_falls():

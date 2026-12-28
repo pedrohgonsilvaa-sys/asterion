@@ -12,6 +12,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, Message
 
 from asterion.application.account import filter_private_notices
+from asterion.application.belt import FLASK_ACTION, BeltService
 from asterion.application.pvp import (
     PvpCombatView,
     PvpError,
@@ -26,6 +27,7 @@ from asterion.application.pvp import (
 from asterion.bot.combat_ui import PvpCombatCallback
 from asterion.bot.creation_handlers import present
 from asterion.bot.guilds_ui import unpack
+from asterion.bot.pvp_flask_ui import NO_FLASK, render_flasks
 from asterion.bot.pvp_ui import (
     ROOM_PROMPT_REF,
     error_text,
@@ -49,6 +51,7 @@ from asterion.bot.text_prompt import (
     consume_reply,
     show_on_prompt,
 )
+from asterion.domain.combat import choice_state
 
 # Barra da fila (v1.78): a tela da fila é redesenhada a cada 15s, por até 10 minutos.
 QUEUE_TICK_SECONDS = 15
@@ -114,6 +117,7 @@ async def deliver_notices(bot: Bot, notices: Iterable[PvpNotice]) -> None:
 
 def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
     router = Router(name="pvp")
+    belt = BeltService(service.sessions, service.server_id)
     queue_watchers: dict[int, asyncio.Task] = {}
 
     async def watch_queue(actor: int, message: Message) -> None:
@@ -375,6 +379,31 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
                 return
             if callback_data.target == "b":
                 await query.answer("Esta ação ainda está em recarga.", show_alert=True)
+                return
+            if callback_data.action_index == FLASK_ACTION and callback_data.target in {"s", "r"}:
+                fresh = callback_data.combat_version == view.battle.combat.version
+                if callback_data.target == "r" or not fresh:
+                    await finish(query, PvpOutcome(view))
+                    return
+                state, key = view.battle.combat, view.battle.combat_actor_key
+                options, stock = await belt.flasks(
+                    query.from_user.id, choice_state(state, key), key
+                )
+                if not options:
+                    await query.answer(NO_FLASK, show_alert=True)
+                    return
+                await show(
+                    query,
+                    render_flasks(
+                        state,
+                        options,
+                        stock,
+                        lambda index, target: PvpCombatCallback.for_intent(
+                            view.battle.activity_id, state.version, index, target
+                        ).pack(),
+                        image_key=view.battle.context,
+                    ),
+                )
                 return
             if callback_data.target == "s":
                 if callback_data.combat_version == view.battle.combat.version:

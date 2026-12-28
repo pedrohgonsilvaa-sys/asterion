@@ -65,7 +65,6 @@ from asterion.domain.combat import (
     use_combat_consumable,
 )
 from asterion.domain.combat_math import CURRENT_COMBAT_RULESET
-from asterion.domain.consumables import consumable_limit
 from asterion.domain.region_hubs import HUB_LABELS
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
@@ -82,9 +81,6 @@ from asterion.infrastructure.db.models import (
 REGION = "Terras do Ocaso"
 REFUGE = "Refúgio do Ocaso"
 CLASS_TRIAL_ART_LEVEL = 12
-
-# Mesmo limite de Consumíveis por luta das demais lutas do jogo.
-TRIAL_CONSUMABLE_LIMIT = consumable_limit("encounter", "common")
 
 
 @dataclass(frozen=True, slots=True)
@@ -598,30 +594,28 @@ class ClassTrialService:
                 updated = act(combat, action_id, target_id=target_id)
             else:
                 item_id, item_target, effect_id = consumable
-                remaining = TRIAL_CONSUMABLE_LIMIT - combat.consumable_uses
                 stack = await session.scalar(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == character.id,
                         ConsumableStack.consumable_id == item_id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .with_for_update()
                 )
-                if stack is None or remaining <= 0:
+                if stack is None:
                     return await self._view(session, character, state, world, activity)
                 updated = use_combat_consumable(
                     combat,
                     item_id,
                     target_id=item_target,
                     effect_id=effect_id,
-                    budget_limit=remaining,
                     actor_key="player",
                 )
             if updated.version == combat.version:
                 return await self._view(session, character, state, world, activity)
             if stack is not None:
-                stack.quantity -= 1
+                stack.belt_quantity -= 1
 
             definition = TrialStageDefinition.from_data(state.stage_definition or {})
             attempt = dict(state.attempt_state or {})
@@ -1129,7 +1123,7 @@ class ClassTrialService:
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == character.id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .order_by(ConsumableStack.consumable_id)
                 )
@@ -1137,9 +1131,8 @@ class ClassTrialService:
         options = combat_consumable_options(
             combat,
             tuple(row.consumable_id for row in stock),
-            budget_limit=max(0, TRIAL_CONSUMABLE_LIMIT - combat.consumable_uses),
         )
-        return options, tuple((row.consumable_id, row.quantity) for row in stock)
+        return options, tuple((row.consumable_id, row.belt_quantity) for row in stock)
 
     async def fail_attempt(
         self, actor: int, attempt_id: UUID, version: int

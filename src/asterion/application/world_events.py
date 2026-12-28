@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import belt_stock, refill_belts
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.chronicle import calendar_of, load_cycle
 from asterion.application.chronicle_activities import (
@@ -67,7 +68,7 @@ from asterion.domain.combat import (
     combat_consumable_options,
     use_combat_consumable,
 )
-from asterion.domain.consumables import ConsumableFamily, consumable_limit
+from asterion.domain.consumables import ConsumableFamily
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_stats import equipment_configuration_from_data
 from asterion.domain.road import RULESET as COMBAT_RULESET
@@ -609,15 +610,12 @@ class WorldEventService:
             stack = None
             if consumable is not None:
                 item_id, target_id, effect_id = consumable
-                remaining = consumable_limit("world_event") - participation.consumable_uses
-                if remaining <= 0:
-                    return await current
                 stack = await session.scalar(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == character.id,
                         ConsumableStack.consumable_id == item_id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .with_for_update()
                 )
@@ -628,7 +626,6 @@ class WorldEventService:
                     item_id,
                     target_id=target_id,
                     effect_id=effect_id,
-                    budget_limit=remaining,
                     actor_key=_ACTOR_KEY,
                 )
             else:
@@ -641,7 +638,7 @@ class WorldEventService:
             if updated.version == combat.version:
                 return await current
             if stack is not None:
-                stack.quantity -= 1
+                stack.belt_quantity -= 1
                 participation.consumable_uses += 1
             return await self._after_action(
                 session,
@@ -988,6 +985,13 @@ class WorldEventService:
             WorldEventParticipation.occurrence_id == occurrence.id,
             WorldEventParticipation.activity_id.is_not(None),
         )
+        fighting = (
+            await session.scalars(
+                select(GameActivity.character_id).where(
+                    GameActivity.id.in_(activity_ids), GameActivity.status == "active"
+                )
+            )
+        ).all()
         await session.execute(
             update(GameActivity)
             .where(GameActivity.id.in_(activity_ids), GameActivity.status == "active")
@@ -1003,6 +1007,7 @@ class WorldEventService:
             .values(activity_id=None, combat_phase=None)
             .execution_options(synchronize_session=False)
         )
+        await refill_belts(session, fighting)
 
     def _new_combat(
         self, character, definition, occurrence, participation, *, first_instance: bool = True
@@ -1077,19 +1082,18 @@ class WorldEventService:
         definition = self._definition(occurrence)
         name = definition.name if definition is not None else ""
         quantities = tuple(
-            (row.consumable_id, row.quantity)
+            (row.consumable_id, row.belt_quantity)
             for row in (
                 await session.scalars(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == character.id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .order_by(ConsumableStack.consumable_id)
                 )
             ).all()
         )
-        remaining = max(0, consumable_limit("world_event") - participation.consumable_uses)
         return CombatView(
             activity.id,
             record.id,
@@ -1101,11 +1105,9 @@ class WorldEventService:
             consumable_options=combat_consumable_options(
                 combat,
                 tuple(item for item, _ in quantities),
-                budget_limit=remaining,
                 actor_key=_ACTOR_KEY,
             ),
             consumable_quantities=quantities,
-            consumable_budget_limit=remaining,
             combat_actor_key=_ACTOR_KEY,
         )
 
@@ -1169,7 +1171,7 @@ class WorldEventService:
                     )
                 ),
                 consumables_left=(
-                    max(0, consumable_limit("world_event") - participation.consumable_uses)
+                    sum(count for _, count in await belt_stock(session, character.id))
                     if participation is not None
                     else 0
                 ),

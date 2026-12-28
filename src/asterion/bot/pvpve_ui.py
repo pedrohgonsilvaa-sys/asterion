@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from html import escape
 
+from asterion.application.belt import FLASK_ACTION
 from asterion.application.pvpve import SEARCH_STEPS
 from asterion.application.road import BRAZIER_DETAILS, RoadView
 from asterion.bot import combat_duel_hud as duel
@@ -15,6 +16,7 @@ from asterion.bot.combat_ui import (
     class_emoji,
 )
 from asterion.bot.creation_ui import Screen
+from asterion.bot.pvp_flask_ui import FLASK_LABEL, render_flasks
 from asterion.bot.region_result_texts import (
     REGIONAL_PLACE_EMOJI,
     REGIONAL_SEARCH_TEXTS,
@@ -231,7 +233,20 @@ def _action_rows(view: RoadView, key: str) -> list:
         for position, target in enumerate(targets):
             suffix = f" · {names[target]}" if len(targets) > 1 else ""
             add(f"{label}{suffix}", index, f"d{position}")
+    add(FLASK_LABEL, FLASK_ACTION, "s")
     return rows
+
+
+def render_fight_flasks(view: RoadView, options, quantities) -> Screen:
+    return render_flasks(
+        view.combat,
+        options,
+        quantities,
+        lambda index, target: PvpveCombatCallback.for_intent(
+            view.activity_id, view.combat.version, index, target
+        ).pack(),
+        image_key="pvpve",
+    )
 
 
 def _turn_mark(view: RoadView, key: str) -> str:

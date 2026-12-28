@@ -17,17 +17,18 @@ from asterion.application.crafting import (
 )
 from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import page_buttons, page_slice
-from asterion.bot.item_lines import rarity_emoji
+from asterion.bot.item_lines import consumable_level, level_line, rarity_emoji
 from asterion.bot.recipe_texts import RECIPE_TEXTS
 from asterion.bot.ui_format import HOME_CALLBACK, mono
 from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
+from asterion.domain.consumables import LEVEL_BY_GRADE
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_modifications import displayed_potency, enchantment_potency_for
 from asterion.domain.flagelo_catalog import TEMPLATES_BY_ID as FLAGELO_TEMPLATES_BY_ID
 from asterion.domain.item_descriptions import (
-    CONSUMABLE_DESCRIPTIONS,
     consumable_origin,
+    consumable_text,
     equipment_description,
     rune_description,
 )
@@ -167,11 +168,25 @@ def recipe_tipo(recipe: RecipeDefinition) -> str:
     return template.slot
 
 
+def recipe_level_line(
+    recipe: RecipeDefinition, item_level: int | None = None, character_level: int = 0
+) -> str | None:
+    """Nível do item criado. O do equipamento só se sabe com o personagem: ele nasce no Nível
+    de quem cria, dentro da faixa do Grau; sem ele, mostra o começo da faixa."""
+    if recipe.output_kind == "consumable":
+        return level_line(consumable_level(recipe.output_id), character_level)
+    if recipe.output_kind != "equipment":
+        return None
+    return level_line(item_level or LEVEL_BY_GRADE[recipe.grade - 1], character_level)
+
+
 def _recipe_entry(recipe: RecipeDefinition) -> str:
     tipo = recipe_tipo(recipe)
     rows = [f"<b>{_recipe_icon_rarity(recipe)} {escape(recipe.name)}</b>"]
     if tipo:
         rows.append(f"🧩 <b>Tipo</b> · {mono(tipo)}")
+    if level := recipe_level_line(recipe):
+        rows.append(level)
     rows.append(f"🔓 <b>Requisito</b> · {mono(f'Nv. {recipe.required_level}')}")
     return "\n".join(rows)
 
@@ -361,7 +376,7 @@ def _own_description(recipe: RecipeDefinition) -> str | None:
     if recipe.output_kind == "consumable":
         definition = consumable_definition(recipe.output_id or "")
         if definition is not None:
-            text = CONSUMABLE_DESCRIPTIONS.get(definition.family.value)
+            text = consumable_text(definition.id)
             origin = consumable_origin(definition.id)
             return f"{text} {origin}" if text and origin else text
     return None
@@ -381,6 +396,8 @@ def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Scr
     if recipe.rarity:
         emoji = rarity_emoji(recipe.rarity)
         attributes.append(f"{emoji} <b>Raridade</b> · <code>{escape(recipe.rarity)}</code>")
+    if level := recipe_level_line(recipe, view.item_level, view.character_level):
+        attributes.append(level)
     attributes.append(f"⚒️ <b>Ofício</b> · <code>{escape(profession.name)}</code>")
     attributes.append(f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>")
     lines = [
@@ -462,6 +479,7 @@ def render_craft_preview(view: CraftPreviewView, active_filter: str, page: int) 
         item = consumable_definition(recipe.output_id or "")
         if item is not None:
             lines.append(f"🧪 Grau {item.grade}")
+            lines.append(f"📈 Nível · {item.required_level}")
     lines.extend(["", "🧱 Materiais", *_ingredient_lines(view.ingredients)])
     lines.extend(
         [
@@ -495,7 +513,7 @@ def render_craft_result(view: CraftPreviewView, active_filter: str, page: int) -
     if view.recipe.output_kind == "consumable":
         item = consumable_definition(view.recipe.output_id or "")
         if item is not None:
-            lines.append(f"🧪 {item.name} · +1")
+            lines.append(f"🧪 {item.name} · +1 · Nv.{item.required_level}")
     lines.append(f"🎒 Destino · {escape(str(payload.get('delivery', view.delivery)))}")
     if view.pxp_gained:
         lines.append(f"📈 PXP · +{view.pxp_gained}")

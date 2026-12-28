@@ -17,6 +17,7 @@ from asterion.domain.equipment_texts import equipment_description as _own_equipm
 
 __all__ = [
     "CONSUMABLE_DESCRIPTIONS",
+    "consumable_text",
     "CONSUMABLE_DESCRIPTIONS_MARKED",
     "EQUIPMENT_SLOT_DESCRIPTIONS",
     "RUNE_DESCRIPTION",
@@ -216,6 +217,40 @@ CONSUMABLE_DESCRIPTIONS = {
     family: description.replace("**", "")
     for family, description in CONSUMABLE_DESCRIPTIONS_MARKED.items()
 }
+
+
+def consumable_text(consumable_id: str | None, *, marked: bool = False) -> str | None:
+    """Descrição aprovada da família com os valores do próprio item (a força vem do Grau).
+
+    ``marked`` mantém as marcas ``**`` do efeito, para as telas que o destacam.
+    """
+    from asterion.domain.consumables import ConsumableFamily, definition, percent
+
+    item = definition(consumable_id or "")
+    if item is None:
+        return None
+    text = CONSUMABLE_DESCRIPTIONS_MARKED.get(item.family.value)
+    if text is None:
+        return None
+    if item.family is ConsumableFamily.HEALING:
+        text = text.replace("22%", percent(item.heal_fraction))
+    elif item.family in {ConsumableFamily.PURIFICATION, ConsumableFamily.ANTIDOTE}:
+        text = text.replace("10%", percent(item.heal_fraction))
+    elif item.family is ConsumableFamily.PROTECTION:
+        text = text.replace("20%", percent(item.barrier_fraction))
+    elif item.family is ConsumableFamily.DISPELLER and item.dispel_count > 1:
+        text = text.replace(
+            "remove 1 efeito positivo removível de 1 inimigo",
+            f"remove até {item.dispel_count} efeitos positivos removíveis de 1 inimigo",
+        )
+    elif item.family is ConsumableFamily.WARDING and item.ward_charges > 1:
+        text = text.replace(
+            "bloqueia 1 efeito negativo removível que tentaria atingir você",
+            f"bloqueia os {item.ward_charges} primeiros efeitos negativos removíveis que "
+            "tentariam atingir você",
+        )
+    return text if marked else text.replace("**", "")
+
 
 # Descrição genérica: só para Runa sem texto próprio.
 RUNE_DESCRIPTION = (

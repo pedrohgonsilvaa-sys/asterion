@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import FLASK_ACTION, flask_choice, spend_used
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
 from asterion.application.combat_names import (
@@ -132,7 +133,7 @@ class PvpCombatView:
     battle: CombatView
     match_id: UUID
     kind: str
-    chosen: tuple[str, str | None] | None
+    chosen: tuple[str | None, ...] | None
     seconds_left: int
     can_surrender: bool
     # Telegram id do adversário: a tela de combate mostra o personagem dele (aparência e moldura).
@@ -333,9 +334,12 @@ async def friend_ids(session, character_id: UUID) -> set[UUID]:
     return {other for pair in rows.all() for other in pair if other != character_id}
 
 
-def _choice(member: PvpMatchMember) -> tuple[str, str | None] | None:
+def _choice(member: PvpMatchMember) -> tuple[str | None, ...] | None:
     data = member.pending_choice
-    return (data["action"], data.get("target")) if data else None
+    if not data:
+        return None
+    choice = (data["action"], data.get("target"))
+    return (*choice, data["effect"]) if data.get("effect") else choice
 
 
 def _standing(combat: Combat, member: PvpMatchMember) -> bool:
@@ -1043,10 +1047,19 @@ class PvpService:
             if version != match.state_version or not _standing(combat, member):
                 return current
             preview = choice_state(combat, member.actor_key)
-            intent = campaign_action_intent(preview, member.actor_key, action_index, target_code)
+            if action_index == FLASK_ACTION:
+                intent = await flask_choice(
+                    session, character.id, preview, member.actor_key, target_code
+                )
+            else:
+                intent = campaign_action_intent(
+                    preview, member.actor_key, action_index, target_code
+                )
             if intent is None:
                 return current
             member.pending_choice = {"action": intent[0], "target": intent[1]}
+            if len(intent) > 2 and intent[2] is not None:
+                member.pending_choice = {**member.pending_choice, "effect": intent[2]}
             member.consecutive_timeouts = 0
             await session.flush()
             if any(_standing(combat, row) and not row.pending_choice for row in members):
@@ -1068,6 +1081,10 @@ class PvpService:
     ) -> PvpOutcome:
         choices = {row.actor_key: choice for row in members if (choice := _choice(row))}
         updated = resolve_simultaneous_round(combat, choices)
+        for row in members:
+            await spend_used(
+                session, row.character_id, row.actor_key, updated.events[len(combat.events) :]
+            )
         for row in members:
             row.pending_choice = None
         return await self._advance(session, match, members, by_id, updated, now, actor)

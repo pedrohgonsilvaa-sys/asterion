@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import keep_belt, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.chronicle import record_repeatable
 from asterion.application.chronicle_activities import record_dungeon_run
@@ -1076,7 +1077,6 @@ class DungeonView:
     has_brazier: bool | None = None
     brazier_activated: bool = False
     consumable_uses: int = 0
-    consumable_limit: int = 0
     activity_id: UUID | None = None
     encounter_id: UUID | None = None
     combat: object | None = None
@@ -1085,7 +1085,6 @@ class DungeonView:
     xp: int = 0
     consumable_options: tuple[CombatConsumableOption, ...] = ()
     consumable_quantities: tuple[tuple[str, int], ...] = ()
-    consumable_budget_limit: int = 0
     consumable_screen: str | None = None
     selected_consumable_id: str | None = None
     selected_target_id: str | None = None
@@ -2389,24 +2388,12 @@ class DungeonService:
                 )
             stack = None
             if consumable_id is not None:
-                remaining = DUNGEON_RULES.consumable_limit - member.consumable_uses
-                if remaining <= 0:
-                    return await self._run_view(
-                        session,
-                        character,
-                        run,
-                        member,
-                        activity=activity,
-                        combat=state,
-                        record=record,
-                        encounter=encounter,
-                    )
                 stack = await session.scalar(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == character.id,
                         ConsumableStack.consumable_id == consumable_id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .with_for_update()
                 )
@@ -2426,7 +2413,6 @@ class DungeonService:
                     consumable_id,
                     target_id=target_id or actor_key,
                     effect_id=effect_id,
-                    budget_limit=remaining,
                     actor_key=actor_key,
                 )
             else:
@@ -2449,7 +2435,7 @@ class DungeonService:
                     encounter=encounter,
                 )
             if stack is not None:
-                stack.quantity -= 1
+                stack.belt_quantity -= 1
                 member.consumable_uses += 1
             record.snapshot = encode(updated)
             now = datetime.now(UTC)
@@ -2689,6 +2675,8 @@ class DungeonService:
                         heir_shell = await session.get(GameActivity, heir.foreground_activity_id)
                         if heir_shell is not None and heir_shell.status == "active":
                             heir_shell.status = "completed"
+                            # A luta continua: só troca de dono, então o cinto não é reposto.
+                            keep_belt(session, heir.character_id)
                         await session.flush()
                         canonical.character_id = heir.character_id
                         member.foreground_activity_id = None
@@ -2950,6 +2938,7 @@ class DungeonService:
             progress["awaiting_brazier"] = True
             run.progress = progress
         await self._create_lobby_activity(session, character, run)
+        await refill_belts(session, [row.character_id for row in members])
 
     async def _encounter_defeat(
         self, session, character, run, members, character_by_id, encounter, activity, combat
@@ -2994,6 +2983,7 @@ class DungeonService:
         run.state_version += 1
         run.last_activity_at = datetime.now(UTC)
         await self._create_lobby_activity(session, character, run)
+        await refill_belts(session, [row.character_id for row in members])
 
     @staticmethod
     def _participation_factor(member, members) -> Decimal:
@@ -4978,20 +4968,17 @@ class DungeonService:
             )
         if combat is not None and activity is not None:
             quantities = tuple(
-                (row.consumable_id, row.quantity)
+                (row.consumable_id, row.belt_quantity)
                 for row in (
                     await session.scalars(
                         select(ConsumableStack)
                         .where(
                             ConsumableStack.character_id == character.id,
-                            ConsumableStack.quantity > 0,
+                            ConsumableStack.belt_quantity > 0,
                         )
                         .order_by(ConsumableStack.consumable_id)
                     )
                 ).all()
-            )
-            remaining = max(
-                0, DUNGEON_RULES.consumable_limit - member.consumable_uses
             )
             actor_key = (
                 f"member_{member.position}"
@@ -5003,7 +4990,6 @@ class DungeonService:
             options = combat_consumable_options(
                 combat,
                 tuple(item for item, _ in quantities),
-                budget_limit=remaining,
                 actor_key=actor_key,
             )
             return self._view(
@@ -5016,7 +5002,6 @@ class DungeonService:
                 combat=combat,
                 consumable_options=options,
                 consumable_quantities=quantities,
-                consumable_budget_limit=remaining,
                 family_id=run.dungeon_family_id,
                 combat_actor_key=actor_key,
                 member_status=member.status if member is not None else None,
@@ -5093,7 +5078,6 @@ class DungeonService:
         combat=None,
         consumable_options=(),
         consumable_quantities=(),
-        consumable_budget_limit=0,
         family_id=CRYPT_FAMILY_ID,
         known_dungeons=(),
         lobby_id=None,
@@ -5140,9 +5124,6 @@ class DungeonService:
             has_brazier=run.has_brazier if run is not None and ordinal >= 4 else None,
             brazier_activated=run.brazier_activated if run is not None else False,
             consumable_uses=member.consumable_uses if member is not None else 0,
-            consumable_limit=DUNGEON_RULES.consumable_limit
-            if run is not None
-            else 0,
             activity_id=activity_id,
             encounter_id=encounter_id,
             combat=combat,
@@ -5151,7 +5132,6 @@ class DungeonService:
             xp=character.xp,
             consumable_options=tuple(consumable_options),
             consumable_quantities=tuple(consumable_quantities),
-            consumable_budget_limit=consumable_budget_limit,
             reward_lines=tuple(member_reward_lines),
             first_clear=bool(member_first_clear),
             fallen_xp=fallen_from(character, f"dungeon:{run.id}") if run is not None else 0,

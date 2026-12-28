@@ -310,10 +310,6 @@ def test_round_can_close_early_only_when_someone_acts_and_all_acted():
     assert ev.round_can_close_early([a], [a, b])
 
 
-def test_consumable_limit_per_fight_is_three():
-    assert ev.CONSUMABLE_LIMIT_PER_FIGHT == 3
-
-
 def test_significant_action_counts_only_real_impact():
     assert ev.significant_action(effective_damage=1)
     assert ev.significant_action(absorbed=5)

@@ -34,7 +34,6 @@ FIRST_CLEAR_SUFFIX = "stable"
 @dataclass(frozen=True, slots=True)
 class DungeonRules:
     vigor: int
-    consumable_limit: int
     brazier_percent: int
     duration_minutes: Decimal
     crowns_factor: Decimal
@@ -52,7 +51,6 @@ class DungeonRules:
 
 DUNGEON_RULES = DungeonRules(
     vigor=VIGOR_COST_PER_ACTION,
-    consumable_limit=6,
     brazier_percent=70,
     duration_minutes=D(30),
     crowns_factor=D("0.80"),

@@ -1,7 +1,7 @@
 """Encontros do Desbravar: progresso por personagem. Tabela nova; nenhum dado existente muda.
 
-Revision ID: 20261228_0091
-Revises: 20261227_0090
+Revision ID: 20261228_0092
+Revises: 20261228_0091
 """
 
 from collections.abc import Sequence
@@ -11,8 +11,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "20261228_0091"
-down_revision: str | None = "20261227_0090"
+revision: str = "20261228_0092"
+down_revision: str | None = "20261228_0091"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

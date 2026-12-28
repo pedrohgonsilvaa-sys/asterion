@@ -352,7 +352,6 @@ def render_road(view: RoadView) -> Screen:
                 selection_parent=view.selection_parent,
                 consumable_notice=view.consumable_notice,
                 consumable_quantities=view.consumable_quantities,
-                consumable_budget_limit=view.consumable_budget_limit,
                 ready_consumable_option=view.ready_consumable_option,
             )
         )
@@ -394,7 +393,9 @@ def render_road(view: RoadView) -> Screen:
         keyboard = [[_local_return(view.location)]]
         return Screen(text, "road_victory", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
     if view.kind == "exploration" and _is_tdo_desbravar_result(view):
-        if view.recovery_brazier and view.recovery_location:
+        if view.combat_outcome == "fled":
+            return render_tdo_hunt_fled(view)
+        if view.combat_outcome == "defeat" or (view.recovery_brazier and view.recovery_location):
             # Derrota no Desbravar: molde do Prólogo com a arte do braseiro e Descansar.
             from asterion.application.road import BRAZIER_FOR_LOCATION
 
@@ -575,6 +576,11 @@ def _result_variant(view: RoadView, options: tuple[str, ...]) -> str:
     return options[seed % len(options)]
 
 
+def _capitalized(text: str) -> str:
+    """Maiúscula inicial: sem o nome da criatura a frase começa em "a criatura"."""
+    return text[:1].upper() + text[1:]
+
+
 def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
     """v1.26: no máximo 2 parágrafos curtos. Com o Códice atualizado, o 2º conta o que o
     personagem aprendeu (sem termos do sistema)."""
@@ -582,7 +588,7 @@ def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
     place = escape(view.location)
     regional = regional_result_texts(view.location, "codex" if codex else "victory")
     if regional:
-        return _result_variant(view, regional).format(creature=creature, place=place)
+        return _capitalized(_result_variant(view, regional).format(creature=creature, place=place))
     if codex:
         options = (
             f"{creature} tomba, e {place} se cala de repente. O último estertor se perde "
@@ -647,7 +653,7 @@ def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
             "Você enxuga o suor e confere o que a batalha lhe custou. Não foi pouco, "
             "mas o caminho segue aberto, e é por ele que você vai.",
         )
-    return _result_variant(view, options)
+    return _capitalized(_result_variant(view, options))
 
 
 def _flee_narration(view: RoadView) -> str:
@@ -655,7 +661,7 @@ def _flee_narration(view: RoadView) -> str:
     place = escape(view.location)
     regional = regional_result_texts(view.location, "fled")
     if regional:
-        return _result_variant(view, regional).format(creature=creature, place=place)
+        return _capitalized(_result_variant(view, regional).format(creature=creature, place=place))
     options = (
         f"{creature} avança uma última vez, e você já não está mais lá. A fuligem de {place} "
         "se levanta atrás de seus passos e cobre a retirada. O ferro rasga o ar vazio onde "
@@ -676,7 +682,7 @@ def _flee_narration(view: RoadView) -> str:
         "acertar. Cada passo seguinte é um juramento de voltar mais forte. "
         "Sem vitória, não há recompensa.",
     )
-    return _result_variant(view, options)
+    return _capitalized(_result_variant(view, options))
 
 
 def render_tdo_hunt_fled(view: RoadView) -> Screen:

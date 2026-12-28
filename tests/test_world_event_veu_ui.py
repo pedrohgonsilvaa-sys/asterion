@@ -249,14 +249,12 @@ def test_consumable_screen_lists_items_in_pages():
 
 def test_consumable_errors_use_the_flagelo_texts():
     for code in (
-        "consumable_limit",
         "consumable_cooldown",
         "consumable_useless",
         "consumable_no_target",
         "no_consumable",
     ):
         assert ui.error_text(code) != ui.error_text("unknown_code")
-    assert "3" in ui.error_text("consumable_limit")
 
 
 def test_targets_are_listed_only_for_living_enemies():

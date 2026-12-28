@@ -4,10 +4,12 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 from alembic.config import Config
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.orm import Session
 
 from alembic import command
+from asterion.application.belt import _first_fill
 from asterion.application.talents import TalentMutationCode, TalentMutationRejected, TalentService
 from asterion.infrastructure.db.models import (
     CharacterDoctrine,
@@ -56,6 +58,14 @@ async def _insert_character_before_legacy(
                 "level": level,
             },
         )
+
+
+@pytest.fixture(autouse=True)
+def _schema_without_belt():
+    """Estes testes gravam em esquemas antigos, sem as colunas que a primeira montagem lê."""
+    event.remove(Session, "after_flush_postexec", _first_fill)
+    yield
+    event.listen(Session, "after_flush_postexec", _first_fill)
 
 
 @pytest_asyncio.fixture

@@ -7,13 +7,28 @@ from decimal import ROUND_CEILING, Decimal
 from enum import StrEnum
 from types import MappingProxyType
 
-# Barreira do Preparado de Proteção. Divide a recarga com a Poção (cura 22%): com 12% nunca
-# compensava; com 20% vale se antecipar a um golpe forte.
-PROTECTION_MAX_HP = Decimal("0.20")
-# Limpar um efeito poupa 5 a 9% do HP e custa o turno; a Poção cura 22%. A cura pequena faz o
-# Antídoto e a Purificação valerem a pena quando há o que limpar.
-ANTIDOTE_HEAL_MAX_HP = Decimal("0.10")
-PURIFICATION_HEAL_MAX_HP = Decimal("0.10")
+# Força dos frascos por Grau (= Região, 1 a 6), aprovada pelo autor em 2026-12-28
+# (``docs/specs/ASTERION_ITENS_CINTO_E_OFICIOS_v0.2.0_PARA_APROVACAO.md`` §2).
+HEAL_BY_GRADE = tuple(Decimal(value) for value in ("0.22", "0.24", "0.26", "0.28", "0.30", "0.32"))
+# A Proteção divide a recarga com a Cura: compensa quando se antecipa a um golpe forte.
+BARRIER_BY_GRADE = tuple(
+    Decimal(value) for value in ("0.20", "0.22", "0.24", "0.26", "0.28", "0.30")
+)
+# Limpar um efeito custa o turno; a cura pequena faz o Antídoto e a Purificação valerem a pena.
+CLEANSE_HEAL_BY_GRADE = tuple(
+    Decimal(value) for value in ("0.10", "0.11", "0.12", "0.13", "0.14", "0.15")
+)
+DISPEL_BY_GRADE = (1, 1, 1, 2, 2, 2)
+WARD_BY_GRADE = (1, 1, 1, 1, 2, 2)
+# Nível em que cada Região começa: o mínimo para usar o frasco dela.
+LEVEL_BY_GRADE = (1, 11, 21, 31, 41, 51)
+
+# Cinto de frascos: começa com 3 espaços; os itens que abrem os outros vêm na etapa 2.
+BELT_START_SLOTS = 3
+BELT_MAX_SLOTS = 10
+# PvP: frascos por luta e, dentro deles, quantos podem curar.
+PVP_CONSUMABLE_LIMIT = 3
+PVP_HEALING_LIMIT = 1
 
 
 class ConsumableFamily(StrEnum):
@@ -76,6 +91,38 @@ class ConsumableDefinition:
     effect_metadata: tuple[str, ...]
     recipe: ConsumableRecipe
 
+    @property
+    def required_level(self) -> int:
+        return LEVEL_BY_GRADE[self.grade - 1]
+
+    @property
+    def heal_fraction(self) -> Decimal:
+        """Parte do HP Máximo que o frasco cura (0 se ele não cura)."""
+        if self.family is ConsumableFamily.HEALING:
+            return HEAL_BY_GRADE[self.grade - 1]
+        if self.family in {ConsumableFamily.PURIFICATION, ConsumableFamily.ANTIDOTE}:
+            return CLEANSE_HEAL_BY_GRADE[self.grade - 1]
+        return Decimal(0)
+
+    @property
+    def barrier_fraction(self) -> Decimal:
+        if self.family is not ConsumableFamily.PROTECTION:
+            return Decimal(0)
+        return BARRIER_BY_GRADE[self.grade - 1]
+
+    @property
+    def dispel_count(self) -> int:
+        return DISPEL_BY_GRADE[self.grade - 1] if self.family is ConsumableFamily.DISPELLER else 0
+
+    @property
+    def ward_charges(self) -> int:
+        return WARD_BY_GRADE[self.grade - 1] if self.family is ConsumableFamily.WARDING else 0
+
+    @property
+    def belt_item(self) -> bool:
+        """Vai no cinto: todo frasco de combate (a Poção de Vigor é usada fora dele)."""
+        return self.use_context is UseContext.COMBAT_PVE
+
 
 # Existing combat snapshots persist this cooldown key; catalog metadata keeps
 # using the same key so all combat families resolve through one runtime group.
@@ -108,7 +155,7 @@ FAMILY_POLICIES = MappingProxyType(
             ConsumableTarget.SELF,
             COMBAT_CD_GROUP,
             True,
-            ("heal_max_hp:0.22",),
+            ("heal_max_hp",),
         ),
         ConsumableFamily.PURIFICATION: ConsumableFamilyPolicy(
             ConsumableFamily.PURIFICATION,
@@ -126,7 +173,7 @@ FAMILY_POLICIES = MappingProxyType(
             ConsumableTarget.SELF_DOT,
             COMBAT_CD_GROUP,
             False,
-            ("remove_dot_all_stacks:1", f"heal_max_hp:{ANTIDOTE_HEAL_MAX_HP}"),
+            ("remove_dot_all_stacks:1", "heal_max_hp"),
         ),
         ConsumableFamily.VIGOR: ConsumableFamilyPolicy(
             ConsumableFamily.VIGOR,
@@ -149,7 +196,7 @@ FAMILY_POLICIES = MappingProxyType(
             ConsumableTarget.SELF,
             COMBAT_CD_GROUP,
             False,
-            (f"barrier_max_hp:{PROTECTION_MAX_HP}_floor", "duration:2T"),
+            ("barrier_max_hp", "duration:2T"),
         ),
         ConsumableFamily.DISPELLER: ConsumableFamilyPolicy(
             ConsumableFamily.DISPELLER,
@@ -158,7 +205,7 @@ FAMILY_POLICIES = MappingProxyType(
             ConsumableTarget.ENEMY_POSITIVE_EFFECT,
             COMBAT_CD_GROUP,
             False,
-            ("remove_positive:1", "stackable:oldest"),
+            ("remove_positive", "stackable:oldest"),
         ),
         ConsumableFamily.WARDING: ConsumableFamilyPolicy(
             ConsumableFamily.WARDING,
@@ -167,7 +214,7 @@ FAMILY_POLICIES = MappingProxyType(
             ConsumableTarget.SELF,
             COMBAT_CD_GROUP,
             False,
-            ("ward_charges:1", "duration:2T"),
+            ("ward_charges", "duration:2T"),
         ),
     }
 )
@@ -716,14 +763,6 @@ HEALING_POTION_BY_REGION = MappingProxyType(
 # Starting kit (SOURCE_AUTHORITY.md, 2026-12-01): granted once at creation, same for all Classes.
 STARTING_CONSUMABLES = MappingProxyType({"consumable.heal": 3})
 
-ENCOUNTER_CONSUMABLE_LIMITS = MappingProxyType(
-    {"common": 3, "uncommon": 3, "elite": 3, "boss": 3}
-)
-OTHER_CONSUMABLE_LIMITS = MappingProxyType(
-    {"dungeon_run": 3, "world_event": 3, "oath_trial": 3, "expedition": 3, "pvp": 0}
-)
-
-
 def definition(item_id: str) -> ConsumableDefinition | None:
     return CONSUMABLE_CATALOG.get(item_id)
 
@@ -737,14 +776,14 @@ def round_eligible(item_id: str) -> bool:
     return bool(item and item.round_eligible)
 
 
-def consumable_limit(scope: str, key: str | None = None) -> int:
-    if scope == "encounter":
-        if key is None:
-            raise KeyError("Encounter category is required")
-        return ENCOUNTER_CONSUMABLE_LIMITS[key]
-    if key is not None:
-        raise KeyError(f"Unexpected key for Consumable budget scope: {scope}")
-    return OTHER_CONSUMABLE_LIMITS[scope]
+def usable_at(item_id: str, level: int) -> bool:
+    """O personagem já tem o nível que o frasco exige?"""
+    item = definition(item_id)
+    return item is not None and level >= item.required_level
+
+
+def percent(fraction: Decimal) -> str:
+    return f"{format((fraction * 100).normalize(), 'f')}%"
 
 
 def grade_label(grade: int) -> str:

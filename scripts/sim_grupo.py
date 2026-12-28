@@ -15,10 +15,19 @@ from concurrent.futures import ProcessPoolExecutor
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
 
-from sim_desbravar import CLASSES, RACE, act, allowed_actions, damage_arts, kit, road
+from sim_desbravar import (
+    CLASSES,
+    RACE,
+    act,
+    allowed_actions,
+    damage_arts,
+    kit,
+    road,
+    use_heal_consumable,
+)
 
 from asterion.domain import altos_bastilha_dungeon, tdo_galleries, vde_fosso
-from asterion.domain.combat import active_player_key, use_heal_consumable
+from asterion.domain.combat import active_player_key
 from asterion.domain.combat_math import resolve_combat_stats
 
 BOSSES = {

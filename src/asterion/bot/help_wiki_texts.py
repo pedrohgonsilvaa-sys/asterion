@@ -178,12 +178,18 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         ),
         (
             ("🧪 Consumíveis em Combate",
-             "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e cada luta "
-             "tem um limite de usos por jogador: 3 por luta (criaturas, Evento Mundial e "
-             "Provação do Juramento) e nenhum em PvP. "
-             "Na Masmorra o limite é por run (ver a página Masmorras). O botão Consumíveis "
-             "fica indisponível quando você não tem nenhum utilizável ou já esgotou o "
-             "limite."),
+             "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e não podem "
+             "ser usados em dois turnos seguidos. Na luta só vale o que está no seu Cinto."),
+            ("🎒 Cinto",
+             "O Cinto fica no Inventário e começa com 3 espaços: 1 frasco em cada, do jeito "
+             "que você quiser. Monte uma vez. Quando a luta termina, e também no Descansar, "
+             "ele se enche de novo com o que há no Inventário; durante a luta, nunca. Se "
+             "faltar um frasco, o espaço fica vazio e a tela avisa. Sem montagem sua, ele usa "
+             "as Poções de Cura mais fortes que você tem. Frascos de Regiões mais altas são "
+             "mais fortes e exigem mais nível."),
+            ("⚔️ Frascos entre Jogadores",
+             "Contra outros jogadores valem até 3 frascos por luta, e só 1 que cure. A cura e "
+             "a Barreira valem a metade. O frasco usado é gasto, inclusive na Arena."),
             ("💀 Derrota",
              "Ao ser derrotado, você volta ao Braseiro e precisa descansar para recuperar o "
              "HP. Equipamentos, Coroas e materiais ficam com você. O que cai é uma parte "
@@ -302,9 +308,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         (
             ("🔒 Travas",
              "A sua Configuração de Combate fica travada durante a run inteira, inclusive "
-             "entre encontros. Consumíveis têm um limite de usos por jogador e por run, que "
-             "não zera após derrota, Retry nem Braseiro: 6 usos. Ter "
-             "mais unidades no Inventário não dá mais usos."),
+             "entre encontros. O Cinto também: ele só se enche de novo "
+             "entre uma luta e outra, com os frascos do seu Inventário."),
             ("⏳ Tempo",
              "Uma run inativa por 4 horas ou aberta por 24 horas expira. Sair da tela, "
              "navegar por outro menu ou trocar de aparelho não tira você da run: ao voltar, "
@@ -727,7 +732,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         (
             ("🔥 Poder Real",
              "Nenhum modo PvP equaliza atributos. Nível, equipamento e Talentos valem "
-             "como são. Não há Consumíveis em PvP. Cada partida custa 1 Vigor. A sua "
+             "como são. Frascos do Cinto são permitidos: até 3 por luta, só 1 de cura, e valem a "
+             "metade. Cada partida custa 1 Vigor. A sua "
              "Configuração de Combate trava ao entrar na fila e só solta no fim; ver o "
              "adversário nunca abre brecha para trocar. Não há nível mínimo para entrar "
              "na Arena."),

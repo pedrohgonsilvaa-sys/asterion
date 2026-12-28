@@ -297,8 +297,8 @@ def test_protecao_tecida_also_strengthens_a_received_protection_consumable_once(
         budget_limit=2,
     )
     event = next(event for event in result.events if event.action.startswith("consumable:"))
-    assert event.barrier_value == D(216)
-    assert result.fighters["player"].barrier == D(216)
+    assert event.barrier_value == D(238)
+    assert result.fighters["player"].barrier == D(238)
     assert result.fighters["player"].barrier_source == "player:consumable.protecao"
 
 

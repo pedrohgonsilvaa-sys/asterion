@@ -62,7 +62,6 @@ from asterion.application.groups import (
 )
 from asterion.application.prologue import CombatView
 from asterion.application.scripted_combat import (
-    ENCOUNTER_CONSUMABLE_LIMITS,
     apply_action,
     consumable_state,
     current_combat,
@@ -757,14 +756,13 @@ class ChronicleEncounterService:
         if (action is None) == (consumable_id is None) or version != activity.state_version:
             return await self._combat_view(session, character, activity)
         stack = None
-        budget = ENCOUNTER_CONSUMABLE_LIMITS.get(encounter.creature.category, 0)
         if consumable_id is not None:
             stack = await session.scalar(
                 select(ConsumableStack)
                 .where(
                     ConsumableStack.character_id == character.id,
                     ConsumableStack.consumable_id == consumable_id,
-                    ConsumableStack.quantity > 0,
+                    ConsumableStack.belt_quantity > 0,
                 )
                 .with_for_update()
             )
@@ -779,12 +777,11 @@ class ChronicleEncounterService:
             consumable_id=consumable_id,
             target_id=target_id,
             effect_id=effect_id,
-            consumable_budget=budget,
         )
         if updated.version == before:
             return await self._combat_view(session, character, activity)
         if stack is not None:
-            stack.quantity -= 1
+            stack.belt_quantity -= 1
         counted = {row.character_id for row in locked.members if row.role == "eligible"}
         for character_id in sorted(counted):
             await self.bestiary.record_combat_events(
@@ -884,13 +881,12 @@ class ChronicleEncounterService:
     async def _combat_view(
         self, session: AsyncSession, character: Character, activity: GameActivity
     ) -> CombatView:
-        category = ENCOUNTERS_BY_CONTENT[activity.content_id].creature.category
         shared, member, shared_combat = await campaign_combat_for_activity(
             session, activity.id, character.id
         )
         if member is not None and shared is not None and shared_combat is not None:
-            options, quantities, budget = await consumable_state(
-                session, character, shared_combat, category, actor_key=member.actor_key
+            options, quantities = await consumable_state(
+                session, character, shared_combat, actor_key=member.actor_key
             )
             return CombatView(
                 activity.id,
@@ -902,12 +898,11 @@ class ChronicleEncounterService:
                 CONTEXT,
                 consumable_options=options,
                 consumable_quantities=quantities,
-                consumable_budget_limit=budget,
                 combat_actor_key=member.actor_key,
                 campaign_shared=True,
             )
         combat, encounter_row, _ = await current_combat(session, activity)
-        options, quantities, budget = await consumable_state(session, character, combat, category)
+        options, quantities = await consumable_state(session, character, combat)
         return CombatView(
             activity.id,
             encounter_row.id,
@@ -918,7 +913,6 @@ class ChronicleEncounterService:
             CONTEXT,
             consumable_options=options,
             consumable_quantities=quantities,
-            consumable_budget_limit=budget,
         )
 
     async def _after(

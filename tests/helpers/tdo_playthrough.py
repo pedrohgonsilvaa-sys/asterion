@@ -952,7 +952,6 @@ class TDOPlaythrough:
                     combat,
                     action.removeprefix("consumable:"),
                     target_id=combat.fighters["player"].id,
-                    budget_limit=getattr(current, "consumable_budget_limit", None),
                 )
                 if action.startswith("consumable:")
                 else act(
