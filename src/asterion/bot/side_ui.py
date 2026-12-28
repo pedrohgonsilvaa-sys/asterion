@@ -29,7 +29,7 @@ from asterion.domain.region_hubs import NpcRole
 
 CONTINUE_LABEL = "👣 Continuar"
 STALE = "Esta tela está desatualizada."
-DIARY_TITLE = "<b>🤝 Missões Secundárias</b>"
+DIARY_TITLE = "<b>🪶 Missões Secundárias</b>"
 DIARY_EMPTY = "Nenhuma missão secundária anotada por enquanto."
 _CAPTION_LIMIT = 1024
 # Alda, Darian e Sila ficam fora de ``REFUGES``.

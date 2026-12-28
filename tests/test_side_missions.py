@@ -320,5 +320,5 @@ async def test_main_menu_loads_the_missions(database):
     )
     assert (await hud(ACTOR)).missions == (
         "<b>🌟 Missão Principal</b>\n🌘 Mãos na Fuligem (Ato 1)\n\n"
-        "<b>🤝 Missões Secundárias</b>\n🌘 Carga Perdida (Terras do Ocaso)"
+        "<b>🪶 Missões Secundárias</b>\n🌘 Carga Perdida (Terras do Ocaso)"
     )

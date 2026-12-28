@@ -1,6 +1,6 @@
 """Bloco de missões do Menu Principal (formato do autor, 2026-12-28).
 
-Título com o emoji do tipo, os mesmos do Diário: 🌟 principal, 🤝 secundária,
+Título com o emoji do tipo, os mesmos do Diário: 🌟 principal, 🪶 secundária,
 📜 contrato. Cada linha começa com o emoji da Região.
 """
 
@@ -70,7 +70,7 @@ def missions_block(main: str | None, sides: list[str], contracts: list[str]) -> 
     """Um grupo por tipo, com título, separados por uma linha em branco."""
     groups = (
         ("🌟 Missão Principal", [main] if main else []),
-        ("🤝 Missões Secundárias", sides),
+        ("🪶 Missões Secundárias", sides),
         ("📜 Contratos", contracts),
     )
     text = "\n\n".join(

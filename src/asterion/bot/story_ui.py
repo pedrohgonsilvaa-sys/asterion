@@ -156,7 +156,7 @@ def render_diary_menu(
     """Capa do Diário: o que ele guarda e uma entrada por tipo de missão."""
     rows = [
         *([[button("🌟 Missões Principais", "story:diary:main")]] if main else []),
-        [button("🤝 Missões Secundárias", "story:diary:side")],
+        [button("🪶 Missões Secundárias", "story:diary:side")],
         *([[button("📜 Contratos", "story:diary:ctr")]] if contracts else []),
         *back_home("character:root"),
     ]
@@ -217,7 +217,7 @@ def render_diary_main(pages: tuple[DiaryPage, ...], page: int | None = None) -> 
 def render_diary_side() -> Screen:
     """O jogo ainda não tem missões secundárias."""
     return _diary_screen(
-        ["<b>🤝 Missões Secundárias</b>", f"<i>{DIARY_SIDE_EMPTY}</i>"], back_home("story:diary")
+        ["<b>🪶 Missões Secundárias</b>", f"<i>{DIARY_SIDE_EMPTY}</i>"], back_home("story:diary")
     )
 
 
