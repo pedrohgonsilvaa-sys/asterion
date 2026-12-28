@@ -319,6 +319,6 @@ async def test_main_menu_loads_the_missions(database):
         contracts=ContractService(sessions, "ocaso", road),
     )
     assert (await hud(ACTOR)).missions == (
-        "🌟 <b>Mãos na Fuligem</b> · <code>Falar com Alda</code>\n\n"
-        "🧭 <b>Carga Perdida</b> · <code>Desbravar na Região</code>"
+        "<b>🌟 Missão Principal</b>\n🌘 Mãos na Fuligem (Ato 1)\n\n"
+        "<b>🪶 Missões Secundárias</b>\n🌘 Carga Perdida (Terras do Ocaso)"
     )
