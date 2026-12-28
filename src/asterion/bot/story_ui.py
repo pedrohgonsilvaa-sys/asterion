@@ -103,13 +103,6 @@ def _body(screen: dict) -> list[str]:
     return [tags[kind].format(escape(text, quote=False)) for kind, text in screen["body"]]
 
 
-def _level_notice(act: int, item) -> str | None:
-    """Do Ato 2 em diante, avisa quem ainda não tem o Nível da peça."""
-    if act < 2 or item.eligible:
-        return None
-    return f"⚠️ <b>Equipa no Nv. {item.item_level}</b>"
-
-
 def _render_items(view: StoryView, title: str, narration: list[str]) -> Screen:
     """Os 3 itens só nos botões: atributos e efeito ficam no detalhe de cada um."""
     # A joia é acessório nos atos ímpares e artefato nos pares.
@@ -125,9 +118,7 @@ def _render_items(view: StoryView, title: str, narration: list[str]) -> Screen:
 def render_story_item(view: StoryView, index: int) -> Screen:
     """Detalhe igual ao do Inventário, com Escolher no lugar das ações de dono."""
     detail = render_equipment_detail(
-        EquipmentDetailView(view.character_id, 0, 0, view.items[0]),
-        context="s",
-        notice=_level_notice(view.act, view.items[0]),
+        EquipmentDetailView(view.character_id, 0, 0, view.items[0]), context="s"
     )
     take = button("✅ Escolher Item", f"story:take:{view.version}:{index}")
     return replace(

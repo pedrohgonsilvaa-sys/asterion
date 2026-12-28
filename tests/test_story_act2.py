@@ -211,7 +211,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
     weapon, armor, jewel, menu = labels()
     assert jewel.startswith("🔮 ")
     detail = await tap(armor)
-    assert ("Equipa no Nv. 20" in detail) is (level < 20)
+    assert "Equipa no Nv." not in detail and "20" in detail
     await tap("↩️ Retornar")
     version = (await _row(sessions, character_id)).state_version
     paid = await tap(weapon) and await tap("✅ Escolher Item")

@@ -211,9 +211,7 @@ def _default_description(item) -> str | None:
     return EQUIPMENT_SLOT_DESCRIPTIONS.get(item.slot.value)
 
 
-def render_equipment_detail(
-    view: EquipmentDetailView, *, context: str, notice: str | None = None
-) -> Screen:
+def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Screen:
     """Detalhe aprovado: ações somente Trocar, Desequipar, Favoritar e Retornar.
 
     Runas, Encantamento, Aprimoramento e Desmontagem pertencem ao fluxo da Forja e
@@ -293,8 +291,6 @@ def render_equipment_detail(
         if ability.get("description"):
             text.append(f"\n<i>{escape(str(ability['description']))}</i>")
         parts.append("\n".join(text))
-    if notice:
-        parts.append(notice)
     if mission_effect:
         parts.append(f"<i>• {ONE_EFFECT_NOTE}</i>")
 
