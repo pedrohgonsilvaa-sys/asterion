@@ -823,6 +823,15 @@ def _thousands(value) -> str:
     return f"{int(value):,}".replace(",", ".")
 
 
+def _combat_outcome(attempt) -> str | None:
+    """Como terminou uma luta do Desbravar que não foi vencida."""
+    if attempt is None or attempt.category != "combat":
+        return None
+    if (attempt.progress or {}).get("fled"):
+        return "fled"
+    return "defeat" if attempt.status == "failed" else None
+
+
 @dataclass(frozen=True)
 class RoadView:
     kind: str
@@ -841,6 +850,8 @@ class RoadView:
     story_fight: bool = False
     # Luta de cena de uma Missão Secundária: o Continuar segue a missão.
     side_fight: bool = False
+    # Luta do Desbravar sem vitória: "defeat" ou "fled". None nos demais casos.
+    combat_outcome: str | None = None
     state_version: int = 0
     vigor: int = 0
     max_vigor: int = 100
@@ -8630,6 +8641,7 @@ class RoadService:
             result_id=attempt.result_id if attempt else None,
             result_text=text or persisted,
             exploration_category=attempt.category if attempt else None,
+            combat_outcome=_combat_outcome(attempt),
             story_fight=bool((attempt.progress or {}).get("story_screen")) if attempt else False,
             side_fight=(
                 ((attempt.progress or {}).get("scene") or {}).get("owner") == "side"

@@ -707,9 +707,30 @@ def road_creature_text_for_name(name: str | None) -> RoadCreatureText:
     return road_creature_text(_CREATURE_ID_BY_NAME.get(name or ""))
 
 
+# Chefes sem texto de Desbravar e sem emoji de Masmorra: sem isto caíam no 🐺 genérico.
+_BOSS_EMOJI = {
+    "guardiao_ultimo_rastro": "👣",
+    "vigia_partido": "🗿",
+    "matriarca_raizes": "🌳",
+    "custodio_sem_norte": "🧭",
+    "arconte_invertido": "👑",
+    "matriz_rubra": "🩸",
+    "custodio_quarentena": "☣️",
+    "boss.altos.colosso_cinereo": "⛰️",
+    "boss.altos.s30.custodio_ultimo_turno": "⏳",
+    "boss.confins.regente_fraturado": "📑",
+    "boss.confins.s36.verificador_sem_testemunhas": "🔍",
+    "boss.cr01.mestre_de_turno": "🔔",
+    "boss.cr01.o_que_aguarda_resposta": "✉️",
+    "boss_evento.cr01.o_compasso": "📐",
+}
+
+
 def creature_emoji_for_name(name: str | None) -> str | None:
-    """Emoji próprio da criatura pelo nome exibido; ``None`` se ela não tem texto."""
+    """Emoji próprio da criatura pelo nome exibido; ``None`` se ela não tem."""
     creature_id = _CREATURE_ID_BY_NAME.get(name or "")
+    if creature_id in _BOSS_EMOJI:
+        return _BOSS_EMOJI[creature_id]
     if creature_id is None or creature_id not in ROAD_CREATURE_TEXT:
         return None
     return ROAD_CREATURE_TEXT[creature_id].emoji
