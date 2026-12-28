@@ -13,6 +13,7 @@ from typing import Any
 
 from asterion.domain.drop_table import is_special_eligible
 from asterion.domain.equipment_modifications import RARITY_MULT, SLOT_WEIGHTS
+from asterion.domain.mission_effects import EFFECT_TEXT, mission_effect_of
 
 SPECIAL_RARITY = "Lendário"
 BOSS_SPECIAL_NAME = "Troféu de Chefe"
@@ -30,7 +31,7 @@ def special_effect_value(slot: str) -> Decimal:
 
 
 def is_special(item: Mapping[str, Any]) -> bool:
-    return bool(item.get("special_effect_id"))
+    return bool(item.get("special_effect_id")) and mission_effect_of(item) is None
 
 
 def make_special(payload: dict[str, Any]) -> dict[str, Any]:
@@ -61,5 +62,7 @@ def maybe_special_for_source(source: str, rarity: str, payload: dict[str, Any]) 
 
 
 def special_label(item: Mapping[str, Any]) -> str | None:
-    """Linha de tela: "Troféu de Chefe"; ``None`` no Lendário comum."""
+    """Linha de tela: efeito do item de missão, "Troféu de Chefe" ou ``None``."""
+    if effect := mission_effect_of(item):
+        return EFFECT_TEXT[effect]
     return BOSS_SPECIAL_NAME if is_special(item) else None

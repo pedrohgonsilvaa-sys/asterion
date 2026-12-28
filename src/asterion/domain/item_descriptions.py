@@ -139,6 +139,12 @@ _ORIGIN_PHRASES = {
     "veu": "Algo da Ruptura do Véu ainda treme por dentro.",
     "vigilia": "O desgaste conta as lutas da Arena.",
     "estandarte": "A marca gravada é a de quem luta sob um estandarte de Guilda.",
+    "vigia": "Ainda guarda a vigília do Vigia do Poente, que você encerrou.",
+    "matriarca": "Ainda guarda a teimosia da Matriarca, que você venceu nos Vales.",
+    "arconte": "Ainda guarda a mira do Arconte, que você venceu em Nareth.",
+    "matriz": "Ainda pulsa como a Matriz, que você calou nas Várzeas.",
+    "colosso": "Ainda carrega o peso do Colosso, que você derrubou nos Altos.",
+    "regente": "Ainda espera a ordem do Regente, que você venceu nos Confins.",
 }
 _FLAGELO_PHRASE = "Ainda guarda o rastro do Flagelo de onde foi arrancado."
 _DUNGEON_PHRASE = "Saiu da escuridão das Masmorras."

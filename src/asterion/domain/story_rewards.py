@@ -1,8 +1,9 @@
-"""Os 3 itens que o jogador vê no fim de cada ato: arma, armadura e joia.
+"""Itens das missões: os 3 exclusivos no fim de cada ato e o Raro da 3ª Secundária.
 
-Regra aprovada (roteiro §11 e decisões de 2026-12-24): sempre Épicos e vinculados, das peças
-da Região do ato; arma e armadura só entre as que o personagem já sabe usar; a joia é
-acessório nos atos ímpares e artefato nos pares. Nível do item: 10, 20, 30, 40, 50 e 60.
+Decisões do autor: os 3 do ato são arma, armadura e joia do conjunto do chefe, Épicos e
+vinculados, todos com o mesmo efeito (``mission_effects``); arma e armadura só entre as que o
+personagem sabe usar, sem escudo; a joia é acessório nos atos ímpares e artefato nos pares.
+Nível do item: 10, 20, 30, 40, 50 e 60. A 3ª Secundária dá 1 Raro vinculado da Região.
 """
 
 from __future__ import annotations
@@ -10,85 +11,119 @@ from __future__ import annotations
 from hashlib import sha256
 
 from asterion.domain.regional_equipment import (
+    MISSION_SET_SUFFIX,
+    MISSION_TEMPLATES,
+    REGION_IDS,
+    RegionalArmorTemplate,
+    RegionalJewelTemplate,
+    RegionalWeaponTemplate,
     regional_armor_templates,
     regional_jewel_templates,
     regional_weapon_templates,
 )
-from asterion.domain.road import materialize_equipment
-from asterion.domain.weapon_metadata import weapon_definition
+from asterion.domain.road import materialize_regional_equipment
 from asterion.domain.weapon_proficiency import (
     IDENTITY_FAMILY,
     ProficiencyFamily,
+    WeaponIdentity,
     class_allows_identity,
     weapon_identity_for_type,
 )
 
 REWARD_RARITY = "Épico"
-_MAX_TRIES = 5000  # a chance de cada nome é 1 em até 20: isto nunca chega perto do limite
+SIDE_RARITY = "Raro"
+_SETS = tuple(MISSION_SET_SUFFIX)
 
 
 def _pick(seed: str, options: tuple):
     return options[int.from_bytes(sha256(seed.encode()).digest()[:8], "big") % len(options)]
 
 
-def _named_item(seed: str, region_key: str, slot: str, name: str, level: int) -> dict:
-    """Peça regional com nome certo, pelo mesmo gerador de itens do resto do jogo."""
-    for attempt in range(_MAX_TRIES):
-        payload = materialize_equipment(
-            f"{seed}:{attempt}",
-            REWARD_RARITY,
-            level,
-            forced_slot=slot,
-            bound=True,
-            region_key=region_key,
-        )
-        if payload["item_name"] == name:
-            return payload
-    raise RuntimeError(f"peça regional nunca sorteada: {name!r}")
-
-
-def usable_weapons(
-    region_key: str, character_class: str, families: frozenset[ProficiencyFamily]
+def _usable(
+    templates: tuple, character_class: str, families: frozenset[ProficiencyFamily]
 ) -> tuple:
     allowed = []
-    for template in regional_weapon_templates(region_key):
+    for template in templates:
         identity = weapon_identity_for_type(template.weapon_type_id)
-        if identity is not None and class_allows_identity(character_class, identity):
+        if (
+            identity is not None
+            and identity is not WeaponIdentity.SHIELD
+            and class_allows_identity(character_class, identity)
+        ):
             allowed.append((template, IDENTITY_FAMILY[identity] in families))
     trained = tuple(template for template, known in allowed if known)
     return trained or tuple(template for template, _ in allowed)
 
 
+def usable_weapons(
+    set_key: str, character_class: str, families: frozenset[ProficiencyFamily]
+) -> tuple:
+    """Armas do conjunto (ou da Região) que o personagem sabe usar, sem escudo."""
+    if set_key in REGION_IDS:
+        templates = regional_weapon_templates(set_key)
+    else:
+        templates = tuple(
+            t for t in MISSION_TEMPLATES[set_key] if isinstance(t, RegionalWeaponTemplate)
+        )
+    return _usable(templates, character_class, families)
+
+
+def _usable_armors(templates: tuple, armor_classes: frozenset[str]) -> tuple:
+    return tuple(t for t in templates if t.armor_class in armor_classes) or templates
+
+
+def set_of_act(act: int) -> str:
+    return _SETS[act - 1]
+
+
 def act_reward_items(
     seed: str,
     act: int,
-    region_key: str,
     character_class: str,
     families: frozenset[ProficiencyFamily],
     armor_classes: frozenset[str],
 ) -> tuple[dict, dict, dict]:
-    level = 10 * act
-    weapon = _pick(f"{seed}:weapon", usable_weapons(region_key, character_class, families))
-    armor = _pick(
-        f"{seed}:armor",
-        tuple(
-            template
-            for template in regional_armor_templates(region_key)
-            if template.armor_class in armor_classes
-        )
-        or regional_armor_templates(region_key),
-    )
+    set_key = set_of_act(act)
+    pieces = MISSION_TEMPLATES[set_key]
+    armors = tuple(t for t in pieces if isinstance(t, RegionalArmorTemplate))
     jewel_slot = "Acessório" if act % 2 else "Artefato"
-    jewel = _pick(
-        f"{seed}:jewel",
-        tuple(t for t in regional_jewel_templates(region_key) if t.slot == jewel_slot),
+    jewels = tuple(
+        t for t in pieces if isinstance(t, RegionalJewelTemplate) and t.slot == jewel_slot
     )
-    weapon_slot = weapon_definition(weapon.weapon_type_id).persisted_item_slot
-    return tuple(
-        _named_item(f"{seed}:{part}", region_key, slot, name, level)
-        for part, slot, name in (
-            ("weapon", weapon_slot, weapon.display_name),
-            ("armor", armor.slot, armor.display_name),
-            ("jewel", jewel_slot, jewel.display_name),
+    chosen = (
+        ("weapon", usable_weapons(set_key, character_class, families)),
+        ("armor", _usable_armors(armors, armor_classes)),
+        ("jewel", jewels),
+    )
+    items = []
+    for part, options in chosen:
+        template = _pick(f"{seed}:{part}", options)
+        payload = materialize_regional_equipment(
+            f"{seed}:{part}", REWARD_RARITY, 10 * act, template.template_id, bound=True
         )
+        payload["special_effect_id"] = f"missao:{set_key}"
+        items.append(payload)
+    return tuple(items)
+
+
+def side_reward_item(
+    seed: str,
+    region_number: int,
+    region_key: str,
+    character_class: str,
+    families: frozenset[ProficiencyFamily],
+    armor_classes: frozenset[str],
+) -> dict:
+    """1 Raro vinculado da Região, de um tipo que o personagem sabe usar."""
+    options = _pick(
+        f"{seed}:part",
+        (
+            usable_weapons(region_key, character_class, families),
+            _usable_armors(regional_armor_templates(region_key), armor_classes),
+            regional_jewel_templates(region_key),
+        ),
+    )
+    template = _pick(f"{seed}:piece", options)
+    return materialize_regional_equipment(
+        seed, SIDE_RARITY, 10 * region_number, template.template_id, bound=True
     )

@@ -14,6 +14,7 @@ from asterion.domain.equipment_modifications import rune_family_attribute
 from asterion.domain.item_names import rune_names_by_family, rune_title
 from asterion.domain.regional_equipment import (
     CONTENT_TEMPLATES,
+    MISSION_TEMPLATES,
     REGIONAL_TEMPLATES,
     legacy_armor_template,
 )
@@ -1833,6 +1834,7 @@ _PROFESSION_BY_TEMPLATE = {
         for t in (
             *REGIONAL_TEMPLATES,
             *(t for rows in CONTENT_TEMPLATES.values() for t in rows),
+            *(t for rows in MISSION_TEMPLATES.values() for t in rows),
         )
     },
 }

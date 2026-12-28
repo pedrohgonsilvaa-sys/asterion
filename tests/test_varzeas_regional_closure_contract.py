@@ -579,7 +579,9 @@ def test_varzeas_closure_catalog_has_all_feats_codex_and_unassigned_cosmetics():
     ]
     assert len(cosmetics) == 7
     assert {item.name: item.cosmetic_type for item in cosmetics} == expected_cosmetics
-    assert all(item.achievement_id is None for item in cosmetics)
+    # 2026-12-28: cada um tem um Feito que o concede (antes não havia como ganhar).
+    assert {item.achievement_id for item in cosmetics} <= expected_feats
+    assert len({item.achievement_id for item in cosmetics}) == 7
     # v1.85: Pedro pediu Origem nestes sete; a região aparece como Origem em vez do texto padrão.
     assert all(item.origin == "Várzeas Carmesins" for item in cosmetics)
 
