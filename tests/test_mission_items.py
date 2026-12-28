@@ -170,7 +170,7 @@ async def test_choice_at_the_end_of_every_act(database, act):
     assert all(item.name in label for item, label in zip(offer.items, labels, strict=True))
     one = await service.reward_item(ACTOR, offer.version, 2)
     detail = render_story_item(one, 2)
-    effect = detail.text.index("🌟 <b>")
+    effect = detail.text.index(f"🌟 {one.items[0].special_line}\n")
     assert detail.text.rindex("🗡️", 0, effect) < effect < detail.text.index("📈")
     assert detail.text.endswith(f"<i>• {ONE_EFFECT_NOTE}</i>") and _visible(detail) <= 1024
     # O aviso de Nível do Ato 2 em diante fica no detalhe, antes da regra do efeito.

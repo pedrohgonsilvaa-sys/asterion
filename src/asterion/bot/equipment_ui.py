@@ -240,7 +240,7 @@ def render_equipment_detail(
     # Efeito de missão logo abaixo dos atributos; a regra de 1 por vez fecha a tela.
     mission_effect = item.special_line in EFFECT_TEXT.values()
     if mission_effect:
-        parts.append(f"🌟 <b>{escape(item.special_line)}</b>")
+        parts.append(f"🌟 {escape(item.special_line)}")
     for rune in item.runes:
         family = str(rune.get("family") or "")
         attribute = rune_family_attribute(family, rune.get("grade"))
