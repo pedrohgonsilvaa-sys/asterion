@@ -422,7 +422,6 @@ def resolve_campaign_action(
     consumable_id: str | None = None,
     target_id: str | None = None,
     effect_id: str | None = None,
-    consumable_budget: int | None = None,
 ) -> Combat:
     """Apply one idempotent, actor-owned turn to the frozen shared snapshot."""
     encounter = locked.encounter
@@ -456,7 +455,6 @@ def resolve_campaign_action(
             consumable_id or "",
             target_id=target_id,
             effect_id=effect_id,
-            budget_limit=consumable_budget,
             actor_key=member.actor_key,
         )
     if updated.version == locked.combat.version:

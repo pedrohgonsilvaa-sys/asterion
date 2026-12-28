@@ -1,9 +1,10 @@
 """Mede Juramento, Expedição, covil da história e Desbravar em grupo no motor real. Sem banco.
 
 Juramento e Expedição usam a rodada simultânea do jogo (``oath_rounds``); covil e Desbravar em
-grupo usam turnos um a um. O Juramento é medido inteiro (3 etapas, vida e Poções seguem).
+grupo usam turnos um a um. O Juramento é medido inteiro (3 etapas, vida e Poções seguem: a
+Provação é uma luta só para o cinto).
 Personagem de ``sim_jogador_real`` (``--equip`` troca por fraco ou forte), 12 Caminhos em rodízio,
-até 3 Poções por personagem (limite do jogo).
+cinto só com Poções de Cura da Região: 3, ou o que ``SIM_CINTO`` disser (até 10).
 
 Jogadores simulados:
 - normal: Poção com HP <= 45%, Arte de dano quando pronta, senão Atacar. Ignora o golpe avisado.
@@ -27,13 +28,14 @@ from __future__ import annotations
 
 import argparse
 import inspect
+import os
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from decimal import Decimal
 from functools import cache, partial
 from uuid import NAMESPACE_URL, uuid5
 
-from sim_desbravar import CLASSES, RACE, region_of, road, value
+from sim_desbravar import CLASSES, RACE, region_of, road, use_heal_consumable, value
 from sim_jogador_real import loadout, pick_arts, stats_of
 
 from asterion.application.group_hunts import group_hunt_scaling
@@ -62,14 +64,14 @@ from asterion.domain.combat import (
     allowed_actions,
     consumable_available,
     pass_turn,
-    use_heal_consumable,
 )
+from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.oath_rounds import resolve_round, viewer_combat
 from asterion.domain.paths import PATH_CLASS
 
 D = Decimal
-POTIONS = 3
+POTIONS = int(os.environ.get("SIM_CINTO", "3"))  # Poções no cinto: 3 no começo, até 10
 MODES = ("juramento", "expedicao", "covil", "grupo", "masmorra", "cronica", "regioes",
          "prologo", "evento", "compasso")
 ENEMY = "enemy"
@@ -148,6 +150,13 @@ def team_value(before, after, key, keys, foe) -> float:
     return total
 
 
+HEALS = {
+    item.grade: item.id
+    for item in CONSUMABLE_CATALOG.values()
+    if item.family is ConsumableFamily.HEALING
+}
+
+
 def choose(combat, key, keys, policy: str, potions: int):
     """Devolve (intenção, combate resultante) para o personagem da vez."""
     me = combat.fighters[key]
@@ -168,7 +177,8 @@ def choose(combat, key, keys, policy: str, potions: int):
     if potions and me.hp / me.stats.hp <= low and consumable_available(combat, key):
         healed = use_heal_consumable(combat, actor_key=key)
         if healed is not combat:
-            return {"item": "consumable.heal", "target": key}, healed
+            grade = max(1, min(6, (me.level + 9) // 10))
+            return {"item": HEALS[grade], "target": key}, healed
     if policy == "normal":
         arts = [a for a in allowed if a not in ("attack", "defend")]
         arts = [a for a in arts if combat.player_actions[a].coefficient >= 1] if arts else []
@@ -204,7 +214,7 @@ def fight_rounds(combat, keys, policy, potions):
             intent, _ = choose(seen, key, keys, policy, potions[key])
             if intent:
                 intents[key] = intent
-        outcome = resolve_round(combat, intents, potions)
+        outcome = resolve_round(combat, intents)
         for key in outcome.consumed:
             potions[key] -= 1
         if outcome.combat.version == combat.version:
@@ -376,16 +386,16 @@ def dungeon_combat(choice, tag, specs, level, ordinal, size):
 
 
 def dungeon(size, level, policy, index, gear):
-    """Masmorra inteira: vida e 3 Poções seguem de sala em sala; o Braseiro cura depois da
+    """Masmorra inteira: a vida segue de sala em sala e o cinto se enche; o Braseiro cura depois da
     3ª sala. ``level`` é o número da Masmorra, de 1 a 12, na ordem de ``DUNGEONS``."""
     choice = DUNGEONS[level - 1]
     rooms = [dungeon_specs(*choice, n, size) for n in range(1, 6)]
     level = max(spec.level for spec in rooms[-1])
-    hp, potions, total, combat, keys = None, {}, 0, None, []
+    hp, total, combat, keys = None, 0, None, []
     for number in range(len(rooms)):
         specs = party_specs(size, level, policy, index, None if number == 3 else hp, gear)
         keys = [s.fighter_key for s in specs]
-        potions = potions or dict.fromkeys(keys, POTIONS)
+        potions = dict.fromkeys(keys, POTIONS)
         tag = f"mas:{choice[0].__name__}:{choice[2]}:{size}:{index}:{number}"
         combat = dungeon_combat(choice, tag, specs, level, number + 1, size)
         for spec in specs:

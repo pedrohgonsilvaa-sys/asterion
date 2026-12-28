@@ -146,6 +146,7 @@ class ShopView:
     sellable_stacks: tuple[SellableStack, ...] = ()
     # Região cuja loja está aberta: define estoque, preços e NPC.
     region_key: str = "tdo"
+    character_level: int = 0
 
 
 def shop_equipment_payload(entry: ShopEquipment, region_key: str, day: date) -> dict:
@@ -323,6 +324,7 @@ class NpcShopService:
                 inventory_used=used,
                 inventory_capacity=capacity,
                 sellable_stacks=tuple(stacks),
+                character_level=character.level,
                 region_key=region_key,
             )
 

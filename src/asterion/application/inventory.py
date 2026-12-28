@@ -19,7 +19,7 @@ from asterion.application.inventory_capacity import (
 )
 from asterion.application.item_order import name_then_rarity_key, rarity_rank
 from asterion.application.vigor import reconcile_character_vigor, utcnow
-from asterion.domain.consumables import ConsumableFamily, vigor_potion_usable
+from asterion.domain.consumables import ConsumableFamily, usable_at, vigor_potion_usable
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment import assignment_for_item_slot
 from asterion.domain.item_names import is_enchantment_name, rune_title
@@ -160,6 +160,9 @@ class InventoryView:
     max_vigor: int = 100
     vigor_usable: bool = False
     secondary_blocked_by_two_handed: bool = False
+    # Nível de quem olha (avisa "Requer nível") e, no detalhe, quantos frascos estão no cinto.
+    character_level: int = 0
+    on_belt: int = 0
 
 
 # GDD 23.2 names five delivery origins. Market and Service have no delivery yet;
@@ -280,6 +283,7 @@ class InventoryService:
             return InventoryView(
                 kind="inventory_root",
                 character_id=character.id,
+                character_level=character.level,
                 used_slots=sum(counts.values()),
                 capacity=await inventory_capacity(session, character.id),
                 pending_capacity=await pending_capacity(session, character.id),
@@ -309,6 +313,7 @@ class InventoryService:
             return InventoryView(
                 kind="inventory_category",
                 character_id=character.id,
+                character_level=character.level,
                 used_slots=sum(counts.values()),
                 capacity=await inventory_capacity(session, character.id),
                 pending_capacity=await pending_capacity(session, character.id),
@@ -335,13 +340,16 @@ class InventoryService:
                 return None
             await reconcile_character_vigor(session, character)
             counts = await self._counts(session, character.id)
-            quantity = await session.scalar(
-                select(ConsumableStack.quantity).where(
-                    ConsumableStack.character_id == character.id,
-                    ConsumableStack.consumable_id == item_id,
+            stack = (
+                await session.execute(
+                    select(ConsumableStack.quantity, ConsumableStack.belt_quantity).where(
+                        ConsumableStack.character_id == character.id,
+                        ConsumableStack.consumable_id == item_id,
+                    )
                 )
-            )
-            entry = consumable_inventory_entry(item_id, int(quantity or 0))
+            ).one_or_none()
+            quantity, on_belt = stack or (0, 0)
+            entry = consumable_inventory_entry(item_id, int(quantity))
             vigor_usable = False
             if item.family == ConsumableFamily.VIGOR:
                 active = await session.scalar(
@@ -352,6 +360,7 @@ class InventoryService:
                 )
                 vigor_usable = bool(
                     entry.quantity > 0
+                    and usable_at(item_id, character.level)
                     and vigor_potion_usable(character.vigor, character.max_vigor)
                     and character.vigor_consumable_cycle
                     != daily_consumable_cycle(utcnow())
@@ -360,6 +369,7 @@ class InventoryService:
             return InventoryView(
                 kind="inventory_consumable_detail",
                 character_id=character.id,
+                character_level=character.level,
                 used_slots=sum(counts.values()),
                 capacity=await inventory_capacity(session, character.id),
                 pending_capacity=await pending_capacity(session, character.id),
@@ -369,6 +379,7 @@ class InventoryService:
                 vigor=character.vigor,
                 max_vigor=character.max_vigor,
                 vigor_usable=vigor_usable,
+                on_belt=on_belt,
             )
 
     async def pending(self, actor: int) -> InventoryView | None:
@@ -408,6 +419,7 @@ class InventoryService:
             return InventoryView(
                 kind="pending_root",
                 character_id=character.id,
+                character_level=character.level,
                 used_slots=sum(counts.values()),
                 capacity=await inventory_capacity(session, character.id),
                 pending_capacity=await pending_capacity(session, character.id),

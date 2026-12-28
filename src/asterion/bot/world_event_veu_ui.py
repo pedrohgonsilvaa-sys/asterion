@@ -83,7 +83,6 @@ _ERRORS = {
     "consumable_cooldown": "Consumível em recarga: aguarde uma oportunidade.",
     "consumable_useless": "Sua vida já está cheia.",
     "consumable_no_target": "Esse Consumível não tem efeito para remover agora.",
-    "consumable_limit": "Limite de 3 Consumíveis nesta luta atingido.",
 }
 
 

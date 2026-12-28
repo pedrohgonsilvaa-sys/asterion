@@ -744,7 +744,7 @@ def resolve_batch(
             elif result.kind == "cleanse":
                 _remove_player_status(target, result.removed, result.remove_all)
             elif result.kind == "ward":
-                target.ward_charges = 1
+                target.ward_charges = max(1, int(result.amount))
                 target.ward_remaining = max(1, result.barrier_turns)
 
     # 3b) ticks de DoT já carregados (aplicados em rodadas anteriores), regra do motor.
@@ -808,18 +808,19 @@ def resolve_batch(
                 e.source for e in incoming_effects if resguardo_eligible(engine_effect(e))
             ]
             if sources:
-                blocked = sources[0]
-                incoming_dots = [d for d in incoming_dots if d[4] != blocked]
-                incoming_effects = [
-                    e
-                    for e in incoming_effects
-                    if e.source != blocked or not resguardo_eligible(engine_effect(e))
-                ]
-                player.ward_charges = 0
-                player.ward_remaining = 0
-                outcome.history.append(
-                    {"kind": "ward_blocked", "character": str(character_id), "enemy": blocked}
-                )
+                for blocked in tuple(dict.fromkeys(sources))[: player.ward_charges]:
+                    incoming_dots = [d for d in incoming_dots if d[4] != blocked]
+                    incoming_effects = [
+                        e
+                        for e in incoming_effects
+                        if e.source != blocked or not resguardo_eligible(engine_effect(e))
+                    ]
+                    player.ward_charges -= 1
+                    outcome.history.append(
+                        {"kind": "ward_blocked", "character": str(character_id), "enemy": blocked}
+                    )
+                if player.ward_charges == 0:
+                    player.ward_remaining = 0
         fresh_ward = any(
             r.kind == "ward" and r.target == character_id for i in intents for r in i.support
         )

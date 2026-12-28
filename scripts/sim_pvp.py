@@ -14,6 +14,7 @@ aproxima todas de 50%.
 from __future__ import annotations
 
 import argparse
+import os
 import pickle
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
@@ -31,7 +32,14 @@ from sim_jogador_real import loadout, stats_of
 from asterion.domain import balance, simultaneous_round
 from asterion.domain import combat as combat_engine
 from asterion.domain.balance import PVP_CLASS_DAMAGE
-from asterion.domain.combat import choice_state, resolve_simultaneous_round
+from asterion.domain.combat import (
+    CONSUMABLE_ACTION,
+    choice_state,
+    combat_consumable_options,
+    resolve_simultaneous_round,
+    use_combat_consumable,
+)
+from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.paths import PATH_CLASS
 
 BUILD = {"raridade": None, "grau": 0, "style": 0, "luta": "", "sorteios": 0}
@@ -116,6 +124,22 @@ def standing_view(combat, key: str, engine: str):
     return view
 
 
+# Cinto (decisão do autor, 2026-12-28): SIM_FRASCOS=1 deixa os dois lados usarem a Poção de Cura
+# e o Preparado de Proteção da Região deles. O motor aplica os limites de PvP (3 e 1 cura).
+FLASKS = {
+    grade: tuple(
+        item.id for item in CONSUMABLE_CATALOG.values()
+        if item.grade == grade
+        and item.family in {ConsumableFamily.HEALING, ConsumableFamily.PROTECTION}
+    )
+    for grade in range(1, 7)
+} if os.environ.get("SIM_FRASCOS") == "1" else {}
+
+
+def _grade(combat, key: str) -> int:
+    return max(1, min(6, (combat.fighters[key].level + 9) // 10))
+
+
 def options_of(combat, key: str, foe: str, engine: str):
     """``[((acao, alvo), nota)]`` olhando so a propria acao."""
     view = standing_view(combat, key, engine)
@@ -126,6 +150,11 @@ def options_of(combat, key: str, foe: str, engine: str):
             if after is not view:
                 found.append(((action, target), value(view, after, key, foe)))
                 break
+    for option in combat_consumable_options(view, FLASKS.get(_grade(view, key), ()), actor_key=key):
+        after = use_combat_consumable(view, option.item_id, actor_key=key)
+        if after is not view:
+            choice = (f"{CONSUMABLE_ACTION}{option.item_id}", key)
+            found.append((choice, value(view, after, key, foe)))
     return found
 
 

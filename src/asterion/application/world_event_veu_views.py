@@ -614,12 +614,12 @@ class VeuEventViews:
             )
 
     async def consumable_options(self, actor: int) -> list[tuple[str, str, int]]:
-        """Consumíveis de combate do personagem que o Véu aceita: (id, nome, quantidade)."""
+        """Consumíveis do cinto que o Véu aceita: (id, nome, quantidade)."""
         async with self.sessions() as session:
             character = await self._character(session, actor)
             rows = await session.execute(
-                select(ConsumableStack.consumable_id, ConsumableStack.quantity).where(
-                    ConsumableStack.character_id == character.id, ConsumableStack.quantity > 0
+                select(ConsumableStack.consumable_id, ConsumableStack.belt_quantity).where(
+                    ConsumableStack.character_id == character.id, ConsumableStack.belt_quantity > 0
                 )
             )
             options = []

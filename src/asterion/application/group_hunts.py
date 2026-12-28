@@ -36,7 +36,6 @@ from asterion.domain.combat import (
     use_combat_consumable,
 )
 from asterion.domain.combat_math import StatMultipliers
-from asterion.domain.consumables import ENCOUNTER_CONSUMABLE_LIMITS
 from asterion.domain.road import (
     HUNT_PROFILES,
     RULESET,
@@ -671,17 +670,16 @@ class GroupHuntService:
                     effect_id=effect_id,
                 )
             else:
-                limit = ENCOUNTER_CONSUMABLE_LIMITS.get(encounter.category, 0)
                 stack = await session.scalar(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == character_seed.id,
                         ConsumableStack.consumable_id == consumable_id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .with_for_update()
                 )
-                if stack is None or member.consumable_uses >= limit:
+                if stack is None:
                     return True, await self._combat_view(
                         session, character_seed, activity, encounter, members, combat
                     )
@@ -694,7 +692,7 @@ class GroupHuntService:
                     actor_key=member.actor_key,
                 )
                 if updated.version != combat.version:
-                    stack.quantity -= 1
+                    stack.belt_quantity -= 1
                     member.consumable_uses += 1
             if updated.version == combat.version:
                 return True, await self._combat_view(
@@ -1010,35 +1008,29 @@ class GroupHuntService:
 
     async def _combat_view(self, session, character, activity, encounter, members, combat):
         member = next((row for row in members if row.game_activity_id == activity.id), None)
-        context = await session.scalar(
-            select(HuntContext).where(HuntContext.game_activity_id == activity.id)
-        )
         actor_key = member.actor_key if member is not None else None
         consumables = ()
         quantities = ()
-        budget = 0
         if actor_key is not None and active_player_key(combat) == actor_key:
-            limit = ENCOUNTER_CONSUMABLE_LIMITS.get(context.category, 0) if context else 0
-            budget = max(0, limit - member.consumable_uses)
             stacks = list(
                 (
                     await session.scalars(
                         select(ConsumableStack)
                         .where(
                             ConsumableStack.character_id == character.id,
-                            ConsumableStack.quantity > 0,
+                            ConsumableStack.belt_quantity > 0,
                         )
                         .order_by(ConsumableStack.consumable_id)
                     )
                 ).all()
             )
-            quantities = tuple((row.consumable_id, row.quantity) for row in stacks)
+            quantities = tuple((row.consumable_id, row.belt_quantity) for row in stacks)
             consumables = combat_consumable_options(
                 combat,
                 tuple(item for item, _ in quantities),
                 budget_limit=None,
                 actor_key=actor_key,
-            ) if budget > 0 else ()
+            )
         from asterion.application.road import RoadView, _location_label
 
         return RoadView(
@@ -1057,7 +1049,6 @@ class GroupHuntService:
             max_hp=character.max_hp,
             consumable_options=consumables,
             consumable_quantities=quantities,
-            consumable_budget_limit=budget,
             combat_context="group_hunt",
             combat_actor_key=actor_key,
         )
@@ -1070,9 +1061,6 @@ class GroupHuntService:
             return None
         if fighter.cooldowns.get("consumable", 0) > fighter.opportunity:
             return "⏳ Consumíveis · Em Recarga"
-        limit = ENCOUNTER_CONSUMABLE_LIMITS.get(category, 0)
-        if limit and member.consumable_uses >= limit:
-            return "🔒 Consumíveis · Limite Atingido"
         return None
 
     async def _result_view(self, session, character, activity):

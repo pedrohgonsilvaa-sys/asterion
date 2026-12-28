@@ -638,7 +638,7 @@ def test_consumable_button_opens_numbered_list_even_for_one_option():
     assert "Página" not in menu.text
     assert (
         "<b>Poção de Cura</b>\n❤️ Recupera 22% do HP Máximo\n"
-        "📦 <b>Quantidade</b> · <code>2</code>"
+        "🎒 <b>No Cinto</b> · <code>2</code>"
     ) in menu.text
     assert "❤️ Recupera 22% do HP Máximo" in menu.text
     assert [button.text for row in menu.keyboard.inline_keyboard for button in row] == [

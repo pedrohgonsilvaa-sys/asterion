@@ -23,6 +23,7 @@ from decimal import Decimal
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
+from asterion.domain.balance import belt_attack
 from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stats
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
@@ -285,7 +286,7 @@ def boss_stats(creature: Creature, level: int, roster_size: int) -> CombatStats:
         scale,
         StatMultipliers(
             BOSS_HP_FACTOR * by_level,
-            BOSS_ATTACK_FACTOR[roster_size - 1] * by_level,
+            BOSS_ATTACK_FACTOR[roster_size - 1] * by_level * belt_attack(level, "0.5"),
             D(1),
             D(1),
         ),

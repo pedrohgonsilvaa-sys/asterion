@@ -11,6 +11,7 @@ from html import escape
 from typing import Any
 
 from asterion.bot.ui_format import mono, roman
+from asterion.domain.consumables import CONSUMABLE_CATALOG, percent
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_modifications import displayed_potency
@@ -19,7 +20,12 @@ from asterion.domain.equipment_stats import (
     equipment_stat_contribution,
     item_snapshot_from_persisted,
 )
-from asterion.domain.item_names import consumable_emoji, material_emoji, rune_emoji
+from asterion.domain.item_names import (
+    consumable_emoji,
+    display_name,
+    material_emoji,
+    rune_emoji,
+)
 from asterion.domain.regional_equipment import armor_class_of
 from asterion.domain.weapon_metadata import resolve_weapon_metadata, weapon_definition
 
@@ -62,15 +68,15 @@ COMPONENT_STATS = {
     "Esquiva": ("⚡️", "Esquiva"),
     "Bloqueio": ("💢", "Bloqueio"),
 }
-# Resumo de uma linha dos Consumíveis (valores já definidos em CONSUMABLE_DETAILS).
+# Resumo de uma linha dos Consumíveis; os valores entram pelo Grau de cada item.
 CONSUMABLE_SUMMARY = {
-    "healing": ("❤️", "Cura 22% HP"),
-    "purification": ("✨", "Purifica 1 Efeito Negativo e cura 10%"),
-    "antidote": ("☣️", "Remove 1 DoT e cura 10%"),
+    "healing": ("❤️", "Cura {heal} HP"),
+    "purification": ("✨", "Purifica 1 Efeito Negativo e cura {heal}"),
+    "antidote": ("☣️", "Remove 1 DoT e cura {heal}"),
     "vigor": ("⚡", "Vigor +25%"),
-    "protection": ("🔰", "Barreira 20% HP"),
-    "dispeller": ("✨", "Dissipa 1 Efeito Positivo"),
-    "warding": ("🛡️", "Resguardo 2T"),
+    "protection": ("🔰", "Barreira {barrier} HP"),
+    "dispeller": ("✨", "Dissipa Efeito Positivo · {dispels}"),
+    "warding": ("🛡️", "Resguardo {wards} · 2T"),
 }
 MATERIAL_ICONS = {
     "Metal": "⛏️",
@@ -183,13 +189,51 @@ def component_stat(attribute: str, potency: str) -> str:
     return f"{icon} {mono(f'+{amount}% {label}')}"
 
 
+def _consumable_id(entry: Any) -> str:
+    return (entry.payload or {}).get("consumable_id") or getattr(entry, "key", "")
+
+
 def _consumable_line(entry: Any) -> str:
-    payload = entry.payload or {}
-    definition = consumable_definition(payload.get("consumable_id") or getattr(entry, "key", ""))
+    definition = consumable_definition(_consumable_id(entry))
     if definition is None:
         return ""
     emoji, text = CONSUMABLE_SUMMARY.get(definition.family.value, ("🧪", "Consumível"))
+    text = text.format(
+        heal=percent(definition.heal_fraction),
+        barrier=percent(definition.barrier_fraction),
+        dispels=definition.dispel_count,
+        wards=definition.ward_charges,
+    )
     return f"{emoji} {mono(text)}"
+
+
+def level_line(required: int | None, character_level: int | None = None) -> str | None:
+    """``📈 Nível · 21`` de todo item que exige nível; quem está abaixo lê ``Requer nível 21``.
+
+    Regra única das telas de item (decisão do autor, 2026-12-28). ``character_level`` vazio
+    significa que a tela não sabe quem olha: só mostra o Nível.
+    """
+    if not required:
+        return None
+    if character_level and character_level < required:
+        return f"🔒 <b>Requer nível {required}</b>"
+    return f"📈 <b>Nível</b> · {mono(str(required))}"
+
+
+def consumable_level(consumable_id: str | None) -> int | None:
+    item = consumable_definition(consumable_id or "")
+    return item.required_level if item is not None else None
+
+
+def level_suffix(name: str, item_level: int | None = None) -> str:
+    """`` · Nv.21`` no fim de uma linha de recompensa; vazio se o item não exige nível."""
+    if item_level is None:
+        shown = display_name(name)
+        item_level = next(
+            (item.required_level for item in CONSUMABLE_CATALOG.values() if item.name == shown),
+            None,
+        )
+    return f" · Nv.{item_level}" if item_level else ""
 
 
 def _material_line(entry: Any) -> str:
@@ -238,12 +282,16 @@ def list_item(position: int, entry: Any, item_id: str, *, blocked: bool = False)
         )  # fmt: skip
         if attributes:
             lines.append(attributes)
+        if level := level_line(entry.item_level):
+            lines.append(level)
         return "\n".join(lines)
     if kind == "consumable":
         icon = consumable_emoji(entry.title)
         lines = [f"#{position} {warning}{icon} <b>{escape(entry.title)}</b>{quantity}"]
         if line := _consumable_line(entry):
             lines.append(line)
+        if level := level_line(consumable_level(_consumable_id(entry))):
+            lines.append(level)
         return "\n".join(lines)
     if kind == "material":
         lines = [f"#{position} {warning}{item_icon(entry)} <b>{escape(entry.title)}</b>{quantity}"]

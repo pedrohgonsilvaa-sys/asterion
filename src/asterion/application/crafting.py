@@ -133,6 +133,7 @@ class RecipeView:
     reason: str | None
     result_bound: bool
     delivery: str = "Indisponível"
+    character_level: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -548,6 +549,7 @@ class CraftingService:
             reason is None,
             reason,
             self._result_bound(recipe, bound),
+            character_level=character.level,
         )
 
     @staticmethod

@@ -310,7 +310,7 @@ def test_que_pende_has_exact_actions_and_group_snapshot_scaling():
                 "vde.fosso",
                 size,
             ),
-            dungeon_scale(size, boss=True),
+            dungeon_scale(size, boss=True, level=17),
         )
         assert scaled.stats.hp == expected.hp
         assert scaled.stats.attack == expected.attack

@@ -59,9 +59,7 @@ def viewer_combat(combat: Combat, actor_key: str, *, can_act: bool) -> Combat:
     return seen
 
 
-def apply_intent(
-    combat: Combat, actor_key: str, intent: Intent, *, consumable_budget: int = 0
-) -> Combat:
+def apply_intent(combat: Combat, actor_key: str, intent: Intent) -> Combat:
     """Aplica uma escolha registrada; devolve o mesmo combate se ela não vale mais."""
     if intent.get("item"):
         return use_combat_consumable(
@@ -69,16 +67,12 @@ def apply_intent(
             str(intent["item"]),
             target_id=intent.get("target"),
             effect_id=intent.get("effect"),
-            # O motor conta os usos do grupo todo; o limite da Provação é por personagem.
-            budget_limit=combat.consumable_uses + consumable_budget,
             actor_key=actor_key,
         )
     return act(combat, str(intent["action"]), target_id=intent.get("target"), actor_key=actor_key)
 
 
-def resolve_round(
-    combat: Combat, intents: Mapping[str, Intent], budgets: Mapping[str, int]
-) -> RoundOutcome:
+def resolve_round(combat: Combat, intents: Mapping[str, Intent]) -> RoundOutcome:
     """Cada participante vivo age uma vez, na iniciativa do motor; os inimigos também."""
     done: set[str] = set()
     consumed: set[str] = set()
@@ -91,7 +85,7 @@ def resolve_round(
         intent = intents.get(key)
         updated = combat
         if intent is not None:
-            updated = apply_intent(combat, key, intent, consumable_budget=budgets.get(key, 0))
+            updated = apply_intent(combat, key, intent)
             if updated.version != combat.version and intent.get("item"):
                 consumed.add(key)
         if updated.version == combat.version:

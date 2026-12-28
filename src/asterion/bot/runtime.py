@@ -7,6 +7,7 @@ from sqlalchemy import select
 from asterion.application.account import AccountService, filter_private_notices
 from asterion.application.active_arts import ActiveArtService
 from asterion.application.armor_proficiency import ArmorTrainerService
+from asterion.application.belt import BeltService
 from asterion.application.character_surfaces import CharacterSurfacesService
 from asterion.application.chronicle import ChronicleService
 from asterion.application.chronicle_activities import ChronicleActivityService
@@ -67,6 +68,7 @@ from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.application.world_events import WorldEventService
 from asterion.bot.armor_trainer_handlers import armor_trainer_router
 from asterion.bot.asset_catalog import build_asset_images
+from asterion.bot.belt_handlers import belt_router
 from asterion.bot.benefits_handlers import benefits_router
 from asterion.bot.character_progression_handlers import character_progression_router
 from asterion.bot.character_surfaces_handlers import character_surfaces_router
@@ -243,6 +245,9 @@ def get_bot_runtime() -> BotRuntime:
     pvp_service = PvpService(SessionFactory, settings.server_id)
     dispatcher.include_router(proximo_evento_router())
     dispatcher.include_router(pvp_router(pvp_service, settings.creation_images))
+    dispatcher.include_router(
+        belt_router(BeltService(SessionFactory, settings.server_id), settings.creation_images)
+    )
     dispatcher.include_router(
         ranking_router(
             RankingService(SessionFactory, settings.server_id),

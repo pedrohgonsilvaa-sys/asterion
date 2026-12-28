@@ -27,8 +27,8 @@ from asterion.domain.equipment_modifications import (
     rune_potency_by_attribute,
 )
 from asterion.domain.item_descriptions import (
-    CONSUMABLE_DESCRIPTIONS_MARKED,
     consumable_origin,
+    consumable_text,
     material_description,
     rune_description,
 )
@@ -130,6 +130,7 @@ MATERIAL_META = {
 # v1.4: o cartão do Consumível mostra só Grau, Quantidade, Uso e Tipo; efeito e alvo ficam
 # na descrição. Só o Vigor se usa fora de combate.
 CONSUMABLE_USE_LINES = {"vigor": "🌙 Uso · Fora de Combate"}
+COMBAT_USE_LINE = "⚔️ Uso · Combate"
 
 
 def marked_html(text: str) -> str:
@@ -218,6 +219,7 @@ FILTER_BUTTONS = (
     ("runes", "🔷 Runas", "inventory:category:runes"),
     ("enchantments", "✨ Encantamentos", "inventory:category:enchantments"),
     ("recipes", "📖 Receitas", "inventory:category:recipes"),
+    (None, "🧪 Cinto", "belt:root"),
     (None, "📦 Entregas", "pending:root"),
     (None, "🗄️ Armazém", "warehouse:root"),
 )
@@ -251,7 +253,13 @@ def _entry_name(entry: InventoryEntry) -> str:
     return entry.title
 
 
-def item_line(entry: InventoryEntry, *, blocked: bool = False, with_type: bool = False) -> str:
+def item_line(
+    entry: InventoryEntry,
+    *,
+    blocked: bool = False,
+    with_type: bool = False,
+    character_level: int | None = None,
+) -> str:
     """Bloco de um item no Inventário, nas Entregas e no Armazém (mesmo formato).
 
     ``⚪️ **Adaga**``, linhas de detalhe (Grau, Região, atributos) e, por último,
@@ -267,11 +275,13 @@ def item_line(entry: InventoryEntry, *, blocked: bool = False, with_type: bool =
     head = f"{warning}{_entry_icon(entry)} <b>{name}</b>"
     quantity = _field("📦", "Quantidade", f"{entry.quantity}")
     type_part = (type_line(entry),) if with_type else ()
-    return "\n".join((head, *item_extra_lines(entry), quantity, *type_part))
+    return "\n".join((head, *item_extra_lines(entry, character_level), quantity, *type_part))
 
 
-def inventory_line(entry: InventoryEntry, *, with_type: bool = False) -> str:
-    return item_line(entry, with_type=with_type)
+def inventory_line(
+    entry: InventoryEntry, *, with_type: bool = False, character_level: int | None = None
+) -> str:
+    return item_line(entry, with_type=with_type, character_level=character_level)
 
 
 def inventory_item_buttons(
@@ -406,23 +416,34 @@ def _recipe_profession(entry: InventoryEntry) -> tuple[str, str] | None:
     return profession.emoji, profession.name
 
 
-def item_extra_lines(entry: InventoryEntry) -> list[str]:
-    """Linhas sob o nome do item na lista: atributos, Grau, Região, Ofício (v3.0)."""
-    from asterion.bot.item_lines import contribution_from_payload, stat_parts
+def item_extra_lines(entry: InventoryEntry, character_level: int | None = None) -> list[str]:
+    """Linhas sob o nome do item na lista: atributos, Nível, Grau, Região, Ofício (v3.0)."""
+    from asterion.bot.item_lines import (
+        consumable_level,
+        contribution_from_payload,
+        level_line,
+        stat_parts,
+    )
 
     if entry.kind == "equipment":
         contribution = contribution_from_payload(
             item_id=entry.key, slot=entry.slot, item_level=entry.item_level,
             rarity=entry.rarity, payload=entry.payload,
         )  # fmt: skip
-        if contribution is None:
-            return []
+        level = level_line(entry.item_level, character_level)
+        stats = stat_parts(contribution, attack_icon="🗡️") if contribution is not None else []
         return [
-            _field(icon, label, value)
-            for icon, label, value in stat_parts(contribution, attack_icon="🗡️")
+            *(_field(icon, label, value) for icon, label, value in stats),
+            *([level] if level else []),
         ]
     if entry.kind == "consumable":
-        return [_field("✨", "Grau", roman(int(entry.grade)))] if entry.grade else []
+        # Pendente e Armazém guardam o id da linha; o do Consumível vem no payload.
+        level = level_line(
+            consumable_level((entry.payload or {}).get("consumable_id") or entry.key),
+            character_level,
+        )
+        grade = [_field("✨", "Grau", roman(int(entry.grade)))] if entry.grade else []
+        return [*grade, *([level] if level else [])]
     if entry.kind == "material":
         # Pendente e Armazém guardam o id da linha; a Região vem do id do Material.
         region = material_region((entry.payload or {}).get("material_id") or entry.key)
@@ -487,10 +508,19 @@ def numbered_buttons(callbacks: list[str | None]) -> list[InlineKeyboardButton]:
     ]
 
 
-def render_item_list(entries: tuple, *, blocked: list[bool] | None = None) -> str:
+def render_item_list(
+    entries: tuple,
+    *,
+    blocked: list[bool] | None = None,
+    character_level: int | None = None,
+) -> str:
     """Itens da página sem número, um bloco por item, separados por uma linha em branco."""
     return "\n\n".join(
-        item_line(entry, blocked=bool(blocked and blocked[position - 1]))
+        item_line(
+            entry,
+            blocked=bool(blocked and blocked[position - 1]),
+            character_level=character_level,
+        )
         for position, entry in enumerate(entries, start=1)
     )
 
@@ -542,7 +572,10 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     category = view.category if view.category in FILTER_LABELS else "all"
     page, pages, start, entries = page_slice(view.entries, page, INVENTORY_PAGE_SIZE)
     listing = (
-        "\n\n".join(inventory_line(entry, with_type=True) for entry in entries)
+        "\n\n".join(
+            inventory_line(entry, with_type=True, character_level=view.character_level)
+            for entry in entries
+        )
         if entries
         else EMPTY_FILTER_WARNINGS[category]
     )
@@ -586,7 +619,7 @@ def render_pending(view: InventoryView, page: int = 0) -> Screen:
     page, pages, start, entries = page_slice(view.entries, page)
     blocked = [entry.kind == "blocked_delivery" for entry in entries]
     listing = (
-        render_item_list(entries, blocked=blocked)
+        render_item_list(entries, blocked=blocked, character_level=view.character_level)
         if entries
         else f"<i>{escape(PENDING_EMPTY_TEXT)}</i>"
     )
@@ -699,7 +732,9 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
     entry = view.entries[0]
     family = (entry.payload or {}).get("family", "")
     grade = grade_label(entry.grade) if entry.grade is not None else "?"
-    description = CONSUMABLE_DESCRIPTIONS_MARKED.get(family)
+    from asterion.bot.item_lines import consumable_level, level_line
+
+    description = consumable_text(entry.key, marked=True)
     if description and (origin := consumable_origin(entry.key)):
         description = f"{description} {origin}"
     rows = []
@@ -712,20 +747,24 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
                 )
             ]
         )
+    if family != "vigor":
+        rows.append([InlineKeyboardButton(text="🧪 Cinto", callback_data="belt:root")])
     if stack_id := material_source(entry):
         rows.append([discard_button("consumable", stack_id)])
     rows.extend(back_home(INVENTORY_BACK))
     # v1.4: efeito e alvo vivem só na descrição (efeito em negrito); o cartão traz
     # Grau, Quantidade, Uso e Tipo.
-    usage = [_consumable_effect_line(CONSUMABLE_USE_LINES.get(family, "⚔️ Uso · Combate PvE"))]
+    usage = [_consumable_effect_line(CONSUMABLE_USE_LINES.get(family, COMBAT_USE_LINE))]
     return Screen(
         _blocks(
             f"{consumable_emoji(entry.title)} <b>{escape(entry.title)}</b>",
             f"<i>{marked_html(description)}</i>" if description else None,
             "\n".join(
                 (
+                    level_line(consumable_level(entry.key), view.character_level) or "",
                     _field("✨", "Grau", grade),
                     _field("📦", "Quantidade", f"{entry.quantity}"),
+                    *([_field("🎒", "No Cinto", f"{view.on_belt}")] if view.on_belt else []),
                     *usage,
                     _field(TYPE_EMOJI, "Tipo", "Consumível"),
                 )

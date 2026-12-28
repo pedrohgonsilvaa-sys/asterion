@@ -314,13 +314,14 @@ def _reward(line: str, view: DungeonView) -> str:
         shown = pluralize_item(family.core_name, count)
         return f"{material_emoji(family.core_name)} {mono(f'{quantity} {shown}')}"
     if line.startswith("🛡️ "):
-        # "🛡️ Nome · Raridade · Nv.N" -> "🟣 `1 Nome`": emoji da raridade, quantidade e nome;
-        # o nível do item não aparece (decisão do autor 2026-12-15).
+        # "🛡️ Nome · Raridade · Nv.N" -> "🟣 `1 Nome` · Nv.N": emoji da raridade, quantidade, nome
+        # e nível (decisão do autor 2026-12-28, no lugar da de 2026-12-15).
         from asterion.bot.item_lines import RARITY_EMOJI
 
         name, *rest = line.removeprefix("🛡️ ").split(" · ")
         rarity = rest[0] if rest else ""
-        return f"{RARITY_EMOJI.get(rarity, '🛡️')} {mono(f'1 {name}')}"
+        level = f" · {rest[1]}" if len(rest) > 1 else ""
+        return f"{RARITY_EMOJI.get(rarity, '🛡️')} {mono(f'1 {name}')}{level}"
     if line.startswith("📜 Receita · "):
         name = line.removeprefix("📜 Receita · ").removesuffix(" · Revelada")
         return f"📜 {mono(f'1 Receita · {name}')}"

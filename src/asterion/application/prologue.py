@@ -71,7 +71,6 @@ class CombatView:
     selection_parent: str = "items"
     consumable_notice: str | None = None
     consumable_quantities: tuple[tuple[str, int], ...] = ()
-    consumable_budget_limit: int = 0
     consumable_page: int = 0
     ready_consumable_option: CombatConsumableOption | None = None
     trial_stage_caption: str | None = None
