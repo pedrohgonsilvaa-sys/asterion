@@ -823,6 +823,15 @@ def _thousands(value) -> str:
     return f"{int(value):,}".replace(",", ".")
 
 
+def _combat_outcome(attempt) -> str | None:
+    """Como terminou uma luta do Desbravar que não foi vencida."""
+    if attempt is None or attempt.category != "combat":
+        return None
+    if (attempt.progress or {}).get("fled"):
+        return "fled"
+    return "defeat" if attempt.status == "failed" else None
+
+
 @dataclass(frozen=True)
 class RoadView:
     kind: str
@@ -841,6 +850,8 @@ class RoadView:
     story_fight: bool = False
     # Luta de cena de uma Missão Secundária: o Continuar segue a missão.
     side_fight: bool = False
+    # Luta do Desbravar sem vitória: "defeat" ou "fled". None nos demais casos.
+    combat_outcome: str | None = None
     state_version: int = 0
     vigor: int = 0
     max_vigor: int = 100
@@ -6495,91 +6506,40 @@ class RoadService:
                 world.location = REFUGE
             await self._ensure_refuge_brazier(s, c)
             return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[REFUGE]][1], REFUGE
-        region_key = self._travel_region(_location_label(local_id))
-        if region_key != "tdo":
-            # Decisão do autor 2026-12-24: nas outras Regiões a queda termina no Braseiro do
-            # refúgio da própria Região, como no Ocaso.
-            hub_location = MAP_REGION_HUBS[region_key]
-            if world is None:
-                world = await s.scalar(
-                    select(WorldState).where(WorldState.character_id == c.id).with_for_update()
-                )
-            if world is not None:
-                world.region = REGION_NAMES[region_key]
-                world.location = hub_location
-            await self._ensure_hub_brazier(s, c, hub_location)
-            return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[hub_location]][1], hub_location
-        if local_id not in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
-            return None, None
+        # Decisão do autor 2026-12-28: a queda leva ao Braseiro descoberto mais próximo na
+        # Região (o do próprio Local, ou o de um Local anterior); sem nenhum, ao da cidade.
+        location = _location_label(local_id)
+        region_key = self._travel_region(location)
+        hub_location = MAP_REGION_HUBS[region_key]
         if world is None:
             world = await s.scalar(
                 select(WorldState).where(WorldState.character_id == c.id).with_for_update()
             )
-        if local_id == RUINS_LOCATION:
-            poente = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == RUINS_BRAZIER,
-                )
-            )
-            galhos = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == BOSQUE_BRAZIER,
-                )
-            )
-            vento = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == CHARNECA_BRAZIER,
-                )
-            )
-            brazier_id = (
-                RUINS_BRAZIER
-                if poente is not None
-                else BOSQUE_BRAZIER
-                if galhos is not None
-                else CHARNECA_BRAZIER
-                if vento is not None
-                else BRAZIER_FOR_LOCATION[REFUGE]
-            )
-            recovery_location = BRAZIER_DETAILS[brazier_id][0]
-        elif local_id == BOSQUE_LOCATION:
-            galhos = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == BOSQUE_BRAZIER,
-                )
-            )
-            vento = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == CHARNECA_BRAZIER,
-                )
-            )
-            brazier_id = (
-                BOSQUE_BRAZIER
-                if galhos is not None
-                else CHARNECA_BRAZIER
-                if vento is not None
-                else BRAZIER_FOR_LOCATION[REFUGE]
-            )
-            recovery_location = BRAZIER_DETAILS[brazier_id][0]
-        else:
-            vento = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == CHARNECA_BRAZIER,
-                )
-            )
-            brazier_id = CHARNECA_BRAZIER if vento is not None else BRAZIER_FOR_LOCATION[REFUGE]
-            recovery_location = BRAZIER_DETAILS[brazier_id][0]
+        region_locations = [
+            place for place in BRAZIER_FOR_LOCATION if self._travel_region(place) == region_key
+        ]
+        nearest_first = (
+            region_locations[region_locations.index(location) :: -1]
+            if location in region_locations
+            else []
+        )
+        discovered = set(
+            await s.scalars(select(Brazier.brazier_id).where(Brazier.character_id == c.id))
+        )
+        recovery_location = next(
+            (
+                place
+                for place in nearest_first
+                if place == hub_location or BRAZIER_FOR_LOCATION[place] in discovered
+            ),
+            hub_location,
+        )
         if world is not None:
-            world.region = REGION
+            world.region = REGION_NAMES[region_key]
             world.location = recovery_location
-        if brazier_id == BRAZIER_FOR_LOCATION[REFUGE]:
-            await self._ensure_refuge_brazier(s, c)
-        return BRAZIER_DETAILS[brazier_id][1], recovery_location
+        if recovery_location == hub_location:
+            await self._ensure_hub_brazier(s, c, hub_location)
+        return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[recovery_location]][1], recovery_location
 
     async def _ensure_refuge_brazier(self, s, c) -> None:
         """Registra o Braseiro do Refúgio quando a derrota recua o personagem para lá.
@@ -8630,6 +8590,7 @@ class RoadService:
             result_id=attempt.result_id if attempt else None,
             result_text=text or persisted,
             exploration_category=attempt.category if attempt else None,
+            combat_outcome=_combat_outcome(attempt),
             story_fight=bool((attempt.progress or {}).get("story_screen")) if attempt else False,
             side_fight=(
                 ((attempt.progress or {}).get("scene") or {}).get("owner") == "side"
