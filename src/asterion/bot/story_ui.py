@@ -120,7 +120,8 @@ def _render_items(view: StoryView, title: str, narration: list[str]) -> Screen:
         ]
         head = f"{rarity_emoji(item.rarity)} <b>{escape(item.name, quote=False)}</b>"
         notice = _level_notice(view.act, item)
-        parts.append("\n".join((head, *stats, *([notice] if notice else []))))
+        effect = [f"🌟 <b>{escape(item.special_line)}</b>"] if item.special_line else []
+        parts.append("\n".join((head, *stats, *effect, *([notice] if notice else []))))
     # A joia é acessório nos atos ímpares e artefato nos pares.
     emojis = ("⚔️", "🛡️", "💍" if view.act % 2 else "🔮")
     rows = [

@@ -43,6 +43,7 @@ from asterion.domain.item_descriptions import (
     rune_description,
 )
 from asterion.domain.item_names import display_name, rune_emoji, rune_title
+from asterion.domain.mission_effects import ONE_EFFECT_NOTE
 
 SLOT_PRESENTATION = (
     (EquipmentSlot.PRINCIPAL, "Arma Principal", "🗡️", "p"),
@@ -278,6 +279,8 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     parts.append("\n".join(facts))
     if item.special_line:
         parts.append(f"🌟 <b>{escape(item.special_line)}</b>")
+        if item.special_line.startswith("Efeito:"):
+            parts.append(f"<i>{ONE_EFFECT_NOTE}</i>")
     for ability in item.special_abilities:
         heading = f"🌟 <b>{escape(str(ability.get('name', '')))}</b>"
         if ability.get("type"):

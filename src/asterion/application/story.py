@@ -294,7 +294,6 @@ class StoryService:
                     act_reward_items(
                         f"story:{state.act}:{character.id}",
                         state.act,
-                        story.ACTS[state.act].region,
                         character.character_class,
                         await owned_families(session, character.id),
                         await owned_armor_classes(session, character.id),

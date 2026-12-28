@@ -10,6 +10,7 @@ from aiogram.types import InlineKeyboardMarkup
 from asterion.application.side_missions import SideDiary, SideView
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
+from asterion.bot.item_lines import rarity_emoji
 from asterion.bot.region_npcs import REFUGES
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
@@ -25,6 +26,7 @@ from asterion.bot.ui_format import (
 )
 from asterion.domain import side_missions as side
 from asterion.domain import story
+from asterion.domain.item_names import consumable_emoji
 from asterion.domain.region_hubs import NpcRole
 
 CONTINUE_LABEL = "👣 Continuar"
@@ -115,6 +117,16 @@ def render_side(view: SideView) -> Screen:
                 (
                     reward_line("✨", f"{number(xp)} XP"),
                     reward_line("🪙", f"{number(crowns)} Coroas"),
+                    *(
+                        [reward_line(rarity_emoji(view.item[0]), view.item[1])]
+                        if view.item
+                        else []
+                    ),
+                    *(
+                        [reward_line(consumable_emoji(view.potion), view.potion)]
+                        if view.potion
+                        else []
+                    ),
                 )
             )
         )

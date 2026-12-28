@@ -41,6 +41,14 @@ EFFECT_TEXT: Mapping[str, str] = {
 }
 
 
+ONE_EFFECT_NOTE = "Só vale 1 efeito de missão por vez: o do item equipado de maior nível."
+
+
+def effect_line(effect_id: str) -> str:
+    """Linha de tela do efeito."""
+    return f"Efeito: {EFFECT_TEXT[effect_id]}."
+
+
 def mission_effect_of(payload: Mapping[str, Any]) -> str | None:
     """O efeito do item, ou ``None`` se ele não for exclusivo de missão."""
     effect_id = payload.get("special_effect_id")
