@@ -1,4 +1,4 @@
-"""Valores de jogo dos Contratos Regionais: caça diária por criatura.
+"""Valores de jogo dos Contratos Regionais: Caça diária e os tipos novos.
 
 Fonte: docs/specs/ASTERION_CONTRATOS_CRIATURAS_PROPOSTA_2026-12-23.md (aprovada pelo autor
 em 2026-12-23), sobre a direção de docs/specs/ASTERION_CONTRATOS_CACA_DIARIA_PROPOSTA_2026-12-09.md.
@@ -36,7 +36,28 @@ DAY_ZONE = ZoneInfo("America/Sao_Paulo")
 DAY_CUTOFF = time(6, 0)
 
 # --- tipos, alvo e Rastro -------------------------------------------------------
-ACTIVE_TYPES = ("CACA",)
+# Quatro tipos novos (aprovados em 2026-12-27): docs/specs/
+# ASTERION_SECUNDARIAS_E_CONTRATOS_BRIEFING_2026-12-27.md (seções 4 e 5) e
+# ..._NUMEROS_PROPOSTA_2026-12-27.md (tabelas 2.1 e 2.3).
+CACA = "CACA"
+PAIR = "CACA_DUPLA"
+FREE = "CACA_REGIAO"
+SEARCH = "BUSCA"
+ELITE = "CACA_ELITE"
+STORY = "NARRATIVO"
+NEW_TYPES = (PAIR, FREE, SEARCH, ELITE, STORY)
+ACTIVE_TYPES = (CACA, *NEW_TYPES)
+# Aceites por dia de jogo somando as Regiões; os demais só têm o limite geral.
+DAILY_TYPE_LIMIT = {ELITE: 1, FREE: 1}
+PAIR_TARGET_EACH = 2
+TARGET_BY_TYPE = {PAIR: 4, FREE: 8, SEARCH: 1, ELITE: 1, STORY: 1}
+SEARCH_PERCENT = 10
+SEARCH_GUARANTEE = 18  # no 18º Desbravar o achado sai com certeza
+STORY_PERCENT = 12
+STORY_GUARANTEE = 15
+ELITE_TRACK_PERCENT = 20
+ELITE_GUARANTEE_AFTER = 12  # depois de 12 Desbravares a próxima luta é a Elite
+MINE_PAGE_SIZE = 5
 TARGET_BY_CATEGORY = {"common": 3, "uncommon": 2}
 TRACK_PERCENT = 50
 ABANDON_ECONOMIC_PENALTY = 0
@@ -67,6 +88,15 @@ LEVEL_BAND = {
 REWARD_XP_FACTOR = Decimal("0.08")
 REWARD_XP_FLOOR = 23
 REWARD_CROWNS_FACTOR = Decimal("0.75")
+# Por tipo: (fração de XP(n), múltiplo de C(n)). O piso de XP segue a proporção 23 × fração ÷ 8%.
+REWARD_FACTORS = {
+    CACA: (REWARD_XP_FACTOR, REWARD_CROWNS_FACTOR),
+    PAIR: (Decimal("0.10"), Decimal("0.95")),
+    FREE: (Decimal("0.08"), Decimal("0.75")),
+    SEARCH: (Decimal("0.09"), Decimal("0.85")),
+    ELITE: (Decimal("0.09"), Decimal("0.90")),
+    STORY: (Decimal("0.08"), Decimal("0.75")),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,12 +109,14 @@ def _round(value: Decimal) -> int:
     return int(value.to_integral_value(rounding=ROUND_HALF_UP))
 
 
-def contract_reward(region: str, level: int) -> Reward:
+def contract_reward(region: str, level: int, contract_type: str = CACA) -> Reward:
     minimum, maximum = LEVEL_BAND[region]
     reference = max(minimum, min(level, maximum))
+    xp_factor, crowns_factor = REWARD_FACTORS[contract_type]
+    floor = _round(REWARD_XP_FLOOR * xp_factor / REWARD_XP_FACTOR)
     return Reward(
-        xp=max(REWARD_XP_FLOOR, _round(REWARD_XP_FACTOR * level_xp(reference))),
-        crowns=_round(REWARD_CROWNS_FACTOR * crowns_per_level(reference)),
+        xp=max(floor, _round(xp_factor * level_xp(reference))),
+        crowns=_round(crowns_factor * crowns_per_level(reference)),
     )
 
 

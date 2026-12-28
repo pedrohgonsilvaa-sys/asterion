@@ -16,6 +16,7 @@ from asterion.application.contracts import (
     CLAIMED,
     COMPLETED,
     BoardView,
+    ContractSighting,
     ContractView,
     hunting_grounds,
 )
@@ -25,10 +26,12 @@ from asterion.bot.guilds_ui import pack
 from asterion.bot.region_npcs import REFUGES
 from asterion.bot.road_combat_text import creature_emoji_for_name
 from asterion.bot.ui_format import back_home, blocks, column, field, mono, narrative, number
-from asterion.domain.contracts_catalog import ContractDefinition
+from asterion.domain import contracts_config as cfg
+from asterion.domain.contracts_catalog import ContractDefinition, creature_plural
 from asterion.domain.contracts_config import MAX_BUTTONS, REGION_NAMES
 from asterion.domain.flagelos import REGIONS_BY_CONTRACT
 from asterion.domain.region_hubs import NpcRole
+from asterion.domain.road import creature_for
 
 IMAGE_KEY = "adventure"
 
@@ -63,11 +66,24 @@ ERROR_MESSAGES = {
     "limit": "Você já aceitou os 3 Contratos de hoje. O Quadro renova às 06h.",
     "already_held": "Você já aceitou este Contrato hoje.",
     "no_region": "Não foi possível saber sua região.",
+    "limit_caca_elite": (
+        "Você já aceitou o Contrato de Elite de hoje. É só 1 por dia, somando as Regiões. "
+        "O Quadro renova às 06h."
+    ),
+    "limit_caca_regiao": (
+        "Você já aceitou hoje um Contrato de criaturas quaisquer. É só 1 por dia, somando as "
+        "Regiões. O Quadro renova às 06h."
+    ),
 }
+# O "Continuar" das cenas volta à Aventura, como nas cenas da história.
+CB_ADVENTURE = "adv:hub"
+CONTINUE_LABEL = "👣 Continuar"
 ERROR_FALLBACK = "Não foi possível concluir essa ação."
 
 
 def error_text(code: str) -> str:
+    if code.startswith("far_away:"):
+        return f"Este pedido continua em {REGION_NAMES[code.split(':')[1]]}."
     return ERROR_MESSAGES.get(code, ERROR_FALLBACK)
 
 
@@ -98,7 +114,9 @@ def _ref(view: ContractView) -> str:
 
 
 def _emoji(view: ContractView) -> str:
-    """Emoji próprio da criatura, o mesmo do combate e do Bestiário."""
+    """Emoji do contrato; na Caça, o da criatura (o mesmo do combate e do Bestiário)."""
+    if view.definition.emoji:
+        return view.definition.emoji
     return creature_emoji_for_name(view.definition.creature_name) or "🐾"
 
 
@@ -146,13 +164,46 @@ def _place(label: str) -> str:
 
 
 def mission_text(definition: ContractDefinition) -> str:
-    """O pedido em uma frase: quantidade, criatura, Locais e Região."""
+    """O pedido em uma frase, no modelo de cada tipo (catálogo aprovado em 2026-12-27)."""
+    region = escape(f"{_REGION_PREPOSITIONS[definition.region]} {REGION_NAMES[definition.region]}")
+    kind = definition.contract_type
+    if kind == cfg.PAIR:
+        first, second = (creature_plural(creature_for(key).name) for key in definition.creatures)
+        return (
+            f"Desbrave e derrote {definition.target} criaturas entre {escape(first)} e "
+            f"{escape(second)}, {region}."
+        )
+    if kind == cfg.FREE:
+        return f"Desbrave e derrote {definition.target} criaturas quaisquer {region}."
+    if kind == cfg.SEARCH:
+        return f"Desbrave {region} até encontrar {escape(definition.objective)}."
+    if kind == cfg.STORY:
+        return f"Desbrave {region} até encontrar quem fez o pedido, ou o sinal dele."
     places = [_place(label) for label in hunting_grounds(definition)]
     where = places[0] if len(places) == 1 else f"{', '.join(places[:-1])} ou {places[-1]}"
-    region = f"{_REGION_PREPOSITIONS[definition.region]} {REGION_NAMES[definition.region]}"
     return (
         f"Desbrave e derrote {definition.target} {escape(definition.target_name)} "
-        f"{escape(where)}, {escape(region)}."
+        f"{escape(where)}, {region}."
+    )
+
+
+def _goal(definition: ContractDefinition) -> str:
+    """Linha curta do Quadro."""
+    if definition.contract_type == cfg.PAIR:
+        return " · ".join(
+            f"{cfg.PAIR_TARGET_EACH} {creature_plural(creature_for(key).name)}"
+            for key in definition.creatures
+        )
+    if definition.contract_type == cfg.SEARCH:
+        return definition.objective[0].upper() + definition.objective[1:]
+    return f"{definition.target} {definition.target_name}"
+
+
+def progress_lines(view: ContractView) -> str:
+    """Progresso do contrato (Meus Contratos e Diário). A Caça mista tem uma linha por espécie."""
+    rows = view.counts or ((view.definition.creature_name, view.progress, view.target),)
+    return "\n".join(
+        f"🎯 {escape(name)} · {mono(f'{done}/{target}')}" for name, done, target in rows
     )
 
 
@@ -163,11 +214,7 @@ def render_board(board: BoardView) -> Screen:
         "📜 <b>Contratos</b>",
         narrative(BOARD_TEXT if board.offers else BOARD_EMPTY_TEXT),
         accepted,
-        *(
-            f"{_heading(offer)}\n"
-            f"🎯 {mono(f'{offer.target} {offer.definition.target_name}')}"
-            for offer in board.offers
-        ),
+        *(f"{_heading(offer)}\n🎯 {mono(_goal(offer.definition))}" for offer in board.offers),
     )
     return _screen(
         text,
@@ -182,11 +229,13 @@ def render_board(board: BoardView) -> Screen:
 
 def _contract_screen(view: ContractView, *actions: InlineKeyboardButton) -> Screen:
     definition = view.definition
+    cap = cfg.DAILY_TYPE_LIMIT.get(definition.contract_type)
     text = blocks(
         f"📜 <b>{escape(definition.name)}</b>",
         f"<i>{escape(definition.description)}</i>",
         f"<i>{mission_text(definition)}</i>",
         _rewards(view),
+        field("⚠️", "Limite", f"{cap} por dia") if cap else None,
     )
     return _screen(text, [*column(*actions), *back_home("ctr:b")], definition.region)
 
@@ -207,18 +256,73 @@ def render_contract(view: ContractView) -> Screen:
     return _contract_screen(view, _button("❌ Abandonar", f"ctr:x:{_ref(view)}"))
 
 
-def render_mine(views: tuple[ContractView, ...]) -> Screen:
+def render_mine(views: tuple[ContractView, ...], page: int = 0) -> Screen:
+    # Sem passar do limite de botões (Retornar e Menu Principal ocupam 2).
+    paged = len(views) + 2 > MAX_BUTTONS
+    size = cfg.MINE_PAGE_SIZE if paged else max(len(views), 1)
+    pages = max(1, -(-len(views) // size))
+    page = min(max(page, 0), pages - 1)
+    shown = views[page * size : (page + 1) * size]
+    turn = []
+    if page > 0:
+        turn.append(_button("⬅️ Anterior", f"ctr:m:{page - 1}"))
+    if page < pages - 1:
+        turn.append(_button("➡️ Próxima", f"ctr:m:{page + 1}"))
     text = blocks(
         "📜 <b>Meus Contratos</b>",
+        mono(f"{page + 1}/{pages}") if paged else None,
         narrative(MINE_TEXT if views else MINE_EMPTY_TEXT),
-        *(
-            f"{_heading(view)}\n🎯 {escape(view.definition.creature_name)} · "
-            f"{mono(f'{view.progress}/{view.target}')}\n{_status(view)}"
-            for view in views
-        ),
+        *(f"{_heading(view)}\n{progress_lines(view)}\n{_status(view)}" for view in shown),
     )
     return _screen(
         text,
-        [*([_entry_button(view, "o")] for view in views), *back_home("ctr:b")],
-        views[0].definition.region if views else None,
+        [
+            *([_entry_button(view, "o")] for view in shown),
+            *([turn] if turn else []),
+            *back_home("ctr:b"),
+        ],
+        shown[0].definition.region if shown else None,
     )
+
+
+def _italic(text: str) -> str:
+    return f"<i>{escape(text, quote=False)}</i>"
+
+
+def render_sighting(sighting: ContractSighting) -> Screen:
+    """Cena, resposta pendente ou achado encontrado no Desbravar."""
+    view = sighting.view
+    definition = view.definition
+    if sighting.kind == "answer":
+        return render_answer(view)
+    if sighting.kind == "find":
+        line = "📜 Contrato Concluído"
+        if view.state not in (COMPLETED, CLAIMED):
+            line = f"📜 {view.progress}/{view.target}"
+        text = blocks(
+            f"<b>{escape(definition.find_title)}</b>", _italic(definition.find_text), line
+        )
+        rows = [[_button(CONTINUE_LABEL, CB_ADVENTURE)]]
+        return _screen(text, rows, definition.region)
+    text = blocks(
+        f"<b>{escape(definition.emoji)} {escape(definition.name)}</b>",
+        _italic(definition.scene_text),
+        escape(definition.scene_speech, quote=False),
+    )
+    rows = [
+        [_button(definition.answers[index].button, f"ctr:s:{_ref(view)}:{index}")]
+        for index in sighting.order
+    ]
+    return _screen(text, rows, definition.region)
+
+
+def render_answer(view: ContractView) -> Screen:
+    answer = view.definition.answers[view.choice]
+    done = view.state in (COMPLETED, CLAIMED)
+    target = f"ctr:f:{_ref(view)}" if answer.fight and not done else CB_ADVENTURE
+    text = blocks(
+        f"<b>{escape(answer.title)}</b>",
+        _italic(answer.text),
+        "📜 Contrato Concluído" if done else None,
+    )
+    return _screen(text, [[_button(CONTINUE_LABEL, target)]], view.definition.region)

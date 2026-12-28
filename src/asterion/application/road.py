@@ -14,6 +14,8 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application import scene_fights
+from asterion.application import side_missions as _side_missions  # noqa: F401 (dono de cena)
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.bestiary import BESTIARY_STAGE_LABELS, BestiaryRecorder
 from asterion.application.chronicle_activities import desbravar_offer, settle_desbravar
@@ -24,8 +26,8 @@ from asterion.application.combat_configuration_guard import (
 from asterion.application.combat_names import combat_display_name
 from asterion.application.contracts import (
     count_defeated,
+    rastro_targets,
     record_hunt_victory,
-    tracked_creatures,
 )
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
@@ -41,8 +43,7 @@ from asterion.application.inventory_capacity import (
 )
 from asterion.application.knowledge_catalog import CREATURE_PRESENTATION
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.story import advance_after_fight
-from asterion.application.story import fight_screen as story_fight_screen
+from asterion.application.scene_fights import SceneFight
 from asterion.application.ttk_telemetry import (
     SOURCE_HUNT_MANUAL,
     record_abandoned_hunt,
@@ -67,7 +68,6 @@ from asterion.domain.consumables import (
     ConsumableFamily,
 )
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.contracts_config import TRACK_PERCENT as CONTRACT_TRACK_PERCENT
 from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE, HEALING_POTION_DROP_CHANCE
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
@@ -839,6 +839,8 @@ class RoadView:
     exploration_category: str | None = None
     # Luta de uma cena da história: a Vitória ganha o botão Continuar.
     story_fight: bool = False
+    # Luta de cena de uma Missão Secundária: o Continuar segue a missão.
+    side_fight: bool = False
     state_version: int = 0
     vigor: int = 0
     max_vigor: int = 100
@@ -1014,6 +1016,22 @@ def _grade_material_for_level(level: int, material_kind: str) -> str:
         region, roman_grade = regional_grade
         return f"material.{region}.{material_kind}_{roman_grade}"
     raise ValueError(f"no global {material_kind} configured for level {level}")
+
+
+def _profile_with_creature(location: str, current, creature_id: str):
+    """O Local da Região onde o inimigo fixo de uma cena vive: o sorteado, ou outro do hub."""
+    delegates = HUB_DESBRAVAR_DELEGATES.get(location, ())
+    profiles = [current] + [
+        HUNT_PROFILES[local_id] for local_id, _ in delegates if local_id in HUNT_PROFILES
+    ]
+    return next(
+        (
+            profile
+            for profile in profiles
+            if any(key == creature_id for key, _ in profile.creature_weights)
+        ),
+        None,
+    )
 
 
 class RoadService:
@@ -2659,14 +2677,19 @@ class RoadService:
             return await self._view_for_world(s, c, world) if world else None
 
     async def explore(
-        self, actor: int, *, story_screen: str | None = None, story_act: int = 1
+        self,
+        actor: int,
+        *,
+        story_screen: str | None = None,
+        story_act: int = 1,
+        scene: SceneFight | None = None,
     ) -> RoadView | None:
-        """Um Desbravar. ``story_screen`` força uma luta normal do Local, a da cena da história
-        (``story_act``: o ato dela)."""
+        """Um Desbravar. ``scene`` força uma luta normal da Região, a de uma cena
+        (``scene_fights``); ``story_screen`` e ``story_act`` são o atalho da história."""
+        if story_screen is not None:
+            scene = SceneFight("story", story_screen, act=story_act)
         async with self.sessions.begin() as s:
-            return await self.explore_in(
-                s, actor, story_screen=story_screen, story_act=story_act
-            )
+            return await self.explore_in(s, actor, scene=scene)
 
     async def explore_in(
         self,
@@ -2674,8 +2697,7 @@ class RoadService:
         actor: int,
         *,
         after_search=None,
-        story_screen: str | None = None,
-        story_act: int = 1,
+        scene: SceneFight | None = None,
     ) -> RoadView | None:
         """Desbravar dentro de uma transação aberta.
 
@@ -2727,10 +2749,8 @@ class RoadService:
                 if attempt and attempt.status == "active"
                 else await self._attempt_view(s, c, attempt)
             )
-        if story_screen is not None and not await story_fight_screen(
-            s, c.id, story_screen, story_act
-        ):
-            return None  # clique antigo: a história já passou desta luta
+        if scene is not None and not await scene_fights.pending(s, c.id, scene):
+            return None  # clique antigo: a missão já passou desta luta
         now = datetime.now(UTC)
         # v2.14 (decisão do Pedro 2026-12-15): sem travas de recarga, limite por hora
         # nem anti-spam. A trava de linha do personagem já serializa cliques concorrentes.
@@ -2739,12 +2759,12 @@ class RoadService:
         # resultado normal. Achada a Passagem, ela é o resultado deste Desbravar.
         # Decisão do autor 2026-12-02: no hub, sorteios separados de Braseiro e
         # Masmorra. Tudo que cair é gravado; a tela mostra Passagem, Braseiro, Masmorra.
-        # A luta de uma cena da história é só a luta: nada de descoberta no lugar dela.
+        # A luta de uma cena é só a luta: nada de descoberta no lugar dela.
         hub_found = (
-            await self._roll_hub_discoveries(s, c, world, seed) if story_screen is None else []
+            await self._roll_hub_discoveries(s, c, world, seed) if scene is None else []
         )
         if (
-            story_screen is None
+            scene is None
             and _draw_int(seed, "region-passage", 100) < REGION_PASSAGE_PERCENT
         ):
             passage_region = await self._region_passage_candidate(s, c, world)
@@ -2847,7 +2867,7 @@ class RoadService:
         offer = await desbravar_offer(
             s, c, explore_profile, attempt_local_id, self.latest_explorable_local, now
         )
-        if story_screen is not None:
+        if scene is not None:
             offer = replace(offer, forced=None, objective_id=None)
             fight = next(
                 item
@@ -2883,7 +2903,7 @@ class RoadService:
         category, result_id, result_text = result
         if (
             category == "combat"
-            and story_screen is None
+            and scene is None
             and offer.forced is None
             and after_search is None
             and _desbravar_unrestricted(attempt_local_id)
@@ -2896,11 +2916,26 @@ class RoadService:
             if search is not None:
                 return search
         selected_creature_id = None
-        if category == "combat" and offer.forced is None:
+        fixed = scene.creature_id if scene is not None else None
+        home = _profile_with_creature(world.location, hunt_profile, fixed) if fixed else None
+        if home is None:
+            fixed = None  # o inimigo não vive nos Locais daqui: vale o sorteio normal
+        if fixed is not None:
+            hunt_profile = home
+            explore_profile = PLAYABLE_EXPLORATION_PROFILES[hunt_profile.local_id]
+            attempt_local_id = _exploration_local_id(hunt_profile)
+            result_id = next(
+                item.result_id for item in explore_profile.results if item.category == "combat"
+            )
+            selected_creature_id = fixed
+            result_text = f"Combate · {creature_for(fixed).name}"
+        elif category == "combat" and offer.forced is None:
             # Decisão do autor 2026-11-29 (Entrega 2): sem Ronda e Caçada, a luta do
             # Desbravar sorteia na tabela completa de criaturas do Local, com alfas e
             # elites, nos mesmos pesos e filtros de nível da Caçada.
-            tracked = await self._contract_track(s, c, world, hunt_profile, result_id, seed, now)
+            tracked = await self._contract_track(
+                s, c, world, hunt_profile, result_id, seed, now, in_scene=scene is not None
+            )
             if tracked is not None:
                 selected_creature_id, tracked_profile = tracked
                 if tracked_profile is not hunt_profile:
@@ -2930,11 +2965,7 @@ class RoadService:
             state_version=0 if category == "combat" else 1,
             progress={
                 "result_text": result_text,
-                **(
-                    {"story_screen": story_screen, "story_act": story_act}
-                    if story_screen
-                    else {}
-                ),
+                **(scene_fights.to_progress(scene) if scene is not None else {}),
                 **({"creature_id": selected_creature_id} if selected_creature_id else {}),
                 **(
                     {"chronicle_objective": offer.objective_id}
@@ -2957,8 +2988,9 @@ class RoadService:
                 raise RuntimeError(f"combat exploration result {result_id!r} has no creature")
             creature = creature_for(creature_id)
             level = hunt_enemy_level(hunt_profile, creature, c.level, seed=seed)
-            variant = select_variant(seed, creature, profile=hunt_profile)
-            rarity = select_rarity(seed)
+            # Inimigo fixo de cena é sempre o normal: sem variante nem raridade.
+            variant = None if fixed else select_variant(seed, creature, profile=hunt_profile)
+            rarity = None if fixed else select_rarity(seed)
             equipment_configuration = await load_equipment_configuration(s, c)
             active_art_configuration = await load_active_art_configuration(s, c)
             reconcile_character_hp(c, equipment_configuration)
@@ -3018,16 +3050,19 @@ class RoadService:
         await self._settle_exploration(s, c, attempt)
         return await self._attempt_view(s, c, attempt)
 
-    async def _contract_track(self, s, c, world, hunt_profile, result_id, seed, now):
+    async def _contract_track(
+        self, s, c, world, hunt_profile, result_id, seed, now, *, in_scene=False
+    ):
         """Rastro do Contrato (2026-12-23): (criatura, Local) da luta, ou None no sorteio normal.
 
         Só muda qual criatura aparece; nível, variante, raridade e recompensa seguem iguais.
         """
         if is_chronicle_result(result_id):
             return None
-        if _draw_int(seed, "contract-track", 100) >= CONTRACT_TRACK_PERCENT:
-            return None
-        targets = await tracked_creatures(s, c, hunt_profile.local_id, now)
+        # O Rastro nunca leva uma Elite para dentro de uma cena (``scene_fight``).
+        targets = await rastro_targets(
+            s, c, hunt_profile.local_id, seed, scene_fight=in_scene, now=now
+        )
         if not targets:
             return None
         delegates = HUB_DESBRAVAR_DELEGATES.get(world.location, ())
@@ -3504,11 +3539,14 @@ class RoadService:
 
     async def _settle_exploration(self, s, c, attempt, combat=None):
         already_settled = bool((attempt.progress or {}).get("settled"))
-        story_screen = (attempt.progress or {}).get("story_screen")
+        scene = scene_fights.from_progress(attempt.progress or {})
         await self._settle_exploration_core(s, c, attempt, combat)
-        if story_screen and combat is not None and not already_settled:
-            act = (attempt.progress or {}).get("story_act", 1)
-            await advance_after_fight(s, c.id, story_screen, act)
+        if scene is not None and combat is not None and not already_settled:
+            if lines := await scene_fights.won(s, c, scene, attempt.created_at):
+                progress = dict(attempt.progress or {})
+                receipt = progress.get("receipt_text") or progress.get("result_text", "")
+                progress["receipt_text"] = "\n".join([receipt, *lines])
+                attempt.progress = progress
         if (
             not already_settled
             and attempt.category == "knowledge"
@@ -8593,6 +8631,11 @@ class RoadService:
             result_text=text or persisted,
             exploration_category=attempt.category if attempt else None,
             story_fight=bool((attempt.progress or {}).get("story_screen")) if attempt else False,
+            side_fight=(
+                ((attempt.progress or {}).get("scene") or {}).get("owner") == "side"
+                if attempt
+                else False
+            ),
             state_version=attempt.state_version if attempt else 0,
             vigor=c.vigor,
             max_vigor=c.max_vigor,

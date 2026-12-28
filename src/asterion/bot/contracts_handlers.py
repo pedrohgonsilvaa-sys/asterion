@@ -6,22 +6,53 @@ from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
 from asterion.application.contracts import ContractError, ContractService
+from asterion.application.foreground import has_foreground_for_actor
+from asterion.application.scene_fights import SceneFight
 from asterion.bot.contracts_ui import (
     ABANDONED_TEXT,
     CLAIMED_TEXT,
     error_text,
+    render_answer,
     render_board,
     render_contract,
     render_detail,
     render_mine,
+    render_sighting,
 )
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import unpack
+from asterion.bot.road_ui import render_road
+
+
+class ContractFind:
+    """Cena narrativa e achado de Busca no Desbravar (``desbravar_finds``)."""
+
+    def __init__(self, service: ContractService):
+        self.service = service
+
+    async def reopen(self, actor: int) -> Screen | None:
+        found = await self.service.reopen(actor)
+        return None if found is None else render_sighting(found)
+
+    async def roll(self, actor: int) -> Screen | None:
+        found = await self.service.search(actor)
+        return None if found is None else render_sighting(found)
 
 
 def contracts_router(service: ContractService, images: dict[str, str]) -> Router:
     router = Router(name="contracts")
+    road = service.road
+
+    async def close_result(actor: int):
+        """Confirma a vitória ainda aberta. Devolve a tela que impede de seguir, se houver."""
+        view = await road.resume(actor)
+        if view is not None and view.kind == "exploration" and view.attempt_id is not None:
+            await road.acknowledge_result(actor, view.attempt_id)
+            view = await road.resume(actor)
+        if await has_foreground_for_actor(service.sessions, actor, service.server_id):
+            return view
+        return None
 
     async def show(query: CallbackQuery, screen: Screen) -> None:
         if isinstance(query.message, Message):
@@ -33,7 +64,8 @@ def contracts_router(service: ContractService, images: dict[str, str]) -> Router
             await show(query, render_board(await service.board(actor)))
             return None
         if action == "m":
-            await show(query, render_mine(await service.mine(actor)))
+            page = int(parts[2]) if len(parts) > 2 else 0
+            await show(query, render_mine(await service.mine(actor), page))
             return None
         instance_id, version = unpack(parts[2]), int(parts[3])
         if action == "d":
@@ -54,6 +86,23 @@ def contracts_router(service: ContractService, images: dict[str, str]) -> Router
             await service.abandon(actor, instance_id, version)
             await show(query, render_board(await service.board(actor)))
             return ABANDONED_TEXT
+        elif action in {"s", "f"}:
+            blocking = await close_result(actor)
+            if blocking is not None:
+                await show(query, render_road(blocking))
+            elif action == "s":
+                view = await service.choose(actor, instance_id, version, int(parts[4]))
+                await show(query, render_answer(view))
+            else:
+                view = await service.scene_fight(actor, instance_id, version)
+                fight = await road.explore(
+                    actor,
+                    # Luta normal da Região: um inimigo fixo ficava muito acima dela.
+                    scene=SceneFight("contract", view.instance_id.hex),
+                )
+                if fight is None:
+                    return await road.explore_diagnosis(actor)
+                await show(query, render_road(fight))
         else:
             raise ValueError(action)
         return None
@@ -68,6 +117,6 @@ def contracts_router(service: ContractService, images: dict[str, str]) -> Router
         except (IndexError, KeyError, ValueError):
             await query.answer(error_text("stale"), show_alert=True)
             return
-        await query.answer(notice)
+        await query.answer(notice[:190] if notice else None)
 
     return router

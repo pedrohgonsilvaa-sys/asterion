@@ -5551,3 +5551,30 @@ class StoryProgress(Base):
         BigInteger, nullable=False, default=0, server_default="0"
     )
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class SideMissionProgress(Base):
+    """Ponto de uma Missão Secundária (``domain/side_missions.py``), uma linha por missão."""
+
+    __tablename__ = "side_mission_progress"
+    __table_args__ = (
+        CheckConstraint("misses >= 0", name="ck_side_mission_progress_misses"),
+    )
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    mission_id: Mapped[str] = mapped_column(String(8), primary_key=True)
+    node: Mapped[str] = mapped_column(String(24), nullable=False)
+    choices: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    misses: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    abandoned: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    state_version: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default="0"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

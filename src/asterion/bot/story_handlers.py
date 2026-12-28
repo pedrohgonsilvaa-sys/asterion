@@ -10,11 +10,15 @@ from asterion.application.contracts import is_enabled as contracts_enabled
 from asterion.application.dungeons import DungeonService
 from asterion.application.foreground import has_foreground_for_actor
 from asterion.application.road import RoadService
+from asterion.application.side_missions import SideMissionService
+from asterion.application.side_missions import is_enabled as side_enabled
 from asterion.application.story import StoryService, is_enabled
 from asterion.bot.creation_handlers import present
 from asterion.bot.dungeon_ui import render_dungeons
 from asterion.bot.refuge_ui import render_region_npc
 from asterion.bot.road_ui import render_road
+from asterion.bot.side_ui import add_mission_buttons
+from asterion.bot.side_ui import render_diary_side as render_side_pages
 from asterion.bot.story_ui import (
     FAR_AWAY,
     FINISHED,
@@ -41,6 +45,7 @@ def story_router(
     images: dict[str, str],
     dungeons: DungeonService | None = None,
     contracts: ContractService | None = None,
+    side: SideMissionService | None = None,
 ) -> Router:
     router = Router(name="story")
     router.callback_query.filter(F.message.chat.type == "private")
@@ -67,6 +72,8 @@ def story_router(
             mission=await service.mission_button(actor, region),
             offer=await service.mission_offered(actor, region),
         )
+        if side is not None:
+            screen = add_mission_buttons(screen, NpcRole.LEADER, await side.menu(actor, region))
         await present(query.message, screen, images, edit=True)
 
     async def handle(query: CallbackQuery, actor: int, parts: list[str]) -> str | None:
@@ -79,13 +86,17 @@ def story_router(
             if section == "main":
                 screen = render_diary_main(await service.diary(actor), page)
             elif section == "side":
-                screen = render_diary_side()
+                if side is not None and side_enabled():
+                    screen = render_side_pages(await side.diary(actor), page)
+                else:
+                    screen = render_diary_side()
             elif section == "ctr" and with_contracts:
                 screen = render_diary_contracts(await contracts.mine(actor), page or 0)
             else:
                 screen = render_diary_menu(
                     contracts=with_contracts,
                     finished=is_enabled() and await service.finished(actor),
+                    main=is_enabled(),
                 )
             await present(query.message, screen, images, edit=True)
             return None
@@ -161,10 +172,12 @@ def story_router(
 
     @router.callback_query(F.data.startswith("story:"))
     async def story_action(query: CallbackQuery):
-        if not is_enabled() or not isinstance(query.message, Message):
+        parts = (query.data or "").split(":")
+        # O Diário também abre só com as Secundárias ligadas.
+        diary = parts[1:2] == ["diary"] and side_enabled()
+        if not (is_enabled() or diary) or not isinstance(query.message, Message):
             await query.answer()
             return
-        parts = (query.data or "").split(":")
         try:
             notice = await handle(query, query.from_user.id, parts)
         except StoryError as exc:

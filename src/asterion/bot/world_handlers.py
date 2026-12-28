@@ -1,4 +1,5 @@
 # ruff: noqa: E501
+from collections.abc import Sequence
 from uuid import UUID
 
 from aiogram import F, Router
@@ -30,6 +31,7 @@ from asterion.application.road import (
     is_region_place,
     region_key_of,
 )
+from asterion.application.side_missions import SideMissionService
 from asterion.application.story import StoryService
 from asterion.application.tdo_explore import TdoExploreService
 from asterion.application.warehouse import WarehouseRejected, WarehouseService
@@ -39,6 +41,7 @@ from asterion.bot.class_trial_ui import render_class_trial_view
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
+from asterion.bot.desbravar_finds import DesbravarFind, find_before_explore
 from asterion.bot.dungeon_ui import render_dungeons
 from asterion.bot.group_pull import GroupStarter, acknowledge_road, send_summary
 from asterion.bot.inventory_ui import (
@@ -54,7 +57,6 @@ from asterion.bot.map_ui import render_map as render_map_screen
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.refuge_ui import (
     REFUGE_IMAGE_KEY,
-    render_darian,
     render_refuge_brazier,
     render_refuge_local,
     render_region_npc,
@@ -65,7 +67,9 @@ from asterion.bot.road_ui import (
     render_invalid_location_menu,
     render_road,
 )
+from asterion.bot.side_ui import add_mission_buttons
 from asterion.bot.story_ui import render_story
+from asterion.bot.trainer_menu import trainer_menu
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
     render_adventure,
@@ -75,7 +79,6 @@ from asterion.bot.world_ui import (
     render_world,
 )
 from asterion.domain.region_hubs import HUB_LABELS, REGION_HUBS, NpcRole, hub_of_location
-from asterion.domain.weapon_proficiency import ProficiencyFamily
 
 # Sorteio uniforme do Local das Caçadas (decisão do autor, 2026-11-24).
 
@@ -155,6 +158,8 @@ def world_router(
     story: StoryService | None = None,
     starter: GroupStarter | None = None,
     professions: ProfessionService | None = None,
+    side: SideMissionService | None = None,
+    finds: Sequence[DesbravarFind] = (),
 ) -> Router:
     router = Router(name="world")
     router.message.filter(F.chat.type == "private")
@@ -164,32 +169,6 @@ def world_router(
         """⛰️ Aventura, com o botão fixo do covil da história se ele já foi achado."""
         lair = await story.lair_button(actor) if story is not None else None
         return render_adventure(region_key, lair)
-
-    async def trainings_done(actor: int) -> tuple[frozenset[str], bool, bool]:
-        """Categorias de Darian já esgotadas (armas, armaduras, escudos), se as três estão
-        prontas, e se a Classe pode aprender escudo (botão de Escudos no menu).
-
-        ``trainers`` é (WeaponTrainerService, ArmorTrainerService). Escudo só conta se a Classe
-        pode aprendê-lo; sem ele na lista, não entra na conta nem no menu.
-        """
-        if trainers is None:
-            return frozenset(), False, True
-        weapon_service, armor_service = trainers
-        weapon_view = await weapon_service.view(actor)
-        armor_view = await armor_service.view(actor)
-        if weapon_view is None or armor_view is None:
-            return frozenset(), False, True
-        weapons = [e for e in weapon_view.entries if e.family != ProficiencyFamily.SHIELD]
-        shields = [e for e in weapon_view.entries if e.family == ProficiencyFamily.SHIELD]
-        done: set[str] = set()
-        if weapons and all(e.owned for e in weapons):
-            done.add("weapons")
-        if armor_view.entries and all(e.owned for e in armor_view.entries):
-            done.add("armor")
-        if shields and all(e.owned for e in shields):
-            done.add("shield")
-        all_done = {"weapons", "armor"} <= done and (not shields or "shield" in done)
-        return frozenset(done), all_done, bool(shields)
 
     async def refuge_home(actor: int, view=None, *, navigation_only: bool = False) -> Screen | None:
         view = view or await service.resume(actor)
@@ -632,14 +611,8 @@ def world_router(
         if data == "refuge:brazier":
             screen = await refuge_brazier_screen(query.from_user.id, view)
         elif data in ("refuge:darian", "refuge:vael"):  # vael: botões já enviados
-            done, all_done, shield = await trainings_done(query.from_user.id)
-            home = await professions.view(query.from_user.id) if professions else None
-            screen = render_darian(
-                done,
-                all_done,
-                shield=shield,
-                region_key=region_key,
-                professions=home is not None and not home.configured,
+            screen = await trainer_menu(
+                trainers, professions, query.from_user.id, region_key
             )
         elif data == "refuge:local":
             visitor = (
@@ -657,6 +630,12 @@ def world_router(
             screen = render_region_npc(region_key, NpcRole.REGISTRAR)
         else:
             screen = render_region_npc(region_key, NpcRole(data.removeprefix("refuge:")))
+        if side is not None and data not in ("refuge:local", "refuge:brazier"):
+            role = NpcRole.TRAINER if data == "refuge:vael" else NpcRole(
+                data.removeprefix("refuge:")
+            )
+            missions = await side.menu(query.from_user.id, region_key)
+            screen = add_mission_buttons(screen, role, missions)
         await present(query.message, screen, images, edit=True)
 
     @router.callback_query(F.data == "refuge:rest")
@@ -739,6 +718,12 @@ def world_router(
             return
         alone = query.data == "tdo:explore:solo"
         if not alone and await desbravar_with_group(query):
+            return
+        # Só quem vai sozinho: Secundária e, depois, contratos (``desbravar_finds``).
+        found = await find_before_explore(finds, actor)
+        if found is not None:
+            await query.answer()
+            await present(query.message, found, images, edit=True)
             return
         # Decisão do autor 2026-12-02: sem navegar. O Desbravar acontece no próprio hub,
         # com as listas de criaturas e eventos dos Locais da Região.

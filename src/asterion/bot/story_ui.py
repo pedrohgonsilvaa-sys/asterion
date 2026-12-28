@@ -12,7 +12,7 @@ from asterion.application.contracts import ContractView
 from asterion.application.equipment_view import EquipmentDetailView
 from asterion.application.story import DiaryPage, StoryView
 from asterion.bot.asset_catalog import npc_key, story_art_key
-from asterion.bot.contracts_ui import mission_text
+from asterion.bot.contracts_ui import mission_text, progress_lines
 from asterion.bot.creation_ui import Screen
 from asterion.bot.dungeon_ui import family_key
 from asterion.bot.equipment_ui import render_equipment_detail
@@ -26,7 +26,6 @@ from asterion.bot.ui_format import (
     field,
     home,
     keyboard,
-    mono,
     number,
     page_nav,
     reward_line,
@@ -151,10 +150,12 @@ def _diary_screen(parts: list, rows: list) -> Screen:
     return Screen(blocks(*parts), CHARACTER_SKIN, keyboard(*rows), "HTML")
 
 
-def render_diary_menu(*, contracts: bool = True, finished: bool = False) -> Screen:
+def render_diary_menu(
+    *, contracts: bool = True, finished: bool = False, main: bool = True
+) -> Screen:
     """Capa do Diário: o que ele guarda e uma entrada por tipo de missão."""
     rows = [
-        [button("🌟 Missões Principais", "story:diary:main")],
+        *([[button("🌟 Missões Principais", "story:diary:main")]] if main else []),
         [button("🧭 Missões Secundárias", "story:diary:side")],
         *([[button("📜 Contratos", "story:diary:ctr")]] if contracts else []),
         *back_home("character:root"),
@@ -235,7 +236,7 @@ def render_diary_contracts(views: tuple[ContractView, ...], page: int = 0) -> Sc
         f"{done}<b>{escape(view.definition.name)}</b>",
         f"<i>{escape(view.definition.description, quote=False)}</i>",
         f"<i>{mission_text(view.definition)}</i>",
-        f"🎯 {escape(view.definition.creature_name)} · {mono(f'{view.progress}/{view.target}')}",
+        progress_lines(view),
     ]
     return _diary_screen(parts, rows)
 
