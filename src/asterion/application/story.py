@@ -21,6 +21,7 @@ from asterion.application.armor_proficiency import owned_armor_classes
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_view import EquipmentItemView, EquipmentViewService
 from asterion.application.item_escrow import return_to_owner
+from asterion.application.mission_feats import reconcile_mission_feats
 from asterion.application.progression import consolidate_character_level
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.application.weapon_proficiency import owned_families
@@ -302,6 +303,7 @@ class StoryService:
                 return await self._reward_view(session, character, row)
             xp, crowns = await self._pay(session, character, state.act, mission)
             row = _store(session, character.id, row, following)
+            await reconcile_mission_feats(session, character)
             await consolidate_character_level(session, character)
             return StoryView(
                 story.paid_screen(state.act, mission, state.marks),
@@ -391,6 +393,7 @@ class StoryService:
             shown = await self._item_view(session, character, chosen)
             row = _store(session, character.id, row, following)
             row.offers = None
+            await reconcile_mission_feats(session, character)
             await consolidate_character_level(session, character)
             return StoryView(
                 story.FINAL_SCREEN,

@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application import scene_fights
+from asterion.application.mission_feats import reconcile_mission_feats
 from asterion.application.progression import consolidate_character_level
 from asterion.application.scene_fights import SceneFight
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
@@ -278,6 +279,7 @@ class SideMissionService:
             character.xp += xp
             character.crowns += crowns
             row = _store(session, character.id, row, following)
+            await reconcile_mission_feats(session, character)
             await consolidate_character_level(session, character)
             return SideView(mission, "paid", row.state_version, "5", rewards=(xp, crowns))
 
