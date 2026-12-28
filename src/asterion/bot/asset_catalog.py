@@ -20,7 +20,7 @@ from asterion.application import road
 from asterion.application.knowledge_catalog import CREATURE_PRESENTATION, LOCATION_LABELS
 from asterion.bot.creation_ui import Screen
 from asterion.bot.media import assets_root
-from asterion.domain import story
+from asterion.domain import side_missions, story
 from asterion.domain.creation import CLASSES, GENDERS, RACES
 from asterion.domain.expedition_catalog import EXPEDITION_ROUTE_CATALOG
 from asterion.domain.road import CREATURE_CATALOG
@@ -1000,6 +1000,14 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
                 continue
             # A pasta do próprio ato primeiro; o epílogo usa artes das outras Regiões.
             for found in (folder, *_STORY_FOLDERS.values()):
+                if (base / "missions" / found / name).is_file():
+                    images[f"story:{name}"] = f"file:missions/{found}/{name}"
+                    break
+    for mission in side_missions.catalog().values():
+        # Secundárias: artes das antigas missões, na pasta da Região delas.
+        for screen in mission["screens"].values():
+            name = screen["image"]
+            for found in _STORY_FOLDERS.values():
                 if (base / "missions" / found / name).is_file():
                     images[f"story:{name}"] = f"file:missions/{found}/{name}"
                     break

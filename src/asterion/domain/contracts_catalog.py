@@ -1,15 +1,17 @@
-"""Catálogo dos Contratos Regionais: uma criatura por contrato.
+"""Catálogo dos Contratos Regionais: a Caça (uma criatura) e os tipos novos.
 
 Aprovado pelo autor em 2026-12-23 (docs/specs/ASTERION_CONTRATOS_CRIATURAS_PROPOSTA_2026-12-23.md).
-Elites ficam fora desta versão. Sem números de jogo aqui: a quantidade vem da categoria
-da criatura (``contracts_config.TARGET_BY_CATEGORY``).
+Os textos dos tipos novos ficam em ``contracts_new_texts.py``. Sem números de jogo aqui: a
+quantidade vem de ``contracts_config``.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from asterion.domain import contracts_config as cfg
 from asterion.domain.contracts_config import REGION_CODES, TARGET_BY_CATEGORY
+from asterion.domain.contracts_new_texts import NEW_CONTRACTS
 from asterion.domain.item_names import pluralize_item
 from asterion.domain.road import creature_for
 
@@ -30,26 +32,62 @@ def creature_plural(name: str) -> str:
 
 
 @dataclass(frozen=True, slots=True)
+class ContractAnswer:
+    button: str
+    title: str
+    text: str
+    fight: bool
+
+
+@dataclass(frozen=True, slots=True)
 class ContractDefinition:
     definition_id: str
     name: str
     contract_type: str
     region: str  # R1..R6
-    creature_id: str
+    creature_id: str  # vazio na Caça mista e na Busca; no Narrativo é a criatura da luta
     description: str
+    emoji: str = ""  # vazio na Caça: vale o emoji da criatura
+    creatures: tuple[str, ...] = ()  # as duas espécies da Caça mista
+    objective: str = ""
+    find_title: str = ""
+    find_text: str = ""
+    scene_text: str = ""
+    scene_speech: str = ""
+    answers: tuple[ContractAnswer, ...] = ()
 
     @property
     def creature_name(self) -> str:
+        """Nome do que o contrato pede, para as linhas de progresso."""
+        if self.contract_type == cfg.PAIR:
+            return " e ".join(creature_for(key).name for key in self.creatures)
+        if self.contract_type == cfg.FREE:
+            return "Criaturas da Região"
+        if self.contract_type == cfg.SEARCH:
+            return "Achados"
+        if self.contract_type == cfg.STORY:
+            return "Cena"
         return creature_for(self.creature_id).name
 
     @property
     def target_name(self) -> str:
-        """Criatura no plural: todo contrato pede 2 ou 3."""
-        return creature_plural(self.creature_name)
+        """Na Caça, a criatura no plural (todo contrato de Caça pede 2 ou 3)."""
+        if self.contract_type == cfg.CACA:
+            return creature_plural(self.creature_name)
+        return self.creature_name
 
     @property
     def target(self) -> int:
-        return TARGET_BY_CATEGORY[creature_for(self.creature_id).category]
+        if self.contract_type == cfg.CACA:
+            return TARGET_BY_CATEGORY[creature_for(self.creature_id).category]
+        return cfg.TARGET_BY_TYPE[self.contract_type]
+
+    @property
+    def required_creatures(self) -> tuple[str, ...]:
+        """Criaturas que precisam ser alcançáveis para o contrato ser oferecido."""
+        if self.contract_type in (cfg.CACA, cfg.ELITE):
+            return (self.creature_id,)
+        return self.creatures
 
     @property
     def reward_profile(self) -> str:
@@ -485,21 +523,36 @@ CATALOG: tuple[ContractDefinition, ...] = tuple(
     _hunt(region, *entry) for region in REGION_CODES for entry in _HUNTS[region]
 )
 
-BY_ID = {item.definition_id: item for item in CATALOG}
+def _new(entry: dict) -> ContractDefinition:
+    answers = tuple(ContractAnswer(*answer) for answer in entry.get("answers", ()))
+    return ContractDefinition(**{"creature_id": "", **entry, "answers": answers})
+
+
+NEW_CATALOG: tuple[ContractDefinition, ...] = tuple(_new(entry) for entry in NEW_CONTRACTS)
+FULL_CATALOG = CATALOG + NEW_CATALOG
+BY_ID = {item.definition_id: item for item in FULL_CATALOG}
 
 
 def definitions_for(region: str) -> tuple[ContractDefinition, ...]:
+    """Só a Caça por criatura."""
     return tuple(item for item in CATALOG if item.region == region)
 
 
+def new_definitions_for(region: str) -> tuple[ContractDefinition, ...]:
+    return tuple(item for item in NEW_CATALOG if item.region == region)
+
+
 def validate_catalog() -> None:
-    if len(BY_ID) != len(CATALOG):
+    if len(BY_ID) != len(FULL_CATALOG):
         raise ValueError("catalog ids must be unique")
-    for item in CATALOG:
+    for item in FULL_CATALOG:
         if len(item.definition_id) > 32:  # contract_instances.contract_definition_id
             raise ValueError(f"{item.definition_id}: id too long")
-        if creature_for(item.creature_id).category not in TARGET_BY_CATEGORY:
-            raise ValueError(f"{item.definition_id}: category without a target")
+        for creature_id in {item.creature_id, *item.creatures} - {""}:
+            creature_for(creature_id)
+        if item.contract_type == cfg.CACA:
+            if creature_for(item.creature_id).category not in TARGET_BY_CATEGORY:
+                raise ValueError(f"{item.definition_id}: category without a target")
 
 
 validate_catalog()

@@ -25,6 +25,16 @@ SOURCES = {
 # Os trechos do Diário do Ato 1 estão nos moldes.
 DIARY_SOURCE = ROOT / "docs/MOLDES_HISTORIA_6_ATOS.md"
 TARGETS = {act: ROOT / f"src/asterion/domain/story_act{act}.json" for act in SOURCES}
+SIDE_SOURCES = tuple(
+    ROOT / f"docs/specs/ASTERION_SECUNDARIAS_{regions}_TELAS_PROPOSTA_2026-12-27.md"
+    for regions in ("R1_R2", "R3_R4", "R5_R6")
+)
+SIDE_TARGET = ROOT / "src/asterion/domain/side_missions.json"
+SIDE_HEADING = re.compile(r"^#{2,3} S(\d\.\d)-(\d[A-Z]?) (.+)$", re.M)
+SIDE_DIARY = re.compile(
+    r"^#{3,4} S(\d\.\d) (em andamento|pronta para entregar|concluída)\s*$", re.M | re.I
+)
+SIDE_DIARY_KEYS = {"em andamento": "active", "pronta para entregar": "report", "concluída": "done"}
 
 HEADING = re.compile(r"^#{2,3} (\d\.\d[A-Z]?) (.+)$", re.M)
 TITLE = re.compile(r"^\*\*(\S+) (.+?)\*\*$")
@@ -177,7 +187,77 @@ def build_all(act: int = 1) -> dict:
     return {"screens": build(text), "diary": build_diary(diary, act)}
 
 
+def build_side() -> dict:
+    """Missões Secundárias: telas, escolhas, versões da entrega e textos do Diário."""
+    missions: dict[str, dict] = {}
+    for source in SIDE_SOURCES:
+        text = source.read_text(encoding="utf-8")
+        matches = list(SIDE_HEADING.finditer(text))
+        for index, match in enumerate(matches):
+            end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+            number, screen_id, heading = match.groups()
+            block = text[match.end():end]
+            mission = missions.setdefault(
+                f"S{number}", {"screens": {}, "bastidor": {}, "headings": {}, "diary": {}}
+            )
+            mission["screens"][screen_id] = parse_screen(block)
+            mission["headings"][screen_id] = heading.strip()
+            note = re.search(r"^Bastidor: (.+)$", block, re.M)
+            mission["bastidor"][screen_id] = note.group(1) if note else ""
+        for match in SIDE_DIARY.finditer(text):
+            number, moment = match.groups()
+            rest = text[match.end():].split("\n#", 1)[0].splitlines()
+            line = next(line.strip() for line in rest if line.startswith("_"))
+            missions[f"S{number}"]["diary"][SIDE_DIARY_KEYS[moment.lower()]] = line[1:-1]
+    return {key: _side_mission(key, data) for key, data in missions.items()}
+
+
+def _side_mission(key: str, data: dict) -> dict:
+    screens, notes = data["screens"], data["bastidor"]
+    emoji, name = screens["1"]["title"].split(" ", 1)
+    for screen_id, screen in sorted(screens.items()):
+        # Respostas e versões da entrega usam a imagem da tela principal delas.
+        image = screen["image"] or screens[screen_id[0]]["image"]
+        # Alguns documentos escrevem o retrato sem a extensão.
+        screen["image"] = image if image.endswith(".jpg") else f"{image}.jpg"
+    scenes = {}
+    for scene in ("2", "3"):
+        if scene not in screens:
+            continue
+        options = []
+        for letter, label in zip("ABC", screens[scene]["buttons"], strict=True):
+            answer = scene + letter
+            if label.split(" ", 1)[1] != data["headings"][answer]:
+                raise ValueError(f"{key}-{answer}: botão {label!r} não bate com o título")
+            (mark,) = re.findall(r"`([^`]+)`", notes[answer])
+            options.append(
+                {"label": label, "screen": answer, "mark": mark, "fight": "⚔️" in notes[answer]}
+            )
+        scenes[scene] = options
+    deliveries = [
+        {"screen": screen_id, "marks": re.findall(r"`([^`]+)`", notes[screen_id])}
+        for screen_id in sorted(screens)
+        if screen_id.startswith("4") and len(screen_id) > 1
+    ]
+    if set(data["diary"]) != set(SIDE_DIARY_KEYS.values()):
+        raise ValueError(f"{key}: Diário incompleto")
+    return {
+        "emoji": emoji,
+        "name": name,
+        "npc": screens["1"]["image"].removesuffix(".jpg").replace("_", " "),
+        "scenes": scenes,
+        "deliveries": deliveries,
+        "screens": screens,
+        "diary": data["diary"],
+    }
+
+
 def main() -> None:
+    side = build_side()
+    SIDE_TARGET.write_text(
+        json.dumps(side, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+    )
+    print(f"{len(side)} secundárias em {SIDE_TARGET.relative_to(ROOT)}")
     for act, target in TARGETS.items():
         catalog = build_all(act)
         target.write_text(

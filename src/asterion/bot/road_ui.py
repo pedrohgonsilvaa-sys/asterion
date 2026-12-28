@@ -1243,9 +1243,10 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         rewards(_victory_codex(reward_lines)),
     )
     keyboard = _result_keyboard()
-    if view.story_fight:
-        # Luta de uma cena da história: Continuar abre a próxima tela dela.
-        follow = InlineKeyboardButton(text="👣 Continuar", callback_data="story:next")
+    if view.story_fight or view.side_fight:
+        # Luta de uma cena: Continuar abre a próxima tela da história ou da Secundária.
+        target = "story:next" if view.story_fight else "side:next"
+        follow = InlineKeyboardButton(text="👣 Continuar", callback_data=target)
         keyboard = InlineKeyboardMarkup(inline_keyboard=[[follow], *keyboard.inline_keyboard])
     return Screen(
         text,

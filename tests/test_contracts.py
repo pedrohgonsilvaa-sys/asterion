@@ -474,7 +474,7 @@ async def test_track_brings_the_contract_creature_from_any_local_of_the_region(
     import asterion.application.road as road_module
 
     await _seed(database, A)
-    monkeypatch.setattr(road_module, "CONTRACT_TRACK_PERCENT", 100)
+    monkeypatch.setattr(cfg, "TRACK_PERCENT", 100)
     monkeypatch.setattr(
         road_module,
         "_explore_result",
@@ -484,7 +484,7 @@ async def test_track_brings_the_contract_creature_from_any_local_of_the_region(
     async def track(*args, **kwargs):
         return (creature_id,)
 
-    monkeypatch.setattr(road_module, "tracked_creatures", track)
+    monkeypatch.setattr(road_module, "rastro_targets", track)
     view = await RoadService(database[1], "ocaso").explore(A)
     assert view.kind == "combat"
     async with database[1]() as session:
@@ -503,7 +503,7 @@ async def test_contract_progress_reaches_the_victory_screen(database, monkeypatc
 
     await _seed(database, A)
     _weak_enemy(monkeypatch)
-    monkeypatch.setattr(road_module, "CONTRACT_TRACK_PERCENT", 100)
+    monkeypatch.setattr(cfg, "TRACK_PERCENT", 100)
     monkeypatch.setattr(
         road_module,
         "_explore_result",
