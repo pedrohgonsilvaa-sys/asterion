@@ -527,7 +527,7 @@ Bastidor: sem luta. Marca `suspeita`
 
 _Você põe o caderno ao lado do livro e aproxima a lanterna. O mesmo sete cortado. O mesmo S que invade a linha de cima. O mesmo hábito de sublinhar o total duas vezes, a segunda mais curta. Na margem do livro, o visitante assinou por extenso._
 
-**Elias Lis.**
+**Ilvar Lis.**
 
 _Você lê duas vezes. Ouve a caneca bater na cisterna, no corredor, e devolve o caderno ao banco, aberto na mesma folha. Ansel entra, olha para o caderno, depois para o livro, e oferece água a você primeiro._
 
@@ -657,7 +657,7 @@ _Talen recebe o livro com as duas mãos e passa a tarde nele. Prolonga as linhas
 
 _Ele baixa a voz e indica a coluna de cifras, a assinatura, o sete cortado._
 
-— Elias Lis. A letra se parece com a do seu estudioso. Parece. Já assinei coisa sem conferir, não vou acusar ninguém por um sete.
+— Ilvar Lis. A letra se parece com a do seu estudioso. Parece. Já assinei coisa sem conferir, não vou acusar ninguém por um sete.
 
 _Nera chama da porta. Quer saber da sala._
 
@@ -1248,7 +1248,7 @@ Não medido: equipamento fraco ou forte, grupos com níveis misturados e o níve
 
 | Assunto | O que a fonte não define | Decisão |
 |---|---|---|
-| Nome no livro de visitas | Com que nome Ansel esteve em Nareth | Elias Lis. No Ato 6 descobre-se que a filha dele se chamava Lis |
+| Nome no livro de visitas | Com que nome Ansel esteve em Nareth | Ilvar Lis. No Ato 6 descobre-se que a filha dele se chamava Lis |
 | Quem ficou na segunda viagem | Quantos morrem em 1.3C ("alguns não esperam") | Três, sem nomes, entre eles a velha do pote |
 | Palavra "Véu" | Se o Ato 3 usa o nome ou só "o mundo estável" | Não usar. "Seguram o chão no lugar" basta, e o nome fica para depois |
 | Quem defende cada lado da escolha | O roteiro não distribui os argumentos | Tessa pela praça, Talen pela espera, Nera pelas rotas |
@@ -1263,7 +1263,7 @@ Não medido: equipamento fraco ou forte, grupos com níveis misturados e o níve
 
 Não estão nas fontes anteriores:
 
-- Ansel pega a caneca no lugar certo (já esteve no Posto) e assinou o livro, há quatro anos, como Elias Lis, com o sete cortado.
+- Ansel pega a caneca no lugar certo (já esteve no Posto) e assinou o livro, há quatro anos, como Ilvar Lis, com o sete cortado.
 - O canto da placa do Poente puxa para onde o prumo aponta e é a chave da porta da Câmara.
 - Três Poços tem catorze telhados e um menino, sem nome, que guardou o mapa raspado.
 - A terceira caravana termina em Três Poços.

@@ -127,8 +127,7 @@ def side_router(
             if code == "far_away":
                 await query.answer(side_ui.far_away(parts[2]), show_alert=True)
             else:
-                message = side_ui.BUSY if code == "busy" else side_ui.STALE
-                await query.answer(message, show_alert=True)
+                await query.answer(side_ui.STALE, show_alert=True)
             return
         except (IndexError, ValueError, KeyError):
             await query.answer(side_ui.STALE, show_alert=True)

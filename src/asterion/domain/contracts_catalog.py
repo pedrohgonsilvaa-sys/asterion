@@ -66,7 +66,7 @@ class ContractDefinition:
         if self.contract_type == cfg.SEARCH:
             return "Achados"
         if self.contract_type == cfg.STORY:
-            return "Cena"
+            return "Alvo"
         return creature_for(self.creature_id).name
 
     @property

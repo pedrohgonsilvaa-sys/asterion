@@ -10,10 +10,14 @@ from sqlalchemy import select
 
 from asterion.application import side_missions as side_app
 from asterion.application import story as story_app
+from asterion.application.chronicle import ChronicleService
+from asterion.application.contracts import ContractService
+from asterion.application.engagement import DailyGiftService
 from asterion.application.road import REFUGE, VDE_VIGILIA
 from asterion.application.side_missions import SideMissionService
 from asterion.application.world import WorldService
 from asterion.bot.desbravar_finds import SideFind
+from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.side_handlers import side_router
 from asterion.bot.side_ui import add_mission_buttons, render_diary_side, render_side
 from asterion.bot.story_handlers import story_router
@@ -77,8 +81,9 @@ async def test_full_mission_pays_once_even_with_two_clicks(database):
     with pytest.raises(SideError, match="stale"):
         await side.accept(ACTOR, "S1.1", offer.version)
     assert (await side.talk(ACTOR, "S1.1")).kind == "reminder"
-    with pytest.raises(SideError, match="busy"):
-        await side.accept(ACTOR, "S1.2", 0)
+    # Sem limite: a outra missão da Região também pode ser aceita.
+    await side.accept(ACTOR, "S1.2", 0)
+    await side.abandon(ACTOR, "S1.2", 1)
 
     assert await side.reopen(ACTOR) is None
     scene = await side.search(ACTOR)
@@ -300,3 +305,20 @@ def test_screens_and_diary_render_every_mission():
     empty = render_diary_side(side_app.SideDiary((), None))
     assert "Nenhuma missão secundária" in empty.text
     assert add_mission_buttons(empty, NpcRole.LEADER, ()) is empty
+
+
+@pytest.mark.asyncio
+async def test_main_menu_loads_the_missions(database):
+    _, sessions, side, story, road = await _setup(database)
+    await side.accept(ACTOR, "S1.1", 0)
+    hud = RefugeHudLoader(
+        DailyGiftService(sessions, "ocaso"),
+        ChronicleService(sessions, "ocaso"),
+        story=story,
+        side=side,
+        contracts=ContractService(sessions, "ocaso", road),
+    )
+    assert (await hud(ACTOR)).missions == (
+        "🌟 <b>Mãos na Fuligem</b> · <code>Falar com Alda</code>\n\n"
+        "🧭 <b>Carga Perdida</b> · <code>Desbravar na Região</code>"
+    )

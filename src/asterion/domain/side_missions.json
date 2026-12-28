@@ -45,7 +45,7 @@
      ],
      [
       "speech",
-      "— Lauro ia buscar os meus frascos vazios e voltar antes do escuro. Isso foi anteontem."
+      "— Korvin ia buscar os meus frascos vazios e voltar antes do escuro. Isso foi anteontem."
      ],
      [
       "narration",
@@ -108,7 +108,7 @@
      ],
      [
       "narration",
-      "Você desfaz o engano e volta por onde veio. Lauro desce do tronco oco, em mangas de camisa, batendo os dentes. O tornozelo dele está do tamanho de um punho."
+      "Você desfaz o engano e volta por onde veio. Korvin desce do tronco oco, em mangas de camisa, batendo os dentes. O tornozelo dele está do tamanho de um punho."
      ],
      [
       "speech",
@@ -146,7 +146,7 @@
     "body": [
      [
       "narration",
-      "Sila enxerga Lauro antes de enxergar a caixa. Já está de joelhos, com o tornozelo dele no colo, quando você a põe no balcão. Aperta o osso com o polegar, ele xinga, e ela parece satisfeita."
+      "Sila enxerga Korvin antes de enxergar a caixa. Já está de joelhos, com o tornozelo dele no colo, quando você a põe no balcão. Aperta o osso com o polegar, ele xinga, e ela parece satisfeita."
      ],
      [
       "speech",
@@ -169,7 +169,7 @@
     "body": [
      [
       "narration",
-      "Sila enxerga Lauro antes de qualquer coisa. Já está de joelhos, com o tornozelo dele no colo, quando ele começa a pedir desculpa pelos frascos. Ela aperta o osso com o polegar, e a desculpa vira um xingamento."
+      "Sila enxerga Korvin antes de qualquer coisa. Já está de joelhos, com o tornozelo dele no colo, quando ele começa a pedir desculpa pelos frascos. Ela aperta o osso com o polegar, e a desculpa vira um xingamento."
      ],
      [
       "speech",
@@ -192,7 +192,7 @@
     "body": [
      [
       "narration",
-      "Ela tira as moedas de um frasco de boca larga, rotulado com letra miúda como pó amargo. Sacode, conta na palma e torna a contar. Lauro, no banco, toma a sopa fria sem reclamar."
+      "Ela tira as moedas de um frasco de boca larga, rotulado com letra miúda como pó amargo. Sacode, conta na palma e torna a contar. Korvin, no banco, toma a sopa fria sem reclamar."
      ],
      [
       "speech",
@@ -578,7 +578,7 @@
      ],
      [
       "speech",
-      "— Quem guardou isto foi quem cuidava do portão antes de mim. Teles, caminhada dos peregrinos, metade paga."
+      "— Quem guardou isto foi quem cuidava do portão antes de mim. Theyl, caminhada dos peregrinos, metade paga."
      ],
      [
       "narration",
@@ -654,7 +654,7 @@
     "body": [
      [
       "narration",
-      "Você limpa o limo de uma laje, depois de outra. São contas de viagem: dias andados, água achada, quem carregou o quê. Teles aparece em quase todas, sempre do lado de quem carregou mais."
+      "Você limpa o limo de uma laje, depois de outra. São contas de viagem: dias andados, água achada, quem carregou o quê. Theyl aparece em quase todas, sempre do lado de quem carregou mais."
      ],
      [
       "narration",
@@ -690,7 +690,7 @@
     "body": [
      [
       "narration",
-      "Você repõe as pedras caídas, das maiores para as menores, como estavam. Na base há um cordão com uma conta de osso, a mesma conta riscada ao lado do nome que falta na laje: Teles."
+      "Você repõe as pedras caídas, das maiores para as menores, como estavam. Na base há um cordão com uma conta de osso, a mesma conta riscada ao lado do nome que falta na laje: Theyl."
      ],
      [
       "narration",
@@ -707,7 +707,7 @@
     "body": [
      [
       "narration",
-      "Você copia os cinco nomes no verso do envelope, letra por letra. Onde o limo comeu uma sílaba, deixa o espaço. O sexto é Teles, que não aparece na lista dos que seguiram."
+      "Você copia os cinco nomes no verso do envelope, letra por letra. Onde o limo comeu uma sílaba, deixa o espaço. O sexto é Theyl, que não aparece na lista dos que seguiram."
      ],
      [
       "narration",
@@ -724,7 +724,7 @@
     "body": [
      [
       "narration",
-      "Você se agacha sob o teto baixo. Há um cantil rachado e, preso numa fenda, um cordão com conta de osso. Na conta, o nome: Teles. Os dedos alcançam o cordão na segunda tentativa."
+      "Você se agacha sob o teto baixo. Há um cantil rachado e, preso numa fenda, um cordão com conta de osso. Na conta, o nome: Theyl. Os dedos alcançam o cordão na segunda tentativa."
      ],
      [
       "narration",
@@ -782,8 +782,8 @@
    }
   },
   "diary": {
-   "active": "Um envelope guardado desde antes de Alda traz o nome Teles e um sinal de três traços e uma curva. Desbrave as Terras do Ocaso e siga o sinal.",
-   "report": "Você chegou ao fim do sinal de Teles. Volte ao Refúgio do Ocaso e conte a Alda.",
+   "active": "Um envelope guardado desde antes de Alda traz o nome Theyl e um sinal de três traços e uma curva. Desbrave as Terras do Ocaso e siga o sinal.",
+   "report": "Você chegou ao fim do sinal de Theyl. Volte ao Refúgio do Ocaso e conte a Alda.",
    "done": "Teles ficou num abrigo de pedra, enterrado pelos companheiros. Os outros cinco seguiram. Alda anotou o lugar no envelope e o guardou outra vez."
   }
  },
@@ -814,7 +814,7 @@
    ],
    "3": [
     {
-     "label": "📣 Chamar por Cora",
+     "label": "📣 Chamar por Ysel",
      "screen": "3A",
      "mark": "s21_chamou",
      "fight": true
@@ -845,7 +845,7 @@
      ],
      [
       "speech",
-      "— Nilo e Cora foram colher turfeira nos Baixios. Três marcas de giz cada um, como eu ensinei, para voltar."
+      "— Tavik e Ysel foram colher turfeira nos Baixios. Três marcas de giz cada um, como eu ensinei, para voltar."
      ],
      [
       "narration",
@@ -938,7 +938,7 @@
     "body": [
      [
       "narration",
-      "É Nilo. Treme, mas responde ao próprio nome. Conta que Cora viu um brilho de fruta do outro lado e foi buscar. Ele olhou para amarrar a cesta, e quando tornou a olhar a água estava lisa."
+      "É Tavik. Treme, mas responde ao próprio nome. Conta que Ysel viu um brilho de fruta do outro lado e foi buscar. Ele olhou para amarrar a cesta, e quando tornou a olhar a água estava lisa."
      ],
      [
       "speech",
@@ -950,7 +950,7 @@
      ]
     ],
     "buttons": [
-     "📣 Chamar por Cora",
+     "📣 Chamar por Ysel",
      "🏮 Deixar uma Luz",
      "🛤️ Voltar Agora"
     ]
@@ -961,11 +961,11 @@
     "body": [
      [
       "narration",
-      "Você chama. O nome atravessa o alagado e não volta em eco. Chama de novo, mais alto, e Nilo junta a voz rouca à sua. Do outro lado, um galho estala."
+      "Você chama. O nome atravessa o alagado e não volta em eco. Chama de novo, mais alto, e Tavik junta a voz rouca à sua. Do outro lado, um galho estala."
      ],
      [
       "narration",
-      "Vocês se calam para ouvir a resposta. Quem responde vem andando pelas raízes, pesado, do lado de cá. Nilo tapa a própria boca com as duas mãos."
+      "Vocês se calam para ouvir a resposta. Quem responde vem andando pelas raízes, pesado, do lado de cá. Tavik tapa a própria boca com as duas mãos."
      ]
     ],
     "buttons": [
@@ -978,7 +978,7 @@
     "body": [
      [
       "narration",
-      "Você acende um toco de vela, finca num nó do tronco e deixa ao lado o cantil e um pedaço de pão. Nilo risca uma seta de giz apontando para a Vigília. Faz três vezes a mesma seta, para ficar grossa."
+      "Você acende um toco de vela, finca num nó do tronco e deixa ao lado o cantil e um pedaço de pão. Tavik risca uma seta de giz apontando para a Vigília. Faz três vezes a mesma seta, para ficar grossa."
      ],
      [
       "narration",
@@ -995,7 +995,7 @@
     "body": [
      [
       "narration",
-      "Você diz que dois vivos à noite valem mais que três perdidos. Nilo não discute. Calça as botas erradas, as dela, percebe no terceiro passo e não troca."
+      "Você diz que dois vivos à noite valem mais que três perdidos. Tavik não discute. Calça as botas erradas, as dela, percebe no terceiro passo e não troca."
      ],
      [
       "narration",
@@ -1012,7 +1012,7 @@
     "body": [
      [
       "narration",
-      "Saera vê Nilo e procura, por cima da cabeça dele, a segunda pessoa. Procura tempo demais. Depois senta o rapaz junto ao fogo, tira as botas dele e reconhece o remendo. Fica com uma delas no colo."
+      "Saera vê Tavik e procura, por cima da cabeça dele, a segunda pessoa. Procura tempo demais. Depois senta o rapaz junto ao fogo, tira as botas dele e reconhece o remendo. Fica com uma delas no colo."
      ],
      [
       "speech",
@@ -1039,7 +1039,7 @@
     "body": [
      [
       "narration",
-      "Ela abre um pote de cerâmica que não cheira a erva e tira dele o que tem. Não conta duas vezes, como faz com tudo. Fecha a sua mão sobre as moedas e volta depressa para Nilo."
+      "Ela abre um pote de cerâmica que não cheira a erva e tira dele o que tem. Não conta duas vezes, como faz com tudo. Fecha a sua mão sobre as moedas e volta depressa para Tavik."
      ],
      [
       "speech",
@@ -1053,9 +1053,9 @@
    }
   },
   "diary": {
-   "active": "Nilo e Cora foram colher nos Baixios e não voltaram. Desbrave os Vales dos Enforcados e siga as marcas de giz.",
-   "report": "Você encontrou Nilo. De Cora, só as botas. Volte à Vigília do Vale e fale com Saera.",
-   "done": "Nilo voltou. Cora não foi achada, viva ou morta, e Saera mantém as coisas dela no lugar."
+   "active": "Nilo e Ysel foram colher nos Baixios e não voltaram. Desbrave os Vales dos Enforcados e siga as marcas de giz.",
+   "report": "Você encontrou Tavik. De Ysel, só as botas. Volte à Vigília do Vale e fale com Saera.",
+   "done": "Nilo voltou. Ysel não foi achada, viva ou morta, e Saera mantém as coisas dela no lugar."
   }
  },
  "S2.2": {
@@ -1351,7 +1351,7 @@
     "body": [
      [
       "narration",
-      "O caderno pequeno está aberto numa página antiga, de tinta desbotada. Edras esfrega o joelho direito com o polegar, em círculos. Há um nome no alto da folha, Lia, e uma lista de correções que para no meio."
+      "O caderno pequeno está aberto numa página antiga, de tinta desbotada. Edras esfrega o joelho direito com o polegar, em círculos. Há um nome no alto da folha, Vaela, e uma lista de correções que para no meio."
      ],
      [
       "speech",
@@ -1448,7 +1448,7 @@
     "body": [
      [
       "narration",
-      "A mochila de Lia está no nicho, dura de pó. Dentro há uma pedra de amolar, um par de luvas e um caderno igual ao de Edras, só que novo por dentro: ela encheu três páginas. Não há ossos, nem roupa, nem sinal de para onde foi."
+      "A mochila de Vaela está no nicho, dura de pó. Dentro há uma pedra de amolar, um par de luvas e um caderno igual ao de Edras, só que novo por dentro: ela encheu três páginas. Não há ossos, nem roupa, nem sinal de para onde foi."
      ],
      [
       "narration",
@@ -1576,7 +1576,7 @@
     "body": [
      [
       "narration",
-      "Edras conta as moedas sobre a capa do caderno velho e as empurra para você. Depois pega a pena, volta à página com o nome de Lia e traça um risco curto ao lado da última correção, a que faltava marcar."
+      "Edras conta as moedas sobre a capa do caderno velho e as empurra para você. Depois pega a pena, volta à página com o nome de Vaela e traça um risco curto ao lado da última correção, a que faltava marcar."
      ],
      [
       "speech",
@@ -1591,7 +1591,7 @@
   },
   "diary": {
    "active": "As raízes pararam e a Passagem Funda abriu. Há sete anos, uma aluna de Edras ficou lá dentro. Desbrave os Vales dos Enforcados e procure o que restou.",
-   "report": "Você achou a mochila de Lia. Volte à Vigília do Vale e fale com Edras.",
+   "report": "Você achou a mochila de Vaela. Volte à Vigília do Vale e fale com Edras.",
    "done": "Edras recebeu de volta a mochila da aluna. Para onde ela foi, ninguém sabe."
   }
  },
@@ -1826,7 +1826,7 @@
      ],
      [
       "speech",
-      "— Bento saiu para colher a última leva há três dias. Ele sempre volta em um."
+      "— Odrim saiu para colher a última leva há três dias. Ele sempre volta em um."
      ],
      [
       "narration",
@@ -1942,7 +1942,7 @@
     "body": [
      [
       "narration",
-      "Você passa a alça do cesto no peito e dá a ele um galho para apoiar. Sobem devagar, parando a cada dez passos. Bento reclama do galho, do tornozelo e da sua maneira de segurar o cesto."
+      "Você passa a alça do cesto no peito e dá a ele um galho para apoiar. Sobem devagar, parando a cada dez passos. Odrim reclama do galho, do tornozelo e da sua maneira de segurar o cesto."
      ],
      [
       "narration",
@@ -1959,7 +1959,7 @@
     "body": [
      [
       "narration",
-      "Você põe o braço dele sobre os seus ombros. Bento olha para o cesto, olha para você e não pede. Fica calado a subida inteira."
+      "Você põe o braço dele sobre os seus ombros. Odrim olha para o cesto, olha para você e não pede. Fica calado a subida inteira."
      ],
      [
       "narration",
@@ -1980,7 +1980,7 @@
      ],
      [
       "narration",
-      "A subida sai no escuro. Bento vai no seu ombro, chacoalhando, e a cada tropeço apalpa o bolso do peito para conferir se não caiu nada."
+      "A subida sai no escuro. Odrim vai no seu ombro, chacoalhando, e a cada tropeço apalpa o bolso do peito para conferir se não caiu nada."
      ]
     ],
     "buttons": [
@@ -1993,7 +1993,7 @@
     "body": [
      [
       "narration",
-      "Lira está no portão com uma lanterna que não precisa mais estar acesa. Vê Bento, vê o tornozelo, e a primeira coisa que faz é chamá-lo de teimoso, com a voz falhando no meio."
+      "Lira está no portão com uma lanterna que não precisa mais estar acesa. Vê Odrim, vê o tornozelo, e a primeira coisa que faz é chamá-lo de teimoso, com a voz falhando no meio."
      ],
      [
       "speech",
@@ -2020,7 +2020,7 @@
     "body": [
      [
       "narration",
-      "Lira tira as moedas de um pote onde também guarda sementes e sopra as cascas antes de entregar. Bento, do banco, confere a conta em voz alta e acha que ela pagou pouco pelo ombro."
+      "Lira tira as moedas de um pote onde também guarda sementes e sopra as cascas antes de entregar. Odrim, do banco, confere a conta em voz alta e acha que ela pagou pouco pelo ombro."
      ]
     ],
     "buttons": [
@@ -2032,7 +2032,7 @@
   "diary": {
    "active": "Bento saiu para colher sementes há três dias e não voltou. Desbrave as Planícies de Nareth para o lado do poente.",
    "report": "Bento está vivo, com o tornozelo ruim. Volte ao Posto de Nareth e fale com Lira.",
-   "done": "Lira enfaixou o tornozelo de Bento e chamou o velho de teimoso até a voz falhar."
+   "done": "Lira enfaixou o tornozelo de Odrim e chamou o velho de teimoso até a voz falhar."
   }
  },
  "S3.3": {

@@ -34,7 +34,7 @@ Bastidor: retrato da Sila, pela chave que o jogo já usa. Botão `📦 Carga Per
 
 _Há um vão na prateleira do meio, largo como uma caixa. Sila passa o pano em volta dele pela terceira vez e não põe nada no lugar. No balcão, um prato de sopa esfriou ao lado de uma colher limpa._
 
-— Lauro ia buscar os meus frascos vazios e voltar antes do escuro. Isso foi anteontem.
+— Korvin ia buscar os meus frascos vazios e voltar antes do escuro. Isso foi anteontem.
 
 _Ela dobra o pano em dois, depois em quatro. Os olhos âmbar vão até a porta e voltam para você._
 
@@ -75,7 +75,7 @@ Bastidor: sem luta. Marca `s11_rastro`
 
 _O rastro é largo e raso, de saco puxado por uma ponta. Você o acompanha abaixando a cabeça sob os galhos. No fim há um casaco, rasgado nas costas e cheio de palha, preso numa forquilha. Alguém o montou para parecer gente deitada._
 
-_Você desfaz o engano e volta por onde veio. Lauro desce do tronco oco, em mangas de camisa, batendo os dentes. O tornozelo dele está do tamanho de um punho._
+_Você desfaz o engano e volta por onde veio. Korvin desce do tronco oco, em mangas de camisa, batendo os dentes. O tornozelo dele está do tamanho de um punho._
 
 — Funcionou. Aquilo ficou a noite inteira mordendo o meu casaco.
 
@@ -100,7 +100,7 @@ Bastidor: uma versão por marca.
 
 **📦 Carga Perdida**
 
-_Sila enxerga Lauro antes de enxergar a caixa. Já está de joelhos, com o tornozelo dele no colo, quando você a põe no balcão. Aperta o osso com o polegar, ele xinga, e ela parece satisfeita._
+_Sila enxerga Korvin antes de enxergar a caixa. Já está de joelhos, com o tornozelo dele no colo, quando você a põe no balcão. Aperta o osso com o polegar, ele xinga, e ela parece satisfeita._
 
 — Não quebrou. E os frascos que você salvou valem o meu mês.
 
@@ -115,7 +115,7 @@ Bastidor: marca `s11_rastro` ou `s11_lauro`
 
 **📦 Carga Perdida**
 
-_Sila enxerga Lauro antes de qualquer coisa. Já está de joelhos, com o tornozelo dele no colo, quando ele começa a pedir desculpa pelos frascos. Ela aperta o osso com o polegar, e a desculpa vira um xingamento._
+_Sila enxerga Korvin antes de qualquer coisa. Já está de joelhos, com o tornozelo dele no colo, quando ele começa a pedir desculpa pelos frascos. Ela aperta o osso com o polegar, e a desculpa vira um xingamento._
 
 — Vidro eu peço ao próximo carroceiro. Outro de você demora mais.
 
@@ -130,7 +130,7 @@ Imagem: `sila_renn.jpg`
 
 **📦 Carga Perdida**
 
-_Ela tira as moedas de um frasco de boca larga, rotulado com letra miúda como pó amargo. Sacode, conta na palma e torna a contar. Lauro, no banco, toma a sopa fria sem reclamar._
+_Ela tira as moedas de um frasco de boca larga, rotulado com letra miúda como pó amargo. Sacode, conta na palma e torna a contar. Korvin, no banco, toma a sopa fria sem reclamar._
 
 — Ninguém rouba pó amargo. Guarde o segredo e coma alguma coisa.
 
@@ -357,7 +357,7 @@ Bastidor: botão `💌 Envelope Antigo`.
 
 _A gaveta está aberta sobre a mesa, com o maço de envelopes ao lado. Desde que os carroceiros voltaram a passar, Alda resolveu conferir os mais velhos. Separou um, pardo, com o canto roído. A letra da frente não é dela._
 
-— Quem guardou isto foi quem cuidava do portão antes de mim. Teles, caminhada dos peregrinos, metade paga.
+— Quem guardou isto foi quem cuidava do portão antes de mim. Theyl, caminhada dos peregrinos, metade paga.
 
 _Ela pesa o envelope na palma. As moedas lá dentro fazem um som curto. Depois vira o papel e mostra um risco a carvão: três traços e uma curva._
 
@@ -407,7 +407,7 @@ Bastidor: sem luta. Marca `s13_lajes`
 
 **🔎 As Lajes**
 
-_Você limpa o limo de uma laje, depois de outra. São contas de viagem: dias andados, água achada, quem carregou o quê. Teles aparece em quase todas, sempre do lado de quem carregou mais._
+_Você limpa o limo de uma laje, depois de outra. São contas de viagem: dias andados, água achada, quem carregou o quê. Theyl aparece em quase todas, sempre do lado de quem carregou mais._
 
 _A última linha está pela metade. Diz que um dos seis adoeceu e que ninguém vai na frente. O sinal continua dali, rumo às ruínas, riscado mais baixo, por alguém já curvado de peso._
 
@@ -431,7 +431,7 @@ Bastidor: sem luta. Marca `s13_tumulo`
 
 **🪨 As Pedras**
 
-_Você repõe as pedras caídas, das maiores para as menores, como estavam. Na base há um cordão com uma conta de osso, a mesma conta riscada ao lado do nome que falta na laje: Teles._
+_Você repõe as pedras caídas, das maiores para as menores, como estavam. Na base há um cordão com uma conta de osso, a mesma conta riscada ao lado do nome que falta na laje: Theyl._
 
 _Os outros cinco ficaram para trás tempo bastante para juntar pedra. Depois seguiram para onde a seta aponta, e dali em diante não há mais sinal nenhum._
 
@@ -442,7 +442,7 @@ Bastidor: sem luta. Marca `s13_nomes`
 
 **📝 Os Nomes**
 
-_Você copia os cinco nomes no verso do envelope, letra por letra. Onde o limo comeu uma sílaba, deixa o espaço. O sexto é Teles, que não aparece na lista dos que seguiram._
+_Você copia os cinco nomes no verso do envelope, letra por letra. Onde o limo comeu uma sílaba, deixa o espaço. O sexto é Theyl, que não aparece na lista dos que seguiram._
 
 _O estalo no fundo se repete, e você termina a última letra sem levantar os olhos. Quando levanta, o abrigo está igual, e as pedras arrumadas continuam no lugar._
 
@@ -453,7 +453,7 @@ Bastidor: ⚔️. Marca `s13_fundo`
 
 **🕯️ O Fundo**
 
-_Você se agacha sob o teto baixo. Há um cantil rachado e, preso numa fenda, um cordão com conta de osso. Na conta, o nome: Teles. Os dedos alcançam o cordão na segunda tentativa._
+_Você se agacha sob o teto baixo. Há um cantil rachado e, preso numa fenda, um cordão com conta de osso. Na conta, o nome: Theyl. Os dedos alcançam o cordão na segunda tentativa._
 
 _O estalo vem de muito perto. O que se ajeitava no escuro não era pedra. Você sai de costas, com o cordão na mão, e a coisa sai atrás._
 
@@ -498,12 +498,12 @@ _Ela devolve o envelope à gaveta, na frente de todos os outros. Depois abre a b
 ### S1.3 Em andamento
 💌 **Missão Atual** · `Envelope Antigo`
 
-_Um envelope guardado desde antes de Alda traz o nome Teles e um sinal de três traços e uma curva. Desbrave as Terras do Ocaso e siga o sinal._
+_Um envelope guardado desde antes de Alda traz o nome Theyl e um sinal de três traços e uma curva. Desbrave as Terras do Ocaso e siga o sinal._
 
 ### S1.3 Pronta para entregar
 💌 **Missão Atual** · `Envelope Antigo`
 
-_Você chegou ao fim do sinal de Teles. Volte ao Refúgio do Ocaso e conte a Alda._
+_Você chegou ao fim do sinal de Theyl. Volte ao Refúgio do Ocaso e conte a Alda._
 
 ### S1.3 Concluída
 💌 **Envelope Antigo**
@@ -520,7 +520,7 @@ Bastidor: botão `🫧 Água Parada`.
 
 _Saera tem duas cestas vazias sobre a bancada e continua separando folhas em volta delas, sem encostar. Erra um pote, percebe, despeja e começa de novo. Só então limpa as mãos._
 
-— Nilo e Cora foram colher turfeira nos Baixios. Três marcas de giz cada um, como eu ensinei, para voltar.
+— Tavik e Ysel foram colher turfeira nos Baixios. Três marcas de giz cada um, como eu ensinei, para voltar.
 
 _Ela puxa um fio solto da própria manga até arrebentar._
 
@@ -581,24 +581,24 @@ Imagem: `s10_agua_sem_reflexo.v02.jpg`
 
 **🫧 O Rapaz**
 
-_É Nilo. Treme, mas responde ao próprio nome. Conta que Cora viu um brilho de fruta do outro lado e foi buscar. Ele olhou para amarrar a cesta, e quando tornou a olhar a água estava lisa._
+_É Tavik. Treme, mas responde ao próprio nome. Conta que Ysel viu um brilho de fruta do outro lado e foi buscar. Ele olhou para amarrar a cesta, e quando tornou a olhar a água estava lisa._
 
 — Eu chamei até ficar sem voz. Ela não gritou nem uma vez.
 
 _Ele olha para o alagado e para a trilha de volta. Está escurecendo. Lá adiante, na outra margem, há uma marca branca que pode ser giz e pode ser um fungo._
 
-[ 📣 Chamar por Cora ]\
+[ 📣 Chamar por Ysel ]\
 [ 🏮 Deixar uma Luz ]\
 [ 🛤️ Voltar Agora ]
 
-### S2.1-3A Chamar por Cora
+### S2.1-3A Chamar por Ysel
 Bastidor: ⚔️. Marca `s21_chamou`
 
 **📣 O Nome**
 
-_Você chama. O nome atravessa o alagado e não volta em eco. Chama de novo, mais alto, e Nilo junta a voz rouca à sua. Do outro lado, um galho estala._
+_Você chama. O nome atravessa o alagado e não volta em eco. Chama de novo, mais alto, e Tavik junta a voz rouca à sua. Do outro lado, um galho estala._
 
-_Vocês se calam para ouvir a resposta. Quem responde vem andando pelas raízes, pesado, do lado de cá. Nilo tapa a própria boca com as duas mãos._
+_Vocês se calam para ouvir a resposta. Quem responde vem andando pelas raízes, pesado, do lado de cá. Tavik tapa a própria boca com as duas mãos._
 
 [ 👣 Continuar ]
 
@@ -607,7 +607,7 @@ Bastidor: sem luta. Marca `s21_luz`
 
 **🏮 A Luz**
 
-_Você acende um toco de vela, finca num nó do tronco e deixa ao lado o cantil e um pedaço de pão. Nilo risca uma seta de giz apontando para a Vigília. Faz três vezes a mesma seta, para ficar grossa._
+_Você acende um toco de vela, finca num nó do tronco e deixa ao lado o cantil e um pedaço de pão. Tavik risca uma seta de giz apontando para a Vigília. Faz três vezes a mesma seta, para ficar grossa._
 
 _Vocês vão andando. Da última curva ele ainda olha. A chama continua em pé, pequena, e a água em volta não mostra o reflexo dela._
 
@@ -618,7 +618,7 @@ Bastidor: sem luta. Marca `s21_voltou`
 
 **🛤️ A Volta**
 
-_Você diz que dois vivos à noite valem mais que três perdidos. Nilo não discute. Calça as botas erradas, as dela, percebe no terceiro passo e não troca._
+_Você diz que dois vivos à noite valem mais que três perdidos. Tavik não discute. Calça as botas erradas, as dela, percebe no terceiro passo e não troca._
 
 _A trilha é curta quando não se procura ninguém. Vocês chegam à primeira marca de giz antes de o escuro fechar. Ele passa o dedo nela e guarda o pó branco na palma._
 
@@ -629,7 +629,7 @@ Imagem: `saera_nol.jpg`
 
 **🫧 Água Parada**
 
-_Saera vê Nilo e procura, por cima da cabeça dele, a segunda pessoa. Procura tempo demais. Depois senta o rapaz junto ao fogo, tira as botas dele e reconhece o remendo. Fica com uma delas no colo._
+_Saera vê Tavik e procura, por cima da cabeça dele, a segunda pessoa. Procura tempo demais. Depois senta o rapaz junto ao fogo, tira as botas dele e reconhece o remendo. Fica com uma delas no colo._
 
 — Ela não está. Você viu corpo?
 
@@ -646,7 +646,7 @@ Imagem: `saera_nol.jpg`
 
 **🫧 Água Parada**
 
-_Ela abre um pote de cerâmica que não cheira a erva e tira dele o que tem. Não conta duas vezes, como faz com tudo. Fecha a sua mão sobre as moedas e volta depressa para Nilo._
+_Ela abre um pote de cerâmica que não cheira a erva e tira dele o que tem. Não conta duas vezes, como faz com tudo. Fecha a sua mão sobre as moedas e volta depressa para Tavik._
 
 — Amanhã ensino outra regra. Ninguém colhe de costas para ninguém.
 
@@ -663,17 +663,17 @@ _Ela abre um pote de cerâmica que não cheira a erva e tira dele o que tem. Nã
 ### S2.1 Em andamento
 🫧 **Missão Atual** · `Água Parada`
 
-_Nilo e Cora foram colher nos Baixios e não voltaram. Desbrave os Vales dos Enforcados e siga as marcas de giz._
+_Nilo e Ysel foram colher nos Baixios e não voltaram. Desbrave os Vales dos Enforcados e siga as marcas de giz._
 
 ### S2.1 Pronta para entregar
 🫧 **Missão Atual** · `Água Parada`
 
-_Você encontrou Nilo. De Cora, só as botas. Volte à Vigília do Vale e fale com Saera._
+_Você encontrou Tavik. De Ysel, só as botas. Volte à Vigília do Vale e fale com Saera._
 
 ### S2.1 Concluída
 🫧 **Água Parada**
 
-_Nilo voltou. Cora não foi achada, viva ou morta, e Saera mantém as coisas dela no lugar._
+_Nilo voltou. Ysel não foi achada, viva ou morta, e Saera mantém as coisas dela no lugar._
 
 # S2.2 — Sob a Casca
 
@@ -831,7 +831,7 @@ Bastidor: botão `🎒 Última Lição`.
 
 **🎒 Última Lição**
 
-_O caderno pequeno está aberto numa página antiga, de tinta desbotada. Edras esfrega o joelho direito com o polegar, em círculos. Há um nome no alto da folha, Lia, e uma lista de correções que para no meio._
+_O caderno pequeno está aberto numa página antiga, de tinta desbotada. Edras esfrega o joelho direito com o polegar, em círculos. Há um nome no alto da folha, Vaela, e uma lista de correções que para no meio._
 
 — As raízes pararam, e a Passagem Funda abriu. Faz sete anos que ela está fechada.
 
@@ -894,7 +894,7 @@ Imagem: `s12_os_nomes_presos_a_madeira.v01.jpg`
 
 **🎒 A Mochila**
 
-_A mochila de Lia está no nicho, dura de pó. Dentro há uma pedra de amolar, um par de luvas e um caderno igual ao de Edras, só que novo por dentro: ela encheu três páginas. Não há ossos, nem roupa, nem sinal de para onde foi._
+_A mochila de Vaela está no nicho, dura de pó. Dentro há uma pedra de amolar, um par de luvas e um caderno igual ao de Edras, só que novo por dentro: ela encheu três páginas. Não há ossos, nem roupa, nem sinal de para onde foi._
 
 _A terceira página começa com o nome dele e fala daquele dia. A letra aperta no fim. Você lê a primeira linha antes de perceber o que está fazendo._
 
@@ -977,7 +977,7 @@ Imagem: `edras_vhal.jpg`
 
 **🎒 Última Lição**
 
-_Edras conta as moedas sobre a capa do caderno velho e as empurra para você. Depois pega a pena, volta à página com o nome de Lia e traça um risco curto ao lado da última correção, a que faltava marcar._
+_Edras conta as moedas sobre a capa do caderno velho e as empurra para você. Depois pega a pena, volta à página com o nome de Vaela e traça um risco curto ao lado da última correção, a que faltava marcar._
 
 — Agora venha cá. Mostre onde você põe o pé de trás.
 
@@ -999,7 +999,7 @@ _As raízes pararam e a Passagem Funda abriu. Há sete anos, uma aluna de Edras 
 ### S2.3 Pronta para entregar
 🎒 **Missão Atual** · `Última Lição`
 
-_Você achou a mochila de Lia. Volte à Vigília do Vale e fale com Edras._
+_Você achou a mochila de Vaela. Volte à Vigília do Vale e fale com Edras._
 
 ### S2.3 Concluída
 🎒 **Última Lição**
@@ -1014,5 +1014,5 @@ _Edras recebeu de volta a mochila da aluna. Para onde ela foi, ninguém sabe._
 
 # DÚVIDAS PARA O AUTOR
 
-1. **Personagens menores novos.** Criei Lauro (S1.1), Teles (S1.3), Nilo e Cora (S2.1), Lia (S2.3) e o rapaz de vigia sem nome (S1.2). Aprova?
+1. **Personagens menores novos.** Criei Korvin (S1.1), Theyl (S1.3), Tavik e Ysel (S2.1), Vaela (S2.3) e o rapaz de vigia sem nome (S1.2). Aprova?
 2. **Lore nova pequena.** S1.3 diz que alguém cuidava do portão antes da Alda. S2.3 cria a Passagem Funda e liga o joelho de Edras a ela (a Bíblia só diz "lesão antiga"). Aprova?
