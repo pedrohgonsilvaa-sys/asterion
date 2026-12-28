@@ -6,6 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import Any
 from uuid import UUID
 
+from asterion.domain import mission_effects as missions
 from asterion.domain import turn_clock
 from asterion.domain.balance import (
     CONTRA_ATAQUE_BONUS,
@@ -540,6 +541,7 @@ class Fighter:
     barrier_debuff_magnitude_reduction: InitVar[Decimal] = ZERO
     selected_path: str | None = None
     talent_ids: tuple[str, ...] = ()
+    mission_effect: str | None = None
     path_state: dict[str, Any] = field(default_factory=dict)
     action_use_counts: dict[str, int] = field(default_factory=dict)
     barrier_layers: list[BarrierLayer] = field(default_factory=list)
@@ -2852,6 +2854,27 @@ def _grant_nv55_hp_threshold_effects(
 
     if (
         fighter.hp > ZERO
+        and fighter.mission_effect == missions.COLOSSO
+        and fighter.hp <= fighter.stats.hp * missions.COLOSSO_HP
+        and not fighter.path_state.get("mission_load_used")
+    ):
+        fighter.path_state["mission_load_used"] = True
+        _apply_barrier(
+            fighter,
+            applier_id=fighter.id,
+            effect_definition_id=missions.COLOSSO,
+            value=game_ceil(
+                game_ceil(fighter.stats.hp * missions.COLOSSO_BARRIER)
+                * _barrier_received_multiplier(state, fighter_key)
+            ),
+            duration=missions.COLOSSO_DURATION,
+            applied_opportunity=fighter.opportunity,
+            round_number=state.round,
+            source_label=missions.COLOSSO,
+        )
+
+    if (
+        fighter.hp > ZERO
         and fighter.character_class == "errante"
         and _has_talent(fighter, "instinto_de_fuga")
         and fighter.hp * D(100) <= fighter.stats.hp * D(30)
@@ -3037,6 +3060,19 @@ def _advance_turn_cursor(state: Combat) -> None:
     _begin_turn(state)
 
 
+def _heal_matrix_pulse(state: Combat, fighter: Fighter) -> None:
+    """Item da Matriz: cura um pouco a cada 3 turnos de quem o usa."""
+    if (
+        fighter.mission_effect != missions.MATRIZ
+        or fighter.opportunity <= 0
+        or fighter.opportunity % missions.MATRIZ_EVERY
+        or not ZERO < fighter.hp < fighter.stats.hp
+    ):
+        return
+    amount = _pvp_adjusted_healing(state, game_ceil(fighter.stats.hp * missions.MATRIZ_HEAL))
+    fighter.hp = min(fighter.stats.hp, fighter.hp + max(ZERO, amount))
+
+
 def _end_turn(state: Combat) -> None:
     if not state.order:
         return
@@ -3123,6 +3159,7 @@ def _settle_turn(state: Combat, actor_key: str) -> None:
     state.dot_states[actor.id] = [
         dot for dot in state.dot_states.get(actor.id, []) if dot.remaining > 0
     ]
+    _heal_matrix_pulse(state, actor)
     _refresh_result(state)
     for effect in actor.effects:
         if actor.opportunity > effect.applied_opportunity:
@@ -3919,6 +3956,19 @@ def _trama_component_bonus(actor: Fighter, component: str) -> Decimal:
     return TRAMA_BONUS_BASE
 
 
+def _apply_mission_strike(
+    state: Combat, actor: Fighter, target: Fighter, entry: dict
+) -> None:
+    """Bônus do item de missão em um golpe direto."""
+    effect = actor.mission_effect
+    if effect == missions.ARCONTE and actor.opportunity <= missions.ARCONTE_TURNS:
+        entry["per_bonus"] += missions.ARCONTE_PER
+    elif effect == missions.MATRIARCA and _has_valid_negative_effect(state, target):
+        entry["damage_power"] *= missions.MATRIARCA_DAMAGE
+    elif effect == missions.REGENTE and actor.path_state.get("mission_guarded"):
+        entry["damage_power"] *= missions.REGENTE_DAMAGE
+
+
 def contra_ataque_ready(actor: Fighter) -> bool:
     """O personagem defendeu um golpe Preparado e ainda não respondeu."""
     entry = actor.path_state.get(CONTRA_ATAQUE_KEY)
@@ -4104,6 +4154,8 @@ def _prepare_path_action(
                 ):
                     lone = VOLEIO_ATIRADOR_LONE_POWER
                 entry["damage_power"] *= D(1) + lone
+        if direct and actor.mission_effect:
+            _apply_mission_strike(state, actor, target, entry)
         if direct and _fighter_side(state, actor_id) != _fighter_side(state, target_key):
             opening_bonus = ZERO
             if contra_ataque_ready(actor):
@@ -4478,6 +4530,8 @@ def _commit_path_action(
     if context.get("class_resources_committed"):
         return
     actor = state.fighters[actor_id]
+    if action.coefficient > ZERO:
+        actor.path_state.pop("mission_guarded", None)
     if (
         action.coefficient > ZERO
         and context.get("next_direct_crit_consumed")
@@ -4984,6 +5038,8 @@ def _perform(
     if action_id == "defend":
         actor.defending = True
         actor.last_action = action_id
+        if actor.mission_effect == missions.REGENTE:
+            actor.path_state["mission_guarded"] = True
         if response_to_prepared_action_instance_id:
             actor.path_state[CONTRA_ATAQUE_KEY] = {
                 "expires_opportunity": actor.opportunity + 1
@@ -6018,6 +6074,23 @@ def _perform(
                 )
             )
             target.path_state["errante_primeiro_desvio_used"] = str(state.id)
+        if (
+            direct_eligible
+            and damage > 0
+            and target.mission_effect == missions.VIGIA
+            and not target.path_state.get("mission_gate_used")
+        ):
+            # Item do Vigia: mesma etapa dos Talentos de primeiro golpe, antes da Barreira.
+            direct_final_reduction = min(
+                D(1), direct_final_reduction + missions.VIGIA_REDUCTION
+            )
+            damage = int(
+                game_ceil(
+                    D(direct_damage_before_final_reduction)
+                    * (D(1) - direct_final_reduction)
+                )
+            )
+            target.path_state["mission_gate_used"] = True
         path_final_damage_bonus = D(target_path.get("final_damage_bonus", ZERO))
         path_triggers = list(target_path.get("triggers", ()))
         if (

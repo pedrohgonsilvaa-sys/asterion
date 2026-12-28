@@ -22,6 +22,7 @@ from asterion.domain.equipment_modifications import (
     rune_family_attribute,
     rune_potency_for,
 )
+from asterion.domain.mission_effects import active_mission_effect, mission_effect_of
 from asterion.domain.regional_equipment import (
     ARMOR_CLASS_BONUS,
     ARMOR_CLASSES,
@@ -169,6 +170,7 @@ class EquippedItemSnapshot:
     enchantment: InstalledComponent | None = None
     runes: tuple[tuple[str, InstalledComponent], ...] = ()
     armor_class: str | None = None
+    mission_effect: str | None = None
 
     def to_data(self) -> dict[str, Any]:
         data = {
@@ -191,6 +193,8 @@ class EquippedItemSnapshot:
         }
         if self.item_slot == "2H":
             data["runes"] = {key: value.to_data() for key, value in self.runes}
+        if self.mission_effect is not None:
+            data["special_effect_id"] = self.mission_effect
         return data
 
 
@@ -202,6 +206,11 @@ class EquipmentConfigurationSnapshot:
     items: tuple[EquippedItemSnapshot, ...] = ()
     selected_path: str | None = None
     talent_choices: tuple[tuple[int, str], ...] = ()
+
+    @property
+    def mission_effect(self) -> str | None:
+        """O efeito de item de Missão Principal que vale (só um)."""
+        return active_mission_effect(self.items)
 
     def contribution(self) -> EquipmentStatContribution:
         slots: set[EquipmentSlot] = set()
@@ -368,6 +377,7 @@ def item_snapshot_from_persisted(
         enchantment=enchantment,
         runes=runes,
         armor_class=armor_class,
+        mission_effect=mission_effect_of(payload),
     )
 
 

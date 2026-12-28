@@ -336,6 +336,7 @@ class ClassTrialService:
                     talent_ids=tuple(
                         talent_id for _, talent_id in configuration.talent_choices
                     ),
+                    mission_effect=configuration.mission_effect,
                 )
                 combat = {
                     SENTINEL_TRIAL_ID: create_sentinel_trial_combat,
