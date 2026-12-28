@@ -186,8 +186,26 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "limite."),
             ("💀 Derrota",
              "Ao ser derrotado, você volta ao Braseiro e precisa descansar para recuperar o "
-             "HP. Em combate contra criaturas, perder não apaga o que você já tem. Na "
-             "Masmorra, a derrota segue as regras da run."),
+             "HP. Equipamentos, Coroas e materiais ficam com você. O que cai é uma parte "
+             "pequena do XP, explicada logo abaixo."),
+            ("🔻 XP Perdido",
+             "Perder uma luta contra criaturas derruba 10% do XP que você juntou no nível "
+             "atual. Você nunca volta de nível, e a tela da Derrota mostra quanto caiu e onde. "
+             "Luta contra outro jogador, Provação de Classe e Juramento não tiram XP."),
+            ("🏃 Fugir",
+             "Está quase caindo? Fuja: você sai da luta com o HP que restar e não perde XP. "
+             "Também não ganha nada, e o que gastou fica gasto. Se o inimigo for mais ágil, "
+             "ele ainda acerta um golpe fraco, que nunca derruba você. Em grupo, os outros "
+             "continuam lutando. No Flagelo e nos Eventos, espere a recarga para voltar. Na "
+             "Masmorra, fugir encerra a sua incursão."),
+            ("🔁 Como Recuperar",
+             "Vença uma luta no mesmo lugar e todo o XP perdido volta. Caiu num Desbravar das "
+             "Terras do Ocaso? Vença um Desbravar nas Terras do Ocaso. Na Masmorra, vença uma "
+             "luta na mesma Masmorra. No Flagelo e nos Eventos, só a primeira queda tira XP, e "
+             "ele volta se o grupo vencer e você tiver ajudado. Cuidado: se cair de novo antes "
+             "de recuperar, o XP perdido antes se vai de vez."),
+            ("⬆️ Subir de Nível",
+             "Ao subir de nível, você recupera todo o HP e todo o Vigor na hora."),
             ("🔒 Configuração Travada",
              "Ao começar um combate, a sua Configuração de Combate (equipamentos, Runas, "
              "Encantamentos, Caminho, Talentos e Artes) fica travada até o fim da luta. "
@@ -207,16 +225,26 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              " aparelho não sorteia de novo, e enquanto uma tentativa está aberta você não "
              "começa outra."),
             ("🎲 O Que Pode Acontecer",
-             "Cerca de 70% das tentativas são combate. O restante se divide entre achados: "
-             "conhecimento sobre a região (cerca de 9%), cenas narrativas (6%), cenas de "
-             "atmosfera (8%), pequenos recursos como ferro, couro, erva e resíduo (4%) e "
-             "grandes descobertas (cerca de 3%). O mesmo resultado não aparece duas vezes "
-             "seguidas, e quem apareceu entre os três últimos perde força no sorteio."),
+             "A maior parte das tentativas é luta. No resto, você acha Encontros, "
+             "conhecimento sobre a Região, acontecimentos, pequenos recursos e grandes "
+             "descobertas. O mesmo resultado não aparece duas vezes seguidas, e quem apareceu "
+             "entre os três últimos perde força no sorteio."),
+            ("🎭 Encontros",
+             "Quem desbrava sozinho tem 15% de chance de achar um Encontro: viajante, tesouro, "
+             "perigo, memória, mercador ou algo raro. Depois de 9 tentativas seguidas sem "
+             "nenhum, o próximo é garantido. São 20 em cada Região."),
+            ("👁️ Preste Atenção",
+             "Cada Encontro tem três escolhas, e a narração sempre traz um detalhe que ajuda a "
+             "decidir. Ele não vem marcado: leia com calma antes de tocar. O mesmo Encontro "
+             "pode voltar com outro detalhe, e então a melhor escolha muda. Escolher bem rende XP, "
+             "Coroas, materiais e, às vezes, equipamento. Escolher mal pode custar algumas "
+             "Coroas, um pouco de HP ou começar uma luta. Você nunca perde item, e o Encontro "
+             "nunca derruba você. Memórias e raros acontecem uma vez só, e quem você ajudou "
+             "pode aparecer de novo."),
             ("⚡ Custo",
              "Cada tentativa custa 1 Vigor, cobrado ao começar. Sem Vigor você ainda pode "
-             "desbravar, mas XP, Coroas e chance de materiais valem metade. Há só um "
-             "intervalo curto de 3 segundos entre tentativas, para evitar toques repetidos, "
-             "e não existe limite por hora."),
+             "desbravar, mas XP, Coroas e chance de materiais valem metade. Não "
+             "existe limite por hora."),
             ("🔥 Braseiros",
              "Vento Morto, Galhos Mortos e Poente são Braseiros que o Desbravar pode "
              "revelar. Eles podem aparecer de novo quantas vezes o sorteio os trouxer, e "

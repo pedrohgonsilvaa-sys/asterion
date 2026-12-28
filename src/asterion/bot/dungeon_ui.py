@@ -32,6 +32,7 @@ from asterion.bot.ui_format import (
     blocks,
     button,
     column,
+    fallen_xp_notice,
     mono,
     narrative,
     reward_html,
@@ -219,6 +220,7 @@ FIRST_CLEAR_FEATS = {
 }
 EXIT_LABEL = "🚪 Sair da Masmorra"
 ABANDON_LABEL = "🚪 Abandonar"
+FLEE_LABEL = "🏃 Fugir"  # no meio da luta, Abandonar vira Fugir (penalidade de morte §6.3)
 # Tela do abandono voluntário (só o jogador que confirmou; a derrota tem texto próprio).
 ABANDONED_TITLE = "🚪 <b>Masmorra Abandonada</b>"
 ABANDONED_TEXT = {
@@ -468,7 +470,7 @@ def _story(view: DungeonView, key: str) -> str:
 
 def _closed(view: DungeonView, title: str, key: str) -> Screen:
     return Screen(
-        blocks(title, _story(view, key)),
+        blocks(title, _story(view, key), fallen_xp_notice(view.fallen_xp, view.dungeon_name)),
         "dungeon_crypt",
         _kb([button(EXIT_LABEL, "dungeon:known")], _main_menu()),
         "HTML",
@@ -497,7 +499,7 @@ def _family_back(family_id: str) -> list[InlineKeyboardButton]:
 
 def _lair_closed(view: DungeonView, title: str, key: str) -> Screen:
     return Screen(
-        blocks(title, _story(view, key)),
+        blocks(title, _story(view, key), fallen_xp_notice(view.fallen_xp, view.dungeon_name)),
         "dungeon_crypt",
         _kb(back(_lair_entry(view.family_id)), _main_menu()),
         "HTML",
@@ -621,7 +623,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
             and view.member_status == "active"
             and run
         ):
-            abandon_row = [button(ABANDON_LABEL, f"dungeon:confirm:{run}")]
+            abandon_row = [button(FLEE_LABEL, f"dungeon:confirm:{run}")]
             rows = [*(screen.keyboard.inline_keyboard if screen.keyboard else []), abandon_row]
             screen = replace(screen, keyboard=InlineKeyboardMarkup(inline_keyboard=rows))
         return screen

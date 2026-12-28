@@ -25,6 +25,12 @@ from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
 )
+from asterion.application.fallen_xp import (
+    SCOPE_DUNGEON,
+    apply_pve_death,
+    fallen_from,
+    recover_fallen_xp,
+)
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import grant_recipe_item
@@ -1114,6 +1120,8 @@ class DungeonView:
     group_size: int = 1
     # Derrotas com Braseiro da run (escolhe a variante 1-2-3 do texto de Derrota).
     brazier_defeats: int = 0
+    # Masmorra fracassada: XP que caiu e volta com uma vitória nela.
+    fallen_xp: int = 0
     # Lobby vindo da party: (nome, nível, motivo de bloqueio ou None, é líder) na ordem da
     # party; ``roster_mask`` marca quem o líder escolheu (bit i = i-ésimo integrante).
     roster: tuple[tuple[str, int, str | None, bool], ...] = ()
@@ -2818,6 +2826,9 @@ class DungeonService:
             participant_character = character_by_id[participant.character_id]
             if self._participation_factor(participant, members) <= 0:
                 continue
+            if participant.status == "active":
+                # Consolida o nível só no fim da Masmorra: o HP Máximo não muda no meio dela.
+                recover_fallen_xp(participant_character, SCOPE_DUNGEON, run.dungeon_family_id)
             for spec in specs:
                 fighter = combat.fighters[spec.fighter_key]
                 if spec.required_for_victory and fighter.hp <= 0:
@@ -2961,6 +2972,9 @@ class DungeonService:
             run.progress = progress
             run.state_version += 1
             for participant in members:
+                fallen = character_by_id[participant.character_id]
+                apply_pve_death(fallen, SCOPE_DUNGEON, run.dungeon_family_id, f"dungeon:{run.id}")
+                await consolidate_character_level(session, fallen)
                 shell = await session.get(GameActivity, participant.foreground_activity_id)
                 if shell is not None and shell.status == "active":
                     shell.status = "failed"
@@ -5140,6 +5154,7 @@ class DungeonService:
             consumable_budget_limit=consumable_budget_limit,
             reward_lines=tuple(member_reward_lines),
             first_clear=bool(member_first_clear),
+            fallen_xp=fallen_from(character, f"dungeon:{run.id}") if run is not None else 0,
             reason=reason,
             family_id=family.family_id,
             dungeon_name=family.name,

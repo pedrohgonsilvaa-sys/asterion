@@ -23,6 +23,7 @@ from asterion.application.crafting import CraftingService
 from asterion.application.creation import CreationService
 from asterion.application.doctrines import DoctrineService
 from asterion.application.dungeons import DungeonService
+from asterion.application.encounters import EncounterService
 from asterion.application.engagement import DailyGiftService
 from asterion.application.equipment import EquipmentService
 from asterion.application.equipment_modifications import EquipmentModificationService
@@ -85,6 +86,7 @@ from asterion.bot.creation_handlers import (
 from asterion.bot.desbravar_finds import SideFind
 from asterion.bot.doctrines_handlers import doctrines_router
 from asterion.bot.dungeon_handlers import dungeon_router
+from asterion.bot.encounter_handlers import EncounterFind, encounter_router
 from asterion.bot.equipment_handlers import equipment_router
 from asterion.bot.equipment_modification_handlers import equipment_modification_router
 from asterion.bot.expedition_handlers import expedition_router, runtime_expedition_notifier
@@ -475,6 +477,8 @@ def get_bot_runtime() -> BotRuntime:
     story = StoryService(SessionFactory, settings.server_id)
     set_side_missions_enabled(settings.side_missions_enabled)
     side = SideMissionService(SessionFactory, settings.server_id)
+    encounters = EncounterService(SessionFactory, settings.server_id)
+    dispatcher.include_router(encounter_router(encounters, road, settings.creation_images))
     dispatcher.include_router(
         side_router(
             side,
@@ -521,6 +525,7 @@ def get_bot_runtime() -> BotRuntime:
             finds=(
                 SideFind(side),
                 ContractFind(ContractService(SessionFactory, settings.server_id, road)),
+                EncounterFind(encounters),
             ),
         )
     )

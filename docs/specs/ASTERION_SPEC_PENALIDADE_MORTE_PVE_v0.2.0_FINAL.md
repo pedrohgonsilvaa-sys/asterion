@@ -9,6 +9,8 @@
 
 ---
 
+> **2026-12-28:** a quantidade perdida (D1 e §7.1) e o caso B8 foram substituídos por `docs/specs/ASTERION_ENCONTROS_DESBRAVAR_v1.0.0.md` §4: cai 10% do XP do nível, não todo ele.
+
 ## 1. Regra em uma frase
 
 Morreu em combate PvE: o XP do nível atual "cai" naquele lugar. Venceu um combate PvE **no mesmo lugar**: pega tudo de volta. Morreu de novo antes disso, em qualquer lugar: o XP caído antigo some e o XP atual vira o novo caído. **Fugir** não perde XP, mas perde a recompensa e custa um golpe do inimigo.

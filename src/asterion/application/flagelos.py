@@ -60,6 +60,12 @@ from asterion.application.combat_names import guild_tags_of, tagged_label
 from asterion.application.engagement import grant_bundle
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import load_equipment_configuration
+from asterion.application.fallen_xp import (
+    SCOPE_FLAGELO,
+    drop_event_xp,
+    fallen_from,
+    recover_fallen_xp,
+)
 from asterion.application.flagelo_combat import (
     BossEffects,
     FlageloRoundSimulator,
@@ -461,6 +467,7 @@ class CombatScreen:
     personal_turn: int = 1
     # Caído em combate: segundos até poder se reerguer (0 = já pode). None = está lutando.
     revive_seconds: int | None = None
+    fallen_xp: int = 0  # XP que caiu com a derrota e volta com a vitória do evento
     # Turnos que faltam para usar de novo: "defend" e "art1".."art3" (só o que está em recarga).
     recharge: dict[str, int] = field(default_factory=dict)
     boss_status: CombatStatus | None = None
@@ -1321,6 +1328,7 @@ class FlageloService:
     async def resolve_round(self, round_id: UUID, *, now: datetime | None = None) -> bool:
         """Resolve a oportunidade uma única vez. ``True`` se resolveu agora."""
         now = _utc(now)
+        fallen: list[UUID] = []
         async with self.sessions.begin() as session:
             probe = await session.get(FlageloRound, round_id)
             if probe is None:
@@ -1358,7 +1366,17 @@ class FlageloService:
             else:
                 await session.flush()
                 await self._mark_idle_if_empty(session, event, now)
-            return True
+                fallen = list(
+                    await session.scalars(
+                        select(FlageloParticipant.character_id).where(
+                            FlageloParticipant.flagelo_id == event.id,
+                            FlageloParticipant.defeated_at == now,
+                        )
+                    )
+                )
+            scope_id, source = event.flagelo_id, f"flagelo:{event.id}"
+        await drop_event_xp(self.sessions, fallen, SCOPE_FLAGELO, scope_id, source)
+        return True
 
     async def _resolve_combat(self, session, event, round_, now: datetime) -> list[dict]:
         definition = fl.FLAGELOS_BY_ID[event.flagelo_id].flagelo
@@ -1777,6 +1795,9 @@ class FlageloService:
             reward: dict = {"items": []}
             paid = False
             if eligible:
+                recovered = recover_fallen_xp(character, SCOPE_FLAGELO, event.flagelo_id)
+                if recovered:
+                    reward["recovered_xp"] = recovered
                 key = f"flagelo:{event.id.hex}:{character.id.hex}"
                 if await self._grant_once(session, event, character, "base", "granted", {}):
                     paid = True
@@ -2096,6 +2117,7 @@ class FlageloService:
                 revive_seconds=(
                     _wait_seconds(participant.reentry_available_at, now) if fallen else None
                 ),
+                fallen_xp=fallen_from(character, f"flagelo:{event.id}") if fallen else 0,
                 recharge=(
                     {}
                     if fallen

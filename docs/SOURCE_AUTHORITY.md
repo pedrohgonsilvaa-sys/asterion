@@ -1,6 +1,8 @@
 # Autoridade das Fontes
 
-**Índice atualizado:** 2026-12-27.
+**Índice atualizado:** 2026-12-28.
+
+> **Sincronização 2026-12-28 (Encontros do Desbravar e XP perdido, direção aprovada pelo Pedro, números delegados):** a fonte vigente é `docs/specs/ASTERION_ENCONTROS_DESBRAVAR_v1.0.0.md`. Entram 120 Encontros (20 por Região) no Desbravar solo, com 15% de chance. Substitui: (1) na penalidade de morte PvE v0.2.0, a quantidade perdida, que passa a 10% do XP do nível, e o caso B8; a regra vale em Desbravar, Caçada em Grupo, Masmorra, Flagelo, Ruptura do Véu e Evento Mundial; (2) "o Vigor atual não sobe sozinho" ao subir de nível: agora HP e Vigor ficam cheios.
 
 > **Sincronização 2026-12-27 (Missões Secundárias e novos Contratos, aprovados pelo Pedro):** voltam 18 Missões Secundárias (S1.1 a S6.3, 3 por Região), com conteúdo novo, e entram 36 Contratos de quatro tipos novos (Caça mista, Busca, Caça de Elite e Narrativo). A fonte vigente é `docs/specs/ASTERION_SECUNDARIAS_E_CONTRATOS_BRIEFING_2026-12-27.md`; dentro dele, a seção 5 prevalece, depois a 4. Regras, números, textos e telas estão nos documentos vizinhos com a mesma data (o nome "PROPOSTA" ficou só no arquivo). Substitui: (1) as antigas S1 a S36, que passam a históricas; (2) o sorteio do Quadro de Contratos, que muda todo dia e não repete o Quadro anterior enquanto houver opções; (3) o "8% dos Contratos" só para os tipos novos, que pagam de 8% a 10% conforme a tabela; a Caça por criatura não muda. A luta do contrato Narrativo é a normal da Região, sem inimigo fixo. Chaves: `ASTERION_SIDE_MISSIONS_ENABLED` e `ASTERION_CONTRACT_TYPES_ENABLED`, desligadas por padrão.
 

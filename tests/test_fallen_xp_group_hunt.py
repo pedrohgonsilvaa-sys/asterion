@@ -42,19 +42,19 @@ def _char(**kw):
 def test_death_is_idempotent_per_source_and_second_death_replaces_fallen():
     c = _char()
     first = apply_pve_death(c, SCOPE_REGION, REGION, "a:1")
-    assert (first.applied, first.fallen, c.xp, c.fallen_xp) == (True, 100, 0, 100)
+    assert (first.applied, first.fallen, c.xp, c.fallen_xp) == (True, 10, 90, 10)
     again = apply_pve_death(c, SCOPE_REGION, REGION, "a:1")
-    assert again.applied is False and c.fallen_xp == 100
+    assert again.applied is False and c.fallen_xp == 10
     c.xp = 30
     second = apply_pve_death(c, SCOPE_REGION, "Vales", "b:1")
-    assert (second.lost_previous, c.fallen_xp, c.fallen_xp_scope_id) == (100, 30, "Vales")
+    assert (second.lost_previous, c.fallen_xp, c.fallen_xp_scope_id) == (10, 3, "Vales")
 
 
 def test_recover_only_in_same_scope_and_level_is_kept():
     c = _char()
     apply_pve_death(c, SCOPE_REGION, REGION, "a:1")
-    assert recover_fallen_xp(c, SCOPE_REGION, "Vales") == 0 and c.fallen_xp == 100
-    assert recover_fallen_xp(c, SCOPE_REGION, REGION) == 100
+    assert recover_fallen_xp(c, SCOPE_REGION, "Vales") == 0 and c.fallen_xp == 10
+    assert recover_fallen_xp(c, SCOPE_REGION, REGION) == 10
     assert (c.xp, c.fallen_xp) == (100, 0)
     zero = _char(xp=0)
     apply_pve_death(zero, SCOPE_REGION, REGION, "z:1")
@@ -115,7 +115,8 @@ async def test_ca20_defeat_every_member_loses_own_xp(database, monkeypatch):
     encounter = await _play_until_done(database, road, actors, ids, encounter_id)
     assert encounter.status == "failed"
     for cid, row in (await _fallen(database, ids)).items():
-        assert (row.xp, row.fallen_xp, row.level) == (0, before[cid], 5)
+        lost = -(-before[cid] // 10)  # 10%, arredondado para cima
+        assert (row.xp, row.fallen_xp, row.level) == (before[cid] - lost, lost, 5)
         assert row.fallen_xp_scope_kind == "region" and row.fallen_xp_scope_id == REGION
 
 
@@ -167,10 +168,10 @@ async def test_ca22_inactivity_expiry_counts_as_death_and_turn_timeout_does_not(
             row.last_valid_action_at = datetime.now(UTC) - timedelta(minutes=31)
     await road.action(actor, active.game_activity_id, activity.state_version, "attack")
     rows = await _fallen(database, ids)
-    assert all((r.xp, r.fallen_xp) == (0, 40) for r in rows.values())
+    assert all((r.xp, r.fallen_xp) == (36, 4) for r in rows.values())
 
     # CA23: repetir o callback não aplica nada duas vezes.
     await road.action(actor, active.game_activity_id, activity.state_version, "attack")
     rows_again = await _fallen(database, ids)
-    assert all((r.xp, r.fallen_xp) == (0, 40) for r in rows_again.values())
+    assert all((r.xp, r.fallen_xp) == (36, 4) for r in rows_again.values())
     assert NAMES

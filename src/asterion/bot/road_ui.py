@@ -25,6 +25,7 @@ from asterion.application.road import (
     CONFINS_NO_CENTRAL_LABEL,
     CONFINS_REGION_LABEL,
     CONFINS_ULTIMO_REFUGIO_LABEL,
+    LEVEL_UP_PREFIX,
     NARETH_CAMARA_LABEL,
     NARETH_CAMPINAS,
     NARETH_CAMPOS,
@@ -32,6 +33,7 @@ from asterion.application.road import (
     NARETH_OBSERVATORIO,
     NARETH_POSTO,
     NARETH_REGION,
+    RECOVERED_XP_PREFIX,
     REFUGE,
     ROAD,
     RUINS,
@@ -55,11 +57,17 @@ from asterion.application.road import (
 from asterion.bot.asset_catalog import location_key, with_creature_art
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
+from asterion.bot.explore_event_texts import EVENT_TEXTS
 from asterion.bot.region_result_texts import regional_result_texts
 from asterion.bot.tdo_hub_ui import render_camara
-from asterion.bot.ui_format import blocks
+from asterion.bot.ui_format import (
+    blocks,
+    fallen_xp_notice,
+    level_up_line,
+    recovered_xp_line,
+)
 from asterion.domain.item_names import material_emoji, pluralize_item
-from asterion.domain.road import LOCATION_LEVEL_BANDS
+from asterion.domain.road import EXPLORATION_PROFILES, LOCATION_LEVEL_BANDS
 
 
 def _reward_block(view) -> str:
@@ -237,15 +245,27 @@ def _two_paragraphs(text: str) -> list[str]:
     return [" ".join(sentences[:best]), " ".join(sentences[best:])]
 
 
+# O texto de registro de cada evento que ganhou narração própria.
+_RECORD_TEXTS = {
+    item.result_id: item.text
+    for profile in EXPLORATION_PROFILES.values()
+    for item in profile.results
+    if item.result_id in EVENT_TEXTS
+}
+
+
 def render_generic_event(view: RoadView) -> Screen:
     """Evento do Desbravar sem molde próprio (Recurso, Conhecimento, descobertas, Crônica)."""
     from asterion.bot.ui_format import rewards
 
     lines = [line.strip() for line in (view.result_text or "").split("\n") if line.strip()]
     narration = [line for line in lines if not line.startswith(_RECEIPT_REWARD_START)]
+    told = set(narration)
+    if narration and narration[0] == _RECORD_TEXTS.get(view.result_id or ""):
+        narration[0] = EVENT_TEXTS[view.result_id]
     reward_lines = []
     for line in lines:
-        if line in narration:
+        if line in told:
             continue
         if (xp := _RECEIPT_XP_LINE.fullmatch(line)) is not None:
             reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
@@ -388,6 +408,7 @@ def render_road(view: RoadView) -> Screen:
                 blocks(
                     "💀 <b>Derrota</b>",
                     f"<i>{_defeat_narration(view)}</i>",
+                    fallen_xp_notice(view.fallen_xp, view.fallen_xp_place),
                 ),
                 brazier_id or location_key(view.location or view.recovery_location),
                 _defeat_keyboard(rest_row),
@@ -1203,6 +1224,7 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
     receipt = view.result_text or ""
     creature = _RECEIPT_CREATURE.search(receipt)
     reward_lines: list = []
+    level_up = None
     stacked: dict[str, int] = {}
     for raw in receipt.splitlines():
         line = raw.strip()
@@ -1220,6 +1242,11 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
             reward_lines.append(("item", name))
         elif _RECEIPT_DAMAGE.fullmatch(line) is not None:
             continue  # v1.26: dano causado nunca aparece
+        elif line.startswith(RECOVERED_XP_PREFIX):
+            amount = int(line.removeprefix(RECOVERED_XP_PREFIX))
+            reward_lines.append(recovered_xp_line(amount))
+        elif line.startswith(LEVEL_UP_PREFIX):
+            level_up = line.removeprefix(LEVEL_UP_PREFIX)
         elif _is_codex_receipt(line):
             if CODEX_UPDATED_LINE not in reward_lines:
                 reward_lines.append(CODEX_UPDATED_LINE)
@@ -1240,7 +1267,7 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
     text = blocks(
         "🏆 <b>Vitória</b>",
         f"<i>{_victory_narration(named, codex=CODEX_UPDATED_LINE in reward_lines)}</i>",
-        rewards(_victory_codex(reward_lines)),
+        rewards([*_victory_codex(reward_lines), level_up_line(level_up) if level_up else ""]),
     )
     keyboard = _result_keyboard()
     if view.story_fight or view.side_fight:
@@ -1272,6 +1299,7 @@ def render_tdo_hunt_result(view: RoadView) -> Screen:
     text = blocks(
         "💀 <b>Derrota</b>",
         f"<i>{_defeat_narration(view)}</i>",
+        fallen_xp_notice(view.fallen_xp, view.fallen_xp_place),
     )
     # Derrota mostra a arte do Braseiro usado e oferece Descansar primeiro.
     from asterion.application.road import BRAZIER_DETAILS
