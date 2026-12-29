@@ -180,7 +180,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🧪 Consumíveis em Combate",
              "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e não podem "
              "ser usados em dois turnos seguidos. Na luta só vale o que está no seu Cinto."),
-            ("🎒 Cinto",
+            ("👝 Cinto",
              "O Cinto fica no Inventário e começa com 3 espaços: 1 frasco em cada, do jeito "
              "que você quiser. Monte uma vez. Quando a luta termina, e também no Descansar, "
              "ele se enche de novo com o que há no Inventário; durante a luta, nunca. Se "

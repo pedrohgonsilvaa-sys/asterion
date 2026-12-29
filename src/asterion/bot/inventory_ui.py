@@ -221,7 +221,7 @@ FILTER_BUTTONS = (
     ("runes", "🔷 Runas", "inventory:category:runes"),
     ("enchantments", "✨ Encantamentos", "inventory:category:enchantments"),
     ("recipes", "📖 Receitas", "inventory:category:recipes"),
-    (None, "🧪 Cinto", "belt:root"),
+    (None, "👝 Cinto", "belt:root"),
     (None, "📦 Entregas", "pending:root"),
     (None, "🗄️ Armazém", "warehouse:root"),
 )
@@ -562,11 +562,13 @@ def render_material_detail(entry: InventoryEntry, page: int = 0) -> Screen:
     )
 
 
-def render_inventory(view: InventoryView, page: int = 0) -> Screen:
+def render_inventory(
+    view: InventoryView, page: int = 0, *, back: str = INVENTORY_BACK
+) -> Screen:
     if view.kind == "inventory_category":
         return _render_listing(view, page)
     if view.kind == "inventory_consumable_detail" and view.entries:
-        return _render_consumable_detail(view)
+        return _render_consumable_detail(view, back)
     return render_pending(view, page)
 
 
@@ -730,7 +732,7 @@ def _consumable_effect_line(line: str) -> str:
     return _field(emoji, label, value)
 
 
-def _render_consumable_detail(view: InventoryView) -> Screen:
+def _render_consumable_detail(view: InventoryView, back: str = INVENTORY_BACK) -> Screen:
     entry = view.entries[0]
     family = (entry.payload or {}).get("family", "")
     grade = grade_label(entry.grade) if entry.grade is not None else "?"
@@ -753,14 +755,15 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
                 )
             ]
         )
+    from_inventory = back == INVENTORY_BACK  # aberta pelo Cinto, a ficha só volta para ele
     if view.upgrade_usable and entry.quantity > 0:
         use = f"consumable:use:{entry.key}"
         rows.append([InlineKeyboardButton(text="Usar", callback_data=use)])
-    if family not in CONSUMABLE_USE_LINES:
-        rows.append([InlineKeyboardButton(text="🧪 Cinto", callback_data="belt:root")])
-    if stack_id := material_source(entry):
+    if from_inventory and family not in CONSUMABLE_USE_LINES:
+        rows.append([InlineKeyboardButton(text="👝 Cinto", callback_data="belt:root")])
+    if from_inventory and (stack_id := material_source(entry)):
         rows.append([discard_button("consumable", stack_id)])
-    rows.extend(back_home(INVENTORY_BACK))
+    rows.extend(back_home(back))
     # v1.4: efeito e alvo vivem só na descrição (efeito em negrito); o cartão traz
     # Grau, Quantidade, Uso e Tipo.
     usage = [_consumable_effect_line(CONSUMABLE_USE_LINES.get(family, COMBAT_USE_LINE))]
@@ -774,7 +777,7 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
                     _field("✨", "Grau", grade),
                     *([_field(rarity_emoji(rarity), "Raridade", rarity)] if rarity else []),
                     _field("📦", "Quantidade", f"{entry.quantity}"),
-                    *([_field("🎒", "No Cinto", f"{view.on_belt}")] if view.on_belt else []),
+                    *([_field("🎒", "Cinto", f"{view.on_belt}")] if view.on_belt else []),
                     *([view.daily_line] if view.daily_line else []),
                     *usage,
                     _field(TYPE_EMOJI, "Tipo", "Consumível"),

@@ -562,7 +562,7 @@ def consumable_block(item_id: str, name: str, quantity: int) -> str:
         for part in (
             f"{emoji} <b>{escape(consumable_short_name(name))}</b>",
             _consumable_summary(item_id),
-            f"🎒 <b>No Cinto</b> · <code>{quantity}</code>",
+            f"🎒 <b>Cinto</b> · <code>{quantity}</code>",
         )
         if part
     )
