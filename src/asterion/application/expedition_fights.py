@@ -21,7 +21,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from asterion.application.active_arts import load_active_art_configuration
-from asterion.application.belt import refill_belts
+from asterion.application.belt import raise_for_gear, refill_belts
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_names import tagged_label
 from asterion.application.equipment_configuration import (
@@ -267,6 +267,12 @@ class ExpeditionFights:
             )
         level = boss_level(tuple(row.level for row in party))
         combat = self._build_fight(self._by_id[expedition.route_id], level, party)
+        await raise_for_gear(
+            session,
+            combat,
+            "expedicao",
+            [(UUID(spec.character_id), spec.equipment_configuration) for spec in party],
+        )
         fight = ExpeditionFight(
             expedition_id=expedition.id,
             status="active",

@@ -309,3 +309,22 @@ Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida
 - Covis, Juramento, Expedição e Masmorras, com 1 e 4 jogadores: 100% de vitória antes e depois. A luta fica até 8% mais curta com o conjunto ofensivo. Nenhum Chefe foi ajustado.
 - Soma no mesmo personagem (Juramento sozinho, cinto de ataque, passivas Míticas, 48 lutas por nível): jogador comum vai de 74 a 79% de vitória sem set para 81 a 90% com set; jogador bom, de 97 a 99% para 99 a 100%.
 - PvP (`scripts/sim_pvp.py`, `SIM_FRASCOS=2`, 180 lutas por nível, os dois lados com o mesmo conjunto): duração quase igual (até 1 rodada a mais com o defensivo). O Errante continua forte (60 a 87%) e o Oráculo fraco no nível 30 (3% antes; 7 a 10% depois). Fica para a etapa 6.
+
+**Etapa 6, metas aprovadas pelo autor em 2026-12-29** (balanceamento geral). "Iniciante" é o personagem típico, sem Runas, com 3 Poções de Cura; "veterano" usa Runas Míticas, passivas Lendárias e o cinto cheio de misturas de vida. Vitória:
+
+| Luta | Iniciante bom | Veterano bom | Veterano comum |
+|---|---:|---:|---:|
+| Covil e Juramento | 60 a 70% | 80 a 90% | 60 a 75% |
+| Expedição | 70 a 85% | 85 a 95% | 70 a 80% |
+| Masmorra | 90 a 100% | 90 a 95% | 80 a 90% |
+
+- O iniciante comum não piora em relação à linha de base; no Covil e no Juramento do nível 58 sobe para pelo menos 35%.
+- PvP: cada Classe com média de 40 a 60% nos níveis 10, 30, 45 e 60; nenhum confronto acima de 80%.
+
+**Etapa 6, programada em 2026-12-29** (opção do autor: o Chefe cresce com o equipamento; os itens não mudam):
+
+- Em Covil, Juramento, Expedição e Masmorra, HP e ATQ dos inimigos sobem pela média do grupo de passivas, Runas, Encantamentos, frascos além de 3 e misturas no cinto (`domain/gear_threat.py`). Quem não tem nada disso não sente. Não há migração.
+- Alívio para o iniciante: ATQ menor no Covil dos Atos 2, 3 e 6, na Provação do nível 51 em diante (3%) e na Expedição de 6 (4%).
+- PvP: fatores de Classe (`PVP_CLASS_DAMAGE`) recalibrados nos níveis 10 a 60 com todos os frascos. Quem já escolheu Caminho usa `PVP_PATH_DAMAGE`, que não mudou.
+- Medido (24 lutas por caso no Juramento e Covil, 16 no resto): veterano bom 82% Juramento, 86% Covil, 89% Expedição, 87% Masmorra; iniciante bom 74%, 78%, 85%, 100%. PvP: Classes entre 38 e 56%; um confronto em 78%.
+- Ficou fora da meta: iniciante comum abaixo de 35% em parte do Covil e do Juramento no nível 58 (21 a 50%); Covil de 4 no nível 58 com veterano bom em 21% (o jogador simulado "bom" vai pior que o "comum" nessa luta).

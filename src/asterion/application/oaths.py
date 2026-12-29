@@ -32,7 +32,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.active_arts import load_active_art_configuration
-from asterion.application.belt import refill_belts
+from asterion.application.belt import raise_for_gear, refill_belts
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
 from asterion.application.combat_names import guild_tags_of, tagged_label
@@ -854,6 +854,15 @@ class OathService:
             first=True,
             tags=await guild_tags_of(session, [character.id for character, _ in rows]),
         )
+        await raise_for_gear(
+            session,
+            combat,
+            "juramento",
+            [
+                (character.id, equipment_configuration_from_data(row.combat_configuration))
+                for character, row in rows
+            ],
+        )
         attempt = OathAttempt(
             id=attempt_id,
             cycle_id=cycle.id,
@@ -1359,6 +1368,15 @@ class OathService:
             attempt.reference_level,
             rows,
             tags=await guild_tags_of(session, [character.id for character, _ in rows]),
+        )
+        await raise_for_gear(
+            session,
+            following,
+            "juramento",
+            [
+                (character.id, equipment_configuration_from_data(row.combat_configuration))
+                for character, row in rows
+            ],
         )
         # Keeps growing across combats, so an old button can never match a new turn.
         following.version = combat.version + 1
