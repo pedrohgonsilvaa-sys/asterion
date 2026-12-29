@@ -642,7 +642,6 @@ def render_purchase_done(result: PurchaseResult) -> Screen:
     rows = [[_button("🏪 Voltar à Loja", _shop_back(result.shop_id))]] if result.shop_id else []
     return Screen(
         _html(
-            "✅ <b>Compra Concluída</b>",
             "\n".join(
                 (
                     f"{icon} {_b(result.title)} · <code>{result.quantity}</code>",

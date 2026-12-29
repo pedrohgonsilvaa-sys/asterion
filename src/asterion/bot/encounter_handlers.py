@@ -43,8 +43,12 @@ def encounter_router(
     router.callback_query.filter(F.message.chat.type == "private")
 
     async def handle(query: CallbackQuery, actor: int, parts: list[str]) -> str | None:
+        notice = None
         if parts[1] == "pick":
-            screen = render_encounter(await service.choose(actor, int(parts[2]), int(parts[3])))
+            view = await service.choose(actor, int(parts[2]), int(parts[3]))
+            if view.fight is None and view.gains.paid:
+                notice = encounter_ui.BOUGHT  # aviso com botão OK, como nas lojas
+            screen = render_encounter(view)
         elif parts[1] in {"ware", "stall"}:
             # Mercador: ver a mercadoria e voltar à banca não gasta nada.
             view = await service.reopen(actor)
@@ -61,7 +65,7 @@ def encounter_router(
         else:
             raise EncounterError("stale")
         await present(query.message, screen, images, edit=True)
-        return None
+        return notice
 
     @router.callback_query(F.data.startswith("enc:"))
     async def encounter_action(query: CallbackQuery):

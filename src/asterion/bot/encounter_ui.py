@@ -30,6 +30,7 @@ from asterion.domain.engagement import material_name
 from asterion.domain.item_descriptions import consumable_text
 from asterion.domain.item_names import consumable_emoji, material_emoji, pluralize_item
 
+BOUGHT = "Compra concluída."
 STALE = "Esta cena já ficou para trás."
 BUSY = "Termine o que está fazendo antes de escolher."
 FAR_AWAY = "Esta cena ficou em outra Região."
@@ -111,6 +112,7 @@ class _Ware:
     price: int
     description: str
     level: str | None = None  # linha do Nível exigido
+    contents: tuple[str, ...] = ()  # lote: um material por linha
 
 
 def _wares(view: EncounterView) -> tuple[_Ware, _Ware]:
@@ -119,17 +121,19 @@ def _wares(view: EncounterView) -> tuple[_Ware, _Ware]:
     kind, item_id, quantity = view.goods[0]
     emoji, name = _item_name(kind, item_id)
     stock = str(quantity)
-    description, level = MATERIALS_TEXT, None
+    description, level, contents = MATERIALS_TEXT, None, ()
     if kind == "consumable":
         description = marked_html(consumable_text(item_id, marked=True))
         level = level_line(consumable_level(item_id), view.level)
     elif len(view.goods) > 1:
         emoji, name = "🧱", "Lote de Materiais"
-        stock = ", ".join(
-            f"{amount} {pluralize_item(_item_name(k, i)[1], amount)}" for k, i, amount in view.goods
+        # Os dois materiais sorteados são diferentes: um de cada (iguais viram um item só).
+        contents = tuple(
+            reward_line(mark, escape(title))
+            for mark, title in (_item_name(k, i) for k, i, _ in view.goods)
         )
     return (
-        _Ware(emoji, name, stock, open_price, description, level),
+        _Ware(emoji, name, stock, open_price, description, level, contents),
         _Ware(data["options"][1].partition(" ")[0], data["closed"], "1", closed_price, CLOSED_TEXT),
     )
 
@@ -150,6 +154,7 @@ def _render_stall(view: EncounterView) -> Screen:
                     [
                         f"{ware.emoji} <b>{escape(ware.name)}</b>",
                         *([ware.level] if ware.level else []),
+                        *ware.contents,
                         field("📦", "Quantidade", ware.stock),
                         field("🪙", "Valor", f"{number(ware.price)} Coroas"),
                     ]
@@ -182,6 +187,7 @@ def render_ware(view: EncounterView, index: int) -> Screen:
             "\n".join(
                 [
                     *([ware.level] if ware.level else []),
+                    *ware.contents,
                     field("📦", "Quantidade", ware.stock),
                     field("🪙", "Total", f"{number(ware.price)} Coroas"),
                 ]
@@ -230,7 +236,6 @@ def render_encounter(view: EncounterView) -> Screen:
     return _screen(
         view,
         blocks(
-            "✅ Compra realizada." if view.gains.paid else None,
             _title(data),
             *body,
             _gain_block(view.gains),

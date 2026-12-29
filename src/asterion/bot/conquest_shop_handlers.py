@@ -40,7 +40,6 @@ def conquest_shop_router(service: ConquestShopService, images: dict[str, str]) -
         if isinstance(view, str):
             await query.answer(ERRORS[view], show_alert=True)
             return
-        notice = None
         if action == "b" and index < len(view.offers):
             outcome = await service.buy(actor, name, view.offers[index].key, _number(parts, 4))
             if not outcome.ok:
@@ -48,14 +47,13 @@ def conquest_shop_router(service: ConquestShopService, images: dict[str, str]) -
                 if outcome.reason != "stale":
                     return
             else:
-                await query.answer()
-                notice = f"✅ <b>{outcome.name}</b> foi para o Inventário."
+                await query.answer("Compra concluída.", show_alert=True)
             refreshed = await service.view(actor, name)
             view = view if isinstance(refreshed, str) else refreshed
         else:
             await query.answer()
         if action in {"i", "b"} and index < len(view.offers):
-            screen = render_detail(view, index, notice)
+            screen = render_detail(view, index)
         elif action == "l" and index < len(CATEGORIES):
             screen = render_list(view, index, _number(parts, 4))
         else:

@@ -74,6 +74,7 @@ from asterion.bot.text_prompt import (
 
 _Failure = (MarketError, TradeError)
 DEEP_LINK_PREFIX = "shop_"
+PURCHASE_POPUP = "Compra concluída."
 # Grupo e tópico do link de Divulgar (https://t.me/c/3918371529/223), usados quando o
 # ambiente não configura o Chat da comunidade.
 PROMOTE_CHAT_ID = -1003918371529
@@ -313,6 +314,7 @@ def market_router(
             await show(query, render_confirm_mythic_purchase(purchase_id, listing_id))
         elif action in {"cp", "cp2"}:
             await confirm_purchase(query, actor, unpack(parts[2]), mythic=action == "cp2")
+            return PURCHASE_POPUP
         elif action == "promote":
             return await promote(query, actor)
         elif action in {"ads", "edit", "ename", "edesc", "cname", "cdesc"}:
@@ -485,7 +487,8 @@ def market_router(
         except (IndexError, KeyError, ValueError):
             await query.answer(error_text("unknown"), show_alert=True)
             return
-        await query.answer(toast)
+        # Compra pede o OK; os outros avisos somem sozinhos.
+        await query.answer(toast, show_alert=toast == PURCHASE_POPUP)
 
     @router.message(
         CommandStart(deep_link=True, magic=F.args.startswith(DEEP_LINK_PREFIX)),

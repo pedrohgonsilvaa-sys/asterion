@@ -227,7 +227,7 @@ async def test_sell_search_and_buy_flow(database):
     assert "💰 <b>Total</b> · <code>200 Coroas</code>" in screen.text
 
     screen = await client.click(BUYER, _button(screen, "✅ Confirmar"))
-    assert "✅ <b>Compra Concluída</b>" in screen.text
+    assert "Compra Concluída" not in screen.text
     assert "💰 <b>Total Pago</b> · <code>200 Coroas</code>" in screen.text
     assert await _material_total(database, BUYER) == 2
     sale = [item for item in client.sent if item.chat_id == SELLER]
@@ -419,7 +419,7 @@ async def test_mythic_listing_goes_straight_and_purchase_keeps_the_extra_screen(
     screen = await client.click(BUYER, _button(screen, "✅ Confirmar"))
     assert "confirmação final" in screen.text
     screen = await client.click(BUYER, _button(screen, "✅ Confirmar"))
-    assert "Compra Concluída" in screen.text
+    assert "Total Pago" in screen.text
 
 
 @pytest.mark.asyncio
