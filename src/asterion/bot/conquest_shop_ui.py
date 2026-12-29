@@ -155,7 +155,7 @@ def _kind(offer: Offer) -> str:
     return offer.slot
 
 
-def render_detail(view: ConquestShopView, index: int, notice: str | None = None) -> Screen:
+def render_detail(view: ConquestShopView, index: int) -> Screen:
     token = TOKEN[view.shop]
     offer = view.offers[index]
     emoji, _many, _one = CURRENCY[view.shop]
@@ -172,7 +172,6 @@ def render_detail(view: ConquestShopView, index: int, notice: str | None = None)
         description = consumable_text(offer.key)
         lines.append(level_line(consumable_level(offer.key), view.level) or "")
     text = blocks(
-        notice,
         f"{_emoji(offer)} <b>{escape(offer.name)}</b>",
         narrative(description) if description else None,
         "\n".join(lines),

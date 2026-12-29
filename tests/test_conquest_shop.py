@@ -317,8 +317,9 @@ async def test_handler_buys_and_shows_the_new_balance(database, open_shops, monk
     await tap("cshop:a:l:0:0")
     await tap("cshop:a:i:0")
     assert "cshop:a:b:0:1" in _callbacks(shown.call_args.args[1])
-    await tap("cshop:a:b:0:1")
-    assert "foi para o Inventário" in shown.call_args.args[1].text
+    answer = await tap("cshop:a:b:0:1")
+    answer.assert_called_once_with("Compra concluída.", show_alert=True)
+    assert "foi para o Inventário" not in shown.call_args.args[1].text
     # O toque repetido na tela antiga só avisa.
     answer = await tap("cshop:a:b:0:1")
     assert answer.call_args.kwargs["show_alert"] is True
