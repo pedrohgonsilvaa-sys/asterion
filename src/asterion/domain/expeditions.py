@@ -261,7 +261,7 @@ def _group_scale(roster_size: int) -> StatMultipliers:
 # Ajuste sobre a conta de grupo: é uma luta só, com vida e Poções cheias, então o chefe bate mais
 # forte e tem menos HP que o do Juramento. Medir com ``scripts/sim_chefes.py``.
 BOSS_HP_FACTOR = D("0.75")
-BOSS_ATTACK_FACTOR = tuple(map(D, ("1.35", "1.75", "2.18", "2.40", "2.57", "2.68")))
+BOSS_ATTACK_FACTOR = tuple(map(D, ("1.35", "1.75", "2.18", "2.40", "2.57", "2.56")))
 
 
 def boss_level(levels: tuple[int, ...]) -> int:

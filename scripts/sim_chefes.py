@@ -78,10 +78,16 @@ from asterion.domain.consumables import (
     ConsumableFamily,
 )
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
+from asterion.domain.gear_threat import raise_enemies
 from asterion.domain.oath_rounds import resolve_round, viewer_combat
 from asterion.domain.paths import PATH_CLASS
 
 D = Decimal
+if os.environ.get("SIM_ESCALA"):
+    from asterion.domain import gear_threat
+
+    extra = (D(os.environ["SIM_ESCALA"]),)
+    gear_threat.CONTENT_SCALE = dict.fromkeys(gear_threat.CONTENT_SCALE, extra)
 # Frascos no cinto: 3 no começo, até 10; ``nivel`` abre todos os espaços que o nível permite.
 SLOTS = os.environ.get("SIM_CINTO", "3")
 MODES = ("juramento", "expedicao", "covil", "grupo", "masmorra", "cronica", "regioes",
@@ -187,6 +193,15 @@ def full_belt(level: int) -> Counter:
 
 def belts(specs) -> dict[str, Counter]:
     return {spec.fighter_key: full_belt(spec.level) for spec in specs}
+
+
+def grow(combat, content, specs, potions) -> None:
+    """O Chefe cresce com o equipamento e o cinto, como no jogo."""
+    raise_enemies(combat, content, [
+        (spec.equipment_configuration,
+         {flask_id(c, spec.level): n for c, n in potions[spec.fighter_key].items() if n > 0})
+        for spec in specs
+    ])
 
 
 def flask_id(code: str, level: int) -> str:
@@ -349,6 +364,7 @@ def oath(size, level, policy, index, gear):
         for spec in specs:
             fighter = combat.fighters[spec.fighter_key]
             fighter.hp = min(spec.hp, fighter.stats.hp) if spec.active else D(0)
+        grow(combat, "juramento", specs, potions)
         combat, rounds = fight_rounds(combat, keys, policy, potions)
         total += rounds
         if combat.result != "victory":
@@ -371,7 +387,9 @@ def expedition(size, level, policy, index, gear):
     combat.fighters[ENEMY].stats = expeditions.boss_stats(creature, level, size)
     for fighter in combat.fighters.values():
         fighter.hp = fighter.stats.hp
-    combat, rounds = fight_rounds(combat, keys, policy, belts(specs))
+    potions = belts(specs)
+    grow(combat, "expedicao", specs, potions)
+    combat, rounds = fight_rounds(combat, keys, policy, potions)
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -389,7 +407,9 @@ def lair(size, level, policy, index, gear):
         active_art_ids=lead.active_art_ids, run_seed=str(index), initial_group_size=size,
         party=specs if size > 1 else None,
     )
-    combat, rounds = fight_turns(combat, keys, policy, belts(specs))
+    potions = belts(specs)
+    grow(combat, "covil", specs, potions)
+    combat, rounds = fight_turns(combat, keys, policy, potions)
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -483,6 +503,7 @@ def dungeon(size, level, policy, index, gear):
         for spec in specs:
             fighter = combat.fighters[spec.fighter_key]
             fighter.hp = min(spec.hp, fighter.stats.hp) if spec.active else D(0)
+        grow(combat, "masmorra", specs, potions)
         combat, rounds = fight_turns(combat, keys, policy, potions)
         total += rounds
         if combat.result != "victory":
