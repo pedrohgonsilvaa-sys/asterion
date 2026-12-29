@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import timedelta
 from hashlib import sha256
 
-from asterion.domain.professions import RecipeDefinition
+from asterion.domain.professions import RecipeDefinition, is_mastery
 from asterion.domain.road import RARITY_SECONDARIES
 
 SERVICE_SLOTS = 3
@@ -31,7 +31,12 @@ SERVICE_OUTPUT_KINDS = frozenset(("equipment", "consumable", "rune"))
 
 
 def recipe_offerable(recipe: RecipeDefinition) -> bool:
-    return recipe.output_kind in SERVICE_OUTPUT_KINDS and recipe.creation_enabled
+    """A Mestria fica fora: são centenas de combinações, e o item pronto já se vende no Mercado."""
+    return (
+        recipe.output_kind in SERVICE_OUTPUT_KINDS
+        and recipe.creation_enabled
+        and not is_mastery(recipe)
+    )
 
 
 def recipe_signature(recipe: RecipeDefinition) -> str:

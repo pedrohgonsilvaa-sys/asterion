@@ -50,7 +50,6 @@ from asterion.domain.combat_math import CombatStats, dot_damage
 from asterion.domain.consumables import (
     BOMB_STACKS,
     CLEANSE_FAMILIES,
-    MIXTURE_TURNS,
     OIL_HITS,
     ConsumableFamily,
 )
@@ -408,6 +407,8 @@ class EngineRoundSimulator:
             if not options:
                 return []
             effect_id = options[0][0]
+        elif item.has(ConsumableFamily.PURITY):
+            self._load_player_dots(combat, ctx)
         elif item.family is ConsumableFamily.DISPELLER:
             target_id = self._load_enemy_buff(combat, enemies)
             if target_id is None:
@@ -428,7 +429,7 @@ class EngineRoundSimulator:
             return []
         who = ctx.character.id
         results: list[vc.SupportResult] = []
-        if item.family in CLEANSE_FAMILIES:
+        if item.has(*CLEANSE_FAMILIES) and event.effect_id:
             results.append(
                 vc.SupportResult(
                     who,
@@ -441,9 +442,14 @@ class EngineRoundSimulator:
             )
             blocked = pure_against(updated.fighters[_ACTOR])
             if blocked is not None:
+                turns = next(
+                    part.mixture_turns
+                    for part in item.effects
+                    if part.family is ConsumableFamily.PURITY
+                )
                 results.append(
                     vc.SupportResult(
-                        who, who, "immunity", 0, MIXTURE_TURNS, credited=False, removed=blocked[0]
+                        who, who, "immunity", 0, turns, credited=False, removed=blocked[0],
                     )
                 )
         elif item.family is ConsumableFamily.DISPELLER and target_id is not None:
@@ -469,21 +475,25 @@ class EngineRoundSimulator:
                 )
             )
         healed = int(event.healed)
-        if item.family in {ConsumableFamily.WAR, ConsumableFamily.FURY, ConsumableFamily.DEW}:
+        for part in item.effects:
+            if part.family not in {
+                ConsumableFamily.WAR, ConsumableFamily.FURY, ConsumableFamily.DEW
+            }:
+                continue
             carried = tuple(
                 vc.PlayerEffect(
                     effect.id, effect.stat, effect.magnitude, effect.remaining, effect.kind
                 )
                 for effect in updated.fighters[_ACTOR].effects
                 if effect.id.startswith("consumable.")
-                and (item.family is ConsumableFamily.DEW) == (effect.stat == REGENERATION_STAT)
+                and (part.family is ConsumableFamily.DEW) == (effect.stat == REGENERATION_STAT)
             )
             results.append(
                 vc.SupportResult(who, who, "protection", credited=False, effects=carried)
             )
-            if item.family is ConsumableFamily.DEW:
+            if part.family is ConsumableFamily.DEW:
                 # O primeiro gole cura já nesta rodada; o teto fica com ``resolve_batch``.
-                healed = int(ctx.unit.max_hp * item.regeneration_fraction)
+                healed += int(ctx.unit.max_hp * part.regeneration_fraction)
         if healed > 0:
             results.append(vc.SupportResult(who, who, "heal", healed, credited=False))
         if event.barrier_value > 0:

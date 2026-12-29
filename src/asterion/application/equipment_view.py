@@ -84,6 +84,7 @@ class EquipmentItemView:
     special_abilities: tuple[dict, ...] = ()
     template_id: str | None = None
     special_line: str | None = None  # marcador "Especial" + efeito; None em Lendário comum
+    crafted_by: str | None = None  # "Feito por", do Ofício 25
 
     @property
     def equipped(self) -> bool:
@@ -410,6 +411,9 @@ class EquipmentViewService:
                 payload["template_id"] if isinstance(payload.get("template_id"), str) else None
             ),
             special_line=special_label(payload),
+            crafted_by=(
+                payload["crafted_by"] if isinstance(payload.get("crafted_by"), str) else None
+            ),
         )
 
     def _validate_configuration(self, items: dict[EquipmentSlot, EquipmentItemView]) -> None:

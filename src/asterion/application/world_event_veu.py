@@ -88,6 +88,7 @@ CONSUMABLE_FAMILIES = (
     cons.ConsumableFamily.PURITY,
     cons.ConsumableFamily.FURY,
     cons.ConsumableFamily.LAST_BREATH,
+    cons.ConsumableFamily.GRAND,
     cons.ConsumableFamily.OIL,
     cons.ConsumableFamily.BOMB,
     cons.ConsumableFamily.GUARD_BREAK,
@@ -997,16 +998,13 @@ class VeuEventService:
         )
         if used_before is not None:
             raise VeuEventError("consumable_cooldown")
-        if item.family in {
-            cons.ConsumableFamily.HEALING,
-            cons.ConsumableFamily.LAST_BREATH,
-        }:
+        if item.has(cons.ConsumableFamily.HEALING, cons.ConsumableFamily.LAST_BREATH):
             character = await session.get(Character, participant.character_id)
             top = Decimal(
                 (participant.combat_state or {}).get("max_hp")
                 or (character.max_hp if character is not None else 0)
             )
-            if item.family is cons.ConsumableFamily.LAST_BREATH:
+            if item.has(cons.ConsumableFamily.LAST_BREATH):
                 top *= cons.LAST_BREATH_BELOW
             if participant.hp is None or character is None or participant.hp >= top:
                 raise VeuEventError("consumable_useless")

@@ -354,7 +354,8 @@ async def test_flagelo_recipe_crafts_through_the_global_crafting(database, recip
 
     from asterion.application.crafting import CraftingRejected, CraftingService
     from asterion.domain import flagelo_catalog as cat
-    from asterion.domain.professions import RECIPE_BY_ID, recipe_crown_cost, recipe_materials
+    from asterion.domain.npc_shop import recipe_fee
+    from asterion.domain.professions import RECIPE_BY_ID, recipe_materials
     from tests.test_professions_crafting_integration import (
         _add_materials,
         _seed_active_professions,
@@ -383,8 +384,8 @@ async def test_flagelo_recipe_crafts_through_the_global_crafting(database, recip
     async with database[1].begin() as session:
         session.add(Unlock(character_id=character_id, unlock_id=recipe_id))
     preview = await service.preview(actor, recipe_id)
-    assert preview is not None and preview.crown_cost == recipe_crown_cost(
-        recipe, preview.item_level
+    assert preview is not None and preview.crown_cost == recipe_fee(
+        recipe, preview.item_level, 10
     )
     assert {i.material_id: i.required for i in preview.ingredients} == materials
     crafted = await service.commit(actor, preview.receipt_id)

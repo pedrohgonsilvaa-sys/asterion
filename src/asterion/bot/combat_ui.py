@@ -346,6 +346,11 @@ _CONSUMABLE_CALLBACK_KEYS = {
             ("tdo.i", "vde.ii", "nareth.iii", "varzeas.iv", "altos.v", "confins.vi"), start=1
         )
     },
+    # Grande Mistura: letra do par + número do Grau.
+    **{
+        item.id: f"{'ABCDHNPRVWYZce'[index % 14]}{item.grade}"
+        for index, item in enumerate(item for item in CONSUMABLE_CATALOG.values() if item.parts)
+    },
 }
 _CONSUMABLE_CALLBACK_IDS = {key: item_id for item_id, key in _CONSUMABLE_CALLBACK_KEYS.items()}
 
@@ -1340,12 +1345,31 @@ def flask_clause(item) -> str | None:
     if family == ConsumableFamily.WAR:
         return f"recebeu <b>+{percent(item.attack_bonus)} ATQ e DEF</b> (3)"
     if family == ConsumableFamily.FURY:
-        return f"recebeu <b>+{percent(item.attack_bonus)} ATQ e -15% DEF</b> (3)"
+        attack, defense = percent(item.attack_bonus), percent(-item.defense_change)
+        return f"recebeu <b>+{attack} ATQ e -{defense} DEF</b> (3)"
     if family == ConsumableFamily.DEW:
         return f"vai recuperar <b>{percent(item.regeneration_fraction)} do HP</b> por turno (3)"
     if family == ConsumableFamily.OIL:
         return f"passou <b>{DOT_NAMES[item.dot_kind]}</b> na arma (3 golpes)"
     return None
+
+
+def grand_clause(state: Combat, event: CombatEvent, item) -> str | None:
+    """O que a Grande Mistura fez, em uma linha: a cura e a Barreira somadas, depois o resto."""
+    if item is None or not item.parts:
+        return None
+    done = []
+    if event.healed > 0:
+        done.append(f"recuperou <b>{number(event.healed)} de HP</b>")
+    if event.barrier_value > 0:
+        done.append(f"recebeu <b>{number(event.barrier_value)} de Barreira</b> (2)")
+    for part in item.parts:
+        if (own := flask_clause(part)) is not None:
+            done.append(own)
+        elif part.family == ConsumableFamily.PURITY and event.effect_id:
+            effect = _effect_label(state, event.effect_id, target_id=event.target)
+            done.append(f"removeu <b>{effect}</b> e está imune a ele ({part.mixture_turns})")
+    return "; ".join(done)
 
 
 def flask_weakening(item, boss: bool) -> str | None:
@@ -1381,6 +1405,8 @@ def _consumable_event_line(
             f"{used} recuperou <b>{number(event.healed)} de HP</b> e recebeu "
             f"<b>{number(event.barrier_value)} de Barreira</b> (2)."
         )
+    if (both := grand_clause(state, event, item)) is not None:
+        return f"{used} {both}."
     if family == ConsumableFamily.PURITY:
         effect = _effect_label(state, event.effect_id, target_id=event.target)
         return f"{used} removeu <b>{effect}</b> e está imune a ele (3)."

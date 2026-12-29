@@ -595,11 +595,6 @@ class WarehouseService:
                 .with_for_update()
             )
         ).all()
-        if kind == "rune":
-            matching = [row for row in rows if row.potency == record.potency]
-            if not deposit and len(matching) != len(rows):
-                raise WarehouseRejected("STACK_CONFLICT")
-            rows = matching
         limit = STACK_LIMITS[kind]
         merges = []
         remaining = amount
@@ -733,8 +728,6 @@ class WarehouseService:
                 RuneStack.grade == values["grade"], RuneStack.bound.is_(values["bound"]),
             ).with_for_update())
             if row is not None:
-                if row.potency != values["potency"]:
-                    raise WarehouseRejected("STALE_PREVIEW")
                 row.quantity += remaining
                 remaining = 0
             elif await inventory_slots(session, character_id) < (
@@ -813,7 +806,7 @@ class WarehouseService:
                     )
                 ):
                     return 0
-                return pending.quantity if row.potency == payload.get("potency") else 0
+                return pending.quantity
             return (
                 pending.quantity
                 if await inventory_slots(session, character_id) < (

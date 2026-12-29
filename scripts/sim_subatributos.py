@@ -28,8 +28,10 @@ from sim_pvp import fight, set_build
 from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
+    ENCHANTMENT_RARITIES,
     RARITY_MULT,
     RUNE_FAMILIES,
+    RUNE_RARITIES,
     SECONDARY_POOLS,
     SECONDARY_SCALE,
     SLOT_WEIGHTS,
@@ -65,11 +67,11 @@ def secondary_value(slot: str, attribute: str, level: int, rarity: str, count: i
 def component(kind: str, attribute: str, rarity: str, grade: int) -> InstalledComponent:
     if kind == "rune":
         family = next(f for f in RUNE_FAMILIES if rune_family_attribute(f, grade) == attribute)
-        names, potency = ("Rara", "Épica", "Lendária"), rune_potency_for
+        names, potency = RUNE_RARITIES, rune_potency_for
     else:
         family = next(f for f, value in ENCHANTMENT_FAMILIES.items() if value == attribute)
-        names, potency = ("Raro", "Épico", "Lendário"), enchantment_potency_for
-    name = names[("Raro", "Épico", "Lendário").index(rarity)]
+        names, potency = ENCHANTMENT_RARITIES, enchantment_potency_for
+    name = names[ENCHANTMENT_RARITIES.index(rarity)]
     return InstalledComponent(
         family, attribute, name, grade, potency(family, name, grade), True
     )

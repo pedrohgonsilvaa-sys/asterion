@@ -381,7 +381,7 @@ def _entity_key(state, identifier) -> str | None:
 
 def _consumable_duel_line(state, event, actor_name: str, target_name: str, number) -> str:
     """Poção no molde novo: quem usou, qual poção e o que ela fez."""
-    from asterion.bot.combat_ui import _effect_label, flask_clause, flask_weakening
+    from asterion.bot.combat_ui import _effect_label, flask_clause, flask_weakening, grand_clause
     from asterion.domain.consumables import ConsumableFamily, definition
     from asterion.domain.item_names import consumable_emoji
 
@@ -400,6 +400,8 @@ def _consumable_duel_line(state, event, actor_name: str, target_name: str, numbe
             f"{head} recuperou <b>{number(event.healed)} HP</b> e recebeu "
             f"<b>Barreira {number(event.barrier_value)}</b> (2)."
         )
+    if (both := grand_clause(state, event, item)) is not None:
+        return f"{head} {both}."
     if family == ConsumableFamily.PURITY:
         effect = _effect_label(state, event.effect_id, target_id=event.target)
         return f"{head} perdeu <b>{effect}</b> e está imune a ele (3)."

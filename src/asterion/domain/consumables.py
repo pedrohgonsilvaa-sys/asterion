@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import ROUND_CEILING, Decimal
 from enum import StrEnum
+from itertools import combinations
 from types import MappingProxyType
 
 from asterion.domain.economy import crowns_per_level
@@ -101,6 +102,8 @@ class ConsumableFamily(StrEnum):
     PURITY = "purity"
     FURY = "fury"
     LAST_BREATH = "last_breath"
+    # Mestria do Alquimista: duas misturas num frasco só (``parts``).
+    GRAND = "grand"
     # Óleos e arremessáveis; ``dot_kind`` diz qual dano contínuo.
     OIL = "oil"
     BOMB = "bomb"
@@ -181,6 +184,22 @@ class ConsumableDefinition:
     dot_kind: str | None = None  # óleos e frascos arremessáveis: bleed | poison | burn
     # Frasco Reforçado: espaço que abre. Odre de Vigor: Poções por dia que passa a liberar.
     step: int = 0
+    # Parte da força que o efeito tem: menor que 1 só dentro da Grande Mistura.
+    strength: Decimal = Decimal(1)
+    parts: tuple[ConsumableDefinition, ...] = ()
+
+    @property
+    def effects(self) -> tuple[ConsumableDefinition, ...]:
+        """O que o frasco faz: ele mesmo ou, na Grande Mistura, as duas misturas."""
+        return self.parts or (self,)
+
+    def has(self, *families: ConsumableFamily) -> bool:
+        return any(item.family in families for item in self.effects)
+
+    @property
+    def mixture_turns(self) -> int:
+        """Turnos da proteção da Pureza: a única força dela que dá para reduzir."""
+        return int(MIXTURE_TURNS * self.strength)
 
     @property
     def required_level(self) -> int:
@@ -193,7 +212,7 @@ class ConsumableDefinition:
     def _scaled(self, bounds: tuple[Decimal, Decimal]) -> Decimal:
         """Valor deste Grau, em passos iguais do Grau 1 ao 6."""
         low, high = bounds
-        return low + (high - low) * (self.grade - 1) / 5
+        return (low + (high - low) * (self.grade - 1) / 5) * self.strength
 
     @property
     def heal_fraction(self) -> Decimal:
@@ -216,7 +235,9 @@ class ConsumableDefinition:
     @property
     def is_healing(self) -> bool:
         """Conta como frasco de cura no limite entre jogadores."""
-        return self.heal_fraction > 0 or self.regeneration_fraction > 0
+        return any(
+            item.heal_fraction > 0 or item.regeneration_fraction > 0 for item in self.effects
+        )
 
     @property
     def attack_bonus(self) -> Decimal:
@@ -229,7 +250,9 @@ class ConsumableDefinition:
         """Guerra soma DEF; Fúria tira."""
         if self.family is ConsumableFamily.WAR:
             return self._scaled(WAR_BONUS)
-        return -FURY_DEFENSE_LOSS if self.family is ConsumableFamily.FURY else Decimal(0)
+        if self.family is ConsumableFamily.FURY:
+            return -FURY_DEFENSE_LOSS * self.strength
+        return Decimal(0)
 
     @property
     def targets_enemy(self) -> bool:
@@ -403,6 +426,15 @@ FAMILY_POLICIES = MappingProxyType(
             False,
             ("heal_max_hp", "requires_hp_below:30"),
         ),
+        ConsumableFamily.GRAND: ConsumableFamilyPolicy(
+            ConsumableFamily.GRAND,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.SELF,
+            COMBAT_CD_GROUP,
+            False,
+            ("two_mixtures:75",),
+        ),
         ConsumableFamily.OIL: ConsumableFamilyPolicy(
             ConsumableFamily.OIL,
             1,
@@ -484,6 +516,7 @@ def _item(
     rarity: str = "Comum",
     dot_kind: str | None = None,
     step: int = 0,
+    parts: tuple[ConsumableDefinition, ...] = (),
 ) -> ConsumableDefinition:
     policy = FAMILY_POLICIES[family]
     if grade < policy.minimum_grade:
@@ -505,6 +538,7 @@ def _item(
         rarity=rarity,
         dot_kind=dot_kind,
         step=step,
+        parts=parts,
     )
 
 
@@ -1108,8 +1142,58 @@ def _upgrade_items() -> tuple[ConsumableDefinition, ...]:
     return tuple(items)
 
 
+# Grande Mistura (Mestria do Alquimista, Ofício 30): duas misturas da mesma Região num frasco,
+# cada uma com 75% da força. Gasta as duas prontas; a taxa é a da mistura Mítica.
+GRAND_STRENGTH = Decimal("0.75")
+GRAND_LEVEL = 30
+GRAND_BELT_LIMIT = 1
+_MIXTURES = ("blood_stone", "dew", "war", "purity", "fury", "last_breath")
+# O id curto cabe no botão do Telegram junto com o prefixo da tela.
+_MIXTURE_CODES = {
+    "blood_stone": "bs", "dew": "dw", "war": "wr", "purity": "pr",
+    "fury": "fr", "last_breath": "lb",
+}
+_MIXTURE_NAMES = {
+    "blood_stone": "Sangue e Pedra", "dew": "Orvalho", "war": "Guerra", "purity": "Pureza",
+    "fury": "Fúria", "last_breath": "Último Fôlego",
+}
+
+
+def _grand_items(catalog: tuple[ConsumableDefinition, ...]) -> tuple[ConsumableDefinition, ...]:
+    """Todos os pares, menos Guerra com Fúria: só uma mistura de ataque ou defesa age por vez."""
+    by_id = {item.id: item for item in catalog}
+    fee = _ALCHEMY_COSTS["Mítico"][3]
+    items = []
+    for grade, (region, suffix, place, _, _) in enumerate(_REGIONS, start=1):
+        for first, second in combinations(_MIXTURES, 2):
+            if {first, second} == {"war", "fury"}:
+                continue
+            items.append(
+                _item(
+                    f"consumable.grand.{_MIXTURE_CODES[first]}_{_MIXTURE_CODES[second]}.{suffix}",
+                    ConsumableFamily.GRAND,
+                    f"Grande Mistura {place}: "
+                    f"{_MIXTURE_NAMES[first]} + {_MIXTURE_NAMES[second]}",
+                    grade,
+                    region,
+                    _recipe(
+                        GRAND_LEVEL,
+                        (),
+                        ceil_int(fee * crowns_per_level(10 * grade) / crowns_per_level(60)),
+                    ),
+                    rarity="Mítico",
+                    parts=tuple(
+                        replace(by_id[f"consumable.{code}.{suffix}"], strength=GRAND_STRENGTH)
+                        for code in (first, second)
+                    ),
+                )
+            )
+    return tuple(items)
+
+
 # Os itens novos entram no fim: o botão do cinto usa a posição no catálogo.
 _CATALOG = (*_CATALOG, *_alchemy_items(), *_upgrade_items())
+_CATALOG = (*_CATALOG, *_grand_items(_CATALOG))
 
 CONSUMABLE_CATALOG = MappingProxyType({item.id: item for item in _CATALOG})
 

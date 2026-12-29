@@ -7,14 +7,19 @@
   trocam (e ai as pecas sao do nivel exato).
 Joga nos estilos "normal" e "bom" de ``sim_desbravar.py``, contra os inimigos reais do sorteio.
 
+``SIM_RUNAS`` (``Raro``, ``Épico``, ``Lendário``, ``Mítico``) poe em cada peca uma Runa e um
+Encantamento dessa raridade, no Grau da peca, alternando ATQ, HP e DEF. Vazio: nenhum.
+
 Uso: python scripts/sim_jogador_real.py LUTAS [--niveis 12,16,...] [--raridade Épico] [--grau 6]
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from functools import cache
 from itertools import combinations
 from uuid import NAMESPACE_URL, uuid5
@@ -24,7 +29,15 @@ from sim_desbravar import RACE, damage_arts, play, potions_for, region_of, road
 
 from asterion.domain.arts import ACTIVE_ART_DEFINITIONS
 from asterion.domain.combat_math import resolve_combat_stats
-from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
+from asterion.domain.equipment_modifications import (
+    ENCHANTMENT_FAMILIES,
+    RUNE_FAMILIES,
+    enchantment_potency_for,
+    equipment_grade,
+    rune_family_attribute,
+    rune_potency_for,
+)
+from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot, InstalledComponent
 from asterion.domain.paths import PATH_CLASS
 from asterion.domain.road import materialize_equipment
 from asterion.domain.talents import TALENT_POINT_LEVELS, TALENTS_BY_CLASS, talent_points_at_level
@@ -74,6 +87,30 @@ def gear(cls: str, level: int, rarity: str, grade: int, jewels: int = 2, roll: i
     return tuple(items)
 
 
+PARTS = os.environ.get("SIM_RUNAS", "")
+RUNE_RARITY = {"Raro": "Rara", "Épico": "Épica", "Lendário": "Lendária", "Mítico": "Mítica"}
+
+
+def with_parts(items, rarity: str):
+    """As pecas com uma Runa (duas na arma de duas maos) e um Encantamento cada."""
+    out = []
+    for index, item in enumerate(items):
+        attribute = ("ATQ", "HP", "DEF")[index % 3]
+        grade = equipment_grade(item.item_level)
+        family = next(f for f in RUNE_FAMILIES if rune_family_attribute(f, grade) == attribute)
+        name = RUNE_RARITY[rarity]
+        rune = InstalledComponent(
+            family, attribute, name, grade, rune_potency_for(family, name, grade), True
+        )
+        family = next(f for f, stat in ENCHANTMENT_FAMILIES.items() if stat == attribute)
+        enchantment = InstalledComponent(
+            family, attribute, rarity, grade, enchantment_potency_for(family, rarity, grade), True
+        )
+        spot = {"runes": (("A", rune), ("B", rune))} if item.item_slot == "2H" else {"rune": rune}
+        out.append(replace(item, enchantment=enchantment, **spot))
+    return tuple(out)
+
+
 def talents(cls: str, level: int, style: int):
     """Um Talento por ponto; ``style`` gira a preferencia entre as tres categorias."""
     order = sorted(
@@ -94,8 +131,9 @@ def loadout(path: str, level: int, rarity: str | None = None, grade: int = 0, st
     lag, jewels = 0, 2
     if rarity is None:
         rarity, grade, lag, jewels = typical(level)
+    items = gear(cls, level - lag, rarity, grade, jewels, roll)
     return EquipmentConfigurationSnapshot(
-        1, gear(cls, level - lag, rarity, grade, jewels, roll), path if level >= 10 else None,
+        1, with_parts(items, PARTS) if PARTS else items, path if level >= 10 else None,
         talents(cls, level, style),
     )
 

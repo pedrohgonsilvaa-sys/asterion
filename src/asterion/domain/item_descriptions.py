@@ -239,6 +239,9 @@ MIXTURE_TEXTS = {
     "last_breath": "Um gole só, para a hora em que não há outra. Os velhos dizem que ele não dá "
     "vida: pega emprestada. Em combate, **recupera {heal} do seu HP Máximo**. Só pode ser "
     "bebido com menos de 30% do HP.",
+    "grand": "Duas misturas no mesmo vidro, sem que uma estrague a outra. Poucas mãos em Asterion "
+    "conseguem. Em combate, **faz de uma vez o que as duas fazem, cada uma com 75% da força**: "
+    "{parts}. Só cabe 1 no Cinto.",
     "oil": "Óleo grosso, passado na lâmina, na ponta ou no punho antes do golpe. O que ele "
     "carrega entra junto com o ferro. Em combate, **seus próximos 3 golpes que acertarem "
     "aplicam, cada um, 1 Acúmulo de {dot}**. Um óleo novo tira o antigo.",
@@ -264,6 +267,29 @@ CONSUMABLE_DESCRIPTIONS = {
 }
 
 
+_PART_TEXTS = {
+    "blood_stone": "recupera {heal} do HP Máximo com Barreira de {barrier} por 2 turnos",
+    "dew": "recupera {regeneration} do HP Máximo por turno, durante 3 turnos",
+    "war": "aumenta ATQ e DEF em {attack} por 3 turnos",
+    "purity": "remove 1 efeito negativo e impede o mesmo tipo por {turns} turnos",
+    "fury": "aumenta o ATQ em {attack} e reduz a DEF em {defense} por 3 turnos",
+    "last_breath": "recupera {heal} do HP Máximo, só abaixo de 30% do HP",
+}
+
+
+def _part_text(part) -> str:
+    from asterion.domain.consumables import percent
+
+    return _PART_TEXTS[part.family.value].format(
+        heal=percent(part.heal_fraction),
+        barrier=percent(part.barrier_fraction),
+        regeneration=percent(part.regeneration_fraction),
+        attack=percent(part.attack_bonus),
+        defense=percent(-part.defense_change),
+        turns=part.mixture_turns,
+    )
+
+
 def consumable_text(consumable_id: str | None, *, marked: bool = False) -> str | None:
     """Descrição aprovada da família com os valores do próprio item (a força vem do Grau).
 
@@ -282,6 +308,7 @@ def consumable_text(consumable_id: str | None, *, marked: bool = False) -> str |
             attack=percent(item.attack_bonus),
             dot=DOT_NAMES.get(item.dot_kind or "", ""),
             step=item.step,
+            parts="; ".join(_part_text(part) for part in item.parts),
         )
         return text if marked else text.replace("**", "")
     text = CONSUMABLE_DESCRIPTIONS_MARKED.get(item.family.value)
@@ -377,6 +404,12 @@ RECIPE_ITEM_DESCRIPTION = (
 )
 
 
+DOUBLE_RUNE_DESCRIPTION = (
+    "Duas Runas fundidas num só banho, sem que uma apague a outra. Só um Artífice no fim do "
+    "ofício consegue. A primeira age por inteiro; a segunda, pela metade."
+)
+
+
 def rune_description(name: str | None) -> str:
     """Descrição própria da Runa pelo nome exibido; sem texto próprio, a genérica."""
     if name:
@@ -389,6 +422,9 @@ def rune_description(name: str | None) -> str:
         if is_recipe_item_title(name):
             return RECIPE_ITEM_DESCRIPTION
 
+        first, _, second = name.partition(" e ")
+        if second and first in RUNE_TEXTS and second in RUNE_TEXTS:
+            return DOUBLE_RUNE_DESCRIPTION
         entry = RUNE_TEXTS.get(display_name(name))
         if entry is not None:
             return entry[1]

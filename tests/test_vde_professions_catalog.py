@@ -68,7 +68,7 @@ def test_vde_grade_ii_equipment_catalog_has_all_thirteen_families():
     assert {
         rarity: {recipe.required_level for recipe in recipes if recipe.rarity == rarity}
         for rarity in ("Comum", "Raro", "Épico")
-    } == {"Comum": {3}, "Raro": {5}, "Épico": {10}}
+    } == {"Comum": {3}, "Raro": {5}, "Épico": {12}}
 
     assert _materials("recipe.vde.blacksmith.vale_weapon.comum") == {
         VDE_IRON: 7,
@@ -141,7 +141,8 @@ def test_vde_grade_ii_alchemy_catalog_matches_published_recipes():
     published = {
         recipe.recipe_id
         for recipe in recipes
-        if definition(recipe.output_id).family in FIRST_FAMILIES
+        if recipe.output_kind == "consumable"
+        and definition(recipe.output_id).family in FIRST_FAMILIES
     }
     assert published == set(expected)
     for recipe_id, (output_id, level, crowns, materials) in expected.items():
@@ -160,7 +161,7 @@ def test_vde_grade_ii_rune_recipes_and_potencies_are_canonical():
         for recipe in RECIPE_DEFINITIONS
         if recipe.recipe_id.startswith("recipe.vde.artificer.rune.")
     ]
-    assert len(recipes) == 16
+    assert len(recipes) == 40
     assert {recipe.name for recipe in recipes} == {
         "Acúleo",
         "Carapaça Velha",
@@ -172,8 +173,9 @@ def test_vde_grade_ii_rune_recipes_and_potencies_are_canonical():
         "Raiz Mestra",
     }
     assert {recipe.grade for recipe in recipes} == {2}
-    assert {recipe.rarity for recipe in recipes} == {"Rara", "Épica"}
-    assert not any("lendaria" in recipe.recipe_id for recipe in recipes)
+    assert {recipe.rarity for recipe in recipes} == {
+        "Comum", "Rara", "Épica", "Lendária", "Mítica"
+    }
 
     rare = canonical_recipe("recipe.vde.artificer.rune.espinho.rara")
     epic = canonical_recipe("recipe.vde.artificer.rune.espinho.epica")
@@ -195,7 +197,7 @@ def test_vde_grade_ii_rune_recipes_and_potencies_are_canonical():
     assert rune_potency_for("Espinho", "Rara", 2) == "0.40%"
     assert rune_potency_for("Espinho", "Lendária", 2) == "0.65%"
     assert rune_potency_for("Casca", "Rara", 2) == "0.65%"
-    assert rune_potency_for("Raízes", "Lendária", 2) == "0.75 p.p."
+    assert rune_potency_for("Raízes", "Lendária", 2) == "1.25 p.p."
     assert rune_compatible("Principal", "Espinho")
     assert rune_compatible("Torso", "Espinho")
 
@@ -206,7 +208,7 @@ def test_vde_grade_ii_enchantment_recipes_and_potencies_are_canonical():
         for recipe in RECIPE_DEFINITIONS
         if recipe.recipe_id.startswith("recipe.vde.artificer.enchantment.")
     ]
-    assert len(recipes) == 16
+    assert len(recipes) == 40
     assert {recipe.name for recipe in recipes} == {
         "Fio Enredado",
         "Pele de Casca",
@@ -218,9 +220,10 @@ def test_vde_grade_ii_enchantment_recipes_and_potencies_are_canonical():
         "Selo das Raízes",
     }
     assert {recipe.grade for recipe in recipes} == {2}
-    assert {recipe.rarity for recipe in recipes} == {"Raro", "Épico"}
+    assert {recipe.rarity for recipe in recipes} == {
+        "Comum", "Raro", "Épico", "Lendário", "Mítico"
+    }
     assert all(recipe.creation_enabled is True for recipe in recipes)
-    assert not any("lendario" in recipe.recipe_id for recipe in recipes)
 
     rare = canonical_recipe("recipe.vde.artificer.enchantment.fio_enredado.raro")
     epic = canonical_recipe("recipe.vde.artificer.enchantment.fio_enredado.epico")

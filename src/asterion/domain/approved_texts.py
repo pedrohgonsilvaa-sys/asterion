@@ -150,6 +150,15 @@ MATERIAL_TEXTS: dict[str, tuple[str, str, str]] = {
     "material.flagelo.fragmento_leitura_incompativel": ("Leitura Avessa", "📜", "Uma lasca clara que parece guardar duas leituras do mesmo instante, sem que uma anule a outra. Quem a examina vê coisas diferentes sem poder dizer qual está certa. No Último Refúgio ela é registrada em duplicata e sempre por duas testemunhas. Recolhida do corpo de Vaelith, o Flagelo da Fratura, nos Confins do Véu, depois da queda. O nome oficial é Fragmento de Leitura Incompatível. Sua existência não prova que o Avesso tenha vontade nem que haja viagem no tempo."),
 }
 
+MATERIAL_TEXTS |= {
+    # --- Componentes de Ofício (etapa 3, 2026-12-28) ---
+    "material.oficio.liga_temperada": ("Liga Temperada", "🔩", "Uma barra curta de metal misto, aquecida e esfriada até perder o que tinha de frágil. O Ferreiro a faz; o Joalheiro a usa para prender o que não pode soltar. Entra nas Receitas de Joalheiro a partir do nível 18 do Ofício."),
+    "material.oficio.tira_curtida": ("Tira Curtida", "🎗️", "Couro cortado fino, curtido e batido até não ceder mais. O Curteiro a faz; o Ferreiro a usa em punhos, correias e forros. Entra nas Receitas de Ferreiro a partir do nível 18 do Ofício."),
+    "material.oficio.vidro_lapidado": ("Vidro Lapidado", "🔍", "Vidro limpo, de paredes iguais, lapidado à mão. O Joalheiro o faz; o Alquimista guarda nele o que vidro comum não segura. Entra nas Receitas de Alquimista a partir do nível 18 do Ofício."),
+    "material.oficio.selo_runico": ("Selo Rúnico", "🔖", "Uma placa pequena com uma marca que não se lê, só se sente. O Artífice o faz; o Curteiro o costura por dentro do couro. Entra nas Receitas de Curteiro a partir do nível 18 do Ofício."),
+    "material.oficio.banho_alquimico": ("Banho Alquímico", "🛁", "Líquido espesso e sem cheiro, onde a peça descansa antes de receber a marca. O Alquimista o faz; o Artífice mergulha nele Runas e Encantamentos. Entra nas Receitas de Artífice a partir do nível 18 do Ofício."),
+}
+
 MATERIAL_EXTENSIONS: dict[str, str] = {
     "material.tdo.ferro_de_fuligem": (
         'Pesa mais do que parece e deixa uma mancha escura nos dedos que não sai com água. Os ferreiros do Refúgio dizem que a fuligem nunca vai embora, só muda de dono.'

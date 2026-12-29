@@ -120,12 +120,25 @@ RUNE_FAMILIES = {
 def rune_family_attribute(family: str, grade: int | None = None) -> str | None:
     """Atributo da Runa. O Grau decide quando o nome da família se repete entre Regiões
     ("Marco" é PER em Nareth e ATQ nos Confins); sem par no Grau, vale a tabela geral."""
+    family = family.partition(DOUBLE_RUNE_MARK)[0]
     if isinstance(grade, int) and 1 <= grade <= 6:
         regional = rune_names_by_family(grade).get(family)
         if regional is not None:
             return regional[0]
     entry = RUNE_FAMILIES.get(family)
     return entry[0] if entry is not None else None
+
+
+def second_rune_attribute(family: str, grade: int | None = None) -> str | None:
+    """O segundo atributo da Runa Dupla; ``None`` nas Runas comuns."""
+    second = family.partition(DOUBLE_RUNE_MARK)[2]
+    return rune_family_attribute(second, grade) if second else None
+
+
+def rune_attributes(family: str, grade: int | None = None) -> list[str]:
+    """Um atributo; dois na Runa Dupla. ``[]`` se a família é desconhecida."""
+    found = (rune_family_attribute(family, grade), second_rune_attribute(family, grade))
+    return [attribute for attribute in found if attribute]
 
 
 ENCHANTMENT_FAMILIES = {
@@ -184,46 +197,54 @@ ENCHANTMENT_FAMILIES = {
     "Âncora Válida": "Bloqueio",
     "Eco do Encerramento": "PER",
 }
-RUNE_GRADE_VI = {
-    "HP": (D("0.60"), D("0.80"), D("1.00")),
-    "ATQ": (D("0.60"), D("0.80"), D("1.00")),
-    "DEF": (D("1.00"), D("1.40"), D("1.80")),
-    "AGI": (D("1.00"), D("1.40"), D("1.80")),
-    "PER": (D("0.50"), D("0.75"), D("1.00")),
-    "CRIT": (D("0.50"), D("0.75"), D("1.00")),
-    "Esquiva": (D("0.25"), D("0.50"), D("0.50")),
-    "Bloqueio": (D("0.50"), D("0.75"), D("1.00")),
-}
-ENCHANTMENT_GRADE_VI = {
-    "HP": (D("0.20"), D("0.35"), D("0.50")),
-    "ATQ": (D("0.20"), D("0.35"), D("0.50")),
-    "DEF": (D("0.40"), D("0.70"), D("1.00")),
-    "AGI": (D("0.40"), D("0.70"), D("1.00")),
-    "PER": (D("0.25"), D("0.50"), D("0.75")),
-    "CRIT": (D("0.25"), D("0.50"), D("0.75")),
-    "Esquiva": (D("0.25"), D("0.25"), D("0.50")),
-    "Bloqueio": (D("0.25"), D("0.50"), D("0.75")),
-}
-RUNE_GRADE_I = {
-    "HP": (D("0.35"), D("0.45"), D("0.55")),
-    "ATQ": (D("0.35"), D("0.45"), D("0.55")),
-    "DEF": (D("0.55"), D("0.80"), D("1.00")),
-    "AGI": (D("0.55"), D("0.80"), D("1.00")),
-    "PER": (D("0.25"), D("0.50"), D("0.50")),
-    "CRIT": (D("0.25"), D("0.50"), D("0.50")),
-    "Esquiva": (D("0.25"), D("0.25"), D("0.25")),
-    "Bloqueio": (D("0.25"), D("0.50"), D("0.50")),
-}
-ENCHANTMENT_GRADE_I = {
-    "HP": (D("0.10"), D("0.20"), D("0.30")),
-    "ATQ": (D("0.10"), D("0.20"), D("0.30")),
-    "DEF": (D("0.20"), D("0.40"), D("0.55")),
-    "AGI": (D("0.20"), D("0.40"), D("0.55")),
-    "PER": (D("0.25"), D("0.25"), D("0.50")),
-    "CRIT": (D("0.25"), D("0.25"), D("0.50")),
-    "Esquiva": (D("0.25"), D("0.25"), D("0.25")),
-    "Bloqueio": (D("0.25"), D("0.25"), D("0.50")),
-}
+# Valores de combate (autor, 2026-12-28: ``ASTERION_ITENS_CONJUNTOS_E_RARIDADES_v0.1.0`` §4), do
+# Comum ao Mítico. Nos Graus II a V: valor do Grau VI × ``GRADE_Q``, de 0,05 em 0,05.
+RUNE_RARITIES = ("Comum", "Rara", "Épica", "Lendária", "Mítica")
+ENCHANTMENT_RARITIES = ("Comum", "Raro", "Épico", "Lendário", "Mítico")
+
+
+def _values(*values: str) -> tuple[Decimal, ...]:
+    return tuple(D(value) for value in values)
+
+
+def _by_attribute(
+    body: tuple[Decimal, ...], guard: tuple[Decimal, ...], point: tuple[Decimal, ...],
+    evasion: tuple[Decimal, ...],
+) -> dict[str, tuple[Decimal, ...]]:
+    return {
+        "HP": body, "ATQ": body, "DEF": guard, "AGI": guard,
+        "PER": point, "CRIT": point, "Bloqueio": point, "Esquiva": evasion,
+    }
+
+
+RUNE_GRADE_I = _by_attribute(
+    _values("0.20", "0.35", "0.45", "0.55", "0.65"),
+    _values("0.35", "0.55", "0.80", "1.00", "1.20"),
+    _values("0.30", "0.55", "0.85", "1.10", "1.40"),
+    _values("0.10", "0.15", "0.20", "0.30", "0.35"),
+)
+RUNE_GRADE_VI = _by_attribute(
+    _values("0.40", "0.60", "0.80", "1.00", "1.20"),
+    _values("0.60", "1.00", "1.40", "1.80", "2.20"),
+    _values("0.50", "1.00", "1.50", "2.00", "2.50"),
+    _values("0.15", "0.25", "0.40", "0.50", "0.65"),
+)
+ENCHANTMENT_GRADE_I = _by_attribute(
+    _values("0.05", "0.10", "0.20", "0.30", "0.35"),
+    _values("0.10", "0.20", "0.40", "0.55", "0.70"),
+    _values("0.15", "0.30", "0.55", "0.85", "1.10"),
+    _values("0.10", "0.15", "0.20", "0.30", "0.35"),
+)
+ENCHANTMENT_GRADE_VI = _by_attribute(
+    _values("0.10", "0.20", "0.35", "0.50", "0.65"),
+    _values("0.20", "0.40", "0.70", "1.00", "1.30"),
+    _values("0.25", "0.50", "1.00", "1.50", "2.00"),
+    _values("0.15", "0.25", "0.35", "0.50", "0.60"),
+)
+POTENCY_STEP = D("0.05")
+# Runa Dupla (Mestria do Artífice): a família guarda as duas, ``"Brasa+Pedra"``.
+DOUBLE_RUNE_MARK = "+"
+DOUBLE_RUNE_SECOND_FACTOR = D("0.5")
 GRADE_Q = (D("0.556"), D("0.625"), D("0.703"), D("0.791"), D("0.889"), D("1.000"))
 SECONDARY_POOLS = {
     "Principal": ("ATQ", "AGI", "PER", "CRIT"),
@@ -315,7 +336,7 @@ def rune_compatible(item_slot: str, family: str, affinity: str = "A") -> bool:
 
     Só continua valendo a conferência da afinidade (2H tem A e B; as demais peças só A).
     """
-    if family not in RUNE_FAMILIES:
+    if any(part not in RUNE_FAMILIES for part in family.split(DOUBLE_RUNE_MARK)):
         return False
     component_effect_pool(item_slot, affinity)
     return True
@@ -337,44 +358,55 @@ def enchantment_multiplier(item_slot: str, effect: str) -> int:
     return 2 if effect in both_affinities else 1
 
 
-def _scaled_potency(
+def _scaled_value(
     attribute: str, rarity: str, grade: int, *,
     rarity_names: tuple[str, ...], grade_i: Mapping[str, tuple[Decimal, ...]],
     grade_vi: Mapping[str, tuple[Decimal, ...]],
-) -> str:
+) -> Decimal:
     if attribute not in grade_vi or rarity not in rarity_names or not 1 <= grade <= 6:
         raise EquipmentModificationError("Unknown component potency.")
     index = rarity_names.index(rarity)
     if grade == 1:
-        amount = grade_i[attribute][index]
-    elif grade == 6:
-        amount = grade_vi[attribute][index]
-    else:
-        unit = D("0.25") if attribute in POINT_ATTRIBUTES else D("0.05")
-        amount = grade_vi[attribute][index] * GRADE_Q[grade - 1]
-        amount = max(unit, (amount / unit).quantize(D(1), rounding=ROUND_HALF_UP) * unit)
+        return grade_i[attribute][index]
+    amount = grade_vi[attribute][index]
+    if grade == 6:
+        return amount
+    steps = (amount * GRADE_Q[grade - 1] / POTENCY_STEP).quantize(D(1), rounding=ROUND_HALF_UP)
+    return max(D(1), steps) * POTENCY_STEP
+
+
+def _potency_text(attribute: str, amount: Decimal) -> str:
     suffix = " p.p." if attribute in POINT_ATTRIBUTES else "%"
-    return f"{amount:.2f}{suffix}"
+    # A metade do segundo atributo da Runa Dupla pode ter três casas.
+    places = ".2f" if amount == amount.quantize(D("0.01")) else ".3f"
+    return f"{amount:{places}}{suffix}"
+
+
+def _rune_value(attribute: str, rarity: str, grade: int) -> Decimal:
+    return _scaled_value(
+        attribute, rarity, grade,
+        rarity_names=RUNE_RARITIES, grade_i=RUNE_GRADE_I, grade_vi=RUNE_GRADE_VI,
+    )
 
 
 def rune_potency_for(family: str, rarity: str, grade: int) -> str:
+    """Valor da Runa; na Dupla, ``"1.20% + 1.10%"`` (o segundo atributo vale metade)."""
     attribute = rune_family_attribute(family, grade)
     if attribute is None:
         raise EquipmentModificationError("Unknown Rune family.")
-    return _scaled_potency(
-        attribute, rarity, grade,
-        rarity_names=("Rara", "Épica", "Lendária"),
-        grade_i=RUNE_GRADE_I, grade_vi=RUNE_GRADE_VI,
-    )
+    potency = rune_potency_by_attribute(attribute, rarity, grade)
+    if DOUBLE_RUNE_MARK not in family:
+        return potency
+    second = second_rune_attribute(family, grade)
+    if second is None or second == attribute or rarity != "Mítica":
+        raise EquipmentModificationError("Invalid double Rune.")
+    half = _rune_value(second, rarity, grade) * DOUBLE_RUNE_SECOND_FACTOR
+    return f"{potency} + {_potency_text(second, half)}"
 
 
 def rune_potency_by_attribute(attribute: str, rarity: str, grade: int) -> str:
     """Valor da Runa (``"0.45%"`` ou ``"0.50 p.p."``) pelo atributo, raridade e Grau."""
-    return _scaled_potency(
-        attribute, rarity, grade,
-        rarity_names=("Rara", "Épica", "Lendária"),
-        grade_i=RUNE_GRADE_I, grade_vi=RUNE_GRADE_VI,
-    )
+    return _potency_text(attribute, _rune_value(attribute, rarity, grade))
 
 
 def enchantment_potency_for(family: str, rarity: str, grade: int) -> str:
@@ -382,11 +414,25 @@ def enchantment_potency_for(family: str, rarity: str, grade: int) -> str:
         attribute = ENCHANTMENT_FAMILIES[family]
     except KeyError as exc:
         raise EquipmentModificationError("Unknown Enchantment family.") from exc
-    return _scaled_potency(
+    return _potency_text(attribute, _scaled_value(
         attribute, rarity, grade,
-        rarity_names=("Raro", "Épico", "Lendário"),
+        rarity_names=ENCHANTMENT_RARITIES,
         grade_i=ENCHANTMENT_GRADE_I, grade_vi=ENCHANTMENT_GRADE_VI,
-    )
+    ))
+
+
+def component_potency(component: Mapping[str, Any]) -> str:
+    """Valor atual de uma Runa ou Encantamento guardado ou encaixado.
+
+    O texto gravado no item pode ser de uma tabela antiga: quem manda é a família, a raridade e
+    o Grau. Sem eles (registro antigo ou item de Receita), fica o texto gravado.
+    """
+    family, rarity, grade = (component.get(key) for key in ("family", "rarity", "grade"))
+    potency = enchantment_potency_for if family in ENCHANTMENT_FAMILIES else rune_potency_for
+    try:
+        return potency(str(family), str(rarity), int(grade))
+    except (EquipmentModificationError, TypeError, ValueError):
+        return str(component.get("potency") or "")
 
 
 def effective_enchantment_potency(
@@ -398,21 +444,6 @@ def effective_enchantment_potency(
     suffix = " p.p." if ENCHANTMENT_FAMILIES[family] in POINT_ATTRIBUTES else "%"
     amount = D(potency.removesuffix(suffix)) * multiplier
     return f"{amount:.2f}{suffix}"
-
-
-# Balanceamento 2026-12-22: Crítico e Precisão rendiam menos da metade de ATQ por espaço.
-# O texto salvo no item é só a identidade da peça e não muda; o efeito sai multiplicado.
-# 2026-12-25: Bloqueio também dobra (corta só 35% do golpe). Esquiva não: já vale tanto quanto ATQ.
-COMPONENT_POWER: Mapping[str, int] = {"CRIT": 2, "PER": 2, "Bloqueio": 2}
-
-
-def displayed_potency(attribute: str, potency: str) -> str:
-    """Potência que vale em combate, no mesmo formato do texto salvo."""
-    power = COMPONENT_POWER.get(attribute, 1)
-    if power == 1:
-        return potency
-    amount, _, suffix = potency.partition(" ")
-    return f"{D(amount) * power:.2f} {suffix}"
 
 
 def parse_component_potency(value: str, attribute: str) -> Decimal:

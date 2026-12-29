@@ -36,6 +36,7 @@ EMPTY_TEXT = "Nenhum frasco no Cinto nem na bolsa. A loja da Região vende os pr
 ERRORS = {
     "locked": "O Cinto não muda durante uma luta ou uma atividade.",
     "full": "Não há mais espaço no Cinto. Tire um frasco primeiro.",
+    "grand": "Só cabe 1 Grande Mistura no Cinto.",
     "level": "Seu nível ainda não alcança este frasco.",
     "bag_full": "A bolsa já tem 99 deste frasco. Não cabe mais nenhum.",
     "unavailable": "Este frasco não está mais disponível.",

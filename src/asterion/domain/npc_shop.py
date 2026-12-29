@@ -274,7 +274,7 @@ def consumable_buyback_price(consumable_id: str) -> int | None:
 
 # Tabela aprovada pelo autor em 2026-12-22: 25% de ``ceil(1,5 × (materiais × P + taxa))``.
 _ROMAN = ("i", "ii", "iii", "iv", "v", "vi")
-_RARITY_KEY = {"Rara": "Raro", "Raro": "Raro", "Épica": "Épico", "Épico": "Épico"}
+_RARITY_KEY = {"Comum": "Comum", "Rara": "Raro", "Raro": "Raro", "Épica": "Épico", "Épico": "Épico"}
 
 
 def material_buyback_price(material_id: str) -> int | None:
@@ -352,6 +352,8 @@ def recipe_sale_price(recipe: RecipeDefinition, item_level: int) -> int | None:
         return None if reference is None else buyback_price(reference)
     if recipe.output_kind == "consumable":
         return consumable_buyback_price(recipe.output_id)
+    if recipe.output_kind == "material":
+        return None  # componente de Ofício: só entre jogadores
     return _crafted_buyback_price(recipe)
 
 

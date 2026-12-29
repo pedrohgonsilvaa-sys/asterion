@@ -40,6 +40,7 @@ def test_nareth_has_all_thirteen_grade_iii_equipment_families_for_published_rari
         if recipe.recipe_id.startswith(
             ("recipe.nareth.blacksmith.", "recipe.nareth.leatherworker.", "recipe.nareth.jeweler.")
         )
+        and recipe.output_kind == "equipment"
     ]
     # 42 itens × 3 raridades; as famílias sem item do catálogo só guardam o ID antigo.
     active = [recipe for recipe in regional if recipe.creation_enabled]
@@ -81,7 +82,7 @@ def test_nareth_grade_iii_rune_catalog_uses_source_potencies_and_costs():
         for recipe in RECIPE_DEFINITIONS
         if recipe.recipe_id.startswith("recipe.nareth.artificer.rune.")
     ]
-    assert len(recipes) == 16
+    assert len(recipes) == 40
     assert {recipe.output_family for recipe in recipes} == set(NARETH_RUNES)
     assert {recipe.grade for recipe in recipes} == {3}
 
@@ -90,10 +91,10 @@ def test_nareth_grade_iii_rune_catalog_uses_source_potencies_and_costs():
         "ATQ": ("0.40%", "0.55%"),
         "DEF": ("0.70%", "1.00%"),
         "AGI": ("0.70%", "1.00%"),
-        "PER": ("0.25 p.p.", "0.50 p.p."),
-        "CRIT": ("0.25 p.p.", "0.50 p.p."),
-        "Esquiva": ("0.25 p.p.", "0.25 p.p."),
-        "Bloqueio": ("0.25 p.p.", "0.50 p.p."),
+        "PER": ("0.70 p.p.", "1.05 p.p."),
+        "CRIT": ("0.70 p.p.", "1.05 p.p."),
+        "Esquiva": ("0.20 p.p.", "0.30 p.p."),
+        "Bloqueio": ("0.70 p.p.", "1.05 p.p."),
     }
     for family, (stat, name) in NARETH_RUNES.items():
         assert name in {recipe.name for recipe in recipes if recipe.output_family == family}
@@ -124,17 +125,17 @@ def test_nareth_grade_iii_enchantments_and_calibration_match_source_values():
         for recipe in RECIPE_DEFINITIONS
         if recipe.recipe_id.startswith("recipe.nareth.artificer.enchantment.")
     ]
-    assert len(recipes) == 16
+    assert len(recipes) == 40
     assert {recipe.grade for recipe in recipes} == {3}
     expected = {
         "Fio do Meridiano": ("ATQ", "0.15%", "0.25%"),
         "Pele do Prumo": ("DEF", "0.30%", "0.50%"),
         "Passo do Horizonte": ("AGI", "0.30%", "0.50%"),
-        "Marca de Referência": ("PER", "0.25 p.p.", "0.25 p.p."),
-        "Eco da Distância": ("CRIT", "0.25 p.p.", "0.25 p.p."),
+        "Marca de Referência": ("PER", "0.35 p.p.", "0.70 p.p."),
+        "Eco da Distância": ("CRIT", "0.35 p.p.", "0.70 p.p."),
         "Sopro do Posto": ("HP", "0.15%", "0.25%"),
-        "Véu do Desvio": ("Esquiva", "0.25 p.p.", "0.25 p.p."),
-        "Selo do Eixo": ("Bloqueio", "0.25 p.p.", "0.25 p.p."),
+        "Véu do Desvio": ("Esquiva", "0.20 p.p.", "0.25 p.p."),
+        "Selo do Eixo": ("Bloqueio", "0.35 p.p.", "0.70 p.p."),
     }
     for family, (stat, rare, epic) in expected.items():
         assert tuple(
@@ -147,7 +148,7 @@ def test_nareth_grade_iii_enchantments_and_calibration_match_source_values():
     assert calibration is not None
     assert calibration.grade == 3 and calibration.rarity == "Épico"
     assert calibration.output_family == "Calibração do Arconte"
-    assert enchantment_potency_for("Calibração do Arconte", "Épico", 3) == "0.25 p.p."
+    assert enchantment_potency_for("Calibração do Arconte", "Épico", 3) == "0.70 p.p."
     assert calibration.fixed_crown_cost == 22
     assert calibration.fixed_materials == (
         MaterialRequirement(NARETH_POWDER, 5),

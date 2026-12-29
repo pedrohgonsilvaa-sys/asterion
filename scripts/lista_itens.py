@@ -21,7 +21,7 @@ from asterion.domain.approved_texts import CONSUMABLE_TEXTS, MATERIAL_TEXTS  # n
 from asterion.domain.consumables import CONSUMABLE_CATALOG  # noqa: E402
 from asterion.domain.equipment_modifications import (  # noqa: E402
     ENCHANTMENT_FAMILIES,
-    displayed_potency,
+    RUNE_RARITIES,
     enchantment_potency_for,
     rune_family_attribute,
     rune_potency_for,
@@ -71,9 +71,12 @@ def text(value: str | None, name: str) -> str:
 
 
 def material(key: str) -> str:
-    if key not in MATERIALS:
+    if key in MATERIALS:
+        return MATERIALS[key]
+    name = pf.ingredient_name(key)
+    if name == key:
         warnings["Material sem nome"].append(key)
-    return MATERIALS.get(key, key)
+    return name
 
 
 def cost(recipe) -> str:
@@ -150,7 +153,12 @@ def equipment_rows(templates, where: str) -> list:
 def component_rows(kind: str, grade: int, where: str) -> list:
     families = defaultdict(list)
     for recipe in pf.RECIPE_DEFINITIONS:
-        if recipe.creation_enabled and recipe.output_kind == kind and recipe.grade == grade:
+        if (
+            recipe.creation_enabled
+            and recipe.output_kind == kind
+            and recipe.grade == grade
+            and not pf.is_mastery(recipe)
+        ):
             families[recipe.output_family].append(recipe)
             if kind == "enchantment" and recipe.name != recipe.output_family:
                 warnings["Receita com nome diferente do que ela entrega"].append(
@@ -161,7 +169,7 @@ def component_rows(kind: str, grade: int, where: str) -> list:
         used.update(r.recipe_id for r in recipes)
         if kind == "rune":
             name, attribute = rune_title(family, grade), rune_family_attribute(family, grade)
-            potency, rarities = rune_potency_for, ("Rara", "Épica", "Lendária")
+            potency, rarities = rune_potency_for, RUNE_RARITIES
             description = rune_description(name)
         else:
             name, attribute = family, ENCHANTMENT_FAMILIES[family]
@@ -169,9 +177,7 @@ def component_rows(kind: str, grade: int, where: str) -> list:
             rarities = tuple(sorted({r.rarity for r in recipes}, key=RARITY_ORDER.index))
             description = enchantment_description(name)
         values = "<br>".join(
-            f"{r}: {displayed_potency(attribute, potency(family, r, grade))}".replace(
-                " p.p.", "%"
-            ).replace(".", ",")
+            f"{r}: {potency(family, r, grade)}".replace(" p.p.", "%").replace(".", ",")
             for r in rarities
         )
         rows.append(
@@ -298,7 +304,11 @@ if others := material_rows("Material especial", None):
     )
 
 active = [r for r in pf.RECIPE_DEFINITIONS if r.creation_enabled]
-missing = [r.recipe_id for r in active if r.recipe_id not in used]
+missing = [
+    r.recipe_id
+    for r in active
+    if r.recipe_id not in used and r.output_kind != "material" and not pf.is_mastery(r)
+]
 warnings["Receita ativa fora desta lista"].extend(missing)
 for name, places in sorted(names.items()):
     if len(places) > 1:
