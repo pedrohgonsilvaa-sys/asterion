@@ -75,13 +75,13 @@ def _jewel(epic: str, legendary: str, mythic: str) -> dict[str, Decimal]:
 
 PASSIVES: tuple[Passive, ...] = (
     Passive(SANGRIA, "Sangria", WEAPON,
-            "Seus golpes têm {v}% de chance de aplicar 1 acúmulo de Sangramento.",
+            "Seus golpes têm {v}% de chance de aplicar 1 acúmulo de Sangramento por 2 turnos.",
             _high("0.12", "0.18")),
     Passive(PECONHA, "Peçonha", WEAPON,
-            "Seus golpes têm {v}% de chance de aplicar 1 acúmulo de Veneno.",
+            "Seus golpes têm {v}% de chance de aplicar 1 acúmulo de Veneno por 3 turnos.",
             _high("0.12", "0.18")),
     Passive(BRASA, "Brasa", WEAPON,
-            "Seus golpes têm {v}% de chance de aplicar 1 acúmulo de Queimadura.",
+            "Seus golpes têm {v}% de chance de aplicar 1 acúmulo de Queimadura por 2 turnos.",
             _high("0.12", "0.18")),
     Passive(ALGOZ, "Algoz", WEAPON,
             "Seus golpes causam {v}% mais dano em alvos com efeito negativo.",
@@ -133,7 +133,7 @@ PASSIVES: tuple[Passive, ...] = (
             _jewel("0.10", "0.15", "0.22")),
     Passive(ULTIMO_SUSPIRO, "Último Suspiro", ARTIFACT,
             "Uma vez por luta, em vez de cair, você fica com 1 de HP e ganha uma Barreira de {v}% "
-            "do HP máximo por 2 turnos. Não vale contra jogadores.",
+            "do HP máximo por 2 turnos (exceto PvP).",
             _jewel("0.05", "0.08", "0.12"), works_in_pvp=False),
     Passive(CALICE, "Cálice", ARTIFACT,
             "Seus frascos curam {v}% a mais.",
@@ -171,20 +171,20 @@ def _set(passive_id: str, set_key: str, text: str, value: str, pvp: bool = True)
 
 SET_BONUSES: dict[str, tuple[tuple[int, Passive], ...]] = {
     "estandarte": (
-        (2, _set(SET_ESTANDARTE_2, "estandarte", "+5% de cura e Barreira recebidas", "0.05")),
+        (2, _set(SET_ESTANDARTE_2, "estandarte", "recebe +5% de cura e Barreira", "0.05")),
         (4, _set(SET_ESTANDARTE_4, "estandarte",
                  "o grupo começa a luta com Barreira de 6% do HP por 2 turnos", "0.06")),
     ),
     "vigilia": (
         (2, _set(SET_VIGILIA_2, "vigilia",
-                 "10% de chance de aplicar Sangramento por golpe", "0.10")),
+                 "recebe 10% de chance por golpe de aplicar Sangramento por 2 turnos", "0.10")),
         (4, _set(SET_VIGILIA_4, "vigilia",
-                 "depois de esquivar ou bloquear, o próximo golpe causa +15%", "0.15")),
+                 "recebe +15% de dano no golpe seguinte a uma esquiva ou um bloqueio", "0.15")),
     ),
     "veu": (
-        (2, _set(SET_VEU_2, "veu", "+5% de dano em alvo com efeito negativo", "0.05")),
+        (2, _set(SET_VEU_2, "veu", "recebe +5% de dano em alvo com efeito negativo", "0.05")),
         (4, _set(SET_VEU_4, "veu",
-                 "ignora o primeiro efeito negativo da luta (não vale contra jogadores)", "1",
+                 "ignora o primeiro efeito negativo da luta (exceto PvP)", "1",
                  pvp=False)),
     ),
 }
@@ -201,9 +201,8 @@ def set_of(template_id: str | None) -> str | None:
     return parts[1] if len(parts) > 2 and parts[1] in SET_BONUSES else None
 
 
-def set_line(set_key: str) -> str:
-    bonuses = " · ".join(f"{pieces} peças: {bonus.text}" for pieces, bonus in SET_BONUSES[set_key])
-    return f"{SET_NAMES[set_key]} · {bonuses}"
+def set_description(set_key: str) -> str:
+    return " ".join(f"Com {pieces} peças {bonus.text}." for pieces, bonus in SET_BONUSES[set_key])
 PASSIVES_BY_KIND = {
     kind: tuple(passive.id for passive in PASSIVES if passive.kind == kind)
     for kind in (WEAPON, ARMOR, ACCESSORY, ARTIFACT)
@@ -270,8 +269,8 @@ def passive_of(
 
 
 def passive_line(passive_id: str, rarity: str) -> str:
-    passive = PASSIVE_BY_ID[passive_id]
-    return f"{passive.name}: {passive.describe(rarity)}"
+    """Na ficha vai só o efeito, sem o nome: o 🌟 já diz que é passiva."""
+    return PASSIVE_BY_ID[passive_id].describe(rarity)
 
 
 def active_passives(items: Iterable[Any]) -> dict[str, Decimal]:

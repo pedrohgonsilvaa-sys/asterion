@@ -26,7 +26,12 @@ from asterion.domain.item_names import (
     material_emoji,
     rune_emoji,
 )
-from asterion.domain.item_passives import passive_line, passive_of, set_line, set_of
+from asterion.domain.item_passives import (
+    passive_line,
+    passive_of,
+    set_description,
+    set_of,
+)
 from asterion.domain.regional_equipment import armor_class_of
 from asterion.domain.weapon_metadata import resolve_weapon_metadata, weapon_definition
 
@@ -188,6 +193,10 @@ def contribution_from_payload(
         return None
 
 
+def set_block(set_key: str) -> str:
+    return f"🧩 {escape(set_description(set_key))}"
+
+
 def passive_text(
     *, item_id: str, slot: str | None, rarity: str | None, payload: dict[str, Any] | None
 ) -> str | None:
@@ -198,7 +207,7 @@ def passive_text(
     passive_id = passive_of(payload, item_instance_id=item_id, item_slot=slot or "", rarity=label)
     lines = [f"🌟 {escape(passive_line(passive_id, label))}"] if passive_id else []
     if set_key := set_of(payload.get("template_id")):
-        lines.append(f"🧩 {escape(set_line(set_key))}")
+        lines.append(set_block(set_key))
     return "\n".join(lines) or None
 
 

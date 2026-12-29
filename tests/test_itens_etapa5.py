@@ -77,7 +77,7 @@ def test_item_screen_shows_the_set():
         item_id="x", slot="Principal", rarity="Épico",
         payload={"template_id": template.template_id},
     )
-    assert "Conjunto do Estandarte" in text and "4 peças" in text
+    assert text.startswith("🧩 Com 2 peças") and "Com 4 peças" in text
 
 
 def test_banner_raises_healing_and_gives_the_whole_group_one_barrier():
@@ -120,7 +120,7 @@ def test_vigil_two_bleeds_and_vigil_four_is_spent_on_the_next_hit():
     state = _fighting(ip.SET_VIGILIA_2, "1")
     _, after = _damage(state)
     assert _events(after, ip.SET_VIGILIA_2)
-    assert any("Conjunto da Vigília" in line for line in history_lines(after, "player"))
+    assert "🧩 Luiken aplicou <b>Sangramento</b>." in history_lines(after, "player")
 
     state = _fighting(ip.SET_VIGILIA_4, "0.15")
     state.fighters["player"].path_state["passives"] = {ip.SET_VIGILIA_4: True}
