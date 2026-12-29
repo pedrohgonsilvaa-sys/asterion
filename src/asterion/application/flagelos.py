@@ -58,7 +58,11 @@ from asterion.application.combat_configuration_guard import (
     FLAGELO_ACTIVITY_CONTENT,
     find_combat_configuration_blocker,
 )
-from asterion.application.combat_names import guild_tags_of, tagged_label
+from asterion.application.combat_names import (
+    character_classes_of,
+    guild_tags_of,
+    tagged_label,
+)
 from asterion.application.engagement import grant_bundle
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import load_equipment_configuration
@@ -322,6 +326,7 @@ class RankingLine:
     name: str
     value: int
     guild_tag: str | None = None
+    character_class: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -812,6 +817,7 @@ class FlageloService:
             if entry.get("character_id")
         ]
         tags = await guild_tags_of(session, ranked_ids)
+        classes = await character_classes_of(session, ranked_ids)
         lines = []
         for category in fl.RANKING_CATEGORIES:
             for entry in event.rankings.get(category, ()):
@@ -823,6 +829,7 @@ class FlageloService:
                         entry["name"],
                         entry["value"],
                         tags.get(UUID(entry_id)) if entry_id else None,
+                        classes.get(UUID(entry_id)) if entry_id else None,
                     )
                 )
         return tuple(lines)
