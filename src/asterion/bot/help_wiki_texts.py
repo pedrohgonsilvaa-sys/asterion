@@ -762,8 +762,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "andamento a impedem. Se o Líder ficar 7 dias sem aparecer, a liderança passa "
              "ao Oficial mais antigo no cargo."),
             ("✏️ Mudar Nome ou TAG",
-             "Custa 500 Coroas da Tesouraria e tem espera de 30 dias. Uma operação pode "
-             "mudar o nome, a TAG ou os dois."),
+             "Custa 500 Coroas da Tesouraria, ou 250 com a Honra no nível 6, e tem espera "
+             "de 30 dias. Uma operação pode mudar o nome, a TAG ou os dois."),
         ),
     ),
     "arena": (

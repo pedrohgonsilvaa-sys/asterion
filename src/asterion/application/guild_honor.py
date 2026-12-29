@@ -12,18 +12,26 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from asterion.domain.conquest_shop import week_start
 from asterion.domain.guild_honor import (
     CAPPED_SOURCES,
+    GUILD_HONOR_COSMETICS,
     GUILD_WEEKLY_CAP,
     MEMBER_WEEKLY_CAP,
     HonorSource,
+    level_for,
 )
-from asterion.infrastructure.db.models import Guild, GuildHonor, GuildHonorEntry, GuildMember
+from asterion.infrastructure.db.models import (
+    CharacterCosmetic,
+    Guild,
+    GuildHonor,
+    GuildHonorEntry,
+    GuildMember,
+)
 
 
 @dataclass(frozen=True)
@@ -35,6 +43,47 @@ class HonorGrant:
 async def honor_total(session: AsyncSession, guild_id: UUID) -> int:
     total = await session.scalar(select(GuildHonor.total).where(GuildHonor.guild_id == guild_id))
     return int(total or 0)
+
+
+async def member_honor(session: AsyncSession, character_id: UUID) -> int | None:
+    """Honra da Guilda ativa do personagem; ``None`` sem Guilda."""
+    total = await session.scalar(
+        select(func.coalesce(GuildHonor.total, 0))
+        .select_from(GuildMember)
+        .join(Guild, Guild.id == GuildMember.guild_id)
+        .outerjoin(GuildHonor, GuildHonor.guild_id == Guild.id)
+        .where(GuildMember.character_id == character_id, Guild.status == "active")
+    )
+    return None if total is None else int(total)
+
+
+async def sync_cosmetics(session: AsyncSession, character_id: UUID) -> None:
+    """Entrega ou retira os Títulos e Molduras conforme a Guilda atual do personagem.
+
+    A escolha equipada cai junto com o cosmético retirado (chave estrangeira em cascata).
+    """
+    honor = await member_honor(session, character_id)
+    level = 0 if honor is None else level_for(honor)
+    lost = [cosmetic_id for cosmetic_id, _, _, needed in GUILD_HONOR_COSMETICS if level < needed]
+    if lost:
+        await session.execute(
+            delete(CharacterCosmetic).where(
+                CharacterCosmetic.character_id == character_id,
+                CharacterCosmetic.cosmetic_id.in_(lost),
+            )
+        )
+    earned = [
+        {
+            "character_id": character_id,
+            "cosmetic_id": cosmetic_id,
+            "cosmetic_type": cosmetic_type,
+            "source_achievement_id": "guild_honor",
+        }
+        for cosmetic_id, cosmetic_type, _, needed in GUILD_HONOR_COSMETICS
+        if level >= needed
+    ]
+    if earned:
+        await session.execute(insert(CharacterCosmetic).values(earned).on_conflict_do_nothing())
 
 
 async def weekly_honor(session: AsyncSession, now: datetime, **who: UUID) -> int:

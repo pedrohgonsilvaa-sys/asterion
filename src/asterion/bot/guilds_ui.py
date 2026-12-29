@@ -51,6 +51,7 @@ from asterion.domain.guild_honor import (
     OATH_HONOR_BY_TIER,
     level_for,
     next_threshold,
+    rename_cost,
 )
 from asterion.domain.guild_works import (
     FORGE_ENHANCEMENT_DISCOUNT_PERCENT,
@@ -69,6 +70,7 @@ from asterion.domain.guilds import (
     LODGING_CAPACITY,
     MAX_PROJECT_LEVEL,
     REJECTED_APPLICATION_VISIBLE,
+    RENAME_COST,
     GuildRole,
     ProjectKind,
     Recruitment,
@@ -1172,7 +1174,17 @@ def render_rename_confirm(guild: GuildView, new_name: str, new_tag: str) -> Scre
     return _screen(
         blocks(
             "✏️ <b>Renomear Guilda</b>",
-            "\n".join((_field("🏰", "Nome", new_name), _field("🏷️", "TAG", new_tag))),
+            "\n".join(
+                (
+                    _field("🏰", "Nome", new_name),
+                    _field("🏷️", "TAG", new_tag),
+                    _field(
+                        "🪙",
+                        "Custo",
+                        f"{coins(rename_cost(guild.honor, RENAME_COST))} Coroas da Tesouraria",
+                    ),
+                )
+            ),
             narrative(
                 "Confira os novos dados da Guilda antes de confirmar a alteração. Depois da "
                 "confirmação, o novo Nome e a nova TAG passam a valer para todos os Membros, "

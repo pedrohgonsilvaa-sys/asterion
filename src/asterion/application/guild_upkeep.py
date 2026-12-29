@@ -16,6 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from asterion.application.guild_battle_locks import guild_has_open_battle
+from asterion.application.guild_honor import sync_cosmetics
 from asterion.domain.guilds import (
     LEADER_INACTIVITY_LIMIT,
     GuildRole,
@@ -314,6 +315,7 @@ async def finalize_dissolution(
     for member, telegram_id, server_id in rows:
         await start_cooldown(session, telegram_id, server_id, now)
         await session.delete(member)
+        await sync_cosmetics(session, member.character_id)
     guild.status = "dissolved"
     guild.dissolved_at = now
     guild.revision += 1
@@ -365,6 +367,7 @@ async def prepare_guild_departure(session: AsyncSession, character_id: UUID, now
         return
     await session.delete(member)
     await session.flush()
+    await sync_cosmetics(session, character_id)
     if was_leader:
         await promote_successor(session, guild, others, None, now, reason="leader_deleted")
     await start_cooldown(session, character.telegram_id, character.server_id, now)

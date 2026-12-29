@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 
 from asterion.domain.chronicle import CHRONICLE_COSMETICS
 from asterion.domain.guild_battle import GUILD_BATTLE_COSMETICS
+from asterion.domain.guild_honor import GUILD_HONOR_COSMETICS
 from asterion.domain.payments import PATRON_COSMETICS
 
 
@@ -324,6 +325,11 @@ COSMETICS = (
         CosmeticDefinition(cosmetic_id, cosmetic_type, name, None, "Patrono de Asterion")
         for cosmetic_id, cosmetic_type, name in PATRON_COSMETICS
     ),
+    # No fim: os botões de Cosméticos guardam a posição no catálogo.
+    *(
+        CosmeticDefinition(cosmetic_id, cosmetic_type, name, None, "Honra da Guilda")
+        for cosmetic_id, cosmetic_type, name, _ in GUILD_HONOR_COSMETICS
+    ),
 )
 
 # MD Cosméticos (§4–§11) e Fechamento Feitos/Cosméticos (§3, §4, §6): Raridade e emoji de
@@ -403,6 +409,10 @@ _RARITY_AND_EMOJI = {
     "Luz do Refúgio": ("Lendário", "💡"),
     "Chama Perene": ("Lendário", "🔥"),
     "Manto do Patrono": ("Mítico", "👑"),
+    "Portador do Estandarte": ("Raro", "🚩"),
+    "Juramento de Ferro": ("Épico", "⛓️"),
+    "Lenda da Bandeira": ("Lendário", "🏴"),
+    "Coroa das Cinzas": ("Lendário", "👑"),
 }
 _COSMETIC_DESCRIPTIONS = {
     "Marcos do Véu": (
@@ -655,6 +665,19 @@ _APPROVED_DESCRIPTIONS = {
         "Refúgio por muito tempo."
     ),
     "Manto do Patrono": "Uma aparência nobre, reservada aos maiores apoiadores de Asterion.",
+    "Portador do Estandarte": (
+        "Um nome de quem ergue a bandeira da Guilda quando ela ainda dá os primeiros passos."
+    ),
+    "Juramento de Ferro": (
+        "Uma moldura de ferro rebitado, marca de uma promessa que a Guilda não deixou "
+        "enferrujar."
+    ),
+    "Lenda da Bandeira": (
+        "Um nome de quem carregou a bandeira até ela se tornar história contada em toda Asterion."
+    ),
+    "Coroa das Cinzas": (
+        "Uma moldura coroada de brasas, reservada à Guilda que alcançou o topo da própria Honra."
+    ),
 }
 # Fase C1 (2026-12-03): a descrição de cada Aparência conta a história dela.
 _APPEARANCE_LORE = {
