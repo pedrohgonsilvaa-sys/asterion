@@ -58,6 +58,7 @@ _LAIR_BOSS = {
     REGENCIA_LAIR_ID: (CONFINS_REGENT_BOSS, 60),
 }
 # (HP, ATQ) por tamanho do grupo, 1 a 4: a escala canônica sozinha deixava o grupo sem risco.
+# ATQ aliviado nos Atos 2, 3 e 6 onde o iniciante vencia menos de 60% (etapa 6).
 _LAIR_FACTORS = {
     CAMARA_LAIR_ID: (
         (Decimal("1.00"), Decimal("1.10")),
@@ -67,13 +68,13 @@ _LAIR_FACTORS = {
     ),
     BERCO_LAIR_ID: (
         (Decimal("1.07"), Decimal("1.23")),
-        (Decimal("1.42"), Decimal("2.19")),
+        (Decimal("1.42"), Decimal("2.09")),
         (Decimal("1.60"), Decimal("2.81")),
-        (Decimal("1.72"), Decimal("3.51")),
+        (Decimal("1.72"), Decimal("3.23")),
     ),
     ARCONTE_LAIR_ID: (
         (Decimal("1.07"), Decimal("1.14")),
-        (Decimal("1.42"), Decimal("2.00")),
+        (Decimal("1.42"), Decimal("1.90")),
         (Decimal("1.60"), Decimal("2.47")),
         (Decimal("1.72"), Decimal("2.92")),
     ),
@@ -90,10 +91,10 @@ _LAIR_FACTORS = {
         (Decimal("1.45"), Decimal("1.82")),
     ),
     REGENCIA_LAIR_ID: (
-        (Decimal("1.14"), Decimal("0.95")),
-        (Decimal("1.35"), Decimal("1.85")),
-        (Decimal("1.50"), Decimal("2.34")),
-        (Decimal("1.55"), Decimal("2.80")),
+        (Decimal("1.14"), Decimal("0.87")),
+        (Decimal("1.35"), Decimal("1.65")),
+        (Decimal("1.50"), Decimal("2.15")),
+        (Decimal("1.55"), Decimal("2.41")),
     ),
 }
 

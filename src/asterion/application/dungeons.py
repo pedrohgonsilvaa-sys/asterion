@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.active_arts import load_active_art_configuration
-from asterion.application.belt import keep_belt, refill_belts
+from asterion.application.belt import keep_belt, raise_for_gear, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.chronicle import record_repeatable
 from asterion.application.chronicle_activities import record_dungeon_run
@@ -2231,6 +2231,15 @@ class DungeonService:
             )
         else:
             raise ValueError(f"Unknown dungeon family: {run.dungeon_family_id}")
+        await raise_for_gear(
+            session,
+            combat,
+            "covil" if is_lair(run.dungeon_family_id) else "masmorra",
+            [
+                (UUID(spec.character_id), spec.equipment_configuration)
+                for spec in party_specs
+            ],
+        )
         combat.configuration_snapshot = (combat.configuration_snapshot or {}) | {
             "members": [
                 {

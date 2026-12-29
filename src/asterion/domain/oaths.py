@@ -483,17 +483,22 @@ def enemy_level(levels: tuple[int, ...]) -> int:
     return ceil_int(average)
 
 
+# ATQ da Provação na última Região (balanceamento geral, 12/2026).
+LAST_REGION_RELIEF = D("0.97")
+
+
 def encounter_stats(creature: Creature, level: int, roster_size: int) -> CombatStats:
     """One single rounding on the final attribute (§49.6)."""
     base = BOSS_BASE if creature.category == "boss" else ELITE_BASE
     scale = group_scale(roster_size)
     factor = SIZE_FACTOR[roster_size - 1] * level_factor(level)
+    relief = LAST_REGION_RELIEF if level >= 51 else D(1)
     return enemy_stats(
         level,
         base,
         ARCHETYPE[creature.archetype],
         scale,
-        StatMultipliers(factor, factor * belt_attack(level), D(1), D(1)),
+        StatMultipliers(factor, factor * belt_attack(level) * relief, D(1), D(1)),
     )
 
 

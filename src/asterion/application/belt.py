@@ -39,6 +39,8 @@ from asterion.domain.consumables import (
     definition,
     usable_at,
 )
+from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
+from asterion.domain.gear_threat import raise_enemies
 from asterion.domain.world_event_veu import EventState
 from asterion.infrastructure.db.models import (
     Character,
@@ -112,6 +114,20 @@ async def belt_stock(session: AsyncSession, character_id: UUID) -> tuple[tuple[s
     """``((item, quantidade no cinto), ...)``: o que a tela de luta oferece."""
     rows = (await session.scalars(on_belt(character_id))).all()
     return tuple((row.consumable_id, row.belt_quantity) for row in rows)
+
+
+async def raise_for_gear(
+    session: AsyncSession,
+    combat,
+    content: str,
+    members: Iterable[tuple[UUID, EquipmentConfigurationSnapshot]],
+) -> None:
+    """O Chefe cresce com o equipamento e o cinto do grupo (``domain/gear_threat``)."""
+    loaded = [
+        (equipment, dict(await belt_stock(session, character_id)))
+        for character_id, equipment in members
+    ]
+    raise_enemies(combat, content, loaded)
 
 
 async def spend_used(
