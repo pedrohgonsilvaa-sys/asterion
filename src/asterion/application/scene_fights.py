@@ -30,7 +30,7 @@ from asterion.application import story
 
 @dataclass(frozen=True, slots=True)
 class SceneFight:
-    owner: str  # "story", "side" ou "contract"
+    owner: str  # "story", "side", "contract" ou "encounter"
     ref: str  # o que o dono precisa para reconhecer a cena
     act: int = 1  # só a história principal
     creature_id: str | None = None  # inimigo fixo; None = o sorteio normal da Região
