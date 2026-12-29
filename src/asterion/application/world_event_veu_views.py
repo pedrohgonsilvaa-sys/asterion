@@ -10,7 +10,11 @@ from uuid import UUID
 from sqlalchemy import func, select
 
 from asterion.application.active_arts import load_active_art_configuration
-from asterion.application.combat_names import guild_tags_of, tagged_label
+from asterion.application.combat_names import (
+    character_classes_of,
+    guild_tags_of,
+    tagged_label,
+)
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.fallen_xp import fallen_from
 from asterion.application.flagelos import GroupMember, RankingLine
@@ -563,6 +567,7 @@ class VeuEventViews:
                         mine[position] += int(value)
                         reached[(key, position)] = index
         names = await self._names(session, totals)
+        classes = await character_classes_of(session, [UUID(key) for key in names])
         lines = []
         for position, category in enumerate(RANKING_CATEGORIES):
             ranked = sorted(
@@ -571,7 +576,12 @@ class VeuEventViews:
             )
             lines.extend(
                 RankingLine(
-                    category, place, names[key][1], totals[key][position], names[key][0] or None
+                    category,
+                    place,
+                    names[key][1],
+                    totals[key][position],
+                    names[key][0] or None,
+                    classes.get(UUID(key)),
                 )
                 for place, key in enumerate(ranked[:RANKING_TOP], start=1)
             )

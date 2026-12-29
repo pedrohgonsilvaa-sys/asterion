@@ -461,7 +461,7 @@ class _Bot:
 
 class _Service:
     async def notice_view(self, event_id):
-        return NoticeView("tdo", 3, (RankingLine("offensive", 1, "Ana", 980, "LUA"),))
+        return NoticeView("tdo", 3, (RankingLine("offensive", 1, "Ana", 980, "LUA", "errante"),))
 
 
 async def test_outbox_handler_posts_the_text_without_buttons_when_there_is_no_art():
@@ -483,7 +483,7 @@ async def test_outbox_handler_sends_the_flagelo_art():
     await deliver({"kind": "defeat", "event_id": str(uuid4())}, bot=bot)
     (sent,) = bot.sent
     assert sent["photo"] == "telegram-file-id" and "reply_markup" not in sent
-    assert "🥇 <b>[LUA] Ana</b> · <code>980</code>" in sent["caption"]
+    assert "🥇 🗡️ <b>[LUA] Ana</b> · <code>980</code>" in sent["caption"]
 
 
 def test_notices_go_to_the_chosen_community_topic():
