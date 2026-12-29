@@ -45,7 +45,7 @@ from asterion.domain.professions import (
 from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.weapon_metadata import weapon_definition, weapon_type_id_for_recipe
 
-IMAGE_KEY = "menu.loja_pessoal"
+IMAGE_KEY = "menu.oficios"
 
 ERROR_MESSAGES = {
     "character_missing": "Crie um personagem antes de abrir o Mercado.",

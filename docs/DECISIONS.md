@@ -292,3 +292,20 @@ Medição da etapa 4 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida
 - Nenhum Chefe foi ajustado: a vitória já estava perto de 100% antes das passivas, por causa das Runas e do cinto cheio. Isso fica para o balanceamento geral (etapa 6).
 - Soma de passiva Mítica, mistura e óleo no mesmo personagem (Juramento sozinho, `SIM_MISTURAS=ataque`): de 42% para 83% de vitória no jogador comum, e de 67% para 94% (Alquimia) ou 100% (dano) no jogador bom. A luta não encurta mais que 4%: o ganho vem de sobreviver, não de matar mais rápido.
 - PvP (`scripts/sim_pvp.py`, `SIM_FRASCOS=2`, 180 lutas por nível): a luta fica 5 a 8% mais longa. O Vigia no nível 60 caiu de 43% para 28%, mas são só 60 lutas por classe, então pode ser sorteio: medir de novo na etapa 6. Já existia antes, e continua, o Errante forte (75 a 87%) e o Oráculo fraco no nível 30 (3 a 8%). Também fica para a etapa 6.
+
+**Etapa 5, programada em 2026-12-29:** bônus de 2 e 4 peças dos sets do Estandarte, da Vigília e do Véu (§5) e drops novos (§7). Decisões que a proposta não trazia:
+
+- A Barreira das 4 peças do Estandarte dura 2 turnos (autor).
+- A mistura do Chefe cai de Chefe na Caçada, no Desbravar e na Masmorra; é Rara em 14% das vitórias e Épica em 6% (escolha delegada pelo autor). Misturas são Sangue e Pedra, Orvalho, Guerra e Pureza.
+
+Escolhas de implementação da etapa 5:
+
+- Não há migração. O set sai do modelo da peça (`template_id`). Os bônus usam o mesmo caminho das passivas: valem metade entre jogadores; o Véu de 4 peças não vale lá.
+- Na Ruptura e no Flagelo, a Barreira do Estandarte protege todos os que estão na rodada.
+- O óleo ou arremessável de Elite cai na Caçada e no Desbravar, não no baú da Masmorra. Os dois drops seguem a penalidade de Vigor, como os outros drops.
+
+Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida, Runas Míticas e passivas Lendárias; `SIM_SET=vigilia:4,veu:2` e `estandarte:4,veu:2`; 12 lutas por caso):
+
+- Covis, Juramento, Expedição e Masmorras, com 1 e 4 jogadores: 100% de vitória antes e depois. A luta fica até 8% mais curta com o conjunto ofensivo. Nenhum Chefe foi ajustado.
+- Soma no mesmo personagem (Juramento sozinho, cinto de ataque, passivas Míticas, 48 lutas por nível): jogador comum vai de 74 a 79% de vitória sem set para 81 a 90% com set; jogador bom, de 97 a 99% para 99 a 100%.
+- PvP (`scripts/sim_pvp.py`, `SIM_FRASCOS=2`, 180 lutas por nível, os dois lados com o mesmo conjunto): duração quase igual (até 1 rodada a mais com o defensivo). O Errante continua forte (60 a 87%) e o Oráculo fraco no nível 30 (3% antes; 7 a 10% depois). Fica para a etapa 6.

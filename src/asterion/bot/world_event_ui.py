@@ -67,7 +67,9 @@ def _render_empty(view: WorldEventHubView) -> Screen:
         rows.append([_button("Último Resultado", "wev:last")])
     rows.append(_BACK_TO_ADVENTURE)
     return Screen(
-        "\n".join(lines), "world_events", InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
+        "\n".join(lines),
+        "menu.eventos_mundiais",
+        InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
     )
 
 
@@ -100,7 +102,9 @@ def _render_versions(view: WorldEventHubView) -> Screen:
         rows.append([_button("Último Resultado", "wev:last")])
     rows.append(_BACK_TO_ADVENTURE)
     return Screen(
-        "\n".join(lines), "world_events", InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
+        "\n".join(lines),
+        "menu.eventos_mundiais",
+        InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
     )
 
 
@@ -155,7 +159,9 @@ def _render_status(view: WorldEventHubView, status: WorldEventStatus) -> Screen:
         rows.append([_button("Último Resultado", "wev:last")])
     rows.append(_BACK_TO_ADVENTURE)
     return Screen(
-        "\n".join(lines), "world_events", InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
+        "\n".join(lines),
+        "menu.eventos_mundiais",
+        InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
     )
 
 
@@ -164,7 +170,7 @@ def render_withdraw_confirm(token: str) -> Screen:
         "⚠️ Encerrar Participação\n\n"
         "Sua Configuração de Combate será liberada e você perde o direito de "
         "reentrada nesta ocorrência.",
-        "world_events",
+        "menu.eventos_mundiais",
         InlineKeyboardMarkup(
             inline_keyboard=[
                 [_button("Encerrar", f"wev:oy:{token}")],
@@ -198,7 +204,7 @@ def _render_result(view: WorldEventResultView) -> Screen:
             lines.extend(f"{item.quantity}x {escape(item.name)}" for item in view.items)
     return Screen(
         "\n".join(lines),
-        "world_events",
+        "menu.eventos_mundiais",
         InlineKeyboardMarkup(inline_keyboard=[_BACK_TO_EVENTS]),
         "HTML",
     )

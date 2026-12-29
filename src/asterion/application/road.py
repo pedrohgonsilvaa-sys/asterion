@@ -73,6 +73,8 @@ from asterion.domain.combat import (
 from asterion.domain.consumables import (
     HEALING_POTION_BY_REGION,
     ConsumableFamily,
+    boss_mixture_drop,
+    elite_flask_drop,
 )
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE, HEALING_POTION_DROP_CHANCE
@@ -3436,6 +3438,7 @@ class RoadService:
                 s, c.id, unlock_id, f"activity:{context.game_activity_id}:recipe"
             )
             components.append(("unlock", unlock_id, 1, {"revealed": True}))
+        await self._drop_region_flask(s, c, context, components, penalized)
         if _draw_int(
             context.seed, "rune", 1000
         ) < rune_chance and vigor_keep_drop(context.seed, "rune", penalized):
@@ -3536,6 +3539,31 @@ class RoadService:
                     s, c, item_id, quantity, f"explore:{attempt.id}:{kind}"
                 )
             lines.append(_loot_line(kind, item_id, quantity, payload))
+
+    async def _drop_region_flask(self, s, c, context, components, penalized) -> None:
+        """Elite: óleo ou arremessável. Chefe: mistura. Sempre da Região (itens v0.2.0 §7)."""
+        roll = {"elite": elite_flask_drop, "boss": boss_mixture_drop}.get(context.category)
+        if roll is None or not vigor_keep_drop(context.seed, "flask", penalized):
+            return
+        region_key = self._travel_region(_location_label(context.local_id))
+        potion_id = HEALING_POTION_BY_REGION[REGION_NAMES[region_key]]
+        flask_id = roll(
+            consumable_definition(potion_id).grade,
+            _draw_int(context.seed, "flask.chance", 100),
+            _draw_int(context.seed, "flask.pick", 1000),
+        )
+        if flask_id is None:
+            return
+        payload = {"consumable_id": flask_id}
+        if await self._deliver_consumable_to_inventory(s, c, flask_id, 1):
+            await self._pending(
+                s,
+                c.id,
+                f"activity:{context.game_activity_id}:flask",
+                "consumable",
+                payload,
+            )
+        components.append(("consumable", flask_id, 1, payload))
 
     async def _drop_healing_potion(self, s, c, context, components, penalized) -> None:
         """1 Poção de Cura da Região (Escala nova v1.0.0 §2.10)."""

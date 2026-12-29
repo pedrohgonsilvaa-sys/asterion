@@ -344,7 +344,7 @@ def test_waiting_screen_uses_the_activity_art_and_fits_the_caption():
     oath = waiting("oath_trial", {"title": "Provação do Juramento"})
     assert oath.text.startswith("⚜️ <b>Provação do Juramento</b>")
     chronicle = waiting("chronicle_encounter", {"title": "Crônica · Mestre de Turno"})
-    assert chronicle.text.startswith("🌌 ") and chronicle.image_key == "menu"
+    assert chronicle.text.startswith("🌌 ") and chronicle.image_key == "menu.cronica"
 
 
 def test_hud_shows_life_and_fits_the_photo_caption():

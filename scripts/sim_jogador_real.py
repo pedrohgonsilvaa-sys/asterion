@@ -11,6 +11,8 @@ Joga nos estilos "normal" e "bom" de ``sim_desbravar.py``, contra os inimigos re
 Encantamento dessa raridade, no Grau da peca, alternando ATQ, HP e DEF. Vazio: nenhum.
 ``SIM_PASSIVAS`` (``Lendário`` ou ``Mítico``) poe uma passiva dessa raridade em cada peca, sem mudar
 os atributos dela. ``SIM_ESTILO`` escolhe quais: ``vida`` (padrao), ``dano`` ou ``alquimia``.
+``SIM_SET`` marca pecas como de um set especial, sem mudar atributos: ``vigilia:4`` ou
+``veu:4,estandarte:2``.
 
 Uso: python scripts/sim_jogador_real.py LUTAS [--niveis 12,16,...] [--raridade Épico] [--grau 6]
 """
@@ -92,6 +94,12 @@ def gear(cls: str, level: int, rarity: str, grade: int, jewels: int = 2, roll: i
 
 PARTS = os.environ.get("SIM_RUNAS", "")
 PASSIVES = os.environ.get("SIM_PASSIVAS", "")
+SETS = tuple(
+    key
+    for part in os.environ.get("SIM_SET", "").split(",") if part
+    for key, pieces in [part.split(":")]
+    for _ in range(int(pieces))
+)
 _ARMOR = (ip.MURALHA, ip.VIGOR_DA_CARNE, ip.COURO_GROSSO, ip.PASSO_LEVE, ip.GUARDA_ALTA)
 STYLES = {
     "vida": {
@@ -144,6 +152,14 @@ def with_passives(items, rarity: str):
     return tuple(out)
 
 
+def with_sets(items):
+    """As primeiras pecas viram as do(s) set(s) de ``SIM_SET``."""
+    marked = tuple(
+        replace(item, set_key=key) for item, key in zip(items, SETS, strict=False)
+    )
+    return (*marked, *items[len(marked):])
+
+
 def talents(cls: str, level: int, style: int):
     """Um Talento por ponto; ``style`` gira a preferencia entre as tres categorias."""
     order = sorted(
@@ -169,6 +185,8 @@ def loadout(path: str, level: int, rarity: str | None = None, grade: int = 0, st
         items = with_parts(items, PARTS)
     if PASSIVES:
         items = with_passives(items, PASSIVES)
+    if SETS:
+        items = with_sets(items)
     return EquipmentConfigurationSnapshot(
         1, items, path if level >= 10 else None,
         talents(cls, level, style),

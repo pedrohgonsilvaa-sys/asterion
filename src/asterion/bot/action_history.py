@@ -59,6 +59,13 @@ def passive_line(passive_id: str, who: str, amount, *, target: str = "") -> str:
         return f"💚 {target} recuperou <b>{amount} HP</b> pelo {passive.name} de {who}."
     if passive_id == passives.ECO:
         return f"🔁 {who} não gastou a recarga da Arte por {passive.name}."
+    # Sets: o 🧩 já diz de onde veio.
+    if passive_id == passives.SET_VEU_4:
+        return f"🧩 {who} ignorou um efeito negativo."
+    if passive.kind == passives.SET:
+        if (dot := passives.DOT_OF.get(passive_id)) is not None:
+            return f"🧩 {who} aplicou <b>{DOT_NAMES[dot]}</b>."
+        return f"🧩 {who} recebeu <b>{amount} de Barreira</b>."
     if passive_id == passives.ESPINHOS:
         return f"🌵 {target} sofreu <b>{amount}</b> pelos {passive.name} de {who}."
     if passive_id == passives.ULTIMO_SUSPIRO:

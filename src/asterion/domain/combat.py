@@ -1353,6 +1353,8 @@ def _barrier_received_multiplier(state: Combat, target_key: str) -> Decimal:
         # Receiving bonuses share this multiplier stage with barrier auras;
         # source/path potency is composed separately before the final floor.
         multiplier += D("0.08")
+    if recipient is not None and recipient.passives:
+        multiplier += _passive(state, recipient, passives.SET_ESTANDARTE_2)
     if (
         recipient is not None
         and recipient.character_class == "sentinela"
@@ -1981,6 +1983,10 @@ def apply_effect_batch(
         _consume_ward(target)
         state.blocked_application_events.append(event_id)
         return False
+    for index, effect in enumerate(pending):
+        if would_apply[index] and resguardo_eligible(effect) and _set_ignores(state, target):
+            would_apply[index] = False
+            break
 
     applied_any = False
     for accepted, effect in zip(would_apply, pending, strict=True):
@@ -2128,6 +2134,8 @@ def apply_dot_stacks(
     ):
         _consume_ward(target)
         state.blocked_application_events.append(application_event)
+        return False
+    if _dot_is_resguardo_eligible(candidate) and _set_ignores(state, target):
         return False
 
     if current is None:
@@ -2553,13 +2561,15 @@ def _passive_event(state: Combat, fighter_key: str, passive_id: str, target: Fig
     )
 
 
-def _passive_barrier(state: Combat, fighter_key: str, passive_id: str) -> None:
-    """Muralha, Último Suspiro e Véu Partido, uma vez por luta cada.
+def _passive_barrier(
+    state: Combat, fighter_key: str, passive_id: str, value: Decimal | None = None
+) -> None:
+    """Muralha, Último Suspiro, Véu Partido e Estandarte, uma vez por luta cada.
 
     Entre jogadores a Barreira já é cortada pela metade em ``_apply_barrier``.
     """
     fighter = state.fighters[fighter_key]
-    value = fighter.passives.get(passive_id, ZERO)
+    value = fighter.passives.get(passive_id, ZERO) if value is None else value
     flags = _passive_flags(fighter) if value else {}
     if not value or fighter.hp <= ZERO or flags.get(passive_id):
         return
@@ -2587,6 +2597,30 @@ def _passive_veil(state: Combat, target: Fighter) -> None:
         key = _resolve_fighter_key(state, target.id)
         if key is not None:
             _passive_barrier(state, key, passives.VEU_PARTIDO)
+
+
+def _group_barrier(state: Combat) -> None:
+    """Estandarte 4 peças: o grupo todo começa com a Barreira; dois donos não somam."""
+    owners = {
+        _fighter_side(state, key): value
+        for key, fighter in state.fighters.items()
+        if (value := fighter.passives.get(passives.SET_ESTANDARTE_4))
+    }
+    for key in state.fighters:
+        if value := owners.get(_fighter_side(state, key)):
+            _passive_barrier(state, key, passives.SET_ESTANDARTE_4, value)
+
+
+def _set_ignores(state: Combat, target: Fighter) -> bool:
+    """Véu 4 peças: o primeiro efeito negativo da luta não pega (não vale entre jogadores)."""
+    if not _passive(state, target, passives.SET_VEU_4):
+        return False
+    key = _resolve_fighter_key(state, target.id)
+    if key is None or _passive_flags(target).get(passives.SET_VEU_4):
+        return False
+    _passive_flags(target)[passives.SET_VEU_4] = True
+    _passive_event(state, key, passives.SET_VEU_4, target)
+    return True
 
 
 def _passive_chance(state: Combat, chance: Decimal, purpose: str) -> bool:
@@ -2639,6 +2673,7 @@ def _apply_passive_strike(
     bonus = ZERO
     if _has_valid_negative_effect(state, target):
         bonus += _passive(state, actor, passives.ALGOZ)
+        bonus += _passive(state, actor, passives.SET_VEU_2)
         bonus += _passive(
             state, actor, passives.CARNICEIRO
         ) * _distinct_valid_negative_effect_count(state, target)
@@ -2646,7 +2681,7 @@ def _apply_passive_strike(
         bonus += _passive(state, actor, passives.EXECUTOR)
     if not flags.get(passives.PRIMEIRO_SANGUE):
         bonus += _passive(state, actor, passives.PRIMEIRO_SANGUE)
-    for passive_id in (passives.CONTRAGOLPE, passives.REVIDE):
+    for passive_id in (passives.CONTRAGOLPE, passives.REVIDE, passives.SET_VIGILIA_4):
         if flags.get(passive_id):
             bonus += _passive(state, actor, passive_id)
     entry["damage_power"] *= D(1) + bonus
@@ -4882,6 +4917,7 @@ def _commit_path_action(
             flags = _passive_flags(actor)
             flags.pop(passives.CONTRAGOLPE, None)
             flags.pop(passives.REVIDE, None)
+            flags.pop(passives.SET_VIGILIA_4, None)
             flags[passives.PRIMEIRO_SANGUE] = True
     if (
         action.coefficient > ZERO
@@ -6106,8 +6142,9 @@ def _perform(
 
         if dodged:
             dodge_path_triggers = tuple(target_path.get("triggers", ()))
-            if passives.CONTRAGOLPE in target.passives:
-                _passive_flags(target)[passives.CONTRAGOLPE] = True
+            for passive_id in (passives.CONTRAGOLPE, passives.SET_VIGILIA_4):
+                if passive_id in target.passives:
+                    _passive_flags(target)[passive_id] = True
             event_index = len(state.events)
             if (
                 target.character_class == "errante"
@@ -6261,8 +6298,10 @@ def _perform(
                     ),
                 )
         state.rng_cursor = rng.cursor
-        if blocked and passives.REVIDE in target.passives:
-            _passive_flags(target)[passives.REVIDE] = True
+        if blocked:
+            for passive_id in (passives.REVIDE, passives.SET_VIGILIA_4):
+                if passive_id in target.passives:
+                    _passive_flags(target)[passive_id] = True
 
         mitigation_without_defender = (
             combine_active_mitigation(D("0.35")) if blocked else ZERO
@@ -7657,6 +7696,7 @@ def start_combat(state: Combat, *, player_first: bool = False) -> Combat:
         for key, fighter in state.fighters.items():
             if passives.MURALHA in fighter.passives:
                 _passive_barrier(state, key, passives.MURALHA)
+        _group_barrier(state)
         _begin_turn(state)
         _advance_to_player(state)
         return state
@@ -7783,6 +7823,7 @@ def healing_received_multiplier(state: Combat, target_id: str = "player") -> Dec
         multiplier *= max(D(0), D(1) - D("0.05") * burn_stacks)
     if target.passives:
         multiplier *= D(1) + _passive(state, target, passives.VIGOR_DA_CARNE)
+        multiplier *= D(1) + _passive(state, target, passives.SET_ESTANDARTE_2)
     return multiplier
 
 

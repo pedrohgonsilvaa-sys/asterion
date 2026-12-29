@@ -113,14 +113,14 @@ def test_mission_item_has_no_second_passive():
 def test_same_passive_twice_does_not_add_up():
     class Item:
         def __init__(self, rarity):
-            self.passive, self.rarity = ip.ALGOZ, rarity
+            self.passive, self.rarity, self.set_key = ip.ALGOZ, rarity, None
 
     assert ip.active_passives([Item("Lendário"), Item("Mítico")]) == {ip.ALGOZ: D("0.09")}
 
 
 def test_text_shows_the_number_of_the_rarity():
     assert ip.passive_line(ip.SEDE, "Mítico") == (
-        "Sede: Você recupera 4,5% do dano que seus golpes causam."
+        "Você recupera 4,5% do dano que seus golpes causam."
     )
     assert "3%" in ip.passive_line(ip.FIO_PRECISO, "Lendário")
     assert "40%" not in ip.passive_line(ip.CONTRAGOLPE, "Épico")

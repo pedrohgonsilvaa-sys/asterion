@@ -16,6 +16,7 @@ from asterion.bot.item_lines import (
     component_stat,
     equipment_name,
     rarity_emoji,
+    set_block,
     stat_parts,
 )
 from asterion.bot.item_lines import (
@@ -245,6 +246,8 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
         parts.append(f"🌟 {escape(item.special_line)}")
     if item.passive_line:
         parts.append(f"🌟 {escape(item.passive_line)}")
+    if item.set_key:
+        parts.append(set_block(item.set_key))
     for rune in item.runes:
         family = str(rune.get("family") or "")
         attributes = rune_attributes(family, rune.get("grade"))
