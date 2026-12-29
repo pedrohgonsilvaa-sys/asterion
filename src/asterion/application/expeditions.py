@@ -390,7 +390,7 @@ class ExpeditionService(ExpeditionFights):
         expedition.result = result.value
         route = self._by_id.get(expedition.route_id)
         if route is None or route.boss is None:
-            self._complete(session, guild, expedition, now)
+            await self._complete(session, guild, expedition, now)
             return []
         expedition.status = "boss"
         await self._community_notice(session, "found", expedition.id)

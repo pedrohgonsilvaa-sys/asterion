@@ -236,7 +236,7 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     screen = await client.say(alpha, "AUR")
     screen = await client.click(alpha, _button(screen, "✅ Confirmar"))
     assert "🌌 <b>[AUR] Brasa</b>" in screen.text
-    assert (await client.service.my_guild(alpha)).treasury_crowns == 33_800  # sem puxada para Obra
+    assert (await client.service.my_guild(alpha)).treasury_crowns == 34_300  # sem puxada para Obra
 
     # Dissolution is blocked while another member stays.
     screen = await client.click(alpha, f"guild:diss:{gid}")

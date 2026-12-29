@@ -11,7 +11,7 @@ from html import escape
 from asterion.application.pvp import RankingView
 from asterion.application.ranking import GuildBoardView, LevelBoardView
 from asterion.bot.creation_ui import RACE_CONTENT, Screen
-from asterion.bot.guilds_ui import pack
+from asterion.bot.guilds_ui import coins, pack
 from asterion.bot.ui_format import (
     back_home,
     blocks,
@@ -29,6 +29,7 @@ from asterion.bot.ui_format import (
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL, RACE_LABEL
 from asterion.domain.arena import PLACEMENT_MATCHES
 from asterion.domain.creation import CLASSES, RACES
+from asterion.domain.guild_honor import level_for
 
 IMAGE = "menu.classificacao"
 ROOT_TITLE = "🏆 Classificação"
@@ -345,6 +346,7 @@ def render_guild_board(view: GuildBoardView) -> Screen:
     for row in view.rows:
         listing.append(
             f"{_name_line(row.position, row.symbol, row.name, row.tag)}\n"
+            f"🎖️ {mono(f'Nível {level_for(row.honor)} · {coins(row.honor)} Honra')}\n"
             f"👥 {mono(_plural(row.member_count, 'Membro', 'Membros'))}\n"
             f"🏆 {mono(_plural(row.wins, 'Vitória', 'Vitórias'))}\n"
             f"🤝 {mono(_plural(row.draws, 'Empate', 'Empates'))}\n"
