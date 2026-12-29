@@ -657,7 +657,7 @@ def _ranking_blocks(rankings: Sequence[RankingLine]) -> list[str]:
         blocks.append(_CATEGORY[category])
         blocks.append(
             "\n".join(
-                f"{_MEDALS.get(line.position, '🏅')} "
+                f"{_MEDALS.get(line.position, '🏅')} {class_emoji(line.character_class)} "
                 f"<b>{escape(tagged_label(line.guild_tag, line.name))}</b> · "
                 f"<code>{_fmt(line.value)}</code>"
                 for line in entries
