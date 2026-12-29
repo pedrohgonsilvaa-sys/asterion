@@ -129,6 +129,7 @@ CONSUMABLE_FAMILIES = (
     cons.ConsumableFamily.PURITY,
     cons.ConsumableFamily.FURY,
     cons.ConsumableFamily.LAST_BREATH,
+    cons.ConsumableFamily.GRAND,
     cons.ConsumableFamily.OIL,
     cons.ConsumableFamily.BOMB,
     cons.ConsumableFamily.GUARD_BREAK,
@@ -1166,7 +1167,7 @@ class FlageloService:
             participant.hp is None or participant.hp >= character.max_hp
         ):
             raise FlageloError("consumable_useless")
-        if item.family is cons.ConsumableFamily.LAST_BREATH and (
+        if item.has(cons.ConsumableFamily.LAST_BREATH) and (
             participant.hp is None
             or participant.hp >= character.max_hp * cons.LAST_BREATH_BELOW
         ):

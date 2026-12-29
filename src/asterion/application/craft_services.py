@@ -36,6 +36,7 @@ from asterion.application.crafting import (
     CraftingRejected,
     CraftingService,
     IngredientPreview,
+    signature,
 )
 from asterion.application.guild_works import character_work_levels
 from asterion.application.item_escrow import require_trading_character
@@ -58,6 +59,7 @@ from asterion.domain.market import (
 from asterion.domain.professions import (
     PROFESSION_BY_ID,
     RecipeDefinition,
+    basics_saved,
     canonical_recipe,
     recipes_for,
 )
@@ -642,9 +644,19 @@ class CraftServiceService:
 
         client.crowns -= total
         material_rows = await self.crafting._material_rows(session, client.id, lock=True)
-        await self.crafting._consume_materials(session, material_rows, view.ingredients)
+        saved = basics_saved(view.profession_level or 0, order.seed)
+        await self.crafting._consume_materials(
+            session, material_rows, view.ingredients, basics_saved=saved
+        )
         # Output, byproducts and leftovers all belong to the client (§27.3).
-        output = await self.crafting._materialize_and_deliver(session, client, recipe, order, view)
+        output = await self.crafting._materialize_and_deliver(
+            session,
+            client,
+            recipe,
+            order,
+            view,
+            crafted_by=signature(artisan.name, view.profession_level or 0),
+        )
         progress = await self.crafting.professions.progress_after_craft(
             session, artisan, recipe.profession_id, recipe.required_level, recipe.grade
         )
@@ -657,6 +669,7 @@ class CraftServiceService:
             "recipe_cost": order.recipe_cost,
             "item_level": order.item_level,
             "result_bound": view.result_bound,
+            "basics_saved": saved,
             "pxp_gained": progress[2] if progress is not None else 0,
             "ingredients": [
                 {

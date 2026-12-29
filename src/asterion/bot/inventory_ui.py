@@ -22,9 +22,9 @@ from asterion.bot.ui_format import (
 from asterion.domain.consumables import grade_label
 from asterion.domain.equipment_modifications import (
     EquipmentModificationError,
-    displayed_potency,
     enchantment_potency_for,
-    rune_potency_by_attribute,
+    rune_attributes,
+    rune_potency_for,
 )
 from asterion.domain.item_descriptions import (
     consumable_origin,
@@ -37,6 +37,7 @@ from asterion.domain.item_names import (
     is_enchantment_name,
     material_emoji,
     rune_attribute,
+    rune_family_of,
 )
 from asterion.domain.recipe_items import TITLE_PREFIX, is_recipe_item_title
 
@@ -112,6 +113,11 @@ SLOT_LABEL = {
 }
 
 MATERIAL_META = {
+    "material.oficio.liga_temperada": ("🔩", "Componente de Ofício"),
+    "material.oficio.tira_curtida": ("🎗️", "Componente de Ofício"),
+    "material.oficio.vidro_lapidado": ("🔍", "Componente de Ofício"),
+    "material.oficio.selo_runico": ("🔖", "Componente de Ofício"),
+    "material.oficio.banho_alquimico": ("🛁", "Componente de Ofício"),
     "material.confins.ferro_baliza": ("⛏️", "Metal · Grau VI"),
     "material.confins.couro_marcha": ("🐾", "Couro · Grau VI"),
     "material.confins.musgo_limiar": ("🌿", "Reagente · Grau VI"),
@@ -648,23 +654,33 @@ def render_pending(view: InventoryView, page: int = 0) -> Screen:
 
 
 def rune_effect_line(entry: InventoryEntry) -> str | None:
-    """``⚔️ ATQ · +0,45%``: o valor da raridade da própria Runa (v1.4)."""
+    """``⚔️ ATQ · +0,45%``: o valor da raridade da própria Runa (v1.4); Runa Dupla, duas linhas."""
     from asterion.bot.item_lines import COMPONENT_STATS, rarity_name
 
     attribute = rune_attribute(entry.title)
     shown = rarity_name(entry.rarity) or ""
-    rarity = {"Raro": "Rara", "Épico": "Épica", "Lendário": "Lendária"}.get(shown)
+    rarity = {
+        "Comum": "Comum", "Raro": "Rara", "Épico": "Épica",
+        "Lendário": "Lendária", "Mítico": "Mítica",
+    }.get(shown)
     if attribute is None or rarity is None or not entry.grade:
         return None
     try:
         if is_enchantment_name(entry.title):
+            attributes = [attribute]
             potency = enchantment_potency_for(entry.title, shown, int(entry.grade))
         else:
-            potency = rune_potency_by_attribute(attribute, rarity, int(entry.grade))
+            family = rune_family_of(entry.title, int(entry.grade))
+            if family is None:
+                return None
+            attributes = rune_attributes(family, int(entry.grade))
+            potency = rune_potency_for(family, rarity, int(entry.grade))
     except (EquipmentModificationError, ValueError):
         return None
-    icon, label = COMPONENT_STATS.get(attribute, ("✨", attribute))
-    return _field(icon, label, "+" + _display_potency(displayed_potency(attribute, potency)))
+    return "\n".join(
+        _field(*COMPONENT_STATS.get(name, ("✨", name)), "+" + _display_potency(value))
+        for name, value in zip(attributes, potency.split(" + "), strict=True)
+    )
 
 
 def _recipe_detail_lines(entry: InventoryEntry) -> list[str]:

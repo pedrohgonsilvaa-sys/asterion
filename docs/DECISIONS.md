@@ -243,3 +243,22 @@ Escolhas de implementação da etapa 2:
 - A migração `20261228_0092` só cria colunas.
 
 **Substitui:** 1 Poção de Vigor por dia (GDD v1.8.0 §17), que vira o começo do Odre.
+
+**Etapa 3, programada em 2026-12-28:** Ofícios até o 30, componentes, venda livre, Runas e Encantamentos. Números aprovados pelo autor, que a proposta não trazia:
+
+- Componente: 10 materiais básicos e 2 Catalisadores da Região, com taxa de 13, 20, 28, 35, 43 e 50 Coroas da Região 1 à 6. É o mesmo item em qualquer Região, pode ser vendido entre jogadores e a loja NPC não compra.
+- Runa no Grau VI: Comum 3 essências, 1 metal e 20 Coroas; Mítica 14 essências, 6 metais, 4 Catalisadores, 14 Pós de Têmpera e 200 Coroas. Encantamento no Grau VI: Comum 2 essências, 1 metal e 14 Coroas; Mítico 12 essências, 4 metais, 4 Catalisadores, 5 Pós e 140 Coroas. Raro, Épico e Lendário seguem o GDD §49. Graus menores pagam taxa menor, pela regra que já valia.
+- Runa Dupla (Mestria do Artífice): 1 Runa Mítica, 1 Runa Épica do mesmo Grau, 1 Banho Alquímico e a taxa de uma Runa Mítica. O segundo atributo vale metade.
+- Grande Mistura (Mestria do Alquimista): 2 misturas prontas da mesma Região, 1 Vidro Lapidado e 25 a 100 Coroas. Cada mistura age com 75% da força, e só 1 cabe no cinto.
+
+Escolhas de implementação da etapa 3:
+
+- Não há migração. Runas e Encantamentos já guardados passam a usar a tabela nova, porque o valor sai da tabela e não do texto gravado no item.
+- Não existe Grande Mistura de Guerra com Fúria: só uma mistura de ataque ou defesa age por vez.
+- As receitas de Mestria só aparecem na lista quando o jogador é nível 30 e tem os ingredientes na bolsa. Componentes e Mestria não entram nos Serviços de fabricação.
+- "Feito por" aparece só em equipamentos, não em Runas nem em frascos.
+- As Mestrias do Ferreiro, do Curteiro e do Joalheiro dependem de elevar raridade e das passivas, e ficam para a etapa 4.
+- Chefes medidos antes (Runas e Encantamentos Épicos) e depois (Míticos), com 12 lutas por caso, cinto do nível e misturas de vida: a vitória média mudou no máximo 3 pontos em covis, Juramento e Expedição. Nenhum Chefe foi ajustado. No PvP, as lutas ficaram cerca de 1 rodada mais longas nos níveis 45 e 60.
+- Ofício 30 para um jogador ativo (40 lutas por dia, 6 dias por semana): de 54 a 101 dias usando metade dos materiais e das Coroas do dia, e de 74 a 167 dias usando um quarto (`scripts/sim_oficios.py`). O Joalheiro é o mais lento e o Artífice, o mais rápido.
+
+**Substitui:** os níveis de Ofício 10, 16 e 26 (GDD §49), que viram 12, 22 e 28; "item feito com material vinculado sai vinculado" e o vínculo dos equipamentos de Flagelo fabricados (decisão de 2026-11-25), porque tudo o que é fabricado sai livre para venda; e o arredondamento de 0,25 com a dobra de Crítico e Penetração nas Runas e nos Encantamentos.

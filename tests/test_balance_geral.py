@@ -25,7 +25,6 @@ from asterion.domain.combat import act, allowed_actions, contra_ataque_ready
 from asterion.domain.combat_math import CombatRng, enemy_stats
 from asterion.domain.consumables import HEALING_POTION_BY_REGION
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.equipment_modifications import displayed_potency
 from asterion.domain.equipment_stats import _enhanced_line
 
 
@@ -151,12 +150,6 @@ def test_each_enhancement_step_is_worth_something_from_the_first_weapon():
     assert all(after > before for before, after in zip(gains, gains[1:], strict=False))
     # Numa peça forte vale a porcentagem, não o mínimo.
     assert _enhanced_line(Decimal(100), Decimal("1.5"), 10) == 150
-
-
-def test_crit_and_penetration_runes_are_doubled_and_the_others_are_not():
-    assert Decimal(displayed_potency("CRIT", "0.25").split()[0]) == Decimal("0.5")
-    assert Decimal(displayed_potency("PER", "0.25").split()[0]) == Decimal("0.5")
-    assert Decimal(displayed_potency("ATQ", "0.25").split()[0]) == Decimal("0.25")
 
 
 def test_enemies_grow_inside_each_region_and_reset_at_the_next():

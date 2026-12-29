@@ -28,6 +28,7 @@ from asterion.domain.consumables import (
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment import assignment_for_item_slot
 from asterion.domain.item_names import is_enchantment_name, rune_title
+from asterion.domain.professions import COMPONENT_NAMES
 from asterion.domain.recipe_items import is_recipe_item_family
 from asterion.infrastructure.db.models import (
     BlockedDelivery,
@@ -125,6 +126,7 @@ MATERIAL_LABELS = {
     "material.nareth.nucleo_galerias_meridiano": "Agulha Cega",
     "material.nareth.nucleo_observatorio_afundado": "Lente Submersa",
     "material.special.altos.core.bastilha_profunda": "Chave Funda",
+    **COMPONENT_NAMES,
 }
 
 @dataclass(frozen=True)

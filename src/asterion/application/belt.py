@@ -34,6 +34,7 @@ from asterion.domain.combat import (
 )
 from asterion.domain.consumables import (
     CONSUMABLE_CATALOG,
+    GRAND_BELT_LIMIT,
     ConsumableFamily,
     definition,
     usable_at,
@@ -323,6 +324,16 @@ class BeltService:
             if target > row.belt_target:
                 if character.level < item.required_level:
                     raise BeltError("level")
+                if item.family is ConsumableFamily.GRAND:
+                    grand = target + sum(
+                        r.belt_target
+                        for r in rows
+                        if r is not row
+                        and (other := definition(r.consumable_id)) is not None
+                        and other.family is ConsumableFamily.GRAND
+                    )
+                    if grand > GRAND_BELT_LIMIT:
+                        raise BeltError("grand")
                 others = sum(r.belt_target for r in rows if r is not row)
                 if others + target > character.belt_slots:
                     raise BeltError("full")

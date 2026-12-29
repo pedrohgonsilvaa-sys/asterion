@@ -607,18 +607,30 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Abandonar um Ofício zera o nível dele; as Receitas já descobertas continuam "
              "suas, mas só servem quando o Ofício voltar a estar ativo."),
             ("📈 Experiência",
-             "Cada fabricação dá PXP, a experiência de Ofício: 80 mais 20 vezes o nível "
+             "Cada fabricação dá PXP, a experiência de Ofício: 8 mais 2 vezes o nível "
              "exigido pela Receita. Receita um Grau abaixo do seu rende metade, dois abaixo "
-             "rende 20% e três ou mais não rendem. Subir ao Nv. 15 pede 8.540 PXP no total, "
-             "e ao Nv. 30, 54.300."),
+             "rende 20% e três ou mais não rendem. Subir ao Nv. 15 pede 861 PXP no total, "
+             "e ao Nv. 30, 5.445."),
+            ("🏅 Do Nv. 16 ao 30",
+             "Todo Ofício ganha: no 16, fabrica um componente que outro Ofício usa; no 18, "
+             "10% de chance de não gastar os materiais básicos; no 20, taxa em Coroas 10% "
+             "menor; no 22, itens Lendários; no 25, o equipamento mostra Feito por e o seu "
+             "nome; no 28, itens Míticos. No 30, o Artífice faz a Runa Dupla e o Alquimista, "
+             "a Grande Mistura."),
+            ("🔩 Componentes",
+             "Receita de Ofício 18 ou mais pede 1 componente. O Ferreiro faz Liga Temperada "
+             "para o Joalheiro; o Joalheiro, Vidro Lapidado para o Alquimista; o Alquimista, "
+             "Banho Alquímico para o Artífice; o Artífice, Selo Rúnico para o Curteiro; o "
+             "Curteiro, Tira Curtida para o Ferreiro."),
         ),
         (
             ("🧪 Fabricar",
              "Fabricar é imediato, sem espera. Primeiro vem a prévia, que mostra os "
-             "materiais gastos e o vínculo do resultado; depois você confirma, e a partir "
+             "materiais gastos; depois você confirma, e a partir "
              "daí a fabricação aconteceu. Em local seguro, os materiais saem do Inventário e"
              " do Armazém. O equipamento sai sempre +0, sem chance de falha, e o nível dele "
-             "acompanha o seu, dentro da faixa do Grau da Receita."),
+             "acompanha o seu, dentro da faixa do Grau da Receita. O que você fabrica sai "
+             "livre para venda, mesmo com material vinculado."),
             ("📜 Receitas",
              "Receitas vêm de progresso, exploração, Chefes, Masmorras, eventos e Crônicas. "
              "Conhecer uma Receita não exige o Ofício, mas usá-la exige Ofício ativo e "
@@ -627,8 +639,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("💰 Custo",
              "Além dos materiais, a fabricação cobra uma taxa em Coroas, que cresce com o "
              "seu nível, o espaço do item e a raridade; nas Receitas de Grau I, a taxa de "
-             "Comum e Raro é menor. Comum, Raro, Épico e Lendário "
-             "exigem, respectivamente, nível de Ofício 1, 5, 10 e 16."),
+             "Comum e Raro é menor. Comum, Raro, Épico, Lendário "
+             "e Mítico exigem, respectivamente, nível de Ofício 1, 5, 12, 22 e 28."),
             ("🛠️ Serviços",
              "Um Serviço é a sua Receita vendida como trabalho, na sua Loja (ver a página "
              "Mercado). O cliente traz os materiais e paga o preço; você ganha as Coroas e a"
@@ -821,12 +833,12 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Região e 1 Fragmento do Flagelo. O ranking premia os 3 melhores em Ofensivo, "
              "Defensivo e Suporte: o 1º recebe 3 Fragmentos e 3 materiais, o 2º 2 e 2, o 3º "
              "1 e 1. Cada morte pode revelar uma Receita do Flagelo (10% de chance, no "
-             "máximo uma por morte), e os equipamentos dessas Receitas são vinculados ao "
-             "Adquirir."),
+             "máximo uma por morte), e os equipamentos dessas Receitas saem livres para "
+             "venda. O equipamento que cai do Flagelo é vinculado ao Adquirir."),
             ("💠 Raridade",
              "O equipamento que cai sai Raro (20%), Épico (60%), Lendário (19%) ou Mítico (1%). "
-             "A Receita do Flagelo fabrica Épico, Lendário (Ofício Nv. 16) e Mítico (Ofício "
-             "Nv. 26). Peça de peito não tem versão Mítica."),
+             "A Receita do Flagelo fabrica Épico, Lendário (Ofício Nv. 22) e Mítico (Ofício "
+             "Nv. 28). Peça de peito não tem versão Mítica."),
         ),
         (
             ("🕳️ Ruptura do Véu",

@@ -33,6 +33,7 @@ from asterion.domain.engagement import supply_for
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
+    component_potency,
     dismantle_quantities,
     effective_enchantment_potency,
     enchantment_compatible,
@@ -1035,7 +1036,10 @@ class EquipmentModificationService:
             "family": row.family,
             "rarity": row.rarity,
             "grade": row.grade,
-            "potency": row.potency,
+            "potency": component_potency(
+                {"family": row.family, "rarity": row.rarity, "grade": row.grade,
+                 "potency": row.potency}
+            ),
             "bound": row.bound,
             "quantity": row.quantity,
         }
@@ -1044,7 +1048,7 @@ class EquipmentModificationService:
     def _same_rune(old: dict[str, Any], new: dict[str, Any]) -> bool:
         return all(
             old.get(key) == new.get(key)
-            for key in ("family", "rarity", "grade", "potency", "bound")
+            for key in ("family", "rarity", "grade", "bound")
         )
 
     async def _rune_return_fits(
@@ -1099,8 +1103,6 @@ class EquipmentModificationService:
                 )
             )
         else:
-            if stack.potency != rune["potency"]:
-                raise EquipmentModificationRejected("RUNE_IDENTITY")
             stack.quantity += 1
 
     @staticmethod

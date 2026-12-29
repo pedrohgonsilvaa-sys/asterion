@@ -2159,6 +2159,7 @@ _SELF_FAMILIES = frozenset(
         ConsumableFamily.FURY,
         ConsumableFamily.LAST_BREATH,
         ConsumableFamily.OIL,
+        ConsumableFamily.GRAND,
     }
 )
 # Arremessáveis: basta escolher o inimigo (o Dissipador pede também o efeito).
@@ -7717,6 +7718,10 @@ def combat_consumable_usable(
             and effect_id is None
             and target_id in {None, actor_key}
         )
+    if item.family == ConsumableFamily.GRAND and item.has(ConsumableFamily.LAST_BREATH):
+        # O frasco inteiro segue a regra do Último Fôlego.
+        if actor.hp >= actor.stats.hp * LAST_BREATH_BELOW:
+            return False
     if item.family == ConsumableFamily.LAST_BREATH:
         return (
             actor.hp < actor.stats.hp * LAST_BREATH_BELOW
@@ -7908,6 +7913,38 @@ def _apply_consumable(
     """Apply the flask's effect to ``state``; ``None`` when nothing could be done."""
     item = definition(item_id)
     assert item is not None
+    if not item.parts:
+        return _apply_flask(state, item, actor_key, target_id, effect_id)
+    # Grande Mistura: as duas partes, uma depois da outra, contadas num evento só.
+    merged: dict | None = None
+    for part in item.parts:
+        chosen = None
+        if part.family == ConsumableFamily.PURITY:
+            # Sem escolha: sai o primeiro efeito negativo removível, se houver.
+            options = consumable_effect_options(state, part.id, target_id=actor_key)
+            if not options:
+                continue
+            chosen = options[0][0]
+        outcome = _apply_flask(state, part, actor_key, None, chosen)
+        if outcome is None:
+            continue
+        if merged is None:
+            merged = outcome
+            continue
+        merged["healed"] += outcome["healed"]
+        for key in ("effect_id", "barrier_value", "barrier_source", "barrier_duration"):
+            merged[key] = merged[key] or outcome[key]
+    return merged
+
+
+def _apply_flask(
+    state: Combat,
+    item: ConsumableDefinition,
+    actor_key: str,
+    target_id: str | None,
+    effect_id: str | None,
+) -> dict | None:
+    """O efeito de um frasco simples, ou de uma das partes da Grande Mistura."""
     player = state.fighters[actor_key]
     resolved_target = target_id or actor_key
     healed = D(0)
@@ -7961,7 +7998,7 @@ def _apply_consumable(
             effect_name, blocked = chosen.id, f"stat:{chosen.stat}"
         player.path_state[IMMUNITY_KEY] = {
             "kind": blocked,
-            "remaining": MIXTURE_TURNS,
+            "remaining": item.mixture_turns,
             "applied_opportunity": player.opportunity,
         }
     elif item.family in {ConsumableFamily.WAR, ConsumableFamily.FURY}:

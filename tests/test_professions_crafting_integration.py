@@ -445,7 +445,7 @@ async def test_equipment_craft_uses_previewed_stacks_and_is_idempotent(database)
     assert preview is not None
     assert preview.item_level == 10
     assert preview.crown_cost == 8
-    assert preview.result_bound is True
+    assert preview.result_bound is False  # o fabricado sai livre
     assert all(item.required == item.owned for item in preview.ingredients)
 
     committed = await service.commit(actor, preview.receipt_id)
@@ -478,7 +478,7 @@ async def test_equipment_craft_uses_previewed_stacks_and_is_idempotent(database)
         assert character.crowns == 4992
         assert equipment.item_name == "Espada do Ocaso"
         assert equipment.slot == "Principal" and equipment.item_level == 10
-        assert equipment.bound is True
+        assert equipment.bound is False
         assert not mats
         assert receipt.status == "committed"
         assert (profession.level, profession.pxp) == (1, 10)

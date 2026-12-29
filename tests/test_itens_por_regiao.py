@@ -26,6 +26,7 @@ from asterion.domain.professions import (
     RECIPE_BY_ID,
     RECIPE_DEFINITIONS,
     equipment_profession,
+    is_mastery,
     recipe_materials,
 )
 from asterion.domain.region_passage import REGION_NAMES
@@ -112,9 +113,13 @@ def test_old_recipe_ids_still_exist_and_keep_their_button_position():
 @pytest.mark.parametrize("grade", range(1, 7))
 def test_every_region_has_eight_runes_enchantments_and_healing_potion(grade):
     families = rune_names_by_family(grade)
-    runes = [r for r in ACTIVE if r.output_kind == "rune" and r.grade == grade]
+    runes = [
+        r
+        for r in ACTIVE
+        if r.output_kind == "rune" and r.grade == grade and not is_mastery(r)
+    ]
     assert {r.output_family for r in runes} == set(families)
-    assert len(runes) == 16
+    assert len(runes) == 8 * 5  # do Comum ao Mítico
     for family, (attribute, _name) in families.items():
         assert rune_family_attribute(family, grade) == attribute
         assert rune_potency_for(family, "Épica", grade)
@@ -156,7 +161,7 @@ def test_recipe_filter_keeps_old_buttons_and_adds_region_and_rarity():
     assert parse_recipe_filter("0") == RecipeFilter("0")
     assert str(parse_recipe_filter("0g3r1")) == "0g3r1"
     assert filter_label("0g3r1") == "Ferreiro · Planícies de Nareth · Raro"
-    for broken in ("", "9", "0g7", "0r3", "abc", "0g3r1x"):
+    for broken in ("", "9", "0g7", "0r5", "abc", "0g3r1x"):
         assert parse_recipe_filter(broken) is None
     chosen = parse_recipe_filter("0g3r1")
     assert sum(chosen.accepts(r) for r in ACTIVE if regional_template(r.output_id)) == 28

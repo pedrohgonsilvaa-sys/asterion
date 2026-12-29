@@ -14,6 +14,7 @@ from asterion.domain.professions import (
     RESIDUE,
     ProfessionSlot,
     apply_profession_pxp,
+    is_mastery,
     profession_change_cost,
     profession_grade,
     recipe_crown_cost,
@@ -47,11 +48,17 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
     consumables = [
         recipe for recipe in RECIPE_DEFINITIONS if recipe.output_kind == "consumable"
     ]
-    assert len(consumables) == len(CONSUMABLE_CATALOG) == 138
-    runes = [recipe for recipe in RECIPE_DEFINITIONS if recipe.output_kind == "rune"]
-    assert len(runes) == 96
-    assert {recipe.rarity for recipe in runes} == {"Rara", "Épica"}
-    assert {recipe.required_level for recipe in runes} == {5, 10, 12, 15}
+    assert len(consumables) == len(CONSUMABLE_CATALOG) == 222
+    runes = [
+        recipe
+        for recipe in RECIPE_DEFINITIONS
+        if recipe.output_kind == "rune" and not is_mastery(recipe)
+    ]
+    assert len(runes) == 8 * 6 * 5
+    assert {recipe.rarity for recipe in runes} == {
+        "Comum", "Rara", "Épica", "Lendária", "Mítica"
+    }
+    assert {recipe.required_level for recipe in runes if recipe.grade == 1} == {1, 5, 12, 22, 28}
     assert len(
         [
             recipe
@@ -74,7 +81,7 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
     assert matriarch.unlock_id == "recipe.vde.matriarca.seiva"
     assert (matriarch.profession_id, matriarch.required_level, matriarch.grade) == (
         "artificer",
-        10,
+        12,
         2,
     )
     assert (matriarch.output_kind, matriarch.output_id, matriarch.rarity) == (
@@ -181,5 +188,5 @@ def test_normal_recipes_use_expected_requirements_and_recipe_pxp_levels():
         for item in RECIPE_DEFINITIONS
         if item.recipe_id == "recipe.tdo.blacksmith.walker_weapon.epico"
     )
-    assert (common.required_level, rare.required_level, epic.required_level) == (1, 5, 10)
+    assert (common.required_level, rare.required_level, epic.required_level) == (1, 5, 12)
     assert Decimal("0.70") == common.primary_ratio

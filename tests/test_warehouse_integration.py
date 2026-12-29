@@ -731,7 +731,7 @@ def _rune(model, character_id, *, quantity=4, potency="Menor", bound=True, row_i
         id=row_id or uuid4(),
         character_id=character_id,
         family="Brasa",
-        rarity="Raro",
+        rarity="Rara",
         grade=2,
         potency=potency,
         quantity=quantity,
@@ -914,7 +914,7 @@ async def test_rune_round_trip_preserves_every_economic_property(database):
         row = await session.get(RuneStack, stack_id)
         assert (row.family, row.rarity, row.grade, row.potency, row.quantity, row.bound) == (
             "Brasa",
-            "Raro",
+            "Rara",
             2,
             "Menor",
             4,
@@ -923,7 +923,7 @@ async def test_rune_round_trip_preserves_every_economic_property(database):
 
 
 @pytest.mark.asyncio
-async def test_rune_withdraw_merges_only_identical_stacks(database):
+async def test_rune_withdraw_merges_stacks_even_with_an_old_stored_value(database):
     actor, _ = await _seed_road(database, 781026)
     sessions = database[1]
     character_id = await _character_id(sessions, actor)
@@ -953,15 +953,14 @@ async def test_rune_withdraw_merges_only_identical_stacks(database):
 
     assert (await _move(service, actor, "withdraw", "rune", same_id)).status == "COMMITTED"
     assert (await _move(service, actor, "withdraw", "rune", other_bind_id)).status == "COMMITTED"
-    with pytest.raises(WarehouseRejected) as rejected:
-        await service.prepare_transfer(actor, "withdraw", "rune", other_potency_id)
-    assert rejected.value.code == "STACK_CONFLICT"
+    # O valor sai da tabela: o texto antigo gravado não separa mais as pilhas.
+    assert (await _move(service, actor, "withdraw", "rune", other_potency_id)).status == "COMMITTED"
 
     async with sessions() as session:
-        assert (await session.get(RuneStack, inventory_id)).quantity == 5
+        assert (await session.get(RuneStack, inventory_id)).quantity == 6
         separate = await session.get(RuneStack, other_bind_id)
         assert (separate.quantity, separate.bound) == (1, False)
-        assert (await session.get(WarehouseRuneStack, other_potency_id)).quantity == 1
+        assert await session.get(WarehouseRuneStack, other_potency_id) is None
 
 
 @pytest.mark.asyncio
@@ -1346,7 +1345,7 @@ async def test_partial_withdraw_unlocks_a_consumable_stack_near_the_limit(databa
 
 
 @pytest.mark.asyncio
-async def test_rune_deposit_keeps_different_potency_in_a_separate_stack(database):
+async def test_rune_deposit_ignores_an_old_stored_value(database):
     actor, _ = await _seed_road(database, 781045)
     sessions = database[1]
     character_id = await _character_id(sessions, actor)
@@ -1370,8 +1369,9 @@ async def test_rune_deposit_keeps_different_potency_in_a_separate_stack(database
     assert (await _partial(service, actor, "deposit", "rune", source_id, 5)).status == "COMMITTED"
     async with sessions() as session:
         assert (await session.get(RuneStack, source_id)).quantity == 1
-        assert (await session.get(WarehouseRuneStack, same_id)).quantity == 7
-        assert (await session.get(WarehouseRuneStack, other_id)).quantity == 1
+        same = await session.get(WarehouseRuneStack, same_id)
+        other = await session.get(WarehouseRuneStack, other_id)
+        assert same.quantity + other.quantity == 2 + 1 + 5  # nenhuma pilha nova
 
 
 @pytest.mark.asyncio

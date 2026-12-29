@@ -14,7 +14,6 @@ from asterion.bot.ui_format import mono, roman
 from asterion.domain.consumables import CONSUMABLE_CATALOG, percent
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
-from asterion.domain.equipment_modifications import displayed_potency
 from asterion.domain.equipment_stats import (
     EquipmentStatContribution,
     equipment_stat_contribution,
@@ -81,8 +80,8 @@ CONSUMABLE_SUMMARY = {
     "blood_stone": ("❤️", "Cura {heal} HP e Barreira {barrier} · 2T"),
     "dew": ("💧", "Cura {regeneration} HP por turno · 3T"),
     "war": ("⚔️", "+{attack} ATQ e DEF · 3T"),
-    "purity": ("✨", "Remove 1 Efeito Negativo e impede o tipo · 3T"),
-    "fury": ("⚔️", "+{attack} ATQ e -15% DEF · 3T"),
+    "purity": ("✨", "Remove 1 Efeito Negativo e impede o tipo · {turns}T"),
+    "fury": ("⚔️", "+{attack} ATQ e -{defense} DEF · 3T"),
     "last_breath": ("❤️", "Cura {heal} HP, só abaixo de 30%"),
     "oil": ("{dot_emoji}", "{dot} nos próximos 3 golpes"),
     "bomb": ("{dot_emoji}", "50% do ATQ e 2 de {dot} no inimigo"),
@@ -191,10 +190,6 @@ def contribution_from_payload(
 def component_stat(attribute: str, potency: str) -> str:
     """``("PER", "2.00 p.p.")`` → ``🎯 `+2% Precisão` ``."""
     icon, label = COMPONENT_STATS.get(attribute, ("✨", attribute))
-    try:
-        potency = displayed_potency(attribute, potency)
-    except ArithmeticError:
-        return ""
     amount = potency.replace("p.p.", "").replace("%", "").strip()
     try:
         amount = decimal_text(Decimal(amount))
@@ -210,8 +205,12 @@ def _consumable_id(entry: Any) -> str:
 def consumable_effect(item_id: str) -> tuple[str, str]:
     """``(emoji, efeito em uma linha)`` do Consumível, com os números do próprio item."""
     definition = consumable_definition(item_id)
-    if definition is None:
-        return "", ""
+    return ("", "") if definition is None else _definition_effect(definition)
+
+
+def _definition_effect(definition) -> tuple[str, str]:
+    if definition.parts:
+        return "🌟", " · ".join(_definition_effect(part)[1] for part in definition.parts)
     emoji, text = CONSUMABLE_SUMMARY.get(definition.family.value, ("🧪", "Consumível"))
     text = text.format(
         heal=percent(definition.heal_fraction),
@@ -220,6 +219,8 @@ def consumable_effect(item_id: str) -> tuple[str, str]:
         wards=definition.ward_charges,
         regeneration=percent(definition.regeneration_fraction),
         attack=percent(definition.attack_bonus),
+        defense=percent(-definition.defense_change),
+        turns=definition.mixture_turns,
         dot=DOT_NAMES.get(definition.dot_kind or "", ""),
         step=definition.step,
     )

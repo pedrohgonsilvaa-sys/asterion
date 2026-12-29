@@ -20,6 +20,7 @@ from asterion.domain.professions import (
     PROFESSION_BY_ID,
     PROFESSION_IDS,
     ProfessionSlot,
+    profession_perks,
     slot_cap,
 )
 
@@ -416,6 +417,17 @@ def _progress_lines(progress: ProfessionProgress) -> str:
     )
 
 
+def _perk_lines(progress: ProfessionProgress, *, primary: bool) -> tuple[str, ...]:
+    """Vantagens do Ofício Principal, do nível 16 ao 30: as que já valem e as que faltam."""
+    if not primary:
+        return ()
+    rows = [
+        f"{'✅' if progress.level >= level else '🔒'} <b>Nv. {level}</b> · {escape(text)}"
+        for level, text in profession_perks(progress.profession_id)
+    ]
+    return ("🏅 <b>Vantagens do Ofício</b>\n" + "\n".join(rows),)
+
+
 def render_owned_detail(progress: ProfessionProgress, *, primary: bool) -> Screen:
     """Tela do Ofício (molde da Forja): narração curta, Nível, XP e Criar.
 
@@ -433,6 +445,7 @@ def render_owned_detail(progress: ProfessionProgress, *, primary: bool) -> Scree
             f"{item.emoji} <b>{escape(item.name)}</b>",
             _line(WORKBENCH_TEXT[profession_id]),
             _progress_lines(progress),
+            *_perk_lines(progress, primary=primary),
         )
     )
     image = FORGE_IMAGE if profession_id in FORGE_PROFESSIONS else CHARACTER_IMAGE

@@ -306,7 +306,7 @@ def test_sanctuary_family_codex_and_recipe_are_canonical():
     recipe = RECIPE_BY_ID[family.recipe_unlock]
     assert (recipe.profession_id, recipe.required_level, recipe.output_slot) == (
         "blacksmith",
-        10,
+        12,
         "Secundária",
     )
     assert (recipe.grade, recipe.rarity, recipe.sw, recipe.fixed_crown_cost) == (
