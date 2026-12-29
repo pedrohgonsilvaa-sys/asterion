@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import String, case, cast, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.progression import level_xp
@@ -24,6 +24,8 @@ from asterion.domain.guilds import (
 )
 from asterion.infrastructure.db.models import (
     Character,
+    DungeonRun,
+    DungeonRunMember,
     Guild,
     GuildApplication,
     GuildBattleProfile,
@@ -47,6 +49,7 @@ class LevelBoardRow:
     is_friend: bool = False
     is_self: bool = False
     kills: int = 0
+    dungeons: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,7 +133,34 @@ class RankingService:
         )
         return await self._character_board(actor, [Character.road_kills > 0], order, page)
 
-    async def _character_board(self, actor: int, filters, order, page: int) -> LevelBoardView:
+    async def dungeon_board(self, actor: int, *, page: int = 0) -> LevelBoardView:
+        """Masmorras concluídas com recompensa; Legado e Nível desempatam."""
+        done = (
+            select(func.count())
+            .select_from(DungeonRunMember)
+            .join(DungeonRun, DungeonRun.id == DungeonRunMember.run_id)
+            .where(
+                DungeonRunMember.character_id == Character.id,
+                DungeonRun.status == "completed",
+                DungeonRun.progress["reward_lines_by_character"].has_key(
+                    cast(Character.id, String)
+                ),
+            )
+            .correlate(Character)
+            .scalar_subquery()
+        )
+        order = (
+            done.desc(),
+            Character.legacy_level.desc(),
+            Character.level.desc(),
+            Character.xp.desc(),
+            Character.id,
+        )
+        return await self._character_board(actor, [done > 0], order, page, dungeons=done)
+
+    async def _character_board(
+        self, actor: int, filters, order, page: int, *, dungeons=None
+    ) -> LevelBoardView:
         filters = [Character.server_id == self.server_id, *filters]
         async with self.sessions() as session:
             total = int(
@@ -141,14 +171,14 @@ class RankingService:
             page = min(max(0, page), pages - 1)
             found = (
                 await session.execute(
-                    select(Character)
+                    select(Character, literal(0) if dungeons is None else dungeons)
                     .where(*filters)
                     .order_by(*order)
                     .offset(page * RANKING_PAGE_SIZE)
                     .limit(RANKING_PAGE_SIZE)
                 )
-            ).scalars().all()
-            tags = await _guild_tags(session, [character.id for character in found])
+            ).all()
+            tags = await _guild_tags(session, [character.id for character, _ in found])
             me = await session.scalar(
                 select(Character.id).where(
                     Character.telegram_id == actor, Character.server_id == self.server_id
@@ -179,8 +209,9 @@ class RankingService:
                 character.id in friends,
                 character.id == me,
                 character.road_kills,
+                completed,
             )
-            for index, character in enumerate(found, start=1)
+            for index, (character, completed) in enumerate(found, start=1)
         )
         return LevelBoardView(rows, page, pages, int(own) if own is not None else None)
 
