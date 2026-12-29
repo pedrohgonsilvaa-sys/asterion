@@ -16,7 +16,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stats
-from asterion.domain.consumables import BELT_START_SLOTS, HEAL_BY_GRADE
+from asterion.domain.consumables import BELT_START_SLOTS, BELT_UPGRADES, HEAL_BY_GRADE
 
 D = Decimal
 
@@ -742,16 +742,23 @@ def tuned_boss(scale: StatMultipliers, dungeon: str, players: int) -> StatMultip
     return StatMultipliers(own_hp * hp, own_attack * attack, defense, speed)
 
 
+# ATQ a mais do Chefe por espaço de cinto que o nível já permite abrir, do 4º ao 10º.
+BELT_SLOT_ATTACK = D("0.02")
+
+
 def belt_attack(level: int, weight: str = "1") -> Decimal:
     """ATQ a mais do Chefe para compensar as Poções das Regiões altas (cinto, 2026-12-28).
 
     As Poções de Cura passaram de 22% fixos para até 32%. Com 3 no cinto, a vida total de uma luta
     sobe de 1 + 3 × 22% para 1 + 3 × (cura da Região); ``weight`` diz quanto disso o Chefe
-    recupera. Na Região 1 nada muda. Ajuste mínimo da etapa 1: o fino é do balanceamento geral.
+    recupera. Os espaços que o nível abre (Frasco Reforçado, etapa 2) somam ``BELT_SLOT_ATTACK``
+    cada um. Ajuste mínimo, medido com ``scripts/sim_chefes.py``: o fino é do balanceamento geral.
     """
     heal = HEAL_BY_GRADE[max(1, min(6, (level + 9) // 10)) - 1]
     extra = BELT_START_SLOTS * (heal - HEAL_BY_GRADE[0])
-    return D(1) + D(weight) * extra / (1 + BELT_START_SLOTS * HEAL_BY_GRADE[0])
+    healing = D(1) + D(weight) * extra / (1 + BELT_START_SLOTS * HEAL_BY_GRADE[0])
+    opened = sum(level >= needed for needed, *_ in BELT_UPGRADES.values())
+    return healing * (1 + D(weight) * BELT_SLOT_ATTACK * opened)
 
 
 # O cinto se enche entre as salas, então quem entra sozinho leva mais Poções do que o antigo

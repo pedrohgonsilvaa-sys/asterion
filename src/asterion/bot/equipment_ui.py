@@ -43,6 +43,7 @@ from asterion.domain.item_descriptions import (
     rune_description,
 )
 from asterion.domain.item_names import display_name, rune_emoji, rune_title
+from asterion.domain.mission_effects import EFFECT_TEXT
 
 SLOT_PRESENTATION = (
     (EquipmentSlot.PRINCIPAL, "Arma Principal", "🗡️", "p"),
@@ -235,6 +236,10 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     ]
     if stats:
         parts.append("\n".join(stats))
+    # Efeito de missão logo abaixo dos atributos.
+    mission_effect = item.special_line in EFFECT_TEXT.values()
+    if mission_effect:
+        parts.append(f"🌟 {escape(item.special_line)}")
     for rune in item.runes:
         family = str(rune.get("family") or "")
         attribute = rune_family_attribute(family, rune.get("grade"))
@@ -277,7 +282,7 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     if item.bound:
         facts.append(_field("🔗", "Vínculo", "Vinculado"))
     parts.append("\n".join(facts))
-    if item.special_line:
+    if item.special_line and not mission_effect:
         parts.append(f"🌟 <b>{escape(item.special_line)}</b>")
     for ability in item.special_abilities:
         heading = f"🌟 <b>{escape(str(ability.get('name', '')))}</b>"

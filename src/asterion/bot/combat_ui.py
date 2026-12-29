@@ -17,6 +17,7 @@ from asterion.bot.asset_catalog import (
 )
 from asterion.bot.creation_ui import COPY, Screen
 from asterion.bot.creature_trait_texts import creature_trait_narrations
+from asterion.bot.item_lines import consumable_effect
 from asterion.bot.prologue_ui import (
     _prologue_card,
     art_label,
@@ -41,11 +42,15 @@ from asterion.domain.combat import (
     turn_seconds_left,
 )
 from asterion.domain.consumables import (
+    BLINDING_ASH_ATTACK,
+    BOSS_THROWN_FACTOR,
     CONSUMABLE_CATALOG,
+    GUARD_BREAK_DEFENSE,
     ConsumableFamily,
     definition,
     percent,
 )
+from asterion.domain.item_descriptions import DOT_NAMES
 from asterion.domain.item_names import consumable_emoji, consumable_short_name
 
 
@@ -314,6 +319,33 @@ _CONSUMABLE_CALLBACK_KEYS = {
     "consumable.protection.confins.vi": "b6",
     "consumable.dispeller.confins.vi": "d6",
     "consumable.warding.confins.vi": "r6",
+    # Misturas, óleos e arremessáveis: letra do tipo + número do Grau (``M1`` ... ``Z6``).
+    **{
+        f"consumable.{code}.{region}": f"{letter}{grade}"
+        for letter, code in zip(
+            "EFGIJKLMOQSTUX",
+            (
+                "blood_stone",
+                "dew",
+                "war",
+                "purity",
+                "fury",
+                "last_breath",
+                "oil_bleed",
+                "oil_poison",
+                "oil_burn",
+                "bomb_bleed",
+                "bomb_poison",
+                "bomb_burn",
+                "guard_break",
+                "blinding_ash",
+            ),
+            strict=True,
+        )
+        for grade, region in enumerate(
+            ("tdo.i", "vde.ii", "nareth.iii", "varzeas.iv", "altos.v", "confins.vi"), start=1
+        )
+    },
 }
 _CONSUMABLE_CALLBACK_IDS = {key: item_id for item_id, key in _CONSUMABLE_CALLBACK_KEYS.items()}
 
@@ -519,7 +551,7 @@ def _consumable_summary(item_id: str) -> str:
             if wards > 1
             else "🛡️ Bloqueia 1º Efeito Negativo (2T)"
         ),
-    }.get(item.family, "")
+    }.get(item.family) or " ".join(consumable_effect(item_id))
 
 
 def consumable_block(item_id: str, name: str, quantity: int) -> str:
@@ -587,6 +619,16 @@ def consumable_choice_name(state: Combat, item_id: str, target_id: str, effect_i
     return unescape(_choice_name_and_state(state, item_id, target_id, effect_id)[0])
 
 
+# Efeitos deixados por frascos (não vêm de nenhuma Arte).
+_FLASK_EFFECT_NAMES = {
+    "consumable.mistura.attack": "ATQ da Mistura",
+    "consumable.mistura.defense": "DEF da Mistura",
+    "consumable.orvalho": "Orvalho",
+    "consumable.quebra_guarda": "Quebra-Guarda",
+    "consumable.cinza_cegante": "Cinza Cegante",
+}
+
+
 def _effect_display_name(state: Combat, target_id: str, selection: str) -> str:
     if selection.startswith("dot:"):
         return escape(
@@ -597,6 +639,8 @@ def _effect_display_name(state: Combat, target_id: str, selection: str) -> str:
             }.get(selection, "Dano ao Longo do Tempo")
         )
     effect_id = selection.removeprefix("effect:")
+    if effect_id in _FLASK_EFFECT_NAMES:
+        return _FLASK_EFFECT_NAMES[effect_id]
     actions = state.enemy_actions if target_id != "player" else state.player_actions
     action = actions.get(effect_id)
     if action is None and state.pvp_mode:
@@ -691,9 +735,13 @@ def _render_consumable_selection(view: CombatView) -> Screen:
         item_id = view.selected_consumable_id or ""
         item = definition(item_id)
         item_name = escape(item.name if item is not None else "Dissipador")
+        dispels = item is None or item.family == ConsumableFamily.DISPELLER
         lines = [
             f"✨ <i>O {item_name} pulsa na sua mão, pronto para desfazer. Escolha em quem "
-            "os efeitos serão arrancados.</i>",
+            "os efeitos serão arrancados.</i>"
+            if dispels
+            else f"{consumable_emoji(item.name)} <i>Você tira {item_name} do cinto e mede a "
+            "distância. Escolha em quem ele vai quebrar.</i>",
             "",
         ]
         target_counts: dict[str, int] = {}
@@ -705,13 +753,24 @@ def _render_consumable_selection(view: CombatView) -> Screen:
             target = state.fighters.get(target_id)
             if target is None:
                 continue
-            lines.extend(
-                [
-                    f"🐺 {escape(target.name)}",
-                    f"Efeitos Removíveis · {count}",
-                    "",
-                ]
-            )
+            if dispels:
+                lines.extend(
+                    [
+                        f"🐺 {escape(target.name)}",
+                        f"Efeitos Removíveis · {count}",
+                        "",
+                    ]
+                )
+            else:
+                from asterion.bot import combat_duel_hud as duel
+
+                viewer = active_player_key(state) or "player"
+                lines.extend(
+                    [
+                        *duel.fighter_card(state, target_id, viewer, icon="🐺", with_effects=True),
+                        "",
+                    ]
+                )
             target_buttons.append(
                 InlineKeyboardButton(
                     text=target.name,
@@ -749,6 +808,8 @@ def _render_consumable_selection(view: CombatView) -> Screen:
             if family == ConsumableFamily.DISPELLER
             else "☣️ Antídoto · Escolha o DoT"
             if family == ConsumableFamily.ANTIDOTE
+            else "🕊️ Mistura de Pureza · Escolha o Efeito Negativo"
+            if family == ConsumableFamily.PURITY
             else "✨ Purificação · Escolha o Efeito Negativo"
         )
         lines = [title, ""]
@@ -1227,6 +1288,8 @@ def _effect_label(state: Combat, effect_id: str, *, target_id: str) -> str:
         )
     if effect_id in _DOT_NAMES_PT:
         return _DOT_NAMES_PT[effect_id]
+    if effect_id in _FLASK_EFFECT_NAMES:
+        return _FLASK_EFFECT_NAMES[effect_id]
     action = state.enemy_actions.get(effect_id) or state.player_actions.get(effect_id)
     if action is not None:
         return escape(action.name)
@@ -1271,6 +1334,32 @@ def _action_effect_removal_line(state: Combat, event: CombatEvent) -> str:
     return f"✨ {label} em {target_name}: " + ", ".join(removed) + "."
 
 
+def flask_clause(item) -> str | None:
+    """O que uma mistura ou óleo deu a quem usou, em uma linha do Histórico."""
+    family = item.family if item is not None else None
+    if family == ConsumableFamily.WAR:
+        return f"recebeu <b>+{percent(item.attack_bonus)} ATQ e DEF</b> (3)"
+    if family == ConsumableFamily.FURY:
+        return f"recebeu <b>+{percent(item.attack_bonus)} ATQ e -15% DEF</b> (3)"
+    if family == ConsumableFamily.DEW:
+        return f"vai recuperar <b>{percent(item.regeneration_fraction)} do HP</b> por turno (3)"
+    if family == ConsumableFamily.OIL:
+        return f"passou <b>{DOT_NAMES[item.dot_kind]}</b> na arma (3 golpes)"
+    return None
+
+
+def flask_weakening(item, boss: bool) -> str | None:
+    """Quebra-Guarda e Cinza Cegante: o que o inimigo perdeu (Chefe perde metade)."""
+    family = item.family if item is not None else None
+    if family == ConsumableFamily.GUARD_BREAK:
+        amount, label = GUARD_BREAK_DEFENSE, "DEF"
+    elif family == ConsumableFamily.BLINDING_ASH:
+        amount, label = BLINDING_ASH_ATTACK, "ATQ"
+    else:
+        return None
+    return f"<b>-{percent(amount * (BOSS_THROWN_FACTOR if boss else 1))} {label}</b> (3)"
+
+
 def _consumable_event_line(
     state: Combat, event: CombatEvent, actor_name: str, *, compact: bool = False
 ) -> str:
@@ -1285,6 +1374,23 @@ def _consumable_event_line(
         if state.fighters[event.target].name == actor_name or compact:
             return f"{used} recuperou {heal}."
         return f"{used} curou {target_name} em {heal}."
+    if family == ConsumableFamily.LAST_BREATH:
+        return f"{used} recuperou <b>{number(event.healed)} de HP</b>."
+    if family == ConsumableFamily.BLOOD_STONE:
+        return (
+            f"{used} recuperou <b>{number(event.healed)} de HP</b> e recebeu "
+            f"<b>{number(event.barrier_value)} de Barreira</b> (2)."
+        )
+    if family == ConsumableFamily.PURITY:
+        effect = _effect_label(state, event.effect_id, target_id=event.target)
+        return f"{used} removeu <b>{effect}</b> e está imune a ele (3)."
+    if (own := flask_clause(item)) is not None:
+        return f"{used} {own}."
+    if family == ConsumableFamily.BOMB:
+        dealt = f"causou <b>{number(event.effective_damage)}</b> em {target_name}"
+        return f"{used} {dealt} e aplicou <b>2 de {DOT_NAMES[item.dot_kind]}</b>."
+    if (weakening := flask_weakening(item, state.fighters[event.target].boss)) is not None:
+        return f"{used} aplicou {weakening} em {target_name}."
     if family == ConsumableFamily.PROTECTION:
         barrier = f"<b>{number(event.barrier_value)} de Barreira</b>"
         return f"{used} recebeu {barrier} (2)."

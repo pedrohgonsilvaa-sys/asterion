@@ -6,6 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import Any
 from uuid import UUID
 
+from asterion.domain import mission_effects as missions
 from asterion.domain import turn_clock
 from asterion.domain.balance import (
     CONTRA_ATAQUE_BONUS,
@@ -59,9 +60,20 @@ from asterion.domain.combat_math import (
     stable_priority,
 )
 from asterion.domain.consumables import (
+    BLINDING_ASH_ATTACK,
+    BOMB_COEFFICIENT,
+    BOMB_STACKS,
+    BOSS_THROWN_FACTOR,
+    CLEANSE_FAMILIES,
+    ENEMY_FAMILIES,
+    GUARD_BREAK_DEFENSE,
     HEAL_BY_GRADE,
+    LAST_BREATH_BELOW,
+    MIXTURE_TURNS,
+    OIL_HITS,
     PVP_CONSUMABLE_LIMIT,
     PVP_HEALING_LIMIT,
+    ConsumableDefinition,
     ConsumableFamily,
     UseContext,
     definition,
@@ -540,10 +552,13 @@ class Fighter:
     barrier_debuff_magnitude_reduction: InitVar[Decimal] = ZERO
     selected_path: str | None = None
     talent_ids: tuple[str, ...] = ()
+    mission_effects: tuple[str, ...] = ()
     path_state: dict[str, Any] = field(default_factory=dict)
     action_use_counts: dict[str, int] = field(default_factory=dict)
     barrier_layers: list[BarrierLayer] = field(default_factory=list)
     barrier_cap_fraction: Decimal | None = None
+    # Chefe: Quebra-Guarda e Cinza Cegante valem metade nele.
+    boss: bool = False
 
     def __post_init__(
         self,
@@ -1847,6 +1862,34 @@ def _prepare_effect_identity(state: Combat, target: Fighter, effect: Effect) -> 
         effect.instance_id, _ = _next_instance_id(state, "e")
 
 
+# Estados de frasco guardados em ``Fighter.path_state`` (viajam no snapshot sem migração).
+OIL_KEY = "consumable_oil"
+IMMUNITY_KEY = "consumable_immunity"
+REGENERATION_STAT = "regeneration"
+MIXTURE_PREFIX = "consumable.mistura."
+
+
+def coated_oil(fighter: Fighter) -> tuple[str, int] | None:
+    """``(dano contínuo, golpes que restam)`` do Óleo na arma, ou ``None``."""
+    oil = fighter.path_state.get(OIL_KEY)
+    if not isinstance(oil, dict) or int(oil.get("hits", 0)) <= 0:
+        return None
+    return str(oil["kind"]), int(oil["hits"])
+
+
+def pure_against(fighter: Fighter) -> tuple[str, int] | None:
+    """``(tipo impedido, turnos)`` da Mistura de Pureza: ``dot:bleed``, ``stat:defense``..."""
+    immunity = fighter.path_state.get(IMMUNITY_KEY)
+    if not isinstance(immunity, dict) or int(immunity.get("remaining", 0)) <= 0:
+        return None
+    return str(immunity["kind"]), int(immunity["remaining"])
+
+
+def _pure_against(fighter: Fighter, kind: str) -> bool:
+    immunity = pure_against(fighter)
+    return immunity is not None and immunity[0] == kind
+
+
 def apply_effect_batch(
     state: Combat,
     target: Fighter,
@@ -1870,7 +1913,9 @@ def apply_effect_batch(
     pending = [
         deepcopy(effect)
         for effect in effects
-        if effect.remaining > 0 and effect.stacks > 0
+        if effect.remaining > 0
+        and effect.stacks > 0
+        and not (purifiable(effect) and _pure_against(target, f"stat:{effect.stat}"))
     ]
     if not pending:
         return False
@@ -2060,6 +2105,8 @@ def apply_dot_stacks(
     )
     if application_event in state.blocked_application_events:
         return False
+    if _dot_is_resguardo_eligible(candidate) and _pure_against(target, f"dot:{kind}"):
+        return False
     if (
         target.ward_charges > 0
         and target.ward_remaining > 0
@@ -2100,6 +2147,24 @@ def apply_dot_stacks(
     return True
 
 
+# Frascos bebidos (ou passados na arma), sem nada a escolher.
+_SELF_FAMILIES = frozenset(
+    {
+        ConsumableFamily.HEALING,
+        ConsumableFamily.PROTECTION,
+        ConsumableFamily.WARDING,
+        ConsumableFamily.BLOOD_STONE,
+        ConsumableFamily.DEW,
+        ConsumableFamily.WAR,
+        ConsumableFamily.FURY,
+        ConsumableFamily.LAST_BREATH,
+        ConsumableFamily.OIL,
+    }
+)
+# Arremessáveis: basta escolher o inimigo (o Dissipador pede também o efeito).
+_THROWN_FAMILIES = ENEMY_FAMILIES - {ConsumableFamily.DISPELLER}
+
+
 def consumable_effect_options(
     state: Combat, item_id: str, *, target_id: str = "player"
 ) -> tuple[tuple[str, str], ...]:
@@ -2111,7 +2176,7 @@ def consumable_effect_options(
         or target_id not in state.fighters
     ):
         return ()
-    if item.family == ConsumableFamily.PURIFICATION:
+    if item.family in {ConsumableFamily.PURIFICATION, ConsumableFamily.PURITY}:
         return tuple(
             (option.effect_id, option.label)
             for option in _effect_removal_options_for_target(
@@ -2259,17 +2324,22 @@ def combat_consumable_options(
         item = definition(item_id)
         if item is None or item.use_context is not UseContext.COMBAT_PVE:
             continue
-        if item.family in {
-            ConsumableFamily.HEALING,
-            ConsumableFamily.PROTECTION,
-            ConsumableFamily.WARDING,
-        }:
+        if item.family in _SELF_FAMILIES:
             if combat_consumable_usable(
                 state, item_id, target_id=actor_key, budget_limit=budget_limit,
                 actor_key=actor_key,
             ):
                 options.append(CombatConsumableOption(item_id, actor_key, None, item.name))
-        elif item.family in {ConsumableFamily.PURIFICATION, ConsumableFamily.ANTIDOTE}:
+        elif item.family in _THROWN_FAMILIES:
+            options.extend(
+                CombatConsumableOption(item_id, target_id, None, f"{item.name} · {target.name}")
+                for target_id, target in state.fighters.items()
+                if combat_consumable_usable(
+                    state, item_id, target_id=target_id, budget_limit=budget_limit,
+                    actor_key=actor_key,
+                )
+            )
+        elif item.family in CLEANSE_FAMILIES:
             for effect_id, selection in consumable_effect_options(
                 state, item_id, target_id=actor_key
             ):
@@ -2853,6 +2923,27 @@ def _grant_nv55_hp_threshold_effects(
 
     if (
         fighter.hp > ZERO
+        and missions.COLOSSO in fighter.mission_effects
+        and fighter.hp <= fighter.stats.hp * missions.COLOSSO_HP
+        and not fighter.path_state.get("mission_load_used")
+    ):
+        fighter.path_state["mission_load_used"] = True
+        _apply_barrier(
+            fighter,
+            applier_id=fighter.id,
+            effect_definition_id=missions.COLOSSO,
+            value=game_ceil(
+                game_ceil(fighter.stats.hp * missions.COLOSSO_BARRIER)
+                * _barrier_received_multiplier(state, fighter_key)
+            ),
+            duration=missions.COLOSSO_DURATION,
+            applied_opportunity=fighter.opportunity,
+            round_number=state.round,
+            source_label=missions.COLOSSO,
+        )
+
+    if (
+        fighter.hp > ZERO
         and fighter.character_class == "errante"
         and _has_talent(fighter, "instinto_de_fuga")
         and fighter.hp * D(100) <= fighter.stats.hp * D(30)
@@ -3038,12 +3129,54 @@ def _advance_turn_cursor(state: Combat) -> None:
     _begin_turn(state)
 
 
+def _heal_matrix_pulse(state: Combat, fighter: Fighter) -> None:
+    """Item da Matriz: cura um pouco a cada 3 turnos de quem o usa."""
+    if (
+        missions.MATRIZ not in fighter.mission_effects
+        or fighter.opportunity <= 0
+        or fighter.opportunity % missions.MATRIZ_EVERY
+        or not ZERO < fighter.hp < fighter.stats.hp
+    ):
+        return
+    amount = _pvp_adjusted_healing(state, game_ceil(fighter.stats.hp * missions.MATRIZ_HEAL))
+    fighter.hp = min(fighter.stats.hp, fighter.hp + max(ZERO, amount))
+
+
 def _end_turn(state: Combat) -> None:
     if not state.order:
         return
     _settle_turn(state, state.order[state.turn_index])
     if not state.result:
         _advance_turn_cursor(state)
+
+
+def _tick_regeneration(state: Combat, actor_key: str) -> None:
+    """Orvalho: cura no fim de cada turno, a começar pelo turno em que foi bebido."""
+    actor = state.fighters[actor_key]
+    fraction = max(
+        (
+            effect.magnitude
+            for effect in actor.effects
+            if effect.stat == REGENERATION_STAT and effect.remaining > 0
+        ),
+        default=ZERO,
+    )
+    healed = effective_heal_amount(state, actor_key, fraction) if fraction else ZERO
+    if healed <= ZERO:
+        return
+    actor.hp += healed
+    state.mechanic_events.append(
+        CombatEvent(
+            len(state.mechanic_events),
+            state.round,
+            actor_key,
+            "regeneration:tick",
+            actor.id,
+            healed=healed,
+            actor_entity_id=actor.id,
+            internal=True,
+        )
+    )
 
 
 def _settle_turn(state: Combat, actor_key: str) -> None:
@@ -3124,7 +3257,18 @@ def _settle_turn(state: Combat, actor_key: str) -> None:
     state.dot_states[actor.id] = [
         dot for dot in state.dot_states.get(actor.id, []) if dot.remaining > 0
     ]
+    _heal_matrix_pulse(state, actor)
     _refresh_result(state)
+    if actor.hp > ZERO:
+        _tick_regeneration(state, actor_key)
+    immunity = actor.path_state.get(IMMUNITY_KEY)
+    if (
+        isinstance(immunity, dict)
+        and actor.opportunity > int(immunity.get("applied_opportunity", 0))
+    ):
+        immunity["remaining"] = int(immunity.get("remaining", 0)) - 1
+        if immunity["remaining"] <= 0:
+            actor.path_state.pop(IMMUNITY_KEY)
     for effect in actor.effects:
         if actor.opportunity > effect.applied_opportunity:
             effect.remaining -= 1
@@ -3920,6 +4064,19 @@ def _trama_component_bonus(actor: Fighter, component: str) -> Decimal:
     return TRAMA_BONUS_BASE
 
 
+def _apply_mission_strike(
+    state: Combat, actor: Fighter, target: Fighter, entry: dict
+) -> None:
+    """Bônus dos itens de missão em um golpe direto."""
+    effects = actor.mission_effects
+    if missions.ARCONTE in effects and actor.opportunity <= missions.ARCONTE_TURNS:
+        entry["per_bonus"] += missions.ARCONTE_PER
+    if missions.MATRIARCA in effects and _has_valid_negative_effect(state, target):
+        entry["damage_power"] *= missions.MATRIARCA_DAMAGE
+    if missions.REGENTE in effects and actor.path_state.get("mission_guarded"):
+        entry["damage_power"] *= missions.REGENTE_DAMAGE
+
+
 def contra_ataque_ready(actor: Fighter) -> bool:
     """O personagem defendeu um golpe Preparado e ainda não respondeu."""
     entry = actor.path_state.get(CONTRA_ATAQUE_KEY)
@@ -4105,6 +4262,8 @@ def _prepare_path_action(
                 ):
                     lone = VOLEIO_ATIRADOR_LONE_POWER
                 entry["damage_power"] *= D(1) + lone
+        if direct and actor.mission_effects:
+            _apply_mission_strike(state, actor, target, entry)
         if direct and _fighter_side(state, actor_id) != _fighter_side(state, target_key):
             opening_bonus = ZERO
             if contra_ataque_ready(actor):
@@ -4479,6 +4638,8 @@ def _commit_path_action(
     if context.get("class_resources_committed"):
         return
     actor = state.fighters[actor_id]
+    if action.coefficient > ZERO:
+        actor.path_state.pop("mission_guarded", None)
     if (
         action.coefficient > ZERO
         and context.get("next_direct_crit_consumed")
@@ -4985,6 +5146,8 @@ def _perform(
     if action_id == "defend":
         actor.defending = True
         actor.last_action = action_id
+        if missions.REGENTE in actor.mission_effects:
+            actor.path_state["mission_guarded"] = True
         if response_to_prepared_action_instance_id:
             actor.path_state[CONTRA_ATAQUE_KEY] = {
                 "expires_opportunity": actor.opportunity + 1
@@ -6019,6 +6182,23 @@ def _perform(
                 )
             )
             target.path_state["errante_primeiro_desvio_used"] = str(state.id)
+        if (
+            direct_eligible
+            and damage > 0
+            and missions.VIGIA in target.mission_effects
+            and not target.path_state.get("mission_gate_used")
+        ):
+            # Item do Vigia: mesma etapa dos Talentos de primeiro golpe, antes da Barreira.
+            direct_final_reduction = min(
+                D(1), direct_final_reduction + missions.VIGIA_REDUCTION
+            )
+            damage = int(
+                game_ceil(
+                    D(direct_damage_before_final_reduction)
+                    * (D(1) - direct_final_reduction)
+                )
+            )
+            target.path_state["mission_gate_used"] = True
         path_final_damage_bonus = D(target_path.get("final_damage_bonus", ZERO))
         path_triggers = list(target_path.get("triggers", ()))
         if (
@@ -6368,6 +6548,20 @@ def _perform(
                     dot_application_kind = chosen
                 if not applied and target.ward_charges < wards_before:
                     ward_blocked.append(chosen)
+
+            oil = coated_oil(actor)
+            if (
+                oil is not None
+                and direct_eligible
+                and target_index == 0
+                and resolved_hit_index == 1
+                and _fighter_side(state, actor_id) != _fighter_side(state, target_key)
+            ):
+                # Um golpe gasta uma carga, mesmo em área: o Óleo pega no alvo principal.
+                _apply_consumable_dot(state, actor, target, oil[0], 1)
+                actor.path_state[OIL_KEY]["hits"] = oil[1] - 1
+                if oil[1] <= 1:
+                    actor.path_state.pop(OIL_KEY)
 
         if actor.character_class == "errante":
             applied_event_ids = {
@@ -7198,6 +7392,7 @@ def _finish_consumable_turn(
     barrier_absorbed: Decimal = ZERO,
     barrier_source: str = "",
     barrier_duration: int = 0,
+    damage: int = 0,
     actor_key: str = "player",
 ) -> Combat:
     _record_consumable(
@@ -7211,8 +7406,10 @@ def _finish_consumable_turn(
         barrier_absorbed=barrier_absorbed,
         barrier_source=barrier_source,
         barrier_duration=barrier_duration,
+        damage=damage,
         actor_key=actor_key,
     )
+    _refresh_result(state)
     if not state.result:
         _end_turn(state)
         _advance_to_player(state)
@@ -7232,6 +7429,7 @@ def _record_consumable(
     barrier_absorbed: Decimal = ZERO,
     barrier_source: str = "",
     barrier_duration: int = 0,
+    damage: int = 0,
     actor_key: str = "player",
 ) -> None:
     """Cooldown, event and use count of one flask, without moving the turn."""
@@ -7247,7 +7445,9 @@ def _record_consumable(
             actor_key,
             action,
             target,
+            damage,
             healed=healed,
+            effective_damage=damage,
             effect_id=effect_id,
             effect_removal_kind=effect_removal_kind,
             barrier_absorbed=barrier_absorbed,
@@ -7472,7 +7672,7 @@ def consumables_used(state: Combat, actor_key: str) -> tuple[int, int]:
         for event in state.events
         if event.actor == actor_key and event.action.startswith(CONSUMABLE_ACTION)
     ]
-    return len(used), sum(1 for item in used if item is not None and item.heal_fraction > 0)
+    return len(used), sum(1 for item in used if item is not None and item.is_healing)
 
 
 def pvp_consumable_blocked(state: Combat, item_id: str, actor_key: str) -> bool:
@@ -7482,7 +7682,7 @@ def pvp_consumable_blocked(state: Combat, item_id: str, actor_key: str) -> bool:
     used, healing = consumables_used(state, actor_key)
     item = definition(item_id)
     return used >= PVP_CONSUMABLE_LIMIT or bool(
-        item is not None and item.heal_fraction > 0 and healing >= PVP_HEALING_LIMIT
+        item is not None and item.is_healing and healing >= PVP_HEALING_LIMIT
     )
 
 
@@ -7517,11 +7717,23 @@ def combat_consumable_usable(
             and effect_id is None
             and target_id in {None, actor_key}
         )
-    if item.family in {
-        ConsumableFamily.PURIFICATION,
-        ConsumableFamily.ANTIDOTE,
-        ConsumableFamily.DISPELLER,
-    }:
+    if item.family == ConsumableFamily.LAST_BREATH:
+        return (
+            actor.hp < actor.stats.hp * LAST_BREATH_BELOW
+            and effective_heal_amount(state, actor_key, item.heal_fraction) > 0
+            and effect_id is None
+            and target_id in {None, actor_key}
+        )
+    if item.family in _THROWN_FAMILIES:
+        target = state.fighters.get(target_id or "")
+        return (
+            effect_id is None
+            and target is not None
+            and target.hp > 0
+            and not target.encounter_hidden
+            and _fighter_side(state, target_id) != _fighter_side(state, actor_key)
+        )
+    if item.family in CLEANSE_FAMILIES or item.family == ConsumableFamily.DISPELLER:
         if item.family == ConsumableFamily.DISPELLER:
             if (
                 target_id is None
@@ -7539,7 +7751,7 @@ def combat_consumable_usable(
             state, item_id, target_id=target_id
         )}
         return bool(choices) and effect_id in choices
-    if item.family in {ConsumableFamily.PROTECTION, ConsumableFamily.WARDING}:
+    if item.family in _SELF_FAMILIES:
         return effect_id is None and target_id in {None, actor_key}
     return False
 
@@ -7616,6 +7828,76 @@ def _live_consumable_effect(
     return effect_id if effect_id in choices or not choices else choices[0]
 
 
+def _apply_consumable_dot(
+    state: Combat, actor: Fighter, target: Fighter, kind: str, stacks: int
+) -> bool:
+    """Acúmulos de Óleo ou arremessável: o mesmo dano contínuo das Artes."""
+    return apply_dot_stacks(
+        state,
+        target,
+        kind=kind,
+        snapshots=[actor.stat("attack")] * stacks,
+        source=actor.id,
+        duration=_DOT_DURATIONS[kind],
+        application_event=_next_application_event(state),
+    )
+
+
+def _thrown_damage(state: Combat, actor_key: str, target_key: str) -> int:
+    """Dano do arremessável: passa pela DEF, por Defender e pelas proteções do alvo.
+
+    Não rola crítico, esquiva nem bloqueio e não conta como golpe da Classe.
+    """
+    actor, target = state.fighters[actor_key], state.fighters[target_key]
+    coefficient = BOMB_COEFFICIENT * state.blow_factor
+    if state.pvp_mode:
+        team = len(state.fighters) // 2
+        coefficient *= pvp_damage(
+            actor.character_class, actor.selected_path, actor.level,
+            guild=state.round_open, team=team,
+        )
+        if actor.path_state.get(PVPVE_KEY):
+            coefficient *= pvpve_damage(actor.selected_path, actor.level, team)
+        coefficient *= pvp_comeback(actor.hp / actor.stats.hp, target.hp / target.stats.hp)
+    defending = D("0.30") if state.pvp_mode and state.round >= 25 else D("0.45")
+    damage = direct_damage(
+        _fighter_stat(state, actor_key, "attack"),
+        coefficient,
+        _fighter_stat(state, target_key, "defense"),
+        actor.level,
+        mitigation=combine_active_mitigation(defending) if target.defending else ZERO,
+        penetration=actor.stat("per"),
+    )
+    reduction = min(
+        D(1),
+        target.protection_layers * target.protection_reduction_per_layer
+        + _damage_aura_reduction(state, target_key),
+    )
+    return int(game_ceil(D(damage) * (D(1) - reduction)))
+
+
+def _drink_mixture(state: Combat, actor: Fighter, item: ConsumableDefinition) -> None:
+    """Guerra ou Fúria: a nova tira a antiga."""
+    actor.effects = [e for e in actor.effects if not e.id.startswith(MIXTURE_PREFIX)]
+    change = item.defense_change
+    apply_effect_batch(
+        state,
+        actor,
+        (
+            Effect(
+                f"{MIXTURE_PREFIX}attack", "attack", item.attack_bonus, MIXTURE_TURNS,
+                actor.opportunity, kind="buff",
+            ),
+            Effect(
+                f"{MIXTURE_PREFIX}defense", "defense", abs(change), MIXTURE_TURNS,
+                actor.opportunity, kind="buff" if change > 0 else "debuff",
+                # O preço da Fúria não é um efeito negativo do inimigo: Purificação não o tira.
+                removable=change > 0, fixed_mechanic=change < 0,
+            ),
+        ),
+    )
+
+
 def _apply_consumable(
     state: Combat,
     item_id: str,
@@ -7634,8 +7916,10 @@ def _apply_consumable(
     barrier_value = D(0)
     barrier_source = ""
     barrier_duration = 0
+    barrier_absorbed = D(0)
+    damage = 0
 
-    if item.family == ConsumableFamily.HEALING:
+    if item.family in {ConsumableFamily.HEALING, ConsumableFamily.LAST_BREATH}:
         healed = effective_heal_amount(state, actor_key, item.heal_fraction)
         if healed <= 0:
             return None
@@ -7657,7 +7941,78 @@ def _apply_consumable(
             return None
         healed = effective_heal_amount(state, actor_key, item.heal_fraction)
         player.hp += healed
-    elif item.family == ConsumableFamily.PROTECTION:
+    elif item.family == ConsumableFamily.PURITY:
+        assert effect_id is not None
+        effect_name = _remove_selected_dot(state, actor_key, effect_id, all_stacks=True) or ""
+        if effect_name:
+            blocked = effect_name
+        else:
+            chosen = next(
+                (
+                    effect
+                    for index, effect in enumerate(player.effects)
+                    if _effect_token(effect, index) == effect_id and purifiable(effect)
+                ),
+                None,
+            )
+            if chosen is None:
+                return None
+            player.effects.remove(chosen)
+            effect_name, blocked = chosen.id, f"stat:{chosen.stat}"
+        player.path_state[IMMUNITY_KEY] = {
+            "kind": blocked,
+            "remaining": MIXTURE_TURNS,
+            "applied_opportunity": player.opportunity,
+        }
+    elif item.family in {ConsumableFamily.WAR, ConsumableFamily.FURY}:
+        _drink_mixture(state, player, item)
+    elif item.family == ConsumableFamily.DEW:
+        # O turno em que se bebe já cura; depois dele restam ``MIXTURE_TURNS - 1``.
+        apply_effect(
+            state,
+            player,
+            Effect(
+                "consumable.orvalho", REGENERATION_STAT, item.regeneration_fraction,
+                MIXTURE_TURNS - 1, player.opportunity, kind="buff",
+            ),
+        )
+    elif item.family == ConsumableFamily.OIL:
+        player.path_state[OIL_KEY] = {"kind": item.dot_kind, "hits": OIL_HITS}
+    elif item.family == ConsumableFamily.BOMB:
+        assert item.dot_kind is not None
+        target = state.fighters[resolved_target]
+        dealt, absorbed = _deal_combat_damage(
+            state,
+            resolved_target,
+            _thrown_damage(state, actor_key, resolved_target),
+            source_key=actor_key,
+        )
+        damage = int(dealt)
+        barrier_absorbed = absorbed
+        if damage > 0:
+            _resolve_phase_triggers(state)
+        if target.hp > 0:
+            _apply_consumable_dot(state, player, target, item.dot_kind, BOMB_STACKS)
+    elif item.family in {ConsumableFamily.GUARD_BREAK, ConsumableFamily.BLINDING_ASH}:
+        target = state.fighters[resolved_target]
+        breaks = item.family == ConsumableFamily.GUARD_BREAK
+        effect_name = "consumable.quebra_guarda" if breaks else "consumable.cinza_cegante"
+        apply_effect(
+            state,
+            target,
+            Effect(
+                effect_name,
+                "defense" if breaks else "attack",
+                (GUARD_BREAK_DEFENSE if breaks else BLINDING_ASH_ATTACK)
+                * (BOSS_THROWN_FACTOR if target.boss else D(1)),
+                MIXTURE_TURNS,
+                target.opportunity,
+            ),
+        )
+    elif item.family in {ConsumableFamily.PROTECTION, ConsumableFamily.BLOOD_STONE}:
+        if item.family == ConsumableFamily.BLOOD_STONE:
+            healed = effective_heal_amount(state, actor_key, item.heal_fraction)
+            player.hp += healed
         barrier_multiplier = D("1.10") if player.selected_path == "bastiao" else D(1)
         # This layer is applied by the active fighter, as recorded by applier_id.
         application_multiplier = (
@@ -7717,6 +8072,8 @@ def _apply_consumable(
         "barrier_value": barrier_value,
         "barrier_source": barrier_source,
         "barrier_duration": barrier_duration,
+        "barrier_absorbed": barrier_absorbed,
+        "damage": damage,
         "actor_key": actor_key,
     }
 

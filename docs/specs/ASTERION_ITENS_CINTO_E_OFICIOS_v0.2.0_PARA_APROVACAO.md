@@ -1,6 +1,6 @@
 # Itens, cinto de frascos e Ofícios v0.2.0 (PARA APROVAÇÃO)
 
-Escrito em 2026-12-28, sobre a `main` a46d82de. **Aprovada inteira pelo autor em 2026-12-28.** Programada: etapa 1 (§10).
+Escrito em 2026-12-28, sobre a `main` a46d82de. **Aprovada inteira pelo autor em 2026-12-28.** Programadas: etapas 1 e 2 (§10); custos da etapa 2 em `docs/DECISIONS.md`.
 
 - **[Decidido]**: o autor já escolheu.
 - **[Proposta]**: número ou regra sugerida. Só vale depois do OK e pode mudar na simulação.

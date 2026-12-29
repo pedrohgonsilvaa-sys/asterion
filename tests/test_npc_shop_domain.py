@@ -149,7 +149,13 @@ def test_ocaso_consumables_and_daily_limits():
         "consumable.heal",
         "consumable.purification",
         "consumable.antidote.tdo.i",
+        "consumable.belt.4",
     }
+    belt = entries.pop("consumable.belt.4")
+    assert (belt.price, belt.daily_limit) == (50, 1)
+    vales = {e.consumable_id: e.price for e in shop_consumables("vde")}
+    assert vales["consumable.belt.5"] == 80
+    assert not any("belt" in e.consumable_id for e in shop_consumables("nareth"))
     assert all(e.price == 7 for e in entries.values())
     assert entries["consumable.heal"].daily_limit == 5
     assert entries["consumable.purification"].daily_limit == 3

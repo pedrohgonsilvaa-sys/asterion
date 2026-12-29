@@ -353,7 +353,7 @@ class BeltService:
         character = await self._character(session, actor, lock=True)
         if character is None:
             raise BeltError("unavailable")
-        if await self._locked(session, character.id):
+        if await self.locked(session, character.id):
             raise BeltError("locked")
         rows = (
             await session.scalars(
@@ -372,7 +372,7 @@ class BeltService:
         return await session.scalar(query.with_for_update() if lock else query)
 
     @staticmethod
-    async def _locked(session, character_id: UUID) -> bool:
+    async def locked(session, character_id: UUID) -> bool:
         """Em luta (ou entre as lutas de uma mesma atividade) o cinto não muda à mão."""
         if await has_foreground(session, character_id):
             return True
@@ -420,6 +420,6 @@ class BeltService:
             character.belt_slots,
             character.level,
             character.belt_configured,
-            await self._locked(session, character.id),
+            await self.locked(session, character.id),
             entries,
         )

@@ -10,6 +10,7 @@ from asterion.domain.consumables import (
     CONSUMABLE_CATALOG,
     CONSUMABLE_FAMILIES,
     FAMILY_POLICIES,
+    UPGRADE_FAMILIES,
     VIGOR_CYCLE_TIMEZONE,
     VIGOR_DAILY_RESET_HOUR,
     ConsumableFamily,
@@ -25,6 +26,19 @@ from asterion.domain.consumables import (
 )
 from asterion.domain.professions import RECIPE_BY_ID
 
+NEW_FAMILIES = {
+    ConsumableFamily.BLOOD_STONE,
+    ConsumableFamily.DEW,
+    ConsumableFamily.WAR,
+    ConsumableFamily.PURITY,
+    ConsumableFamily.FURY,
+    ConsumableFamily.LAST_BREATH,
+    ConsumableFamily.OIL,
+    ConsumableFamily.BOMB,
+    ConsumableFamily.GUARD_BREAK,
+    ConsumableFamily.BLINDING_ASH,
+} | UPGRADE_FAMILIES
+
 
 def test_catalog_has_all_seven_families_and_stable_item_ids():
     assert set(CONSUMABLE_FAMILIES) == set(FAMILY_POLICIES)
@@ -36,8 +50,9 @@ def test_catalog_has_all_seven_families_and_stable_item_ids():
         ConsumableFamily.PROTECTION,
         ConsumableFamily.DISPELLER,
         ConsumableFamily.WARDING,
-    }
-    assert len(CONSUMABLE_CATALOG) == 38
+    } | NEW_FAMILIES
+    # 38 frascos antigos + 14 tipos novos em 6 Regiões + 7 Frascos Reforçados + 9 Odres.
+    assert len(CONSUMABLE_CATALOG) == 38 + 14 * 6 + 7 + 9
     assert len(CONSUMABLE_CATALOG) == len(set(CONSUMABLE_CATALOG))
     assert all(len(item_id) <= 64 for item_id in CONSUMABLE_CATALOG)
     assert all(family_definitions(family) for family in CONSUMABLE_FAMILIES)
@@ -214,7 +229,10 @@ def test_catalog_names_real_grades_regions_and_targets():
             "Resguardo do Véu", 6, "Confins do Véu", ConsumableTarget.SELF
         ),
     }
-    assert set(expected) == set(CONSUMABLE_CATALOG)
+    old = [i.id for i in CONSUMABLE_CATALOG.values() if i.family not in NEW_FAMILIES]
+    assert set(expected) == set(old)
+    # Os novos entram no fim: os botões do cinto usam a posição no catálogo.
+    assert list(CONSUMABLE_CATALOG)[: len(old)] == old
     for item_id, (name, grade, region, target) in expected.items():
         item = definition(item_id)
         assert item is not None
@@ -240,7 +258,7 @@ def test_only_healing_and_purification_are_round_eligible_and_combat_items_share
     assert round_eligible("consumable.dispeller.vde.ii") is False
     assert round_eligible("consumable.warding.nareth.iii") is False
     for item in CONSUMABLE_CATALOG.values():
-        if item.family == ConsumableFamily.VIGOR:
+        if item.family in {ConsumableFamily.VIGOR, *UPGRADE_FAMILIES}:
             assert item.use_context is UseContext.OUT_OF_COMBAT
             assert item.cooldown_group is None
         else:
@@ -297,7 +315,7 @@ def test_strength_and_level_grow_with_the_region():
     assert dispels == [(2, 1), (3, 1), (4, 2), (5, 2), (6, 2)]
     wards = row(ConsumableFamily.WARDING, lambda i: i.ward_charges)
     assert wards == [(3, 1), (4, 1), (5, 2), (6, 2)]
-    levels = {i.grade: i.required_level for i in CONSUMABLE_CATALOG.values()}
+    levels = {i.grade: i.required_level for i in CONSUMABLE_CATALOG.values() if not i.step}
     assert levels == {1: 1, 2: 11, 3: 21, 4: 31, 5: 41, 6: 51}
 
 

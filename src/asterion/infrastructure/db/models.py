@@ -90,6 +90,7 @@ class Character(Base):
         Index("uq_character_server_name", "server_id", text("lower(name)"), unique=True),
         CheckConstraint("name ~ '^[A-Z][a-z]{2,15}$'", name="ck_character_name"),
         CheckConstraint("belt_slots BETWEEN 3 AND 10", name="ck_character_belt_slots"),
+        CheckConstraint("vigor_slots BETWEEN 1 AND 10", name="ck_character_vigor_slots"),
         CheckConstraint(
             "race IN ('remanescente','velado','cinereo','hemario','alvorano')",
             name="ck_character_race",
@@ -188,7 +189,14 @@ class Character(Base):
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     tracked_secondary_quest_id: Mapped[str | None] = mapped_column(String(32))
+    # Dia (corte das 06:00) da última Poção de Vigor, quantas foram nele e o limite do Odre.
     vigor_consumable_cycle: Mapped[date | None] = mapped_column(Date)
+    vigor_potions_used: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    vigor_slots: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     # Cinto de frascos: espaços abertos e se o jogador já escolheu a própria montagem.
     belt_slots: Mapped[int] = mapped_column(Integer, nullable=False, default=3, server_default="3")
     belt_configured: Mapped[bool] = mapped_column(

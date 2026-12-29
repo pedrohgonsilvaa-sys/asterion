@@ -82,7 +82,7 @@ _ERRORS = {
     # Consumíveis (spec do Véu §8): mesmos textos do Flagelo.
     "no_consumable": "Esse Consumível não está mais disponível.",
     "consumable_cooldown": "Consumível em recarga: aguarde uma oportunidade.",
-    "consumable_useless": "Sua vida já está cheia.",
+    "consumable_useless": "Sua vida ainda não pede esse frasco.",
     "consumable_no_target": "Esse Consumível não tem efeito para remover agora.",
 }
 
@@ -446,6 +446,9 @@ def history_lines(
             continue
         elif kind == "ward_blocked":
             lines.append(f"🛡️ {subject(key)} bloqueou um efeito com Resguardo.")
+        elif kind == "player_regen":
+            amount = _fmt(int(item["amount"]))
+            lines.append(f"💧 {subject(key)} recuperou <b>{amount} de HP</b> por Orvalho.")
         elif kind == "player_dot":
             dot = item.get("dot", "")
             lines.append(

@@ -7,12 +7,14 @@ from decimal import Decimal
 from enum import StrEnum
 
 from asterion.domain import flagelo_catalog
+from asterion.domain.consumables import CONSUMABLE_CATALOG
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.economy import ceil_crowns, crowns_per_level
 from asterion.domain.equipment_modifications import rune_family_attribute
 from asterion.domain.item_names import rune_names_by_family, rune_title
 from asterion.domain.regional_equipment import (
     CONTENT_TEMPLATES,
+    MISSION_TEMPLATES,
     REGIONAL_TEMPLATES,
     legacy_armor_template,
 )
@@ -596,8 +598,9 @@ def _alchemy_recipes() -> list[RecipeDefinition]:
                 "Resíduo do Ocaso": RESIDUE,
                 "Resíduos do Ocaso": RESIDUE,
                 "Catalisador de Elite I": CATALYST_I,
+                "Pó de Têmpera I": FRAGMENT_I,
             },
-            frozenset({CATALYST_I}),
+            frozenset({CATALYST_I, FRAGMENT_I}),
         ),
         (
             "vde",
@@ -616,8 +619,9 @@ def _alchemy_recipes() -> list[RecipeDefinition]:
                 "Resina Enredada": VDE_RESIN,
                 "Resinas Enredadas": VDE_RESIN,
                 "Catalisador de Elite II": VDE_CATALYST_II,
+                "Pó de Têmpera II": VDE_FRAGMENT_II,
             },
-            frozenset({VDE_CATALYST_II}),
+            frozenset({VDE_CATALYST_II, VDE_FRAGMENT_II}),
         ),
         (
             "nareth",
@@ -637,8 +641,9 @@ def _alchemy_recipes() -> list[RecipeDefinition]:
                 "Pó de Eixo": NARETH_POWDER,
                 "Pós de Eixo": NARETH_POWDER,
                 "Catalisador de Elite III": NARETH_CATALYST_III,
+                "Pó de Têmpera III": NARETH_FRAGMENT_III,
             },
-            frozenset({NARETH_CATALYST_III}),
+            frozenset({NARETH_CATALYST_III, NARETH_FRAGMENT_III}),
         ),
         (
             "varzeas",
@@ -658,8 +663,9 @@ def _alchemy_recipes() -> list[RecipeDefinition]:
                 "Soro Antigo": VARZEAS_ESSENCE,
                 "Soros Antigos": VARZEAS_ESSENCE,
                 "Catalisador de Elite IV": VARZEAS_CATALYST_IV,
+                "Pó de Têmpera IV": VARZEAS_FRAGMENT_IV,
             },
-            frozenset({VARZEAS_CATALYST_IV}),
+            frozenset({VARZEAS_CATALYST_IV, VARZEAS_FRAGMENT_IV}),
         ),
         (
             "altos",
@@ -679,8 +685,9 @@ def _alchemy_recipes() -> list[RecipeDefinition]:
                 "Cinza de Basalto": "material.altos.cinza_basalto",
                 "Cinzas de Basalto": "material.altos.cinza_basalto",
                 "Catalisador de Elite V": CATALYST_V,
+                "Pó de Têmpera V": FRAGMENT_V,
             },
-            frozenset({CATALYST_V}),
+            frozenset({CATALYST_V, FRAGMENT_V}),
         ),
         (
             "confins",
@@ -700,12 +707,19 @@ def _alchemy_recipes() -> list[RecipeDefinition]:
                 "Pó de Referência": "material.confins.po_referencia",
                 "Pós de Referência": "material.confins.po_referencia",
                 "Catalisador de Elite VI": CATALYST_VI,
+                "Pó de Têmpera VI": FRAGMENT_VI,
             },
-            frozenset({CATALYST_VI}),
+            frozenset({CATALYST_VI, FRAGMENT_VI}),
         ),
     )
     for region_code, region_name, item_ids, material_ids, nonbinding in catalogs:
-        for item_id in item_ids:
+        # Misturas, óleos, arremessáveis, Frasco Reforçado e Odre: tudo o mais da Região.
+        others = tuple(
+            item.id
+            for item in CONSUMABLE_CATALOG.values()
+            if item.region == region_name and item.id not in item_ids
+        )
+        for item_id in (*item_ids, *others):
             item = consumable_definition(item_id)
             if item is None or item.region != region_name:
                 raise RuntimeError(
@@ -1820,6 +1834,7 @@ _PROFESSION_BY_TEMPLATE = {
         for t in (
             *REGIONAL_TEMPLATES,
             *(t for rows in CONTENT_TEMPLATES.values() for t in rows),
+            *(t for rows in MISSION_TEMPLATES.values() for t in rows),
         )
     },
 }

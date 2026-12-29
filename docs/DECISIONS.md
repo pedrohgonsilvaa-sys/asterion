@@ -226,3 +226,20 @@ Escolhas de implementação, que a proposta não detalhava:
 - Nenhum dado existente é convertido: as poções continuam na bolsa, e a migração `20261228_0091` só cria colunas.
 
 **Substitui:** os limites de 3 por luta e de 6 na Masmorra; a proibição de consumíveis em PvP; a Poção de Cura fixa em 22%; a decisão de 2026-12-15 de esconder o Nível na recompensa da Masmorra. O limite de 1 Poção de Vigor por dia, os níveis de Ofício 10/16/26 e o vínculo por material só mudam nas etapas 2 e 3.
+
+**Etapa 2, programada em 2026-12-28:** misturas, óleos, arremessáveis, Frasco Reforçado e Odre de Vigor. Os efeitos são os do §2. Custos aprovados pelo autor, que a proposta não trazia (taxa em Coroas da Região 1 à 6; materiais por unidade):
+
+- Raro: 8 a 30, com 3 ervas e 3 resíduos. Épico: 12 a 45, com 4 e 4 e 1 Pó de Têmpera. Lendário: 18 a 70, com 5 e 5 e 1 Catalisador. Mítico: 25 a 100, com 6 e 6 e 2 Catalisadores.
+- Frasco Reforçado, do 4º ao 10º espaço: 25, 40, 55, 70, 85, 100 e 200, com 10 ervas e 10 resíduos, e 2 Catalisadores do 6º em diante. Loja NPC: 50 (4º) e 80 (5º).
+- Odre de Vigor, da 2ª à 10ª poção: 25, 40, 40, 55, 55, 70, 70, 85 e 100, com 8 ervas, 6 resíduos e 1 Catalisador.
+
+Escolhas de implementação da etapa 2:
+
+- A loja NPC vende 1 Frasco Reforçado de cada por dia.
+- A DEF perdida com a Fúria não pode ser removida por Purificação nem por Pureza.
+- Cinza Cegante e Quebra-Guarda valem metade também contra o Flagelo e os Núcleos da Ruptura marcados como Chefe.
+- Na Ruptura, os acúmulos de óleo e de frasco viram dano na hora, porque lá os inimigos não guardam dano contínuo. No Flagelo e na Ruptura, o arremessável acerta o primeiro inimigo vivo.
+- Ajuste mínimo dos Chefes: cada espaço de cinto que o nível já permite abrir, do 4º ao 10º, soma 2% de ATQ ao Chefe em covis e Juramento (`balance.BELT_SLOT_ATTACK`) e 1% na Expedição. Masmorras e PvP ficaram como estavam. Medido com 12 lutas por caso: com 4% por espaço, trios do Nv.58 sem o cinto ampliado caíam para 0% de vitória, por isso ficou em 2%. O cinto cheio de Orvalho, Sangue e Pedra e Último Fôlego ainda vence quase sempre, e grupos de 4 no Nv.58 só com Cura vencem menos do que antes: os dois casos ficam para o balanceamento geral (etapa 6).
+- A migração `20261228_0092` só cria colunas.
+
+**Substitui:** 1 Poção de Vigor por dia (GDD v1.8.0 §17), que vira o começo do Odre.

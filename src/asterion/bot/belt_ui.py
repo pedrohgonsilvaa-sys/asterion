@@ -18,7 +18,7 @@ from asterion.bot.ui_format import (
     page_bounds,
     page_nav,
 )
-from asterion.domain.consumables import CONSUMABLE_CATALOG
+from asterion.domain.consumables import BELT_UPGRADES, CONSUMABLE_CATALOG
 from asterion.domain.item_names import consumable_emoji, consumable_short_name, pluralize_item
 
 PAGE_SIZE = 8
@@ -70,6 +70,22 @@ def _block(entry: BeltEntry, level: int) -> str:
     )
 
 
+def _next_slot(view: BeltView) -> str | None:
+    """Como abrir o próximo espaço, com o Nível que ele pede."""
+    if view.slots + 1 not in BELT_UPGRADES:
+        return None
+    level, profession, _ = BELT_UPGRADES[view.slots + 1]
+    source = (
+        "à venda na loja e com Alquimistas"
+        if view.slots < 5
+        else f"feito por Alquimistas de Ofício {profession}"
+    )
+    return (
+        f"🎗️ <b>Próximo espaço</b> · Frasco Reforçado ({view.slots + 1}º espaço), {source}\n"
+        f"{level_line(level, view.level)}"
+    )
+
+
 def render_belt(view: BeltView, page: int = 0) -> Screen:
     page, pages, start = page_bounds(len(view.entries), page, PAGE_SIZE)
     shown = view.entries[start : start + PAGE_SIZE]
@@ -94,6 +110,7 @@ def render_belt(view: BeltView, page: int = 0) -> Screen:
             f"<i>{escape(BELT_TEXT)}</i>",
             field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None,
             field("🗳️", "Espaços", f"{view.used}/{view.slots}"),
+            _next_slot(view),
             LOCKED_TEXT if view.locked else None,
             None if view.configured else AUTOMATIC_TEXT,
             listing or f"<i>{escape(EMPTY_TEXT)}</i>",

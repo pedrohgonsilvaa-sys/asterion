@@ -386,7 +386,7 @@ async def test_leaving_the_nucleus_keeps_the_belt_empty(svc, database):
         )
         await svc.leave_nucleus(occurrence_id, alfa, now=now)
         async with database[1]() as session:
-            assert await BeltService._locked(session, alfa)  # nem encher à mão entre Núcleos
+            assert await BeltService.locked(session, alfa)  # nem encher à mão entre Núcleos
         await svc.enter_nucleus(occurrence_id, alfa, "A", now=now)
     now += timedelta(seconds=1)
     round_ = await svc.open_round(occurrence_id, "A", now=now)

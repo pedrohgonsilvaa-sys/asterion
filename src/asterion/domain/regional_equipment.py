@@ -616,7 +616,24 @@ def _content_templates(set_key: str, suffix: str) -> tuple[RegionalTemplate, ...
 CONTENT_TEMPLATES = {
     key: _content_templates(key, suffix) for key, suffix in CONTENT_SET_SUFFIX.items()
 }
-_CONTENT_BY_ID = {t.template_id: t for rows in CONTENT_TEMPLATES.values() for t in rows}
+# Conjuntos exclusivos das Missões Principais (decisão do autor, 2026-12-28), um por chefe de
+# ato, na ordem dos atos. Só saem na escolha do fim do ato: nunca por drop, loja ou Ofício.
+MISSION_SET_SUFFIX = {
+    "vigia": "do Vigia",
+    "matriarca": "da Matriarca",
+    "arconte": "do Arconte",
+    "matriz": "da Matriz",
+    "colosso": "do Colosso",
+    "regente": "do Regente",
+}
+MISSION_TEMPLATES = {
+    key: _content_templates(key, suffix) for key, suffix in MISSION_SET_SUFFIX.items()
+}
+_CONTENT_BY_ID = {
+    t.template_id: t
+    for rows in (*CONTENT_TEMPLATES.values(), *MISSION_TEMPLATES.values())
+    for t in rows
+}
 _ARMOR_CLASS_BY_TEMPLATE_ID.update(
     {
         t.template_id: t.armor_class
@@ -633,7 +650,7 @@ _ARMOR_CLASS_BY_TEMPLATE_ID.update(
 
 
 def content_template(template_id: str | None) -> RegionalTemplate | None:
-    """Peça de um conjunto de conteúdo (Véu, Vigília ou Estandarte)."""
+    """Peça de um conjunto de conteúdo (Véu, Vigília, Estandarte ou de Missão Principal)."""
     return _CONTENT_BY_ID.get(template_id or "")
 
 

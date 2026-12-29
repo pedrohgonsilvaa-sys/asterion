@@ -1017,7 +1017,7 @@ class GroupHuntService:
                     consumable_notice="⚠️ Consumível · Não está mais disponível.",
                 )
             if screen == "choose_item":
-                if item.family.value == "dispeller":
+                if item.targets_enemy:
                     targets = tuple(dict.fromkeys(option.target_id for option in item_options))
                     if len(targets) > 1:
                         return replace(
@@ -1035,7 +1035,7 @@ class GroupHuntService:
                 return self.road._selection_after_target(
                     view, item, target_id, selected, parent=parent
                 )
-            if screen == "choose_target" and item.family.value == "dispeller":
+            if screen == "choose_target" and item.targets_enemy:
                 selected = tuple(option for option in item_options if option.target_id == target_id)
                 if not selected:
                     return replace(
@@ -1046,7 +1046,7 @@ class GroupHuntService:
                 return self.road._selection_after_target(
                     view, item, target_id, selected, parent="targets"
                 )
-            if screen == "targets" and item.family.value == "dispeller":
+            if screen == "targets" and item.targets_enemy:
                 targets = tuple(dict.fromkeys(option.target_id for option in item_options))
                 return replace(
                     view,

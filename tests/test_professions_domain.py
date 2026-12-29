@@ -2,6 +2,7 @@ from decimal import Decimal
 
 import pytest
 
+from asterion.domain.consumables import CONSUMABLE_CATALOG
 from asterion.domain.economy import crowns_per_level
 from asterion.domain.professions import (
     CATALYST_I,
@@ -46,7 +47,7 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
     consumables = [
         recipe for recipe in RECIPE_DEFINITIONS if recipe.output_kind == "consumable"
     ]
-    assert len(consumables) == 38
+    assert len(consumables) == len(CONSUMABLE_CATALOG) == 138
     runes = [recipe for recipe in RECIPE_DEFINITIONS if recipe.output_kind == "rune"]
     assert len(runes) == 96
     assert {recipe.rarity for recipe in runes} == {"Rara", "Épica"}

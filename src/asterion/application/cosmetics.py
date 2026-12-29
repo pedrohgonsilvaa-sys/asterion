@@ -13,6 +13,7 @@ from asterion.application.cosmetic_catalog import (
     COSMETICS,
     COSMETICS_BY_ID,
 )
+from asterion.application.mission_feats import reconcile_mission_feats
 from asterion.infrastructure.db.models import (
     Character,
     CharacterCosmetic,
@@ -64,10 +65,12 @@ class CosmeticService:
         self.server_id = server_id
 
     async def view(self, actor: int) -> CosmeticsView | None:
-        async with self.sessions() as session:
-            character = await self._character(session, actor)
+        async with self.sessions.begin() as session:
+            character = await self._character(session, actor, lock=True)
             if character is None:
                 return None
+            # Quem já tinha terminado as missões recebe aqui o que faltava.
+            await reconcile_mission_feats(session, character)
             return await self._view(session, character)
 
     async def select(
