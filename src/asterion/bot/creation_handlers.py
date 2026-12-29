@@ -9,7 +9,15 @@ from pathlib import Path
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import CommandStart
-from aiogram.types import CallbackQuery, Chat, FSInputFile, InputMediaPhoto, Message, Update
+from aiogram.types import (
+    CallbackQuery,
+    Chat,
+    FSInputFile,
+    InlineKeyboardButton,
+    InputMediaPhoto,
+    Message,
+    Update,
+)
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
@@ -25,6 +33,7 @@ from asterion.bot.asset_catalog import (
     character_key,
     npc_key_from_text,
 )
+from asterion.bot.benefits_ui import render_community
 from asterion.bot.class_trial_ui import render_class_trial_view
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import CreationCallback, Screen, render
@@ -583,6 +592,8 @@ def creation_router(
     dungeons: DungeonService | None = None,
     tdo_explore: TdoExploreService | None = None,
     refuge_hud: RefugeHudLoader | None = None,
+    community_url: str | None = None,
+    instagram_url: str | None = None,
 ) -> Router:
     router = Router(name="character_creation")
     router.message.filter(F.chat.type == "private")
@@ -702,6 +713,30 @@ def creation_router(
             await query.answer()
             return
         actor = query.from_user.id
+        if data.action in ("community", "backintro"):
+            # Só mostra a tela: o rascunho do personagem não muda.
+            state = await service.resume(actor)
+            await query.answer()
+            if state is None or getattr(state, "step", None) != "intro" or state.id != draft_id:
+                return
+            screen = (
+                render_community(
+                    community_url,
+                    instagram=instagram_url,
+                    back=[
+                        InlineKeyboardButton(
+                            text="↩️ Retornar",
+                            callback_data=CreationCallback(
+                                draft=state.id.hex, version=state.version, action="backintro"
+                            ).pack(),
+                        )
+                    ],
+                )
+                if data.action == "community"
+                else render(state)
+            )
+            await present(query.message, screen, images, edit=True)
+            return
         state = await service.callback(actor, draft_id, data.version, data.action)
         await query.answer()
         if state is not None:

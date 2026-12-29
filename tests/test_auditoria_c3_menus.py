@@ -179,7 +179,8 @@ def test_level_board_shows_legacy_only_when_present():
         1,
         None,
     )
-    assert "<b>Malethra</b> · <code>Nv. 60</code>\n🏛️ Legado I\n✨" in render_level_board(view).text
+    text = render_level_board(view).text
+    assert "<b>Malethra</b>\n✨ <code>Nv. 60 · 32.600 XP</code>\n🏛️ Legado I" in text
     plain = LevelBoardView((LevelBoardRow(2, "Dasto", "vigia", 12, 2371, None),), 0, 1, None)
     assert "Legado" not in render_level_board(plain).text
 
@@ -200,8 +201,8 @@ def test_level_board_uses_one_block_per_adventurer():
         "estrada. Cada nível aqui custou noites mal dormidas, feridas mal fechadas e muita "
         "cinza no caminho. Os nomes do topo são os que o Refúgio mais ouve contar.</i>\n\n"
         "📄 <b>Página</b> · <code>1/10</code>\n\n📍 <b>Sua Posição</b> · <code>#42</code>\n\n"
-        "#1 🛡️ <b>[RSN] Cael</b> · <code>Nv. 34</code>\n✨ <code>412.880 XP</code>\n\n"
-        "#2 🗡️ <b>Lyra</b> · <code>Nv. 33</code>\n✨ <code>398.120 XP</code>"
+        "#1 🛡️ <b>[RSN] Cael</b>\n✨ <code>Nv. 34 · 412.880 XP</code>\n\n"
+        "#2 🗡️ <b>Lyra</b>\n✨ <code>Nv. 33 · 398.120 XP</code>"
     )
     assert _labels(screen) == [["▶️ Próxima"], *HOME]
     single = render_level_board(LevelBoardView((), 0, 1, None), character_class="vigia")
@@ -333,8 +334,8 @@ def test_notifications_show_every_category_with_its_action():
         for category in ("events", "competitive", "guild", "market", "chronicle")
     }
     screen = render_notifications(views)
-    assert "✅ 🌌 <b>Eventos</b> · <code>Ativas</code>" in screen.text
-    assert "🚫 🏰 <b>Guilda</b> · <code>Silenciadas</code>" in screen.text
+    assert "✅🌌 <b>Eventos</b> · <code>Ativas</code>" in screen.text
+    assert "🚫🏰 <b>Guilda</b> · <code>Silenciadas</code>" in screen.text
     assert _labels(screen) == [
         ["🔕 Eventos"], ["🔕 Competitivo"], ["🔔 Guilda"], ["🔕 Mercado"], ["🔕 Crônica"], *HOME
     ]  # fmt: skip

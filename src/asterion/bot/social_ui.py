@@ -280,6 +280,7 @@ _ORIGINS = {
     "l": "rk:lv",
     "e": "rk:e",
     "a": "rk:a",
+    "m": "rk:m",
     **{f"c{index}": f"rk:c:{key}" for index, key in enumerate(CLASSES)},
     **{f"r{index}": f"rk:r:{key}" for index, key in enumerate(RACES)},
 }
