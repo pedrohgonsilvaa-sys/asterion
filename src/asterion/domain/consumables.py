@@ -7,6 +7,9 @@ from decimal import ROUND_CEILING, Decimal
 from enum import StrEnum
 from types import MappingProxyType
 
+from asterion.domain.economy import crowns_per_level
+from asterion.domain.rounding import ceil_int
+
 # Força dos frascos por Grau (= Região, 1 a 6), aprovada pelo autor em 2026-12-28
 # (``docs/specs/ASTERION_ITENS_CINTO_E_OFICIOS_v0.2.0_PARA_APROVACAO.md`` §2).
 HEAL_BY_GRADE = tuple(Decimal(value) for value in ("0.22", "0.24", "0.26", "0.28", "0.30", "0.32"))
@@ -23,12 +26,64 @@ WARD_BY_GRADE = (1, 1, 1, 1, 2, 2)
 # Nível em que cada Região começa: o mínimo para usar o frasco dela.
 LEVEL_BY_GRADE = (1, 11, 21, 31, 41, 51)
 
-# Cinto de frascos: começa com 3 espaços; os itens que abrem os outros vêm na etapa 2.
+# Misturas do Alquimista: ``(força no Grau 1, força no Grau 6)``, em passos iguais (§2).
+BLOOD_STONE_HEAL = (Decimal("0.13"), Decimal("0.19"))
+BLOOD_STONE_BARRIER = (Decimal("0.12"), Decimal("0.18"))
+DEW_HEAL = (Decimal("0.10"), Decimal("0.14"))
+WAR_BONUS = (Decimal("0.10"), Decimal("0.15"))
+FURY_ATTACK = (Decimal("0.20"), Decimal("0.30"))
+FURY_DEFENSE_LOSS = Decimal("0.15")
+LAST_BREATH_HEAL = (Decimal("0.35"), Decimal("0.45"))
+# Último Fôlego só abre abaixo desta parte do HP Máximo.
+LAST_BREATH_BELOW = Decimal("0.30")
+MIXTURE_TURNS = 3
+# Óleos: golpes que aplicam 1 acúmulo. Arremessáveis: dano (parte do ATQ) e acúmulos.
+OIL_HITS = 3
+BOMB_COEFFICIENT = Decimal("0.50")
+BOMB_STACKS = 2
+GUARD_BREAK_DEFENSE = Decimal("0.15")
+BLINDING_ASH_ATTACK = Decimal("0.12")
+# Contra Chefes, Quebra-Guarda e Cinza Cegante valem metade.
+BOSS_THROWN_FACTOR = Decimal("0.5")
+
+# Cinto de frascos: começa com 3 espaços; cada Frasco Reforçado abre mais um, na ordem.
 BELT_START_SLOTS = 3
 BELT_MAX_SLOTS = 10
 # PvP: frascos por luta e, dentro deles, quantos podem curar.
 PVP_CONSUMABLE_LIMIT = 3
 PVP_HEALING_LIMIT = 1
+
+
+# ``espaço do cinto -> (nível do personagem, Ofício, taxa em Coroas)`` (§1; taxas aprovadas pelo
+# autor em 2026-12-28).
+BELT_MAX = 10
+BELT_UPGRADES = MappingProxyType(
+    {
+        4: (5, 1, 25),
+        5: (11, 3, 40),
+        6: (21, 6, 55),
+        7: (31, 9, 70),
+        8: (41, 12, 85),
+        9: (51, 18, 100),
+        10: (60, 25, 200),
+    }
+)
+# ``Poções de Vigor por dia -> (nível do personagem, Ofício, taxa em Coroas)``.
+VIGOR_DAILY_START = 1
+VIGOR_DAILY_MAX = 10
+VIGOR_UPGRADES = MappingProxyType(
+    {
+        2: (10, 3, 25),
+        3: (15, 5, 40),
+        4: (20, 7, 40),
+        5: (25, 9, 55),
+        6: (30, 12, 55),
+        7: (35, 15, 70),
+        8: (40, 18, 70),
+        9: (50, 22, 85),
+        10: (60, 25, 100),
+    }
+)
 
 
 class ConsumableFamily(StrEnum):
@@ -39,6 +94,37 @@ class ConsumableFamily(StrEnum):
     PROTECTION = "protection"
     DISPELLER = "dispeller"
     WARDING = "warding"
+    # Misturas do Alquimista (etapa 2, 2026-12-28).
+    BLOOD_STONE = "blood_stone"
+    DEW = "dew"
+    WAR = "war"
+    PURITY = "purity"
+    FURY = "fury"
+    LAST_BREATH = "last_breath"
+    # Óleos e arremessáveis; ``dot_kind`` diz qual dano contínuo.
+    OIL = "oil"
+    BOMB = "bomb"
+    GUARD_BREAK = "guard_break"
+    BLINDING_ASH = "blinding_ash"
+    # Usados fora de luta, uma vez cada: abrem espaço no cinto e mais Poções de Vigor por dia.
+    BELT_UPGRADE = "belt_upgrade"
+    VIGOR_UPGRADE = "vigor_upgrade"
+
+
+# O jogador escolhe em qual inimigo o frasco vai.
+ENEMY_FAMILIES = frozenset(
+    {
+        ConsumableFamily.DISPELLER,
+        ConsumableFamily.BOMB,
+        ConsumableFamily.GUARD_BREAK,
+        ConsumableFamily.BLINDING_ASH,
+    }
+)
+# O jogador escolhe qual efeito negativo dele sai.
+CLEANSE_FAMILIES = frozenset(
+    {ConsumableFamily.PURIFICATION, ConsumableFamily.ANTIDOTE, ConsumableFamily.PURITY}
+)
+UPGRADE_FAMILIES = frozenset({ConsumableFamily.BELT_UPGRADE, ConsumableFamily.VIGOR_UPGRADE})
 
 
 class UseContext(StrEnum):
@@ -51,6 +137,7 @@ class ConsumableTarget(StrEnum):
     SELF_NEGATIVE_EFFECT = "self_negative_effect"
     SELF_DOT = "self_dot"
     ENEMY_POSITIVE_EFFECT = "enemy_positive_effect"
+    ENEMY = "enemy"
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,10 +177,23 @@ class ConsumableDefinition:
     round_eligible: bool
     effect_metadata: tuple[str, ...]
     recipe: ConsumableRecipe
+    rarity: str = "Comum"
+    dot_kind: str | None = None  # óleos e frascos arremessáveis: bleed | poison | burn
+    # Frasco Reforçado: espaço que abre. Odre de Vigor: Poções por dia que passa a liberar.
+    step: int = 0
 
     @property
     def required_level(self) -> int:
+        if self.family is ConsumableFamily.BELT_UPGRADE:
+            return BELT_UPGRADES[self.step][0]
+        if self.family is ConsumableFamily.VIGOR_UPGRADE:
+            return VIGOR_UPGRADES[self.step][0]
         return LEVEL_BY_GRADE[self.grade - 1]
+
+    def _scaled(self, bounds: tuple[Decimal, Decimal]) -> Decimal:
+        """Valor deste Grau, em passos iguais do Grau 1 ao 6."""
+        low, high = bounds
+        return low + (high - low) * (self.grade - 1) / 5
 
     @property
     def heal_fraction(self) -> Decimal:
@@ -102,10 +202,43 @@ class ConsumableDefinition:
             return HEAL_BY_GRADE[self.grade - 1]
         if self.family in {ConsumableFamily.PURIFICATION, ConsumableFamily.ANTIDOTE}:
             return CLEANSE_HEAL_BY_GRADE[self.grade - 1]
+        if self.family is ConsumableFamily.BLOOD_STONE:
+            return self._scaled(BLOOD_STONE_HEAL)
+        if self.family is ConsumableFamily.LAST_BREATH:
+            return self._scaled(LAST_BREATH_HEAL)
         return Decimal(0)
 
     @property
+    def regeneration_fraction(self) -> Decimal:
+        """Parte do HP Máximo que volta por turno (Orvalho)."""
+        return self._scaled(DEW_HEAL) if self.family is ConsumableFamily.DEW else Decimal(0)
+
+    @property
+    def is_healing(self) -> bool:
+        """Conta como frasco de cura no limite entre jogadores."""
+        return self.heal_fraction > 0 or self.regeneration_fraction > 0
+
+    @property
+    def attack_bonus(self) -> Decimal:
+        if self.family is ConsumableFamily.WAR:
+            return self._scaled(WAR_BONUS)
+        return self._scaled(FURY_ATTACK) if self.family is ConsumableFamily.FURY else Decimal(0)
+
+    @property
+    def defense_change(self) -> Decimal:
+        """Guerra soma DEF; Fúria tira."""
+        if self.family is ConsumableFamily.WAR:
+            return self._scaled(WAR_BONUS)
+        return -FURY_DEFENSE_LOSS if self.family is ConsumableFamily.FURY else Decimal(0)
+
+    @property
+    def targets_enemy(self) -> bool:
+        return self.family in ENEMY_FAMILIES
+
+    @property
     def barrier_fraction(self) -> Decimal:
+        if self.family is ConsumableFamily.BLOOD_STONE:
+            return self._scaled(BLOOD_STONE_BARRIER)
         if self.family is not ConsumableFamily.PROTECTION:
             return Decimal(0)
         return BARRIER_BY_GRADE[self.grade - 1]
@@ -216,6 +349,114 @@ FAMILY_POLICIES = MappingProxyType(
             False,
             ("ward_charges", "duration:2T"),
         ),
+        ConsumableFamily.BLOOD_STONE: ConsumableFamilyPolicy(
+            ConsumableFamily.BLOOD_STONE,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.SELF,
+            COMBAT_CD_GROUP,
+            False,
+            ("heal_max_hp", "barrier_max_hp", "duration:2T"),
+        ),
+        ConsumableFamily.DEW: ConsumableFamilyPolicy(
+            ConsumableFamily.DEW,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.SELF,
+            COMBAT_CD_GROUP,
+            False,
+            ("regeneration_max_hp", "duration:3T"),
+        ),
+        ConsumableFamily.WAR: ConsumableFamilyPolicy(
+            ConsumableFamily.WAR,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.SELF,
+            COMBAT_CD_GROUP,
+            False,
+            ("attack_up", "defense_up", "duration:3T"),
+        ),
+        ConsumableFamily.PURITY: ConsumableFamilyPolicy(
+            ConsumableFamily.PURITY,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.SELF_NEGATIVE_EFFECT,
+            COMBAT_CD_GROUP,
+            False,
+            ("remove_negative:1", "immunity:3T"),
+        ),
+        ConsumableFamily.FURY: ConsumableFamilyPolicy(
+            ConsumableFamily.FURY,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.SELF,
+            COMBAT_CD_GROUP,
+            False,
+            ("attack_up", "defense_down", "duration:3T"),
+        ),
+        ConsumableFamily.LAST_BREATH: ConsumableFamilyPolicy(
+            ConsumableFamily.LAST_BREATH,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.SELF,
+            COMBAT_CD_GROUP,
+            False,
+            ("heal_max_hp", "requires_hp_below:30"),
+        ),
+        ConsumableFamily.OIL: ConsumableFamilyPolicy(
+            ConsumableFamily.OIL,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.SELF,
+            COMBAT_CD_GROUP,
+            False,
+            ("oil_hits:3",),
+        ),
+        ConsumableFamily.BOMB: ConsumableFamilyPolicy(
+            ConsumableFamily.BOMB,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.ENEMY,
+            COMBAT_CD_GROUP,
+            False,
+            ("damage_attack:50", "dot_stacks:2"),
+        ),
+        ConsumableFamily.GUARD_BREAK: ConsumableFamilyPolicy(
+            ConsumableFamily.GUARD_BREAK,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.ENEMY,
+            COMBAT_CD_GROUP,
+            False,
+            ("defense_down:15", "duration:3T"),
+        ),
+        ConsumableFamily.BLINDING_ASH: ConsumableFamilyPolicy(
+            ConsumableFamily.BLINDING_ASH,
+            1,
+            UseContext.COMBAT_PVE,
+            ConsumableTarget.ENEMY,
+            COMBAT_CD_GROUP,
+            False,
+            ("attack_down:12", "duration:3T"),
+        ),
+        ConsumableFamily.BELT_UPGRADE: ConsumableFamilyPolicy(
+            ConsumableFamily.BELT_UPGRADE,
+            1,
+            UseContext.OUT_OF_COMBAT,
+            ConsumableTarget.SELF,
+            None,
+            False,
+            ("belt_slots:+1",),
+        ),
+        ConsumableFamily.VIGOR_UPGRADE: ConsumableFamilyPolicy(
+            ConsumableFamily.VIGOR_UPGRADE,
+            1,
+            UseContext.OUT_OF_COMBAT,
+            ConsumableTarget.SELF,
+            None,
+            False,
+            ("vigor_potions_per_day:+1",),
+        ),
     }
 )
 
@@ -239,6 +480,10 @@ def _item(
     grade: int,
     region: str | None,
     recipe: ConsumableRecipe,
+    *,
+    rarity: str = "Comum",
+    dot_kind: str | None = None,
+    step: int = 0,
 ) -> ConsumableDefinition:
     policy = FAMILY_POLICIES[family]
     if grade < policy.minimum_grade:
@@ -257,6 +502,9 @@ def _item(
         round_eligible=policy.round_eligible,
         effect_metadata=policy.effect_metadata,
         recipe=recipe,
+        rarity=rarity,
+        dot_kind=dot_kind,
+        step=step,
     )
 
 
@@ -753,6 +1001,116 @@ _CATALOG = (
     ),
 )
 
+# ``Região, código, como a Região entra no nome, erva e resíduo (plural)``, do Grau 1 ao 6.
+_REGIONS = (
+    (_TDO, "tdo.i", "do Ocaso", "Ervas Cinzentas", "Resíduos do Ocaso"),
+    (_VDE, "vde.ii", "do Vale", "Ervas de Turfa", "Resinas Enredadas"),
+    (_NARETH, "nareth.iii", "de Nareth", "Ervas de Vento", "Pós de Eixo"),
+    (_VARZEAS, "varzeas.iv", "das Várzeas", "Juncos Ferruginosos", "Soros Antigos"),
+    (_ALTOS, "altos.v", "dos Altos", "Líquens de Pedreira", "Cinzas de Basalto"),
+    (_CONFINS, "confins.vi", "dos Confins", "Musgos de Limiar", "Pós de Referência"),
+)
+_ROMAN = ("I", "II", "III", "IV", "V", "VI")
+# Receita por raridade (aprovada pelo autor em 2026-12-28): ervas e resíduos (cada), Pó de
+# Têmpera, Catalisador e a taxa no Grau 6. Nos outros Graus vale a Escala nova v1.0.0 §2.9:
+# ``ceil(taxa do Grau 6 × C(nível máximo do Grau) / C(60))``.
+_ALCHEMY_COSTS = MappingProxyType(
+    {
+        "Raro": (3, 0, 0, 30),
+        "Épico": (4, 1, 0, 45),
+        "Lendário": (5, 0, 1, 70),
+        "Mítico": (6, 0, 2, 100),
+    }
+)
+# ``código, família, nome, raridade, Ofício, dano contínuo``.
+_ALCHEMY = (
+    ("blood_stone", ConsumableFamily.BLOOD_STONE, "Sangue e Pedra", "Raro", 5, None),
+    ("dew", ConsumableFamily.DEW, "Orvalho", "Raro", 5, None),
+    ("war", ConsumableFamily.WAR, "Mistura de Guerra", "Épico", 12, None),
+    ("purity", ConsumableFamily.PURITY, "Mistura de Pureza", "Épico", 12, None),
+    ("fury", ConsumableFamily.FURY, "Mistura de Fúria", "Lendário", 22, None),
+    ("last_breath", ConsumableFamily.LAST_BREATH, "Último Fôlego", "Mítico", 28, None),
+    ("oil_bleed", ConsumableFamily.OIL, "Óleo de Sangria", "Raro", 7, "bleed"),
+    ("oil_poison", ConsumableFamily.OIL, "Óleo de Peçonha", "Raro", 7, "poison"),
+    ("oil_burn", ConsumableFamily.OIL, "Óleo de Brasa", "Raro", 7, "burn"),
+    ("bomb_bleed", ConsumableFamily.BOMB, "Frasco de Sangria", "Raro", 7, "bleed"),
+    ("bomb_poison", ConsumableFamily.BOMB, "Frasco de Peçonha", "Raro", 7, "poison"),
+    ("bomb_burn", ConsumableFamily.BOMB, "Frasco de Brasa", "Raro", 7, "burn"),
+    ("guard_break", ConsumableFamily.GUARD_BREAK, "Quebra-Guarda", "Épico", 12, None),
+    ("blinding_ash", ConsumableFamily.BLINDING_ASH, "Cinza Cegante", "Épico", 12, None),
+)
+
+
+def _alchemy_items() -> tuple[ConsumableDefinition, ...]:
+    items = []
+    for code, family, name, rarity, profession_level, dot_kind in _ALCHEMY:
+        base, powder, catalyst, fee = _ALCHEMY_COSTS[rarity]
+        for grade, (region, suffix, place, herb, residue) in enumerate(_REGIONS, start=1):
+            ingredients = [_ingredient(herb, base), _ingredient(residue, base)]
+            if powder:
+                ingredients.append(_ingredient(f"Pó de Têmpera {_ROMAN[grade - 1]}", powder))
+            if catalyst:
+                ingredients.append(
+                    _ingredient(f"Catalisador de Elite {_ROMAN[grade - 1]}", catalyst)
+                )
+            items.append(
+                _item(
+                    f"consumable.{code}.{suffix}",
+                    family,
+                    f"{name} {place}",
+                    grade,
+                    region,
+                    _recipe(
+                        profession_level,
+                        tuple(ingredients),
+                        ceil_int(fee * crowns_per_level(10 * grade) / crowns_per_level(60)),
+                    ),
+                    rarity=rarity,
+                    dot_kind=dot_kind,
+                )
+            )
+    return tuple(items)
+
+
+def _upgrade_items() -> tuple[ConsumableDefinition, ...]:
+    """Frasco Reforçado e Odre de Vigor, com os Materiais da Região do nível que pedem."""
+    items = []
+    for family, code, table, title, unit, amounts in (
+        (
+            ConsumableFamily.BELT_UPGRADE, "belt", BELT_UPGRADES,
+            "Frasco Reforçado", "º espaço", (10, 10),
+        ),
+        (
+            ConsumableFamily.VIGOR_UPGRADE, "odre", VIGOR_UPGRADES,
+            "Odre de Vigor", "ª poção", (8, 6),
+        ),
+    ):
+        for step, (level, profession_level, fee) in table.items():
+            grade = (level - 1) // 10 + 1
+            region, _, _, herb, residue = _REGIONS[grade - 1]
+            ingredients = [_ingredient(herb, amounts[0]), _ingredient(residue, amounts[1])]
+            catalysts = 1 if code == "odre" else 2 if step >= 6 else 0
+            if catalysts:
+                ingredients.append(
+                    _ingredient(f"Catalisador de Elite {_ROMAN[grade - 1]}", catalysts)
+                )
+            items.append(
+                _item(
+                    f"consumable.{code}.{step}",
+                    family,
+                    f"{title} ({step}{unit})",
+                    grade,
+                    region,
+                    _recipe(profession_level, tuple(ingredients), fee),
+                    step=step,
+                )
+            )
+    return tuple(items)
+
+
+# Os itens novos entram no fim: o botão do cinto usa a posição no catálogo.
+_CATALOG = (*_CATALOG, *_alchemy_items(), *_upgrade_items())
+
 CONSUMABLE_CATALOG = MappingProxyType({item.id: item for item in _CATALOG})
 
 # Região (nome exibido) → Poção de Cura dela, a que cai dos inimigos do lugar.
@@ -783,7 +1141,7 @@ def usable_at(item_id: str, level: int) -> bool:
 
 
 def percent(fraction: Decimal) -> str:
-    return f"{format((fraction * 100).normalize(), 'f')}%"
+    return f"{format((fraction * 100).normalize(), 'f').replace('.', ',')}%"
 
 
 def grade_label(grade: int) -> str:

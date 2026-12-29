@@ -20,7 +20,7 @@ from asterion.application.belt import (
     spend_used,
 )
 from asterion.bot.belt_handlers import belt_router
-from asterion.bot.belt_ui import render_belt
+from asterion.bot.belt_ui import PAGE_SIZE, render_belt
 from asterion.bot.item_lines import level_line, level_suffix
 from asterion.domain.combat import (
     CONSUMABLE_ACTION,
@@ -242,13 +242,14 @@ def test_belt_screen_pages_and_fits_telegram():
     )
     view = BeltView(10, 1, True, False, entries)
     first = render_belt(view)
-    assert "📄 <b>Página</b> · <code>1/4</code>" in first.text
-    for page in range(4):
+    pages = -(-len(entries) // PAGE_SIZE)
+    assert f"📄 <b>Página</b> · <code>1/{pages}</code>" in first.text
+    for page in range(pages):
         screen = render_belt(view, page)
         assert len(screen.text) <= 4096
         for row in screen.keyboard.inline_keyboard:
             assert all(len(button.callback_data.encode()) <= 64 for button in row)
-    assert "🔒 <b>Requer nível 11</b>" in "".join(render_belt(view, n).text for n in range(4))
+    assert "🔒 <b>Requer nível 11</b>" in "".join(render_belt(view, n).text for n in range(pages))
 
 
 async def test_belt_buttons_change_the_belt(database):

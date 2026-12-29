@@ -209,7 +209,8 @@ def consumable_emoji(name: str) -> str:
         return _CONSUMABLE_EMOJI_BY_NAME[name]
     for item in CONSUMABLE_CATALOG.values():
         if item.name == name:
-            return _CONSUMABLE_EMOJI_BY_FAMILY.get(item.family.value, "🧪")
+            kind = f"{item.family.value}.{item.dot_kind}" if item.dot_kind else item.family.value
+            return _CONSUMABLE_EMOJI_BY_FAMILY.get(kind, "🧪")
     return "❤️‍🩹" if name.startswith("Poção de Cura") else "🧪"
 
 
@@ -308,6 +309,23 @@ _CONSUMABLE_EMOJI_BY_FAMILY = {
     "protection": "🥛",
     "dispeller": "🫗",
     "warding": "🪻",
+    # Misturas, óleos, arremessáveis e melhorias: um emoji por tipo, igual em toda Região.
+    "blood_stone": "🫀",
+    "dew": "💧",
+    "war": "🐺",
+    "purity": "🕊️",
+    "fury": "👹",
+    "last_breath": "🫁",
+    "oil.bleed": "🗡️",
+    "oil.poison": "🐍",
+    "oil.burn": "🕯️",
+    "bomb.bleed": "💉",
+    "bomb.poison": "☠️",
+    "bomb.burn": "💣",
+    "guard_break": "🔨",
+    "blinding_ash": "🌫️",
+    "belt_upgrade": "🎗️",
+    "vigor_upgrade": "🏺",
 }
 
 

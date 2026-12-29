@@ -129,7 +129,9 @@ MATERIAL_META = {
 
 # v1.4: o cartão do Consumível mostra só Grau, Quantidade, Uso e Tipo; efeito e alvo ficam
 # na descrição. Só o Vigor se usa fora de combate.
-CONSUMABLE_USE_LINES = {"vigor": "🌙 Uso · Fora de Combate"}
+CONSUMABLE_USE_LINES = {
+    family: "🌙 Uso · Fora de Combate" for family in ("vigor", "belt_upgrade", "vigor_upgrade")
+}
 COMBAT_USE_LINE = "⚔️ Uso · Combate"
 
 
@@ -732,8 +734,12 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
     entry = view.entries[0]
     family = (entry.payload or {}).get("family", "")
     grade = grade_label(entry.grade) if entry.grade is not None else "?"
-    from asterion.bot.item_lines import consumable_level, level_line
+    from asterion.bot.item_lines import consumable_level, level_line, rarity_emoji
+    from asterion.domain.consumables import definition
 
+    item = definition(entry.key or "")
+    # Os frascos antigos são todos Comuns: só as raridades acima disso aparecem.
+    rarity = item.rarity if item is not None and item.rarity != "Comum" else None
     description = consumable_text(entry.key, marked=True)
     if description and (origin := consumable_origin(entry.key)):
         description = f"{description} {origin}"
@@ -747,7 +753,10 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
                 )
             ]
         )
-    if family != "vigor":
+    if view.upgrade_usable and entry.quantity > 0:
+        use = f"consumable:use:{entry.key}"
+        rows.append([InlineKeyboardButton(text="Usar", callback_data=use)])
+    if family not in CONSUMABLE_USE_LINES:
         rows.append([InlineKeyboardButton(text="🧪 Cinto", callback_data="belt:root")])
     if stack_id := material_source(entry):
         rows.append([discard_button("consumable", stack_id)])
@@ -763,8 +772,10 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
                 (
                     level_line(consumable_level(entry.key), view.character_level) or "",
                     _field("✨", "Grau", grade),
+                    *([_field(rarity_emoji(rarity), "Raridade", rarity)] if rarity else []),
                     _field("📦", "Quantidade", f"{entry.quantity}"),
                     *([_field("🎒", "No Cinto", f"{view.on_belt}")] if view.on_belt else []),
+                    *([view.daily_line] if view.daily_line else []),
                     *usage,
                     _field(TYPE_EMOJI, "Tipo", "Consumível"),
                 )

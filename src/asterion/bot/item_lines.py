@@ -20,6 +20,7 @@ from asterion.domain.equipment_stats import (
     equipment_stat_contribution,
     item_snapshot_from_persisted,
 )
+from asterion.domain.item_descriptions import DOT_NAMES
 from asterion.domain.item_names import (
     consumable_emoji,
     display_name,
@@ -77,7 +78,20 @@ CONSUMABLE_SUMMARY = {
     "protection": ("🔰", "Barreira {barrier} HP"),
     "dispeller": ("✨", "Dissipa Efeito Positivo · {dispels}"),
     "warding": ("🛡️", "Resguardo {wards} · 2T"),
+    "blood_stone": ("❤️", "Cura {heal} HP e Barreira {barrier} · 2T"),
+    "dew": ("💧", "Cura {regeneration} HP por turno · 3T"),
+    "war": ("⚔️", "+{attack} ATQ e DEF · 3T"),
+    "purity": ("✨", "Remove 1 Efeito Negativo e impede o tipo · 3T"),
+    "fury": ("⚔️", "+{attack} ATQ e -15% DEF · 3T"),
+    "last_breath": ("❤️", "Cura {heal} HP, só abaixo de 30%"),
+    "oil": ("{dot_emoji}", "{dot} nos próximos 3 golpes"),
+    "bomb": ("{dot_emoji}", "50% do ATQ e 2 de {dot} no inimigo"),
+    "guard_break": ("🛡️", "-15% DEF do inimigo · 3T (Chefe: metade)"),
+    "blinding_ash": ("⚔️", "-12% ATQ do inimigo · 3T (Chefe: metade)"),
+    "belt_upgrade": ("🎒", "Abre o {step}º espaço do Cinto"),
+    "vigor_upgrade": ("⚡", "{step} Poções de Vigor por dia"),
 }
+DOT_EMOJI = {"poison": "☣️", "bleed": "🩸", "burn": "🔥"}
 MATERIAL_ICONS = {
     "Metal": "⛏️",
     "Couro": "🐾",
@@ -193,18 +207,28 @@ def _consumable_id(entry: Any) -> str:
     return (entry.payload or {}).get("consumable_id") or getattr(entry, "key", "")
 
 
-def _consumable_line(entry: Any) -> str:
-    definition = consumable_definition(_consumable_id(entry))
+def consumable_effect(item_id: str) -> tuple[str, str]:
+    """``(emoji, efeito em uma linha)`` do Consumível, com os números do próprio item."""
+    definition = consumable_definition(item_id)
     if definition is None:
-        return ""
+        return "", ""
     emoji, text = CONSUMABLE_SUMMARY.get(definition.family.value, ("🧪", "Consumível"))
     text = text.format(
         heal=percent(definition.heal_fraction),
         barrier=percent(definition.barrier_fraction),
         dispels=definition.dispel_count,
         wards=definition.ward_charges,
+        regeneration=percent(definition.regeneration_fraction),
+        attack=percent(definition.attack_bonus),
+        dot=DOT_NAMES.get(definition.dot_kind or "", ""),
+        step=definition.step,
     )
-    return f"{emoji} {mono(text)}"
+    return emoji.format(dot_emoji=DOT_EMOJI.get(definition.dot_kind or "", "")), text
+
+
+def _consumable_line(entry: Any) -> str:
+    emoji, text = consumable_effect(_consumable_id(entry))
+    return f"{emoji} {mono(text)}" if text else ""
 
 
 def level_line(required: int | None, character_level: int | None = None) -> str | None:

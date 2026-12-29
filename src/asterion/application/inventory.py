@@ -9,7 +9,6 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from asterion.application.consumables import daily_consumable_cycle
 from asterion.application.inventory_capacity import (
     INVENTORY_CAPACITY,
     PENDING_CAPACITY,
@@ -19,7 +18,13 @@ from asterion.application.inventory_capacity import (
 )
 from asterion.application.item_order import name_then_rarity_key, rarity_rank
 from asterion.application.vigor import reconcile_character_vigor, utcnow
-from asterion.domain.consumables import ConsumableFamily, usable_at, vigor_potion_usable
+from asterion.domain.consumables import (
+    BELT_MAX,
+    VIGOR_DAILY_MAX,
+    ConsumableFamily,
+    usable_at,
+    vigor_potion_usable,
+)
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment import assignment_for_item_slot
 from asterion.domain.item_names import is_enchantment_name, rune_title
@@ -163,6 +168,9 @@ class InventoryView:
     # Nível de quem olha (avisa "Requer nível") e, no detalhe, quantos frascos estão no cinto.
     character_level: int = 0
     on_belt: int = 0
+    # Frasco Reforçado e Odre de Vigor: dá para usar agora? E a linha do que já está aberto.
+    upgrade_usable: bool = False
+    daily_line: str = ""
 
 
 # GDD 23.2 names five delivery origins. Market and Service have no delivery yet;
@@ -351,6 +359,22 @@ class InventoryService:
             quantity, on_belt = stack or (0, 0)
             entry = consumable_inventory_entry(item_id, int(quantity))
             vigor_usable = False
+            # Import tardio: ``application.consumables`` importa o cinto, que importa esta camada.
+            from asterion.application.consumables import upgrade_problem, vigor_used_today
+
+            used_today = vigor_used_today(character, utcnow())
+            daily_line = {
+                ConsumableFamily.VIGOR: (
+                    f"🥤 <b>Hoje</b> · <code>{used_today}/{character.vigor_slots}</code>"
+                ),
+                ConsumableFamily.BELT_UPGRADE: (
+                    f"🎒 <b>Espaços do Cinto</b> · <code>{character.belt_slots}/{BELT_MAX}</code>"
+                ),
+                ConsumableFamily.VIGOR_UPGRADE: (
+                    f"🥤 <b>Poções de Vigor por dia</b> · "
+                    f"<code>{character.vigor_slots}/{VIGOR_DAILY_MAX}</code>"
+                ),
+            }.get(item.family, "")
             if item.family == ConsumableFamily.VIGOR:
                 active = await session.scalar(
                     select(GameActivity.id).where(
@@ -362,8 +386,7 @@ class InventoryService:
                     entry.quantity > 0
                     and usable_at(item_id, character.level)
                     and vigor_potion_usable(character.vigor, character.max_vigor)
-                    and character.vigor_consumable_cycle
-                    != daily_consumable_cycle(utcnow())
+                    and used_today < character.vigor_slots
                     and active is None
                 )
             return InventoryView(
@@ -380,6 +403,8 @@ class InventoryService:
                 max_vigor=character.max_vigor,
                 vigor_usable=vigor_usable,
                 on_belt=on_belt,
+                upgrade_usable=entry.quantity > 0 and upgrade_problem(character, item) is None,
+                daily_line=daily_line,
             )
 
     async def pending(self, actor: int) -> InventoryView | None:

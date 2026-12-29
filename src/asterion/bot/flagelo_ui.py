@@ -34,7 +34,7 @@ from asterion.bot.combat_duel_hud import (
     effect_tokens,
     turns_paren,
 )
-from asterion.bot.combat_ui import consumable_block, hp_bar
+from asterion.bot.combat_ui import consumable_block, flask_clause, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.equipment_ui import RARITY_ICON
 from asterion.bot.item_lines import level_suffix
@@ -44,6 +44,7 @@ from asterion.bot.ui_format import rewards as rewards_block
 from asterion.domain import flagelo_lore as lore
 from asterion.domain import flagelos as fl
 from asterion.domain.combat import DOT_DURATIONS
+from asterion.domain.consumables import CONSUMABLE_CATALOG
 from asterion.domain.flagelo_lore import BESTIARY_TEXTS, COMBAT_NARRATIONS, FLAGELO_EMOJI
 from asterion.domain.item_names import (
     consumable_emoji,
@@ -79,7 +80,7 @@ _ERRORS = {
     "busy": "Conclua sua atividade atual antes de enfrentar o Flagelo.",
     "no_consumable": "Esse Consumível não está mais disponível.",
     "consumable_cooldown": "Consumível em recarga: aguarde uma oportunidade.",
-    "consumable_useless": "Sua vida já está cheia.",
+    "consumable_useless": "Sua vida ainda não pede esse frasco.",
     "consumable_no_target": "Esse Consumível não tem efeito para remover agora.",
 }
 
@@ -292,6 +293,14 @@ def _applied_clauses(applied) -> list[str]:
     return clauses
 
 
+def _flask_clause(item: dict) -> str | None:
+    """Mistura bebida: diz os números dela, não só "se protegeu"."""
+    if item.get("action") != "consumable":
+        return None
+    found = next((c for c in CONSUMABLE_CATALOG.values() if c.name == item.get("label")), None)
+    return flask_clause(found)
+
+
 def _support_clauses(item: dict, name_of, boss: str) -> list[str]:
     clauses = []
     for entry in item.get("support", ()):
@@ -305,6 +314,15 @@ def _support_clauses(item: dict, name_of, boss: str) -> list[str]:
         elif kind == "barrier":
             barrier = f"<b>{amount} de Barreira</b> {turns}"
             clauses.append(f"recebeu {barrier}" if own else f"concedeu {barrier} a {target}")
+        elif kind == "oil":
+            label = DOT_LABEL.get(entry.get("removed", "").removeprefix("dot:"), "óleo")
+            clauses.append(f"passou <b>{label}</b> na arma (3 golpes)")
+        elif kind == "immunity":
+            clauses.append(f"está imune a ele {turns}")
+        elif kind == "weaken":
+            clauses.append(f"enfraqueceu {boss} {turns_paren(3)}")
+        elif kind == "protection" and (flask := _flask_clause(item)):
+            clauses.append(flask)
         elif kind == "protection":
             clauses.append("se protegeu" if own else f"protegeu {target}")
         elif kind == "ward":
@@ -326,7 +344,9 @@ def _action_line(item: dict, name_of, boss: str) -> str | None:
         return f"🛡️ {who} se defendeu."
     if action == "consumable":
         name = item.get("label") or "um Consumível"
-        clauses = _support_clauses(item, name_of, boss)
+        clauses = [f"causou <b>{_fmt(damage)}</b>"] if damage > 0 else []
+        clauses += _applied_clauses(item.get("applied", ()))
+        clauses += _support_clauses(item, name_of, boss)
         tail = f" e {_join(clauses)}" if clauses else ""
         return f"{consumable_emoji(name)} {who} usou <b>{escape(name)}</b>{tail}."
     if action not in {"attack", "art"}:
@@ -456,6 +476,9 @@ def history_lines(
             lines.append(f"⚡️ {subject(key)} esquivou do golpe de {boss}.")
         elif kind == "ward_blocked":
             lines.append(f"🛡️ {subject(key)} bloqueou um efeito com Resguardo.")
+        elif kind == "player_regen":
+            amount = _fmt(int(item["amount"]))
+            lines.append(f"💧 {subject(key)} recuperou <b>{amount} de HP</b> por Orvalho.")
         elif kind == "player_dot":
             dot = item.get("dot", "")
             lines.append(

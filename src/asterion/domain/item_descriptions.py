@@ -218,6 +218,45 @@ def consumable_origin(consumable_id: str | None) -> str | None:
 CONSUMABLE_DESCRIPTIONS_MARKED = {
     family: description for family, (_, description) in CONSUMABLE_TEXTS.items()
 }
+# Misturas, óleos, arremessáveis e melhorias (etapa 2, 2026-12-28). Os números entre chaves vêm
+# do próprio item, em ``consumable_text``.
+MIXTURE_TEXTS = {
+    "blood_stone": "Sangue de bicho e pó de pedra, batidos até virarem uma coisa só. Desce "
+    "pesado e assenta no peito como lastro. A ferida fecha por baixo da casca. Em combate, "
+    "**recupera {heal} do seu HP Máximo e cria uma Barreira de {barrier} por 2 turnos**.",
+    "dew": "Água colhida antes do sol, guardada no escuro. Não cura de uma vez: trabalha "
+    "devagar, gole a gole, enquanto você ainda luta. Em combate, **recupera {regeneration} do "
+    "seu HP Máximo por turno, durante 3 turnos**.",
+    "war": "Quem bebe isto não treme. A mão fica firme e o corpo aprende a receber o golpe sem "
+    "recuar. Em combate, **aumenta seu ATQ e sua DEF em {attack} por 3 turnos**. Só uma mistura "
+    "de ataque ou defesa age por vez: a nova tira a antiga.",
+    "purity": "Transparente como vidro lavado. Leva embora o mal e fica de guarda na porta por "
+    "onde ele entrou. Em combate, **remove de você 1 efeito negativo escolhido, inteiro, e "
+    "impede que o mesmo tipo volte por 3 turnos**.",
+    "fury": "Vermelho-escuro, morno mesmo no inverno. O medo some, e com ele o cuidado. Em "
+    "combate, **aumenta seu ATQ em {attack} e reduz sua DEF em 15%, por 3 turnos**. Só uma "
+    "mistura de ataque ou defesa age por vez: a nova tira a antiga.",
+    "last_breath": "Um gole só, para a hora em que não há outra. Os velhos dizem que ele não dá "
+    "vida: pega emprestada. Em combate, **recupera {heal} do seu HP Máximo**. Só pode ser "
+    "bebido com menos de 30% do HP.",
+    "oil": "Óleo grosso, passado na lâmina, na ponta ou no punho antes do golpe. O que ele "
+    "carrega entra junto com o ferro. Em combate, **seus próximos 3 golpes que acertarem "
+    "aplicam, cada um, 1 Acúmulo de {dot}**. Um óleo novo tira o antigo.",
+    "bomb": "Vidro fino, feito para quebrar. O que está dentro não gosta de ficar preso. Em "
+    "combate, você joga em 1 inimigo: **causa 50% do seu ATQ e aplica 2 Acúmulos de {dot}**.",
+    "guard_break": "Um pó que corrói costuras, fivelas e juntas. A defesa continua ali, mas já "
+    "não segura. Em combate, **reduz a DEF de 1 inimigo em 15% por 3 turnos**. Em Chefes, vale "
+    "metade.",
+    "blinding_ash": "Cinza fina, soprada nos olhos. O inimigo ainda bate, só não sabe bem onde. "
+    "Em combate, **reduz o ATQ de 1 inimigo em 12% por 3 turnos**. Em Chefes, vale metade.",
+    "belt_upgrade": "Vidro temperado, fivela nova e uma tira de couro que aguenta o peso. Preso "
+    "ao Cinto, não sai mais. Fora de combate, **abre o {step}º espaço do seu Cinto, para "
+    "sempre**. Os espaços abrem em ordem.",
+    "vigor_upgrade": "Um odre de couro curtido, com marcas riscadas para medir o gole. Quem "
+    "sabe a medida bebe mais sem passar mal. Fora de combate, **permite {step} Poções de Vigor "
+    "por dia, para sempre**. As melhorias abrem em ordem.",
+}
+DOT_NAMES = {"bleed": "Sangramento", "poison": "Veneno", "burn": "Queimadura"}
 # Mesmo texto sem as marcas ``**`` (telas que não destacam o efeito).
 CONSUMABLE_DESCRIPTIONS = {
     family: description.replace("**", "")
@@ -235,6 +274,16 @@ def consumable_text(consumable_id: str | None, *, marked: bool = False) -> str |
     item = definition(consumable_id or "")
     if item is None:
         return None
+    if item.family.value in MIXTURE_TEXTS:
+        text = MIXTURE_TEXTS[item.family.value].format(
+            heal=percent(item.heal_fraction),
+            barrier=percent(item.barrier_fraction),
+            regeneration=percent(item.regeneration_fraction),
+            attack=percent(item.attack_bonus),
+            dot=DOT_NAMES.get(item.dot_kind or "", ""),
+            step=item.step,
+        )
+        return text if marked else text.replace("**", "")
     text = CONSUMABLE_DESCRIPTIONS_MARKED.get(item.family.value)
     if text is None:
         return None

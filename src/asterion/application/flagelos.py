@@ -117,6 +117,16 @@ CONSUMABLE_FAMILIES = (
     cons.ConsumableFamily.ANTIDOTE,
     cons.ConsumableFamily.DISPELLER,
     cons.ConsumableFamily.WARDING,
+    cons.ConsumableFamily.BLOOD_STONE,
+    cons.ConsumableFamily.DEW,
+    cons.ConsumableFamily.WAR,
+    cons.ConsumableFamily.PURITY,
+    cons.ConsumableFamily.FURY,
+    cons.ConsumableFamily.LAST_BREATH,
+    cons.ConsumableFamily.OIL,
+    cons.ConsumableFamily.BOMB,
+    cons.ConsumableFamily.GUARD_BREAK,
+    cons.ConsumableFamily.BLINDING_ASH,
 )
 NOTICE_TOPIC = "flagelo.community_notice"
 # Mensagem privada com a recompensa, uma por participante pago.
@@ -171,7 +181,7 @@ def _has_consumable_target(item, event, participant) -> bool:
     ]
     if family is cons.ConsumableFamily.ANTIDOTE:
         return bool(dots)
-    if family is cons.ConsumableFamily.PURIFICATION:
+    if family in {cons.ConsumableFamily.PURIFICATION, cons.ConsumableFamily.PURITY}:
         debuffs = [
             e
             for e in state.get("effects", ())
@@ -1147,6 +1157,11 @@ class FlageloService:
             raise FlageloError("consumable_cooldown")
         if item.family is cons.ConsumableFamily.HEALING and (
             participant.hp is None or participant.hp >= character.max_hp
+        ):
+            raise FlageloError("consumable_useless")
+        if item.family is cons.ConsumableFamily.LAST_BREATH and (
+            participant.hp is None
+            or participant.hp >= character.max_hp * cons.LAST_BREATH_BELOW
         ):
             raise FlageloError("consumable_useless")
         if not _has_consumable_target(item, event, participant):

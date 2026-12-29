@@ -166,8 +166,18 @@ class FlageloRoundSimulator(EngineRoundSimulator):
     def _level_aid(self, level: int) -> Decimal:
         return Decimal(1)  # o Flagelo é da Região: não ampara nível baixo
 
+    def _weakening(self, ctx, before, updated, target):
+        return ()  # os efeitos no Flagelo já persistem em ``BossEffects``
+
     def _sync_enemies(self, combat, enemies) -> None:  # type: ignore[override]
-        EngineRoundSimulator._sync_enemies(combat, enemies)
+        for code, unit in enemies.items():
+            fighter = combat.fighters.get(code)
+            if fighter is not None:
+                fighter.stats = CombatStats(
+                    unit.max_hp, unit.attack, unit.effective_defense, unit.agility
+                )
+                fighter.hp = unit.hp
+                fighter.boss = True
         for code in enemies:
             fighter = combat.fighters.get(code)
             if fighter is None:
