@@ -592,9 +592,9 @@ def render_milestones(view: TrackView, track: str, page: int = 0) -> Screen:
     parts = [
         title,
         f"<i>{escape(FREE_TRACK_TEXT if free else PREMIUM_TRACK_TEXT)}</i>",
+        f"📄 <b>Página</b> · {_mono(f'{page + 1}/{pages}')}",
         _progress(view),
         _premium_status(view),
-        f"📄 <b>Página</b> · {_mono(f'{page + 1}/{pages}')}",
         *blocks,
     ]
     rows = [page_nav(page, pages, lambda number: f"cr:trail:{track}:{number}")]
