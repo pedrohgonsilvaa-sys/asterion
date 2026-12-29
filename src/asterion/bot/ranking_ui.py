@@ -130,6 +130,11 @@ KILLS_TEXT = (
     "Os caçadores mais incansáveis de Asterion. Cada número aqui é uma criatura a menos "
     "rondando as estradas, e o Refúgio dorme um pouco mais tranquilo por causa deles."
 )
+DUNGEONS_TITLE = "🗝️ Classificação de Masmorras"
+DUNGEONS_TEXT = (
+    "Os que mais desceram ao escuro e voltaram com algo nas mãos. Toda Masmorra cobra um "
+    "preço, e estes aventureiros pagaram mais vezes que ninguém."
+)
 GUILDS_TITLE = "🏰 Classificação das Guildas"
 GUILDS_TEXT = (
     "As Guildas que mais se destacaram em Asterion. Uma bandeira só sobe até aqui quando "
@@ -219,11 +224,11 @@ def _name_line(position: int, emoji: str, name: str, tag: str | None) -> str:
     return f"#{position} {emoji} <b>{escape(shown)}</b>"
 
 
-def _character_lines(row) -> list[str]:
+def _character_lines(row, *, level: bool = True) -> list[str]:
     """Mesmo molde do Social: #N, Classe, nome e Nível; o Legado, se houver, vem abaixo."""
     emoji = CLASS_EMOJI.get(row.character_class, "👤")
     name = _name_line(row.position, emoji, row.name, row.guild_tag)
-    lines = [f"{name} · {mono(f'Nv. {row.level}')}"]
+    lines = [f"{name} · {mono(f'Nv. {row.level}')}" if level else name]
     if row.legacy_level:
         lines.append(f"🏛️ Legado {_roman(row.legacy_level)}")
     return lines
@@ -248,12 +253,11 @@ def render_level_board(
     else:
         heading, text, callback, parent = LEVEL_TITLE, LEVEL_TEXT, "rk:lv", "rk:root"
         origin = "l"
-    listing = [
-        "\n".join(
-            (*_character_lines(row), f"✨ {mono(f'{number(row.total_xp)} XP')}")
-        )
-        for row in view.rows
-    ]
+    listing = []
+    for row in view.rows:
+        name, *legacy = _character_lines(row, level=False)
+        progress = f"✨ {mono(f'Nv. {row.level} · {number(row.total_xp)} XP')}"
+        listing.append("\n".join((name, progress, *legacy)))
     page_info = _page_line(view.page, view.pages)
     position_info = (
         field("📍", "Sua Posição", f"#{view.own_position}") if view.own_position else None
@@ -302,6 +306,37 @@ def render_kills_board(view: LevelBoardView) -> Screen:
 
 def _plural(value: int, one: str, many: str) -> str:
     return f"{number(value)} {one if value == 1 else many}"
+
+
+def render_dungeon_board(view: LevelBoardView) -> Screen:
+    """Masmorras concluídas, somando todas as Regiões."""
+    from asterion.bot.pvp_ui import player_buttons
+
+    if not view.rows:
+        return render_empty_category("m")
+    listing = [
+        "\n".join(
+            (
+                *_character_lines(row),
+                f"🗝️ {mono(_plural(row.dungeons, 'Masmorra', 'Masmorras'))}",
+            )
+        )
+        for row in view.rows
+    ]
+    return _screen(
+        blocks(
+            f"<b>{escape(DUNGEONS_TITLE)}</b>",
+            narrative(DUNGEONS_TEXT),
+            _page_line(view.page, view.pages),
+            field("📍", "Sua Posição", f"#{view.own_position}") if view.own_position else None,
+            "\n\n".join(listing),
+        ),
+        [
+            *player_buttons(view.rows, "m"),
+            page_nav(view.page, view.pages, lambda page: f"rk:m:{page}"),
+            *back_home("rk:root"),
+        ],
+    )
 
 
 def render_guild_board(view: GuildBoardView) -> Screen:

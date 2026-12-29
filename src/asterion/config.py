@@ -72,8 +72,8 @@ class Settings(BaseSettings):
     community_expedition_topic_id: int | None = None
     # Batalha de Guildas: o autor ainda não escolheu o tópico; sem ele nenhum aviso sai.
     community_guild_battle_topic_id: int | None = None
-    # §32.3 public invite link of the Comunidade Oficial; never hardcoded.
-    community_url: str | None = None
+    # §32.3 public invite link of the Comunidade Oficial; o padrão é o link do autor.
+    community_url: str | None = "https://t.me/+KyZfdLBys4A0YjYx"
     # Comunidade (auditoria visual, Fase C3 §R): botão sem link configurado não aparece.
     community_instagram_url: str | None = None
     community_twitter_url: str | None = None

@@ -94,7 +94,7 @@ def render_notifications(views: dict[str, NotificationPreferenceView]) -> Screen
         if view is None:
             continue
         mark, state = ("✅", "Ativas") if view.enabled else ("🚫", "Silenciadas")
-        lines.append(f"{mark} {emoji} <b>{escape(label)}</b> · <code>{state}</code>")
+        lines.append(f"{mark}{emoji} <b>{escape(label)}</b> · <code>{state}</code>")
         action = "🔕" if view.enabled else "🔔"
         rows.append(
             [

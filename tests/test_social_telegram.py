@@ -251,23 +251,13 @@ async def test_community_entry_uses_the_configured_link(database):
     assert screen.reply_markup.inline_keyboard[0][0].url == "https://t.me/+comunidade"
 
 
-def test_community_shows_only_configured_links():
-    """Fase C3 §32 e seção R: botão sem link configurado não aparece."""
-    empty = render_community(None)
-    assert [row[0].text for row in empty.keyboard.inline_keyboard] == [
-        "🏠 Menu Principal",
-    ]
-    full = render_community(
-        "https://t.me/+chat", instagram="https://ig", twitter=None, reddit="https://rd"
-    )
-    rows = full.keyboard.inline_keyboard
-    assert [row[0].text for row in rows] == [
-        "💬 Chat Global",
-        "📸 Instagram",
-        "👽 Reddit",
-        "🏠 Menu Principal",
-    ]
-    assert [row[0].url for row in rows[:3]] == ["https://t.me/+chat", "https://ig", "https://rd"]
+def test_community_has_telegram_and_instagram():
+    """Sem link do Instagram o botão continua, e só avisa que falta configurar."""
+    pending = render_community("https://t.me/+chat").keyboard.inline_keyboard
+    assert [row[0].text for row in pending] == ["💬 Telegram", "📸 Instagram", "🏠 Menu Principal"]
+    assert pending[1][0].callback_data == "community:instagram"
+    full = render_community("https://t.me/+chat", instagram="https://ig").keyboard.inline_keyboard
+    assert [row[0].url for row in full[:2]] == ["https://t.me/+chat", "https://ig"]
 
 
 @pytest.mark.asyncio

@@ -419,8 +419,6 @@ def get_bot_runtime() -> BotRuntime:
             community_url=settings.community_url,
             community_links={
                 "instagram": settings.community_instagram_url,
-                "twitter": settings.community_twitter_url,
-                "reddit": settings.community_reddit_url,
             },
             shop_open=bool(getattr(settings, "payments_enabled", False)),
         )
@@ -549,6 +547,8 @@ def get_bot_runtime() -> BotRuntime:
             dungeons=dungeons,
             tdo_explore=tdo_explore,
             refuge_hud=refuge_hud,
+            community_url=settings.community_url,
+            instagram_url=settings.community_instagram_url,
         )
     )
     bot = Bot(token=settings.telegram_bot_token)

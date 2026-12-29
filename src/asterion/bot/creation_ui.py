@@ -119,7 +119,10 @@ def render(state: Creation) -> Screen:
     # from the catalog, so they have no entry in SCREENS.
     text = SCREENS.get(step, "")
     if step == "intro":
-        rows = [[button("⚔️ Começar Jornada", "begin")]]
+        rows = [
+            [button("⚔️ Começar Jornada", "begin")],
+            [button("🌐 Comunidade", "community")],
+        ]
     elif step == "name":
         # Same Nome screen in every case; only the instruction line changes.
         # Rejected names and internal reasons are never shown.
