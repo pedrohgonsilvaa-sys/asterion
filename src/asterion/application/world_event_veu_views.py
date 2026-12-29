@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.combat_names import guild_tags_of, tagged_label
 from asterion.application.equipment_configuration import load_equipment_configuration
+from asterion.application.fallen_xp import fallen_from
 from asterion.application.flagelos import GroupMember, RankingLine
 from asterion.application.world_event_veu import (
     CONSUMABLE_FAMILIES,
@@ -110,6 +111,11 @@ class FallView:
     enemies: tuple[EnemyBar, ...]
     round_number: int
     reentry_seconds: int = 0
+    # Caído continua assistindo (como no Flagelo): quem segue lutando e o último turno.
+    self_id: UUID | None = None
+    group: tuple[GroupMember, ...] = ()
+    history: tuple[dict, ...] = ()
+    fallen_xp: int = 0  # XP que caiu com a derrota e volta com a vitória do evento
 
 
 @dataclass(frozen=True, slots=True)
@@ -501,12 +507,27 @@ class VeuEventViews:
                 return None
             nucleus = await self._open_nucleus(session, occurrence)
             number = None
+            group: tuple[GroupMember, ...] = ()
+            history: tuple[dict, ...] = ()
             if nucleus is not None:
-                number = await session.scalar(
-                    select(func.max(VeuEventRound.round_number)).where(
-                        VeuEventRound.nucleus_id == nucleus.id
+                rounds = (
+                    await session.scalars(
+                        select(VeuEventRound)
+                        .where(VeuEventRound.nucleus_id == nucleus.id)
+                        .order_by(VeuEventRound.round_number.desc())
+                        .limit(2)
                     )
+                ).all()
+                open_round = next(
+                    (r for r in rounds if r.state == ev.RoundState.OPEN.value), None
                 )
+                last = next(
+                    (r for r in rounds if r.state == ev.RoundState.RESOLVED.value), None
+                )
+                number = rounds[0].round_number if rounds else None
+                group = await self._group(session, nucleus, open_round)
+                if last is not None:
+                    history = tuple(last.result.get("history", ()))
             wait = participant.reentry_available_at
             return FallView(
                 kind,
@@ -514,6 +535,10 @@ class VeuEventViews:
                 self._enemies(nucleus),
                 number or 1,
                 _seconds(wait, now) if kind == "defeat" and wait is not None else 0,
+                character.id,
+                group,
+                history,
+                fallen_from(character, f"veu:{occurrence.id}") if kind == "defeat" else 0,
             )
 
     async def _rankings(self, session, occurrence_id: UUID) -> tuple[RankingLine, ...]:
@@ -592,12 +617,12 @@ class VeuEventViews:
             )
 
     async def consumable_options(self, actor: int) -> list[tuple[str, str, int]]:
-        """Consumíveis de combate do personagem que o Véu aceita: (id, nome, quantidade)."""
+        """Consumíveis do cinto que o Véu aceita: (id, nome, quantidade)."""
         async with self.sessions() as session:
             character = await self._character(session, actor)
             rows = await session.execute(
-                select(ConsumableStack.consumable_id, ConsumableStack.quantity).where(
-                    ConsumableStack.character_id == character.id, ConsumableStack.quantity > 0
+                select(ConsumableStack.consumable_id, ConsumableStack.belt_quantity).where(
+                    ConsumableStack.character_id == character.id, ConsumableStack.belt_quantity > 0
                 )
             )
             options = []

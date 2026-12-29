@@ -163,7 +163,7 @@ async def test_manual_pvpve_match_reconnect_and_stale_action_are_idempotent(data
     assert second is not None and second.kind == "combat"
     assert second.combat_context == "pvpve"
     assert second.combat is not None
-    assert second.combat.external_consumables_allowed is False
+    assert second.combat.external_consumables_allowed is True
 
     resumed = [await road.resume(actor) for actor in ACTORS[:2]]
     assert all(view is not None and view.kind == "combat" for view in resumed)

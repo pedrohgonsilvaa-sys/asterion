@@ -354,19 +354,19 @@ def test_alvo_exposto_does_not_create_direct_damage_when_hit_is_fully_absorbed()
     assert event.path_power_multiplier == D("1.05") * D("1.04")
 
 
-def test_recuo_instintivo_is_inactive_at_41_percent_and_uses_exact_hp_ratio():
-    above = _battle(talents=(RECUO_INSTINTIVO,), hp="410", max_hp="1000")
+def test_recuo_instintivo_is_inactive_at_61_percent_and_uses_exact_hp_ratio():
+    above = _battle(talents=(RECUO_INSTINTIVO,), hp="610", max_hp="1000")
     assert _recuo_effect(above.fighters["player"]) is None
     assert "vigia_recuo_instintivo_used" not in above.fighters["player"].path_state
 
     non_multiple = _battle(
-        talents=(RECUO_INSTINTIVO,), hp="400", max_hp="999"
+        talents=(RECUO_INSTINTIVO,), hp="600", max_hp="999"
     )
     assert _recuo_effect(non_multiple.fighters["player"]) is None
 
 
-@pytest.mark.parametrize("hp", ("400", "399"))
-def test_recuo_instintivo_triggers_at_or_below_40_percent_on_first_combat_observation(
+@pytest.mark.parametrize("hp", ("600", "599"))
+def test_recuo_instintivo_triggers_at_or_below_60_percent_on_first_combat_observation(
     hp: str,
 ):
     state = _battle(talents=(RECUO_INSTINTIVO,), hp=hp, max_hp="1000")
@@ -376,50 +376,50 @@ def test_recuo_instintivo_triggers_at_or_below_40_percent_on_first_combat_observ
 
     assert marker["combat_id"] == str(state.id)
     assert marker["reason"] == "first_combat_observation"
-    assert effect is not None and effect.magnitude == D("0.20")
-    assert effect.remaining == 3
-    assert vigia.stat("defense") == vigia.stats.defense * D("1.20")
+    assert effect is not None and effect.magnitude == D("0.30")
+    assert effect.remaining == 4
+    assert vigia.stat("defense") == vigia.stats.defense * D("1.30")
 
 
 def test_recuo_instintivo_triggers_after_real_hp_loss_and_not_on_barrier_absorption():
-    state = _battle(talents=(RECUO_INSTINTIVO,), hp="500", max_hp="1000")
+    state = _battle(talents=(RECUO_INSTINTIVO,), hp="700", max_hp="1000")
     vigia = state.fighters["player"]
     assert _recuo_effect(vigia) is None
     _deal_combat_damage(state, "player", D(100), source_key="enemy-0")
-    assert vigia.hp == D(400)
+    assert vigia.hp == D(600)
     assert _recuo_effect(vigia) is not None
 
-    shielded = _battle(talents=(RECUO_INSTINTIVO,), hp="500", max_hp="1000")
+    shielded = _battle(talents=(RECUO_INSTINTIVO,), hp="700", max_hp="1000")
     protected = shielded.fighters["player"]
     protected.barrier = D(500)
     protected.barrier_remaining = 2
     _deal_combat_damage(shielded, "player", D(300), source_key="enemy-0")
-    assert protected.hp == D(500)
+    assert protected.hp == D(700)
     assert _recuo_effect(protected) is None
     assert "vigia_recuo_instintivo_used" not in protected.path_state
 
 
 def test_recuo_instintivo_partial_barrier_uses_real_hp_after_absorption():
-    state = _battle(talents=(RECUO_INSTINTIVO,), hp="500", max_hp="1000")
+    state = _battle(talents=(RECUO_INSTINTIVO,), hp="700", max_hp="1000")
     vigia = state.fighters["player"]
     vigia.barrier = D(50)
     vigia.barrier_remaining = 2
 
     _deal_combat_damage(state, "player", D(100), source_key="enemy-0")
-    assert vigia.hp == D(450)
+    assert vigia.hp == D(650)
     assert _recuo_effect(vigia) is None
 
     _deal_combat_damage(state, "player", D(50), source_key="enemy-0")
-    assert vigia.hp == D(400)
+    assert vigia.hp == D(600)
     assert _recuo_effect(vigia) is not None
 
 
 def test_recuo_instintivo_does_not_reduce_the_hit_that_crosses_the_threshold():
     with_talent = _battle(
-        talents=(RECUO_INSTINTIVO,), hp="450", max_hp="1000", defense="100",
+        talents=(RECUO_INSTINTIVO,), hp="650", max_hp="1000", defense="100",
         enemy_attack="300",
     )
-    baseline = _battle(hp="450", max_hp="1000", defense="100", enemy_attack="300")
+    baseline = _battle(hp="650", max_hp="1000", defense="100", enemy_attack="300")
 
     assert _perform(with_talent, "enemy-0", "hit", target_id="player")
     assert _perform(baseline, "enemy-0", "hit", target_id="player")
@@ -427,16 +427,16 @@ def test_recuo_instintivo_does_not_reduce_the_hit_that_crosses_the_threshold():
     unmodified = next(event for event in baseline.events if event.action == "hit")
 
     assert actual.calculated_damage == unmodified.calculated_damage
-    assert with_talent.fighters["player"].hp <= D(400)
+    assert with_talent.fighters["player"].hp <= D(600)
     assert _recuo_effect(with_talent.fighters["player"]) is not None
 
 
 def test_recuo_instintivo_keeps_the_action_start_defense_snapshot_across_multihit():
     with_talent = _battle(
-        talents=(RECUO_INSTINTIVO,), hp="500", max_hp="1000", defense="100",
+        talents=(RECUO_INSTINTIVO,), hp="700", max_hp="1000", defense="100",
         enemy_attack="1000",
     )
-    baseline = _battle(hp="500", max_hp="1000", defense="100", enemy_attack="1000")
+    baseline = _battle(hp="700", max_hp="1000", defense="100", enemy_attack="1000")
 
     assert _perform(with_talent, "enemy-0", "multi_hit", target_id="player")
     assert _perform(baseline, "enemy-0", "multi_hit", target_id="player")
@@ -447,12 +447,12 @@ def test_recuo_instintivo_keeps_the_action_start_defense_snapshot_across_multihi
     assert [event.calculated_damage for event in actual] == [
         event.calculated_damage for event in unmodified
     ]
-    assert with_talent.fighters["player"].hp <= D(400)
+    assert with_talent.fighters["player"].hp <= D(600)
     assert _recuo_effect(with_talent.fighters["player"]) is not None
 
 
-def test_recuo_instintivo_defense_buff_lasts_three_opportunities_and_does_not_rearm_after_healing():
-    state = _battle(talents=(RECUO_INSTINTIVO,), hp="500", max_hp="1000")
+def test_recuo_instintivo_defense_buff_lasts_four_opportunities_and_does_not_rearm_after_healing():
+    state = _battle(talents=(RECUO_INSTINTIVO,), hp="700", max_hp="1000")
     vigia = state.fighters["player"]
     _deal_combat_damage(state, "player", D(100), source_key="enemy-0")
     original_marker = deepcopy(vigia.path_state["vigia_recuo_instintivo_used"])
@@ -465,7 +465,7 @@ def test_recuo_instintivo_defense_buff_lasts_three_opportunities_and_does_not_re
     _end_turn(state)
     assert vigia.opportunity == 2
     assert _recuo_effect(vigia) is not None
-    for left in (2, 1, 0):
+    for left in (3, 2, 1, 0):
         state.order = ("enemy-0", "player")
         state.turn_index = 1
         _end_turn(state)
@@ -473,9 +473,9 @@ def test_recuo_instintivo_defense_buff_lasts_three_opportunities_and_does_not_re
         assert (effect.remaining if effect else 0) == left
     assert vigia.path_state["vigia_recuo_instintivo_used"] == original_marker
 
-    vigia.hp = D(700)
+    vigia.hp = D(900)
     _deal_combat_damage(state, "player", D(400), source_key="enemy-0")
-    assert vigia.hp <= D(400)
+    assert vigia.hp <= D(600)
     assert _recuo_effect(vigia) is None
     assert vigia.path_state["vigia_recuo_instintivo_used"] == original_marker
 
@@ -483,7 +483,7 @@ def test_recuo_instintivo_defense_buff_lasts_three_opportunities_and_does_not_re
 def test_recuo_instintivo_coexists_with_static_postura_and_antecipacao_independently():
     state = _battle(
         talents=(RECUO_INSTINTIVO, POSTURA_VIGILANTE, ANTECIPACAO),
-        hp="600",
+        hp="800",
         max_hp="1000",
         defense="102",
         enemy_attack="100",
@@ -495,16 +495,16 @@ def test_recuo_instintivo_coexists_with_static_postura_and_antecipacao_independe
     assert vigia.path_state["vigia_antecipacao_used"] is True
     assert event.calculated_damage > 0
     assert "vigia_recuo_instintivo_used" not in vigia.path_state
-    vigia.hp = D(425)
+    vigia.hp = D(625)
     _deal_combat_damage(state, "player", D(25), source_key="enemy-0")
-    assert vigia.hp == D(400)
+    assert vigia.hp == D(600)
     assert "vigia_recuo_instintivo_used" in vigia.path_state
     assert _recuo_effect(vigia) is not None
-    assert vigia.stat("defense") == vigia.stats.defense * D("1.20")
+    assert vigia.stat("defense") == vigia.stats.defense * D("1.30")
 
 
 def test_recuo_instintivo_codec_reconnect_and_new_combat_are_scoped():
-    state = _battle(talents=(RECUO_INSTINTIVO,), hp="500", max_hp="1000")
+    state = _battle(talents=(RECUO_INSTINTIVO,), hp="700", max_hp="1000")
     vigia = state.fighters["player"]
     _deal_combat_damage(state, "player", D(100), source_key="enemy-0")
     marker = deepcopy(vigia.path_state["vigia_recuo_instintivo_used"])
@@ -516,7 +516,7 @@ def test_recuo_instintivo_codec_reconnect_and_new_combat_are_scoped():
     assert _recuo_effect(restored_vigia) == effect
     _begin_turn(restored)
     assert restored_vigia.path_state["vigia_recuo_instintivo_used"] == marker
-    assert _recuo_effect(restored_vigia).remaining == 3
+    assert _recuo_effect(restored_vigia).remaining == 4
 
     next_combat = deepcopy(restored)
     next_combat.id = uuid4()

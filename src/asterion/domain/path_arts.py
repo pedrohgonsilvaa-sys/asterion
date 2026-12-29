@@ -253,7 +253,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 FIXAR_ALVO_ART_ID,
                 "Fixar Alvo",
-                Decimal("1.15"),
+                Decimal("1.30"),
                 cooldown=3,
             ),
         ),
@@ -499,7 +499,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 MARCA_DA_MORTE_ART_ID,
                 "Marca da Morte",
-                Decimal("1.20"),
+                Decimal("1.45"),
                 cooldown=3,
                 prepares_chain=CARRASCO_MARCA_DA_MORTE_CHAIN,
                 prepares_chain_duration=2,

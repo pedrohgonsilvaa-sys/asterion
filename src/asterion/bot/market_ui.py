@@ -36,10 +36,10 @@ from asterion.domain.craft_services import SERVICE_SLOTS
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot
 from asterion.domain.equipment_stats import item_snapshot_from_persisted
 from asterion.domain.item_descriptions import (
-    CONSUMABLE_DESCRIPTIONS,
     EQUIPMENT_SLOT_DESCRIPTIONS,
     WEAPON_FORM_DESCRIPTIONS,
     consumable_origin,
+    consumable_text,
     equipment_description,
     material_description,
     rune_description,
@@ -240,7 +240,7 @@ def item_description(kind: str, title: str, snapshot: dict | None) -> str | None
         definition = consumable_definition(str(snapshot.get("consumable_id") or ""))
         if definition is None:
             return None
-        text = CONSUMABLE_DESCRIPTIONS.get(definition.family.value)
+        text = consumable_text(definition.id)
         origin = consumable_origin(definition.id)
         return f"{text} {origin}" if text and origin else text
     if kind == "material":
@@ -302,9 +302,11 @@ def quantity_field(quantity: int, label: str = "Quantidade") -> str:
     return field("📦", label, f"{quantity}")
 
 
-def _equipment_facts(snapshot: dict, rarity: str | None, quantity_line: str | None) -> list[str]:
+def _equipment_facts(
+    snapshot: dict, rarity: str | None, quantity_line: str | None, viewer_level: int = 0
+) -> list[str]:
     from asterion.bot.equipment_ui import HANDS_LABELS
-    from asterion.bot.item_lines import rarity_name
+    from asterion.bot.item_lines import level_line, rarity_name
     from asterion.domain.equipment_modifications import equipment_grade
     from asterion.domain.weapon_proficiency import weapon_proficiency_label
 
@@ -312,7 +314,7 @@ def _equipment_facts(snapshot: dict, rarity: str | None, quantity_line: str | No
     facts = []
     level = snapshot.get("item_level")
     if isinstance(level, int) and 1 <= level <= 60:
-        facts.append(field("📈", "Nível", str(level)))
+        facts.append(level_line(level, viewer_level))
         facts.append(field("✨", "Grau", roman(equipment_grade(level))))
     facts.append(field(rarity_emoji(rarity), "Raridade", label))
     if quantity_line:
@@ -353,6 +355,7 @@ def item_card(
     quantity_in_card: bool,
     quantity_label: str = "Quantidade",
     icon: str | None = None,
+    viewer_level: int = 0,
 ) -> list[str | None]:
     """Ficha do item no padrão da Mochila (v1.35): título, descrição em itálico, atributos
     e dados. ``quantity_in_card`` põe a Quantidade entre os dados; senão ela fica de fora, para
@@ -361,17 +364,23 @@ def item_card(
     effect = None
     qty = quantity_field(quantity, quantity_label) if quantity_in_card else None
     if kind == "equipment":
-        facts = _equipment_facts(snapshot, rarity, qty)
+        facts = _equipment_facts(snapshot, rarity, qty, viewer_level)
     elif kind == "consumable":
-        from asterion.bot.inventory_ui import CONSUMABLE_USE_LINES, _consumable_effect_line
+        from asterion.bot.inventory_ui import (
+            COMBAT_USE_LINE,
+            CONSUMABLE_USE_LINES,
+            _consumable_effect_line,
+        )
+        from asterion.bot.item_lines import level_line
         from asterion.domain.consumables import grade_label
 
         definition = consumable_definition(str(snapshot.get("consumable_id") or ""))
         family = definition.family.value if definition else ""
         facts = [
+            *([level_line(definition.required_level, viewer_level)] if definition else []),
             field("✨", "Grau", grade_label(definition.grade) if definition else "?"),
             *([qty] if qty else []),
-            _consumable_effect_line(CONSUMABLE_USE_LINES.get(family, "⚔️ Uso · Combate PvE")),
+            _consumable_effect_line(CONSUMABLE_USE_LINES.get(family, COMBAT_USE_LINE)),
             field("🏷️", "Tipo", "Consumível"),
         ]
     elif kind == "material":
@@ -407,8 +416,32 @@ def item_card(
         f"{icon or item_icon(kind, title, rarity)} {_b(title)}",
         narrative(description) if description else None,
         "\n".join(_stat_lines(contribution)) or effect,
+        _passive(snapshot, rarity) if kind == "equipment" else None,
         "\n".join(facts),
     ]
+
+
+def _passive(snapshot: dict | None, rarity: str | None) -> str | None:
+    from asterion.bot.item_lines import passive_text
+
+    snapshot = snapshot or {}
+    return passive_text(
+        item_id=str(snapshot.get("id") or ""), slot=snapshot.get("slot"), rarity=rarity,
+        payload=snapshot.get("payload"),
+    )
+
+
+def _level_lines(kind: str, snapshot: dict | None, viewer_level: int = 0) -> list[str]:
+    from asterion.bot.item_lines import consumable_level, level_line
+
+    snapshot = snapshot or {}
+    if kind == "equipment":
+        level = snapshot.get("item_level")
+        required = level if isinstance(level, int) else None
+    else:
+        required = consumable_level(str(snapshot.get("consumable_id") or ""))
+    line = level_line(required, viewer_level)
+    return [line] if line else []
 
 
 def listing_block(row: ListingView) -> str:
@@ -417,6 +450,7 @@ def listing_block(row: ListingView) -> str:
         (
             f"{_listing_icon(row)} {_b(row.title)}",
             *_type_lines(row),
+            *_level_lines(row.kind, row.item_snapshot, row.viewer_level),
             quantity_field(row.remaining),
             field("🪙", "Preço", _unit(row.unit_price)),
         )
@@ -514,7 +548,7 @@ def render_listing(row: ListingView, *, owner: bool = False) -> Screen:
     # v1.35: mesma ficha do Inventário; Quantidade e Preço fecham a tela.
     card = item_card(
         row.kind, row.title, row.rarity, row.item_snapshot, row.contribution, row.remaining,
-        quantity_in_card=False,
+        quantity_in_card=False, viewer_level=row.viewer_level,
     )  # fmt: skip
     return Screen(
         _html(
@@ -784,10 +818,12 @@ def _source_name(entry: NegotiableEntry) -> str:
 def _source_extra_lines(entry: NegotiableEntry) -> list[str]:
     """Linhas sob o nome, no padrão do Inventário: atributos, Grau, Região, efeito."""
     if entry.kind == "equipment":
+        stats = stat_parts(entry.contribution, attack_icon="🗡️") if entry.contribution else []
         return [
-            field(icon, label, value)
-            for icon, label, value in stat_parts(entry.contribution, attack_icon="🗡️")
-        ] if entry.contribution else []
+            *(field(icon, label, value) for icon, label, value in stats),
+            *_level_lines("equipment", entry.snapshot),
+            *([text] if (text := _passive(entry.snapshot, entry.rarity)) else []),
+        ]
     from asterion.application.inventory import InventoryEntry
     from asterion.bot.inventory_ui import item_extra_lines
 

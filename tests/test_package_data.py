@@ -27,3 +27,14 @@ def test_prologue_catalog_is_packaged_in_wheel(tmp_path):
     assert PROLOGUE_CATALOG in names, (
         f"{PROLOGUE_CATALOG} ausente do wheel; confira package-data no pyproject.toml"
     )
+
+
+def test_every_domain_json_is_declared_as_package_data():
+    """Sem a declaração o arquivo não vai para o servidor, e o bot cai ao iniciar."""
+    import tomllib
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    config = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    declared = set(config["tool"]["setuptools"]["package-data"]["asterion.domain"])
+    assert {p.name for p in (root / "src/asterion/domain").glob("*.json")} <= declared

@@ -204,7 +204,7 @@ async def test_b_no_difficulty_choice_and_solo_enters_directly(database):
     assert entered.kind == "combat"
     entry = render_dungeons(entered)
     assert "⚔️ Avançar" not in _labels(entry)
-    assert _labels(entry)[-1] == "🚪 Abandonar"
+    assert _labels(entry)[-1] == "🏃 Fugir"
     assert "🧭 Explorar" not in _labels(entry)
     for screen in (detail, entry):
         text = screen.text + " ".join(_labels(screen))

@@ -276,12 +276,14 @@ def test_equipment_root_shows_four_slots_per_page():
         "<b>🛡️ Equipamentos</b>\n\n<i>Cada peça que você carrega conta um pedaço da estrada"
     )
     assert "📄 <b>Página</b> · <code>1/2</code>" in screen.text
-    assert "✋ <b>Principal:</b>\n⭐⚪️ Adaga\n🗡️ <code>+6 ATQ</code>" in screen.text
+    assert "✋ <b>Principal:</b>\n⭐⚪️ Adaga\n📈 <b>Nível</b> · <code>" in screen.text
     assert (
-        "🤚 <b>Secundária:</b>\n🔵 Espada Curta +1\n🗡️ <code>+9 ATQ</code> · 💨 <code>+2 AGI</code>"
+        "🤚 <b>Secundária:</b>\n🔵 Espada Curta +1\n📈 <b>Nível</b> · <code>"
     ) in screen.text
+    assert "🗡️ <code>+9 ATQ</code> · 💨 <code>+2 AGI</code>" in screen.text
     assert (
-        "🪖 <b>Cabeça:</b>\n⚪️ Elmo de Cinza\n❤️ <code>+8 HP</code> · 🛡️ <code>+3 DEF</code>"
+        "🪖 <b>Cabeça:</b>\n⚪️ Elmo de Cinza\n📈 <b>Nível</b> · <code>3</code>\n"
+        "❤️ <code>+8 HP</code> · 🛡️ <code>+3 DEF</code>"
     ) in screen.text
     assert "🥋 <b>Torso:</b>\n🔵 Gibão do Caminhante +3" in screen.text
     assert "+0" not in screen.text
@@ -299,11 +301,15 @@ def test_equipment_root_shows_four_slots_per_page():
     second = render_equipment_root(view, 1)
     assert "📄 <b>Página</b> · <code>2/2</code>" in second.text
     assert (
-        "🧤 <b>Mãos:</b>\n⚪️ Luvas de Cinza\n💨 <code>+3 AGI</code>\n💥 <code>+1% Crítico</code>"
+        "🧤 <b>Mãos:</b>\n⚪️ Luvas de Cinza\n📈 <b>Nível</b> · <code>3</code>\n"
+        "💨 <code>+3 AGI</code>\n💥 <code>+1% Crítico</code>"
     ) in second.text
     assert "🥾 <b>Pés:</b>\n🚫 Vazio" in second.text
     assert "💍 <b>Acessório:</b>\n🚫 Vazio" in second.text
-    assert "🔮 <b>Artefato:</b>\n⚪️ Orbe do Ocaso\n🎯 <code>+2% Precisão</code>" in second.text
+    assert (
+        "🔮 <b>Artefato:</b>\n⚪️ Orbe do Ocaso\n📈 <b>Nível</b> · <code>3</code>\n"
+        "🎯 <code>+2% Precisão</code>"
+    ) in second.text
     assert [b.callback_data for b in _buttons(second)] == [
         "eq:s:m:4", "eq:s:f:4", "eq:s:a:4", "eq:s:r:4", "eq:r", "character:root", "menu:back",
     ]  # fmt: skip
@@ -362,10 +368,10 @@ def test_equipment_detail_follows_approved_layout():
         "🎓 <b>Proficiência</b> · <code>Lâminas</code>\n🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     ) in screen.text
     assert screen.image_key == "character"
-    assert "👁️ <b>Runa</b> · <code>Olho da Fresta</code>\n🎯 <code>+4% Precisão</code>" in screen.text  # noqa: E501
+    assert "👁️ <b>Runa</b> · <code>Olho da Fresta</code>\n🎯 <code>+2% Precisão</code>" in screen.text  # noqa: E501
     # A Runa instalada mostra a descrição aprovada, em itálico, logo abaixo.
-    assert "🎯 <code>+4% Precisão</code>\n\n<i>Um olho entalhado que espia por uma fresta" in screen.text  # noqa: E501
-    assert "💫 <b>Encantamento</b> · <code>Marca do Véu</code>\n🎯 <code>+2% Precisão</code>" in screen.text  # noqa: E501
+    assert "🎯 <code>+2% Precisão</code>\n\n<i>Um olho entalhado que espia por uma fresta" in screen.text  # noqa: E501
+    assert "💫 <b>Encantamento</b> · <code>Marca do Véu</code>\n🎯 <code>+1% Precisão</code>" in screen.text  # noqa: E501
     assert "🌟 <b>Golpe da Ruptura</b> · <code>Passiva</code>\n\n<i>Dano adicional.</i>" in screen.text  # noqa: E501
     assert "+0" not in screen.text
     assert _texts(screen) == [
@@ -550,10 +556,11 @@ def test_forge_root_lists_the_four_actions_and_each_list_opens_the_operation():
     assert root.text.startswith("<b>⚒️ Forja Pública</b>\n\n<i>Prepare seus equipamentos")
     assert _texts(root) == [
         ["🔮 Runas", "✨ Encantamentos"], ["⚒️ Aprimorar", "🔧 Desmontar"],
-        ["🎲 Reroll"], ["↩️ Retornar"],
+        ["🎲 Reroll", "🌟 Elevar"], ["↩️ Retornar"],
     ]  # fmt: skip
     assert [b.callback_data for b in _buttons(root)] == [
-        "forge:l:r:0", "forge:l:e:0", "forge:l:h:0", "forge:l:d:0", "forge:l:l:0", "mkt:root",
+        "forge:l:r:0", "forge:l:e:0", "forge:l:h:0", "forge:l:d:0", "forge:l:l:0",
+        "forge:l:v:0", "mkt:root",
     ]  # fmt: skip
 
     item_id = uuid4()

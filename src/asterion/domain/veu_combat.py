@@ -18,15 +18,19 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
+from asterion.domain import item_passives as passives
 from asterion.domain.balance import agility_damage
 from asterion.domain.combat import (
     DOT_DEFAULT_TICK_COEFFICIENT,
     DOT_DURATIONS,
     DOT_STACK_CAPS,
     DOT_TICK_COEFFICIENTS,
+    MIXTURE_PREFIX,
+    REGENERATION_STAT,
     Effect,
     resguardo_eligible,
 )
@@ -66,6 +70,11 @@ class EnemyUnit:
     # Buff/debuff próprio de DEF (Flagelos: "Escora Inversa"). Zero no Véu.
     defense_mod: Decimal = D(0)
     defense_mod_turns: int = 0
+    # Cinza Cegante e Quebra-Guarda (frascos), à parte dos buffs do kit: frações perdidas.
+    ash_attack: Decimal = D(0)
+    ash_turns: int = 0
+    crack_defense: Decimal = D(0)
+    crack_turns: int = 0
 
     @property
     def defeated(self) -> bool:
@@ -73,9 +82,17 @@ class EnemyUnit:
 
     @property
     def effective_defense(self) -> Decimal:
+        defense = self.defense
         if self.defense_mod_turns > 0 and self.defense_mod:
-            return self.defense * (D(1) + self.defense_mod)
-        return self.defense
+            defense *= D(1) + self.defense_mod
+        if self.crack_turns > 0:
+            defense *= D(1) - self.crack_defense
+        return defense
+
+    @property
+    def effective_attack(self) -> Decimal:
+        attack = self.attack * (D(1) + (self.buff_attack if self.buff_turns > 0 else D(0)))
+        return attack * (D(1) - self.ash_attack) if self.ash_turns > 0 else attack
 
     def to_data(self) -> dict:
         return {
@@ -93,6 +110,10 @@ class EnemyUnit:
             "agility": str(self.agility),
             "defense_mod": str(self.defense_mod),
             "defense_mod_turns": self.defense_mod_turns,
+            "ash_attack": str(self.ash_attack),
+            "ash_turns": self.ash_turns,
+            "crack_defense": str(self.crack_defense),
+            "crack_turns": self.crack_turns,
         }
 
     @classmethod
@@ -113,6 +134,10 @@ class EnemyUnit:
             agility=D(data.get("agility", "0")),
             defense_mod=D(data.get("defense_mod", "0")),
             defense_mod_turns=int(data.get("defense_mod_turns", 0)),
+            ash_attack=D(data.get("ash_attack", "0")),
+            ash_turns=int(data.get("ash_turns", 0)),
+            crack_defense=D(data.get("crack_defense", "0")),
+            crack_turns=int(data.get("crack_turns", 0)),
         )
 
 
@@ -132,7 +157,7 @@ class PlayerEffect:
     """
 
     id: str
-    stat: str  # attack | defense | agility | per
+    stat: str  # attack | defense | agility | per | regeneration (Orvalho)
     magnitude: Decimal  # fração positiva; kind diz o sentido
     remaining: int
     kind: str = "debuff"  # debuff | buff
@@ -216,6 +241,38 @@ class PlayerUnit:
     # por ``ward_remaining`` rodadas (mesma regra do motor: ``ward_charges``/``ward_remaining``).
     ward_charges: int = 0
     ward_remaining: int = 0
+    # Óleo na arma: dano contínuo e golpes que restam.
+    oil_kind: str = ""
+    oil_hits: int = 0
+    # Mistura de Pureza: tipo impedido ("dot:<tipo>" ou "stat:<atributo>") e rodadas.
+    immunity: str = ""
+    immunity_remaining: int = 0
+    # Passivas das peças equipadas e o que elas já gastaram na luta (``item_passives``).
+    passives: dict[str, Decimal] = field(default_factory=dict)
+    passive_flags: dict[str, Any] = field(default_factory=dict)
+
+    def passive(self, passive_id: str) -> Decimal:
+        return self.passives.get(passive_id, D(0))
+
+    def heal_received(self) -> Decimal:
+        """Vigor da Carne e Estandarte 2 peças."""
+        return (1 + self.passive(passives.VIGOR_DA_CARNE)) * (
+            1 + self.passive(passives.SET_ESTANDARTE_2)
+        )
+
+    def passive_barrier(self, passive_id: str, value: Decimal | None = None) -> int:
+        """Muralha, Último Suspiro, Véu Partido e Estandarte: uma vez por luta cada."""
+        value = self.passive(passive_id) if value is None else value
+        if not value or self.passive_flags.get(passive_id):
+            return 0
+        self.passive_flags[passive_id] = True
+        value *= 1 + self.passive(passives.SET_ESTANDARTE_2)
+        granted = int((self.max_hp * value).to_integral_value(ROUND_CEILING))
+        if self.barrier <= 0:
+            self.barrier_source = None
+        self.barrier += granted
+        self.barrier_turns = max(self.barrier_turns, passives.BARRIER_TURNS)
+        return granted
 
     def state_data(self) -> dict:
         data = {
@@ -231,6 +288,14 @@ class PlayerUnit:
         if self.ward_charges and self.ward_remaining:
             data["ward_charges"] = self.ward_charges
             data["ward_remaining"] = self.ward_remaining
+        if self.oil_hits > 0:
+            data["oil_kind"] = self.oil_kind
+            data["oil_hits"] = self.oil_hits
+        if self.immunity_remaining > 0:
+            data["immunity"] = self.immunity
+            data["immunity_remaining"] = self.immunity_remaining
+        if self.passive_flags:
+            data["passives"] = dict(self.passive_flags)
         return data
 
     def load_state(self, data: dict) -> None:
@@ -243,6 +308,11 @@ class PlayerUnit:
         self.evasion_streak = int(data.get("evasion_streak", 0))
         self.ward_charges = int(data.get("ward_charges", 0))
         self.ward_remaining = int(data.get("ward_remaining", 0))
+        self.oil_kind = str(data.get("oil_kind", ""))
+        self.oil_hits = int(data.get("oil_hits", 0))
+        self.immunity = str(data.get("immunity", ""))
+        self.immunity_remaining = int(data.get("immunity_remaining", 0))
+        self.passive_flags = dict(data.get("passives", {}))
 
 
 @dataclass(frozen=True, slots=True)
@@ -252,6 +322,8 @@ class SupportResult:
     source: UUID
     target: UUID
     # heal | barrier | protection | cleanse | dispel | ward (os três últimos: só Consumíveis)
+    # passive: Sede, Vínculo e Ímpeto (cura e efeito sem crédito; ``removed`` diz qual)
+    # oil | immunity | weaken: só Consumíveis; ``removed`` diz o dano contínuo ou o tipo.
     kind: str
     amount: int = 0
     barrier_turns: int = 0
@@ -312,6 +384,8 @@ class RoundOutcome:
 
 def engine_effect(effect: PlayerEffect) -> Effect:
     """O mesmo efeito no tipo do motor; ``Fighter.stat`` calcula o impacto nos atributos."""
+    # O preço da Fúria (DEF menor) não sai com Purificação nem é barrado por Resguardo.
+    own_price = effect.kind == "debuff" and effect.id.startswith(MIXTURE_PREFIX)
     return Effect(
         id=effect.id,
         stat=effect.stat,
@@ -319,6 +393,8 @@ def engine_effect(effect: PlayerEffect) -> Effect:
         remaining=effect.remaining,
         applied_opportunity=0,
         kind=effect.kind,
+        removable=not own_price,
+        fixed_mechanic=own_price,
     )
 
 
@@ -430,6 +506,51 @@ def _remove_player_status(player: PlayerUnit, removed: str, remove_all: bool) ->
     player.effects = [effect for effect in player.effects if effect.id != removed]
 
 
+def _weaken(enemy: EnemyUnit | None, effects: Sequence[PlayerEffect]) -> None:
+    """Cinza Cegante e Quebra-Guarda num inimigo do lote.
+
+    A Cinza já vale na resposta desta rodada. A DEF menor vale a partir da próxima (o dano da
+    rodada parte do estado inicial), por isso ganha uma rodada a mais no envelhecimento.
+    """
+    if enemy is None:
+        return
+    for effect in effects:
+        if effect.stat == "attack":
+            enemy.ash_attack, enemy.ash_turns = effect.magnitude, effect.remaining
+        elif effect.stat == "defense":
+            enemy.crack_defense, enemy.crack_turns = effect.magnitude, effect.remaining + 1
+
+
+def _thorns(
+    outcome: RoundOutcome, enemy: EnemyUnit, player: PlayerUnit, dealt: Decimal
+) -> None:
+    """Espinhos: parte do dano sofrido volta para o inimigo, contada como dano do jogador."""
+    returned = min(
+        (dealt * player.passive(passives.ESPINHOS)).quantize(D(1), ROUND_HALF_UP), enemy.hp
+    )
+    if returned <= 0:
+        return
+    who = player.character_id
+    enemy.hp -= returned
+    outcome.damage_by_character[who] = outcome.damage_by_character.get(who, 0) + int(returned)
+    outcome.history.append(
+        _passive_row(player, passives.ESPINHOS, int(returned)) | {"enemy": enemy.code}
+    )
+    if enemy.hp <= 0 and enemy.code not in outcome.defeated_enemies:
+        outcome.defeated_enemies.append(enemy.code)
+        outcome.kills_by_character.setdefault(who, []).append(enemy.code)
+        outcome.history.append({"kind": "enemy_defeated", "enemy": enemy.code})
+
+
+def _passive_row(player: PlayerUnit, passive_id: str, amount: int) -> dict:
+    return {
+        "kind": "player_passive",
+        "passive": passive_id,
+        "character": str(player.character_id),
+        "amount": amount,
+    }
+
+
 def resolve_batch(
     enemies: dict[str, EnemyUnit],
     players: dict[UUID, PlayerUnit],
@@ -539,6 +660,8 @@ def resolve_batch(
     # 1b) Dissipador (Consumível): tira o buff de ATQ do inimigo antes da resposta dele.
     for intent in sorted(intents, key=lambda i: str(i.character_id)):
         for result in intent.support:
+            if result.kind == "weaken" and start_hp.get(result.source, D(0)) > 0:
+                _weaken(enemies.get(result.enemy), result.effects)
             if result.kind != "dispel" or start_hp.get(result.target, D(0)) <= 0:
                 continue
             enemy = enemies.get(result.enemy)
@@ -580,7 +703,7 @@ def resolve_batch(
         enemy.last_action = action.key
         if action.cooldown:
             enemy.cooldowns[action.key] = action.cooldown
-        attack = enemy.attack * (D(1) + (enemy.buff_attack if enemy.buff_turns > 0 else D(0)))
+        attack = enemy.effective_attack
         if action.kind is ActionKind.BARRIER:
             amount = (
                 enemy.max_hp * action.barrier_hp_fraction
@@ -641,6 +764,9 @@ def resolve_batch(
                     )
                     if dodged:
                         player.evasion_streak += 1
+                        for passive_id in (passives.CONTRAGOLPE, passives.SET_VIGILIA_4):
+                            if player.passive(passive_id):
+                                player.passive_flags[passive_id] = True
                         outcome.dodged_by_character[target_id] = (
                             outcome.dodged_by_character.get(target_id, 0) + 1
                         )
@@ -675,6 +801,10 @@ def resolve_batch(
                         outcome.prevented_by_character[target_id] = (
                             outcome.prevented_by_character.get(target_id, 0) + prevented
                         )
+                if unclamped[target_id] < player.max_hp * passives.PELE_DE_CINZA_HP:
+                    value = (
+                        value * (1 - player.passive(passives.PELE_DE_CINZA))
+                    ).to_integral_value(ROUND_CEILING)
                 absorbed = min(player.barrier, value)
                 if absorbed > 0:
                     player.barrier -= absorbed
@@ -700,6 +830,7 @@ def resolve_batch(
                 if decision.telegraph:
                     damaged["prepared"] = True
                 outcome.history.append(damaged)
+                _thorns(outcome, enemy, player, shown)
                 if dealt > 0:
                     for effect in start_effects[target_id]:
                         if effect.stat == "defense" and effect.source:
@@ -739,13 +870,46 @@ def resolve_batch(
                     outcome.heal_by_character[result.source] = (
                         outcome.heal_by_character.get(result.source, 0) + int(effective)
                     )
+            elif result.kind == "passive":
+                room = target.max_hp - max(unclamped[result.target], D(0))
+                effective = max(D(0), min(D(result.amount), room))
+                unclamped[result.target] += effective
+                if effective > 0 or result.removed == passives.ECO:
+                    outcome.history.append(
+                        _passive_row(players[result.source], result.removed, int(effective))
+                        | {"target": str(result.target)}
+                    )
+                pending_effects.setdefault(result.target, []).extend(result.effects)
             elif result.kind == "protection":
                 pending_effects.setdefault(result.target, []).extend(result.effects)
             elif result.kind == "cleanse":
                 _remove_player_status(target, result.removed, result.remove_all)
+            elif result.kind == "oil":
+                target.oil_kind = result.removed.removeprefix("dot:")
+                target.oil_hits = result.amount
+            elif result.kind == "immunity":
+                target.immunity = result.removed
+                target.immunity_remaining = result.barrier_turns
             elif result.kind == "ward":
-                target.ward_charges = 1
+                target.ward_charges = max(1, int(result.amount))
                 target.ward_remaining = max(1, result.barrier_turns)
+
+    # 3a) Orvalho bebido em rodada anterior (o gole já curou na rodada em que foi bebido).
+    for character_id, player in sorted(players.items(), key=lambda item: str(item[0])):
+        fraction = max(
+            (e.magnitude for e in start_effects[character_id] if e.stat == REGENERATION_STAT),
+            default=D(0),
+        )
+        if start_hp[character_id] <= 0 or not fraction:
+            continue
+        room = player.max_hp - max(unclamped[character_id], D(0))
+        fraction *= player.heal_received()
+        healed = max(D(0), min(D(int(player.max_hp * fraction)), room))
+        unclamped[character_id] += healed
+        if healed > 0:
+            outcome.history.append(
+                {"kind": "player_regen", "character": str(character_id), "amount": int(healed)}
+            )
 
     # 3b) ticks de DoT já carregados (aplicados em rodadas anteriores), regra do motor.
     for character_id, player in sorted(players.items(), key=lambda item: str(item[0])):
@@ -758,6 +922,12 @@ def resolve_batch(
                 player.defense,
                 level,
             )
+            if player.passive(passives.COURO_GROSSO):
+                tick = int(
+                    (tick * (1 - player.passive(passives.COURO_GROSSO))).to_integral_value(
+                        ROUND_CEILING
+                    )
+                )
             before = max(unclamped[character_id], D(0))
             unclamped[character_id] -= D(tick)
             shown = int(min(D(tick), before))
@@ -778,7 +948,19 @@ def resolve_batch(
         ]
 
     # 4) vida final e derrotas; envelhecimento; efeitos novos valem a partir da próxima rodada.
+    fresh_barrier: dict[UUID, int] = {}  # não envelhece na rodada em que nasceu
     for character_id, player in players.items():
+        if (
+            start_hp[character_id] > 0
+            and unclamped[character_id] <= 0
+            and player.passive(passives.ULTIMO_SUSPIRO)
+            and not player.passive_flags.get(passives.ULTIMO_SUSPIRO)
+        ):
+            unclamped[character_id] = D(1)
+            fresh_barrier[character_id] = player.passive_barrier(passives.ULTIMO_SUSPIRO)
+            outcome.history.append(
+                _passive_row(player, passives.ULTIMO_SUSPIRO, fresh_barrier[character_id])
+            )
         player.hp = min(player.max_hp, max(unclamped[character_id], D(0)))
         if start_hp[character_id] > 0 and unclamped[character_id] <= 0:
             outcome.defeated_players.append(character_id)
@@ -797,29 +979,52 @@ def resolve_batch(
             enemy.defense_mod_turns -= 1
             if enemy.defense_mod_turns == 0:
                 enemy.defense_mod = D(0)
+        if enemy.ash_turns > 0:
+            enemy.ash_turns -= 1
+        if enemy.crack_turns > 0:
+            enemy.crack_turns -= 1
     for character_id, player in players.items():
+        if character_id in fresh_barrier:
+            player.barrier_turns += 1
         _tick(player)
         # Resguardo: bloqueia a primeira aplicação elegível desta rodada (DoT ou debuff de uma
         # mesma ação inimiga) e se consome; o recém-aplicado não envelhece nesta rodada.
         incoming_dots = [d for d in pending_dots if d[0] == character_id]
         incoming_effects = list(pending_effects.get(character_id, ()))
+        if player.immunity_remaining > 0:
+            # Pureza: o tipo que saiu não volta enquanto ela durar.
+            incoming_dots = [d for d in incoming_dots if f"dot:{d[1]}" != player.immunity]
+            incoming_effects = [
+                e
+                for e in incoming_effects
+                if e.kind != "debuff"
+                or f"stat:{e.stat}" != player.immunity
+                or not resguardo_eligible(engine_effect(e))
+            ]
+            if not any(
+                r.kind == "immunity" and r.target == character_id
+                for i in intents
+                for r in i.support
+            ):
+                player.immunity_remaining -= 1
         if character_id in warded_at_start and player.hp > 0:
             sources = [d[4] for d in incoming_dots] + [
                 e.source for e in incoming_effects if resguardo_eligible(engine_effect(e))
             ]
             if sources:
-                blocked = sources[0]
-                incoming_dots = [d for d in incoming_dots if d[4] != blocked]
-                incoming_effects = [
-                    e
-                    for e in incoming_effects
-                    if e.source != blocked or not resguardo_eligible(engine_effect(e))
-                ]
-                player.ward_charges = 0
-                player.ward_remaining = 0
-                outcome.history.append(
-                    {"kind": "ward_blocked", "character": str(character_id), "enemy": blocked}
-                )
+                for blocked in tuple(dict.fromkeys(sources))[: player.ward_charges]:
+                    incoming_dots = [d for d in incoming_dots if d[4] != blocked]
+                    incoming_effects = [
+                        e
+                        for e in incoming_effects
+                        if e.source != blocked or not resguardo_eligible(engine_effect(e))
+                    ]
+                    player.ward_charges -= 1
+                    outcome.history.append(
+                        {"kind": "ward_blocked", "character": str(character_id), "enemy": blocked}
+                    )
+                if player.ward_charges == 0:
+                    player.ward_remaining = 0
         fresh_ward = any(
             r.kind == "ward" and r.target == character_id for i in intents for r in i.support
         )
@@ -827,9 +1032,27 @@ def resolve_batch(
             player.ward_remaining -= 1
             if player.ward_remaining == 0:
                 player.ward_charges = 0
+        if (
+            player.hp > 0
+            and player.passive(passives.SET_VEU_4)
+            and not player.passive_flags.get(passives.SET_VEU_4)
+        ):
+            # Véu 4 peças: só o primeiro efeito negativo da luta.
+            debuffs = [e for e in incoming_effects if resguardo_eligible(engine_effect(e))]
+            if incoming_dots or debuffs:
+                player.passive_flags[passives.SET_VEU_4] = True
+                if incoming_dots:
+                    incoming_dots = incoming_dots[1:]
+                else:
+                    incoming_effects.remove(debuffs[0])
+                outcome.history.append(_passive_row(player, passives.SET_VEU_4, 0))
         for _target, kind, stacks, snapshot, source in incoming_dots:
             if player.hp > 0:
                 _apply_player_dot(player, kind, stacks, snapshot, source)
+        if player.hp > 0 and (
+            incoming_dots or any(resguardo_eligible(engine_effect(e)) for e in incoming_effects)
+        ) and (granted := player.passive_barrier(passives.VEU_PARTIDO)):
+            outcome.history.append(_passive_row(player, passives.VEU_PARTIDO, granted))
         for effect in incoming_effects:
             player.effects = [e for e in player.effects if e.id != effect.id]
             player.effects.append(

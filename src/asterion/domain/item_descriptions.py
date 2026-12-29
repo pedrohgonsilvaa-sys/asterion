@@ -17,6 +17,7 @@ from asterion.domain.equipment_texts import equipment_description as _own_equipm
 
 __all__ = [
     "CONSUMABLE_DESCRIPTIONS",
+    "consumable_text",
     "CONSUMABLE_DESCRIPTIONS_MARKED",
     "EQUIPMENT_SLOT_DESCRIPTIONS",
     "RUNE_DESCRIPTION",
@@ -138,6 +139,12 @@ _ORIGIN_PHRASES = {
     "veu": "Algo da Ruptura do Véu ainda treme por dentro.",
     "vigilia": "O desgaste conta as lutas da Arena.",
     "estandarte": "A marca gravada é a de quem luta sob um estandarte de Guilda.",
+    "vigia": "Ainda guarda a vigília do Vigia do Poente, que você encerrou.",
+    "matriarca": "Ainda guarda a teimosia da Matriarca, que você venceu nos Vales.",
+    "arconte": "Ainda guarda a mira do Arconte, que você venceu em Nareth.",
+    "matriz": "Ainda pulsa como a Matriz, que você calou nas Várzeas.",
+    "colosso": "Ainda carrega o peso do Colosso, que você derrubou nos Altos.",
+    "regente": "Ainda espera a ordem do Regente, que você venceu nos Confins.",
 }
 _FLAGELO_PHRASE = "Ainda guarda o rastro do Flagelo de onde foi arrancado."
 _DUNGEON_PHRASE = "Saiu da escuridão das Masmorras."
@@ -211,11 +218,121 @@ def consumable_origin(consumable_id: str | None) -> str | None:
 CONSUMABLE_DESCRIPTIONS_MARKED = {
     family: description for family, (_, description) in CONSUMABLE_TEXTS.items()
 }
+# Misturas, óleos, arremessáveis e melhorias (etapa 2, 2026-12-28). Os números entre chaves vêm
+# do próprio item, em ``consumable_text``.
+MIXTURE_TEXTS = {
+    "blood_stone": "Sangue de bicho e pó de pedra, batidos até virarem uma coisa só. Desce "
+    "pesado e assenta no peito como lastro. A ferida fecha por baixo da casca. Em combate, "
+    "**recupera {heal} do seu HP Máximo e cria uma Barreira de {barrier} por 2 turnos**.",
+    "dew": "Água colhida antes do sol, guardada no escuro. Não cura de uma vez: trabalha "
+    "devagar, gole a gole, enquanto você ainda luta. Em combate, **recupera {regeneration} do "
+    "seu HP Máximo por turno, durante 3 turnos**.",
+    "war": "Quem bebe isto não treme. A mão fica firme e o corpo aprende a receber o golpe sem "
+    "recuar. Em combate, **aumenta seu ATQ e sua DEF em {attack} por 3 turnos**. Só uma mistura "
+    "de ataque ou defesa age por vez: a nova tira a antiga.",
+    "purity": "Transparente como vidro lavado. Leva embora o mal e fica de guarda na porta por "
+    "onde ele entrou. Em combate, **remove de você 1 efeito negativo escolhido, inteiro, e "
+    "impede que o mesmo tipo volte por 3 turnos**.",
+    "fury": "Vermelho-escuro, morno mesmo no inverno. O medo some, e com ele o cuidado. Em "
+    "combate, **aumenta seu ATQ em {attack} e reduz sua DEF em 15%, por 3 turnos**. Só uma "
+    "mistura de ataque ou defesa age por vez: a nova tira a antiga.",
+    "last_breath": "Um gole só, para a hora em que não há outra. Os velhos dizem que ele não dá "
+    "vida: pega emprestada. Em combate, **recupera {heal} do seu HP Máximo**. Só pode ser "
+    "bebido com menos de 30% do HP.",
+    "grand": "Duas misturas no mesmo vidro, sem que uma estrague a outra. Poucas mãos em Asterion "
+    "conseguem. Em combate, **faz de uma vez o que as duas fazem, cada uma com 75% da força**: "
+    "{parts}. Só cabe 1 no Cinto.",
+    "oil": "Óleo grosso, passado na lâmina, na ponta ou no punho antes do golpe. O que ele "
+    "carrega entra junto com o ferro. Em combate, **seus próximos 3 golpes que acertarem "
+    "aplicam, cada um, 1 Acúmulo de {dot}**. Um óleo novo tira o antigo.",
+    "bomb": "Vidro fino, feito para quebrar. O que está dentro não gosta de ficar preso. Em "
+    "combate, você joga em 1 inimigo: **causa 50% do seu ATQ e aplica 2 Acúmulos de {dot}**.",
+    "guard_break": "Um pó que corrói costuras, fivelas e juntas. A defesa continua ali, mas já "
+    "não segura. Em combate, **reduz a DEF de 1 inimigo em 15% por 3 turnos**. Em Chefes, vale "
+    "metade.",
+    "blinding_ash": "Cinza fina, soprada nos olhos. O inimigo ainda bate, só não sabe bem onde. "
+    "Em combate, **reduz o ATQ de 1 inimigo em 12% por 3 turnos**. Em Chefes, vale metade.",
+    "belt_upgrade": "Vidro temperado, fivela nova e uma tira de couro que aguenta o peso. Preso "
+    "ao Cinto, não sai mais. Fora de combate, **abre o {step}º espaço do seu Cinto, para "
+    "sempre**. Os espaços abrem em ordem.",
+    "vigor_upgrade": "Um odre de couro curtido, com marcas riscadas para medir o gole. Quem "
+    "sabe a medida bebe mais sem passar mal. Fora de combate, **permite {step} Poções de Vigor "
+    "por dia, para sempre**. As melhorias abrem em ordem.",
+}
+DOT_NAMES = {"bleed": "Sangramento", "poison": "Veneno", "burn": "Queimadura"}
 # Mesmo texto sem as marcas ``**`` (telas que não destacam o efeito).
 CONSUMABLE_DESCRIPTIONS = {
     family: description.replace("**", "")
     for family, description in CONSUMABLE_DESCRIPTIONS_MARKED.items()
 }
+
+
+_PART_TEXTS = {
+    "blood_stone": "recupera {heal} do HP Máximo com Barreira de {barrier} por 2 turnos",
+    "dew": "recupera {regeneration} do HP Máximo por turno, durante 3 turnos",
+    "war": "aumenta ATQ e DEF em {attack} por 3 turnos",
+    "purity": "remove 1 efeito negativo e impede o mesmo tipo por {turns} turnos",
+    "fury": "aumenta o ATQ em {attack} e reduz a DEF em {defense} por 3 turnos",
+    "last_breath": "recupera {heal} do HP Máximo, só abaixo de 30% do HP",
+}
+
+
+def _part_text(part) -> str:
+    from asterion.domain.consumables import percent
+
+    return _PART_TEXTS[part.family.value].format(
+        heal=percent(part.heal_fraction),
+        barrier=percent(part.barrier_fraction),
+        regeneration=percent(part.regeneration_fraction),
+        attack=percent(part.attack_bonus),
+        defense=percent(-part.defense_change),
+        turns=part.mixture_turns,
+    )
+
+
+def consumable_text(consumable_id: str | None, *, marked: bool = False) -> str | None:
+    """Descrição aprovada da família com os valores do próprio item (a força vem do Grau).
+
+    ``marked`` mantém as marcas ``**`` do efeito, para as telas que o destacam.
+    """
+    from asterion.domain.consumables import ConsumableFamily, definition, percent
+
+    item = definition(consumable_id or "")
+    if item is None:
+        return None
+    if item.family.value in MIXTURE_TEXTS:
+        text = MIXTURE_TEXTS[item.family.value].format(
+            heal=percent(item.heal_fraction),
+            barrier=percent(item.barrier_fraction),
+            regeneration=percent(item.regeneration_fraction),
+            attack=percent(item.attack_bonus),
+            dot=DOT_NAMES.get(item.dot_kind or "", ""),
+            step=item.step,
+            parts="; ".join(_part_text(part) for part in item.parts),
+        )
+        return text if marked else text.replace("**", "")
+    text = CONSUMABLE_DESCRIPTIONS_MARKED.get(item.family.value)
+    if text is None:
+        return None
+    if item.family is ConsumableFamily.HEALING:
+        text = text.replace("22%", percent(item.heal_fraction))
+    elif item.family in {ConsumableFamily.PURIFICATION, ConsumableFamily.ANTIDOTE}:
+        text = text.replace("10%", percent(item.heal_fraction))
+    elif item.family is ConsumableFamily.PROTECTION:
+        text = text.replace("20%", percent(item.barrier_fraction))
+    elif item.family is ConsumableFamily.DISPELLER and item.dispel_count > 1:
+        text = text.replace(
+            "remove 1 efeito positivo removível de 1 inimigo",
+            f"remove até {item.dispel_count} efeitos positivos removíveis de 1 inimigo",
+        )
+    elif item.family is ConsumableFamily.WARDING and item.ward_charges > 1:
+        text = text.replace(
+            "bloqueia 1 efeito negativo removível que tentaria atingir você",
+            f"bloqueia os {item.ward_charges} primeiros efeitos negativos removíveis que "
+            "tentariam atingir você",
+        )
+    return text if marked else text.replace("**", "")
+
 
 # Descrição genérica: só para Runa sem texto próprio.
 RUNE_DESCRIPTION = (
@@ -287,6 +404,12 @@ RECIPE_ITEM_DESCRIPTION = (
 )
 
 
+DOUBLE_RUNE_DESCRIPTION = (
+    "Duas Runas fundidas num só banho, sem que uma apague a outra. Só um Artífice no fim do "
+    "ofício consegue. A primeira age por inteiro; a segunda, pela metade."
+)
+
+
 def rune_description(name: str | None) -> str:
     """Descrição própria da Runa pelo nome exibido; sem texto próprio, a genérica."""
     if name:
@@ -299,6 +422,9 @@ def rune_description(name: str | None) -> str:
         if is_recipe_item_title(name):
             return RECIPE_ITEM_DESCRIPTION
 
+        first, _, second = name.partition(" e ")
+        if second and first in RUNE_TEXTS and second in RUNE_TEXTS:
+            return DOUBLE_RUNE_DESCRIPTION
         entry = RUNE_TEXTS.get(display_name(name))
         if entry is not None:
             return entry[1]

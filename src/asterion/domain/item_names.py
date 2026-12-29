@@ -153,6 +153,8 @@ def rune_title(family: str, grade: int | None = None) -> str:
 
     if is_recipe_item_family(family):
         return recipe_item_title(family)
+    if "+" in family:  # Runa Dupla
+        return " e ".join(rune_title(part, grade) for part in family.split("+"))
     if grade is not None and (entry := _RUNES_BY_GRADE.get(int(grade), {}).get(family)):
         return entry[1]
     for runes in _RUNES_BY_GRADE.values():
@@ -209,7 +211,8 @@ def consumable_emoji(name: str) -> str:
         return _CONSUMABLE_EMOJI_BY_NAME[name]
     for item in CONSUMABLE_CATALOG.values():
         if item.name == name:
-            return _CONSUMABLE_EMOJI_BY_FAMILY.get(item.family.value, "🧪")
+            kind = f"{item.family.value}.{item.dot_kind}" if item.dot_kind else item.family.value
+            return _CONSUMABLE_EMOJI_BY_FAMILY.get(kind, "🧪")
     return "❤️‍🩹" if name.startswith("Poção de Cura") else "🧪"
 
 
@@ -226,12 +229,28 @@ def rune_attribute(name: str) -> str | None:
 
     if name in ENCHANTMENT_FAMILIES:
         return ENCHANTMENT_FAMILIES[name]
+    first, _, second = name.partition(" e ")
+    if second and rune_attribute(second):
+        name = first  # Runa Dupla: o atributo principal é o da primeira
     shown = display_name(name)
     for runes in _RUNES_BY_GRADE.values():
         for attribute, rune_name in runes.values():
             if rune_name == shown:
                 return attribute
     return None
+
+
+def rune_family_of(name: str, grade: int) -> str | None:
+    """Família da Runa pelo nome exibido; na Dupla, as duas (``"Brasa+Pedra"``).
+
+    Runas antigas têm nome de uma Região e Grau de outra: sem par no Grau, vale qualquer um.
+    """
+    tables = [_RUNES_BY_GRADE.get(grade, {}), *_RUNES_BY_GRADE.values()]
+    families = [
+        next((f for table in tables for f, row in table.items() if row[1] == part), None)
+        for part in display_name(name).split(" e ")
+    ]
+    return None if None in families else "+".join(families)
 
 
 # Cada Consumível tem o seu emoji (decisão do autor, v1.4).
@@ -308,6 +327,24 @@ _CONSUMABLE_EMOJI_BY_FAMILY = {
     "protection": "🥛",
     "dispeller": "🫗",
     "warding": "🪻",
+    # Misturas, óleos, arremessáveis e melhorias: um emoji por tipo, igual em toda Região.
+    "blood_stone": "🫀",
+    "dew": "💧",
+    "war": "🐺",
+    "purity": "🕊️",
+    "grand": "🌟",
+    "fury": "👹",
+    "last_breath": "🫁",
+    "oil.bleed": "🗡️",
+    "oil.poison": "🐍",
+    "oil.burn": "🕯️",
+    "bomb.bleed": "💉",
+    "bomb.poison": "☠️",
+    "bomb.burn": "💣",
+    "guard_break": "🔨",
+    "blinding_ash": "🌫️",
+    "belt_upgrade": "🎗️",
+    "vigor_upgrade": "🏺",
 }
 
 

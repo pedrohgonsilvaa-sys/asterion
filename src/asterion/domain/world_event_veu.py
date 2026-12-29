@@ -47,8 +47,7 @@ RULESET = "world_event_veu_v1"
 # ou antes se todos os presentes que agem já agiram (mesmo número do Flagelo).
 DECISION_WINDOW = timedelta(seconds=30)
 
-# Consumíveis na rodada (spec do Véu §8): mesmas famílias e limite do Flagelo.
-CONSUMABLE_LIMIT_PER_FIGHT = 3
+# Consumíveis na rodada (spec do Véu §8): mesmas famílias do Flagelo.
 
 PHASE_COUNT = 3
 NUCLEI_PER_PHASE = 3

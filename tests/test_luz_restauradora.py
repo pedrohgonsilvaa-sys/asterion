@@ -227,7 +227,7 @@ def test_luz_applies_eligible_luminar_talents_without_double_counting_fulgor():
     actor_after = result.fighters["player"]
     event = _event(result)
 
-    assert event.effective_healing == D("97")  # ceil(100 × .70 × 1.05 × 1.15 × 1.15)
+    assert event.effective_healing == D("105")  # ceil(100 × .70 × 1.05 × 1.15 × 1.25)
     assert event.barrier_value == D("46")  # ceil(100 × .35 × 1.15 × 1.04 × 1.08)
     assert event.class_resource_changes == (("luminar_state", actor.id, 1, 0),)
     assert "luminar.cura_prudente" in event.path_triggers
@@ -246,7 +246,7 @@ def test_luz_applies_eligible_luminar_talents_without_double_counting_fulgor():
     )
 
 
-def test_luz_consumes_fulgor_even_at_zero_effective_healing_but_fluxo_requires_healing():
+def test_luz_consumes_fulgor_even_at_zero_effective_healing_and_its_barrier_triggers_fluxo():
     state = _combat(path="inquisidor", hp=D("1000"), talents=("talent.luminar.fluxo_restaurador",))
     actor = state.fighters["player"]
     actor.path_state["luminar_state"] = {
@@ -263,7 +263,7 @@ def test_luz_consumes_fulgor_even_at_zero_effective_healing_but_fluxo_requires_h
     assert event.barrier_value == D("38")
     assert event.class_resource_changes == (("luminar_state", actor.id, 1, 0),)
     assert "luminar_state" not in actor_after.path_state
-    assert not any("fluxo_restaurador" in effect.id for effect in actor_after.effects)
+    assert any("fluxo_restaurador" in effect.id for effect in actor_after.effects)
     assert not any("luminar.julgamento_gerado" in trigger for trigger in event.path_triggers)
 
 

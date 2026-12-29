@@ -13,10 +13,12 @@ from asterion.domain.drop_table import (
     EQUIPMENT_RARITY_BANDS,
     is_special_eligible,
 )
+from asterion.domain.equipment_modifications import dismantle_quantities
 from asterion.domain.npc_shop import (
     buyback_price,
     consumable_buyback_price,
     equipment_reference_price,
+    material_buyback_price,
     material_price,
     potion_price,
     region_of_level,
@@ -26,7 +28,12 @@ from asterion.domain.npc_shop import (
     shop_equipment,
     stock_maximum,
 )
-from asterion.domain.professions import RECIPE_DEFINITIONS, recipe_crown_cost
+from asterion.domain.professions import (
+    RECIPE_BY_ID,
+    RECIPE_DEFINITIONS,
+    recipe_crown_cost,
+    recipe_materials,
+)
 from asterion.domain.road import equipment_rarity
 
 
@@ -45,6 +52,35 @@ def test_equipment_price_matches_decision_example():
     # R1, SW1 Comum Nv.10: materiais 5x2=10, taxa 7, ceil(1,5 x 17) = 26.
     assert equipment_reference_price("Comum", "Mãos", 10) == 26
     assert buyback_price(26) == 7
+
+
+def test_first_region_shop_is_cheaper_and_buyback_is_unchanged():
+    # 8ª fase: a loja do Ocaso vende a 55% da referência; as outras Regiões não mudam.
+    prices = {item.slot: item.price for item in shop_equipment("tdo")}
+    assert (prices["Mãos"], prices["Torso"], prices["2H"]) == (15, 28, 41)
+    assert {item.slot: item.price for item in shop_equipment("vde")}["Mãos"] == 30
+    for region in ("tdo", "vde", "nareth", "varzeas", "altos", "confins"):
+        for item in shop_equipment(region):
+            level = 10 * (1 + ("tdo", "vde", "nareth", "varzeas", "altos", "confins").index(region))
+            reference = equipment_reference_price("Comum", item.slot, level)
+            dismantled = dismantle_quantities(item.slot, "Comum").basics
+            assert buyback_price(reference) < item.price
+            assert dismantled * buyback_price(material_price(region)) < item.price
+
+
+def test_crafting_and_selling_to_the_shop_never_profits():
+    for recipe in RECIPE_BY_ID.values():
+        if recipe.output_kind != "equipment":
+            continue
+        for level in range(10 * recipe.grade - 9, 10 * recipe.grade + 1):
+            reference = equipment_reference_price(recipe.rarity, recipe.output_slot, level)
+            if reference is None:  # Lendário e Mítico: a loja não compra.
+                continue
+            cost = recipe_crown_cost(recipe, level) + sum(
+                item.quantity * (material_buyback_price(item.material_id) or 0)
+                for item in recipe_materials(recipe, level)
+            )
+            assert buyback_price(reference) <= cost, (recipe.recipe_id, level)
 
 
 def test_equipment_price_uses_recipe_fee_and_epic_extras():
@@ -113,7 +149,13 @@ def test_ocaso_consumables_and_daily_limits():
         "consumable.heal",
         "consumable.purification",
         "consumable.antidote.tdo.i",
+        "consumable.belt.4",
     }
+    belt = entries.pop("consumable.belt.4")
+    assert (belt.price, belt.daily_limit) == (50, 1)
+    vales = {e.consumable_id: e.price for e in shop_consumables("vde")}
+    assert vales["consumable.belt.5"] == 80
+    assert not any("belt" in e.consumable_id for e in shop_consumables("nareth"))
     assert all(e.price == 7 for e in entries.values())
     assert entries["consumable.heal"].daily_limit == 5
     assert entries["consumable.purification"].daily_limit == 3

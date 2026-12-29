@@ -136,7 +136,7 @@ def test_voleio_has_canonical_id_level_weapon_requirement_and_hud_contract():
     definition = ACTIVE_ART_DEFINITIONS[VOLEIO]
     assert VOLEIO == "class_art.vigia.voleio"
     assert definition.character_class == "vigia" and definition.min_level == 34
-    assert action.coefficient == D("0.75")
+    assert action.coefficient == D("0.80")
     assert action.cooldown == 3 and action.hit_count == 1
     assert action.target_mode == "all_opponents"
     assert definition.weapon_requirement == frozenset(
@@ -149,13 +149,13 @@ def test_voleio_has_canonical_id_level_weapon_requirement_and_hud_contract():
     )
     assert not weapon_requirement_satisfied(definition, frozenset({"weapon.compat.melee"}))
     lines = _art_mechanics_lines(action)
-    assert "⚔️ Dano · 75% ATQ" in lines
+    assert "⚔️ Dano · 80% ATQ" in lines
     assert "🎯 Alvo · Área" in lines
     assert "⏳ Recarga · 3 Rodadas" in lines
 
 
 @pytest.mark.parametrize("target_count", (1, 2, 3, 4))
-def test_voleio_resolves_75_percent_per_living_enemy_once_per_action(target_count):
+def test_voleio_resolves_80_percent_per_living_enemy_once_per_action(target_count):
     state = _battle(count=target_count)
     player = state.fighters["player"]
     opportunity_before = player.opportunity
@@ -173,10 +173,10 @@ def test_voleio_resolves_75_percent_per_living_enemy_once_per_action(target_coun
             if fighter.id == event.target
         )
         target = result.fighters[target_key]
-        # Um inimigo só: 120%. Em área: 75% em cada.
+        # Um inimigo só: 130%. Em área: 80% em cada.
         assert event.calculated_damage == direct_damage(
             D(200),
-            D("1.20") if target_count == 1 else D("0.75"),
+            D("1.30") if target_count == 1 else D("0.80"),
             target.stats.defense,
             34,
             critical=False,
@@ -185,6 +185,16 @@ def test_voleio_resolves_75_percent_per_living_enemy_once_per_action(target_coun
     assert updated_player.action_use_counts[VOLEIO] == 1
     assert updated_player.cooldowns[VOLEIO] == opportunity_before + 3 + 1
     assert updated_player.opportunity == opportunity_before + 1
+
+
+@pytest.mark.parametrize(("path", "lone"), (("atirador", "1.60"), ("rastreador", "1.30")))
+def test_voleio_hits_a_lone_monster_harder_only_for_the_atirador(path, lone):
+    # Entre jogadores (``pvp_mode``) o fator extra não vale: ver a condição em ``combat``.
+    result = act(_battle(count=1, path=path), VOLEIO)
+    (event,) = _art_events(result)
+    assert event.calculated_damage == direct_damage(
+        D(200), D(lone), D(0), 34, critical=False
+    )
 
 
 def test_voleio_resolves_target_specific_evasion_and_excludes_invalid_targets():
@@ -313,7 +323,7 @@ def test_voleio_aoe_calculates_all_primary_results_from_pre_event_aura_state():
     target_event = next(event for event in _art_events(result) if event.target == "z-target")
     assert result.fighters["a-source"].hp == D(0)
     assert target_event.calculated_damage == direct_damage(
-        D(200), D("0.75"), D(40), 34, critical=False
+        D(200), D("0.80"), D(40), 34, critical=False
     )
 
 

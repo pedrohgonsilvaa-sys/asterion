@@ -107,7 +107,7 @@ def test_shared_screens_speak_with_the_local_npc(key):
     assert shop.image_key == npc_key(merchant.portrait)
     texts = [
         *thorin_ui.INTRO_TEXTS, *thorin_ui.CHOOSE_TEXTS, *thorin_ui.SECONDARY_CHOICE_TEXTS,
-        *thorin_ui.SUMMARY_TEXTS, *thorin_ui.CHANGE_ROOT_TEXTS, *thorin_ui.HUB_TEXTS,
+        *thorin_ui.SUMMARY_TEXTS,
         *(t for rows in thorin_ui.PRIMARY_STORY.values() for t in rows),
         *(t for rows in thorin_ui.SECONDARY_STORY.values() for t in rows),
         ARMOR_TRAINER_NARRATION, *(rows[0] for rows in ARMOR_SCENES.values()),
@@ -159,7 +159,7 @@ def test_story_mission_stays_with_the_act_leader_and_diary_is_in_every_refuge():
     for key in REGION_HUBS:
         leader = refuge_ui.render_region_npc(key, NpcRole.LEADER, mission="Missão")
         assert ("story:talk" in _buttons(leader).values()) is (
-            key in ("tdo", "vde", "nareth", "varzeas")
+            key in ("tdo", "vde", "nareth", "varzeas", "altos", "confins")
         )
         assert "character:path" in _buttons(leader).values()
         plain = refuge_ui.render_region_npc(key, NpcRole.REGISTRAR)

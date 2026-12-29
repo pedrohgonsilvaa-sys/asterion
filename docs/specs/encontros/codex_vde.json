@@ -1,0 +1,74 @@
+{
+ "codex.fragment.vales.routes.garganta_vigilia": {
+  "titulo": "Rota da Garganta à Vigília",
+  "texto": "A rota conhecida liga a Garganta dos Laços à Vigília do Vale."
+ },
+ "codex.fragment.vales.routes.s7_marker_shift": {
+  "titulo": "Marcações deslocadas",
+  "texto": "As raízes alteraram fisicamente o terreno e deslocaram marcações da rota."
+ },
+ "codex.fragment.mata.entrada_registrada": {
+  "titulo": "Entrada",
+  "texto": "A Mata Suspensa foi alcançada pela rota aberta durante a missão."
+ },
+ "codex.fragment.mata.raizes_sob_a_pedra": {
+  "titulo": "Raízes sob a pedra",
+  "texto": "As raízes convergem para linhas antigas sob o solo; o crescimento não parece aleatório."
+ },
+ "codex.fragment.mata.rotas_adaptadas": {
+  "titulo": "Passagens adaptadas",
+  "texto": "Os habitantes adaptam rotas e passarelas conforme as raízes avançam pelo terreno."
+ },
+ "codex.fragment.vales.routes.s8_alternate_passage": {
+  "titulo": "Rota alternativa",
+  "texto": "Uma rota alternativa foi marcada após a passagem de suprimentos ser reorganizada."
+ },
+ "codex.fragment.baixios.entry_recorded": {
+  "titulo": "Baixios Enredados",
+  "texto": "O fundo úmido dos Vales reúne água escura, turfa, raízes densas e caminhos sufocados."
+ },
+ "codex.fragment.iven.regional_register": {
+  "titulo": "Iven Raal",
+  "texto": "Iven Raal registra os Vales e investiga as estruturas antigas."
+ },
+ "codex.fragment.no_antigo.translation_hypothesis": {
+  "titulo": "Inscrição danificada",
+  "texto": "Um termo pode significar nó, junção ou ponto de ligação; a leitura permanece uma hipótese documental."
+ },
+ "codex.fragment.claustro.entry_recorded": {
+  "titulo": "Entrada do Claustro",
+  "texto": "O Claustro das Raízes foi alcançado seguindo os marcos dos Baixios."
+ },
+ "codex.fragment.claustro.structures_linked": {
+  "titulo": "Estruturas interligadas",
+  "texto": "Estruturas encontradas em diferentes Regiões não eram completamente isoladas; os registros apontam alguma forma de ligação entre pontos."
+ },
+ "codex.fragment.no_antigo.network_relation": {
+  "titulo": "Relação entre pontos",
+  "texto": "Inscrições preservadas indicam organização ou ligação entre diferentes pontos; a função da rede permanece desconhecida."
+ },
+ "codex.fragment.berco.access_opened": {
+  "titulo": "Acesso aberto",
+  "texto": "O acesso ao Berço da Matriarca foi aberto a partir do Claustro das Raízes."
+ },
+ "codex.fragment.berco.matriarca_antiga_viva": {
+  "titulo": "A Matriarca",
+  "texto": "A Matriarca é uma criatura viva antiga que se integrou progressivamente à rede de raízes; ela não era a origem completa do fenômeno."
+ },
+ "codex.fragment.vales.network_and_matriarch": {
+  "titulo": "Convergência das raízes",
+  "texto": "A estrutura asteriana é mais antiga que o crescimento atual. A Matriarca não construiu aquilo que existe sob os Vales. Quase todas as raízes anormais convergem para a área onde ela está."
+ },
+ "codex.fragment.vales.pulsacao_estrutura_ativa": {
+  "titulo": "Pulsação sob a Pedra",
+  "texto": "Após a queda da Matriarca, a estrutura antiga continua ativa. A correlação entre a estrutura e o crescimento anormal está registrada, mas a causalidade final permanece sem explicação."
+ },
+ "codex.fragment.vales.pos_vitoria": {
+  "titulo": "Após a Matriarca",
+  "texto": "Após sua morte, as raízes pararam de reagir agressivamente. A estrutura asteriana sob o Berço permaneceu ativa. A correlação com o crescimento anormal é comprovada, mas a causalidade final não foi explicada."
+ },
+ "codex.fragment.mata.casca_camadas_externas": {
+  "titulo": "Camada externa",
+  "texto": "A camada externa da Casca Errante possui propriedades próximas de matéria vegetal; sua origem permanece desconhecida."
+ }
+}

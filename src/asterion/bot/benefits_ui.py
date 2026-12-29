@@ -137,7 +137,7 @@ RECRUIT_TEXT = (
 )
 CODES_TEXT = (
     "De vez em quando, Asterion espalha códigos em eventos, na Comunidade e em datas "
-    "especiais. Cada código vale uma vez por personagem e pode ter prazo. "
+    "especiais. Cada código vale uma vez por personagem e pode ter prazo.\n\n"
     "Envie no chat o Código de Asterion e resgate as recompensas. Mas seja rápido: "
     "outro aventureiro pode resgatar no seu lugar."
 )

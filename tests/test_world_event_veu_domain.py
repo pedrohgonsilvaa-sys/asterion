@@ -27,7 +27,7 @@ NOW = datetime(2026, 11, 24, 15, 0, tzinfo=UTC)
 def test_reference_level_and_global_constants():
     assert EVENT_REFERENCE_LEVEL == 30
     assert ev.DECISION_WINDOW == timedelta(seconds=30)
-    assert ev.ENTRY_WINDOW == timedelta(minutes=15)
+    assert ev.ENTRY_WINDOW == timedelta(minutes=60)
     assert ev.DEADLINE == timedelta(minutes=60)
     assert ev.REENTRY_DELAY == timedelta(minutes=1)
     assert ev.VIGOR_COST == 1
@@ -308,10 +308,6 @@ def test_round_can_close_early_only_when_someone_acts_and_all_acted():
     assert not ev.round_can_close_early([a, b], [a])
     assert ev.round_can_close_early([a, b], [b, a])
     assert ev.round_can_close_early([a], [a, b])
-
-
-def test_consumable_limit_per_fight_is_three():
-    assert ev.CONSUMABLE_LIMIT_PER_FIGHT == 3
 
 
 def test_significant_action_counts_only_real_impact():

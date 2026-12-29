@@ -104,6 +104,9 @@ CODEX_ENTRIES = (
     CodexPresentation("codex.figure.nera_voss", "Nera Voss", "figures", 40),
     CodexPresentation("codex.route.rotas_de_nareth", "Rotas de Nareth", "regions", 160),
     CodexPresentation("codex.route.rotas_das_varzeas", "Rotas das Várzeas", "regions", 250),
+    # Sem Local: os trechos achados nos Encontros aparecem logo, em qualquer ponto da Região.
+    CodexPresentation("codex.route.caminhos_dos_altos", "Caminhos dos Altos", "regions", 141),
+    CodexPresentation("codex.route.caminhos_dos_confins", "Caminhos dos Confins", "regions", 301),
     CodexPresentation("codex.figure.sera_morn", "Sera Morn", "figures", 60),
     CodexPresentation("codex.location.diques_rubros", "Diques Rubros", "regions", 260, "varzeas.location.diques_rubros"),
     CodexPresentation("codex.location.porto_da_salmoura", "Porto da Salmoura", "regions", 270, "varzeas.location.porto_da_salmoura"),
@@ -283,6 +286,20 @@ CODEX_ENTRIES = (
         "history",
         200,
         "location.altos.coracao_colosso",
+    ),
+    CodexPresentation(
+        "codex.location.coracao_do_colosso",
+        "Coração do Colosso",
+        "regions",
+        201,
+        "location.altos.coracao_colosso",
+    ),
+    CodexPresentation(
+        "codex.location.camara_da_regencia",
+        "Câmara da Regência",
+        "regions",
+        202,
+        "location.confins.camara_regencia",
     ),
     CodexPresentation("codex.figure.iven_raal", "Iven Raal", "figures", 30),
     CodexPresentation("codex.mystery.o_no_antigo", "O Nó Antigo", "mysteries", 50),
@@ -541,7 +558,9 @@ class FragmentPresentation:
 CODEX_FRAGMENTS = {
     "codex.confins.regiao": FragmentPresentation(
         "Confins do Véu",
-        "A chegada à Marcha Nebulosa registra o bioma e a cultura local. As duas leituras da rota permanecem como observações, sem declarar qual delas prevalece.",
+        "Na Marcha Nebulosa, quem chega aprende primeiro a anotar. Duas pessoas percorrem a "
+        "mesma rota e voltam com leituras diferentes, e o costume daqui é guardar as duas. "
+        "Ninguém pergunta qual está certa. Perguntam o que você viu.",
     ),
     "codex.confins.duas_leituras_rota": FragmentPresentation(
         "Dois marcos honestos",
@@ -549,7 +568,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.confins.pegadas_incompativeis": FragmentPresentation(
         "Duas Vezes a Mesma Estrada",
-        "Três pontos físicos da mesma trilha preservam duas leituras plausíveis de pegadas, com quantidades distintas de passadas. Ambas permanecem registradas sem atribuir a diferença a cópias conscientes de criaturas ou pessoas.",
+        "Uma mesma trilha, três pontos, duas contagens de passos. Quem mediu voltou e mediu "
+        "de novo, e as duas contas continuaram honestas. O registro guarda ambas e não "
+        "arrisca dizer quem, ou o que, deu os passos a mais.",
     ),
     "codex.confins.fratura_definicao": FragmentPresentation(
         "Fratura Observável",
@@ -641,7 +662,9 @@ CODEX_FRAGMENTS = {
     ),
     "mission.confins.s32.casa_presente_ausente": FragmentPresentation(
         "A Casa que Não Chegou",
-        "As fichas de presença e ausência e a fundação material permanecem registradas lado a lado. A discrepância não prova viagem temporal, portal, dimensão adicional, duplicação de pessoas ou uma causa além do que foi observado.",
+        "Uma ficha registra a casa. Outra registra o terreno vazio. No lugar há um alicerce, "
+        "gasto como se alguém tivesse morado ali. As duas fichas estão assinadas, e nenhuma "
+        "das duas foi riscada.",
     ),
     "explore.confins.marcha.duas_balizas": FragmentPresentation(
         "Marcos Incompatíveis",
@@ -668,7 +691,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.altos.turno_sem_fim": FragmentPresentation(
         "Turno sem Fim",
-        "O registro elogia o turno que também prolongou a obrigação. A conclusão preserva que heroísmo individual e exploração institucional podem coexistir.",
+        "O registro elogia quem segurou o cabo além da hora. Não diz quem deveria ter vindo "
+        "render o turno, nem por que não veio. A coragem foi verdadeira. A obrigação que a "
+        "exigiu, também.",
     ),
     "codex.altos.reparo_redundante": FragmentPresentation(
         "Reparo Redundante",
@@ -688,11 +713,15 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.altos.cartas_emergencia.civil": FragmentPresentation(
         "Carta civil — rota das Pontes",
-        "Testemunho civil ligado à rota das Pontes. Complementa a documentação técnica sem substituí-la.",
+        "Uma carta de gente comum, da rota das Pontes. Fala de quem esperava do outro lado, "
+        "do barulho dos cabos à noite e do que levar se fosse preciso sair depressa. Os "
+        "relatórios técnicos da mesma época não mencionam ninguém.",
     ),
     "codex.fragment.altos.cartas_emergencia.trabalhadores": FragmentPresentation(
         "Carta de trabalhadores — Pedreiras",
-        "Testemunho de trabalhadores nas Pedreiras. Registra uma perspectiva local e complementa os registros técnicos.",
+        "Uma carta escrita nas Pedreiras, por mãos de quem trabalhava nelas. Conta o serviço "
+        "como ele era visto de baixo: o peso, a pressa e os nomes dos companheiros. É o lado "
+        "que os registros técnicos deixaram de fora.",
     ),
     "codex.fragment.altos.cartas_emergencia.fora_arquivo": FragmentPresentation(
         "Carta preservada fora do arquivo oficial",
@@ -744,7 +773,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.ruinas.simbolo_recorrente": FragmentPresentation(
         "Símbolo recorrente",
-        "Um símbolo recorrente foi registrado; seu significado permanece incerto.",
+        "O mesmo desenho aparece em pedras que ninguém ergueu juntas: num canal, num umbral, "
+        "no verso de uma laje. Quem o gravou sabia o que dizia. Quem o encontra hoje só sabe "
+        "que ele se repete.",
     ),
     "codex.fragment.peregrinos.ruinas.trilha_termina": FragmentPresentation(
         "Fim da trilha",
@@ -752,7 +783,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.ruinas.peregrinos_passaram": FragmentPresentation(
         "Passagem dos Peregrinos",
-        "Os vestígios permitem registrar a passagem dos Peregrinos pelas Ruínas.",
+        "Tiras de pano presas a um corrimão, riscos de carvão contando dias e pousos. Os "
+        "Peregrinos passaram pelas Ruínas, e passaram mais de uma vez. O último conjunto de "
+        "riscos aponta para dentro, e nenhum conta a volta.",
     ),
     "codex.fragment.crypt.entry": FragmentPresentation(
         "Entrada", "A Cripta do Ocaso foi descoberta sob a Charneca da Fuligem."
@@ -847,8 +880,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.nareth.p13.routes_initial": FragmentPresentation(
         "Rotas iniciais",
-        "As Campinas e o Posto foram conectados por uma rota usada por viajantes; "
-        "dois marcos não apontam na mesma direção.",
+        "Uma rota de viajantes liga as Campinas ao Posto. No meio dela, dois marcos apontam "
+        "para lados diferentes. Os dois estão firmes, os dois foram bem assentados, e quem "
+        "vive ali prefere perguntar a quem acabou de chegar.",
     ),
     "codex.fragment.nareth.s13.references": FragmentPresentation(
         "Referências verificadas",
@@ -864,7 +898,10 @@ CODEX_FRAGMENTS = {
         "sua função permanece desconhecida.",
     ),
     "codex.fragment.nareth.canais.entry": FragmentPresentation(
-        "Canais Secos", "O leito seco e a antiga infraestrutura de orientação foram registrados."
+        "Canais Secos",
+        "Os Canais Secos levavam água e também direção: pinos de bronze no leito marcavam o "
+        "rumo para quem viajava ao lado. A água foi embora. Os pinos continuam lá, e ainda "
+        "há quem caminhe por eles.",
     ),
     "codex.fragment.nareth.canais.brazier": FragmentPresentation(
         "Canal Alto", "O Braseiro do Canal Alto foi descoberto e registrado permanentemente."
@@ -924,7 +961,10 @@ CODEX_FRAGMENTS = {
         "Rotas de retorno", "Os viajantes foram encontrados sem evidência de desaparecimento temporal ou duplicação."
     ),
     "codex.fragment.nareth.observatory.entry": FragmentPresentation(
-        "Observatório do Eixo", "O Local contém uma plataforma de alinhamento e instrumentos mecânicos analógicos."
+        "Observatório do Eixo",
+        "No alto do Observatório do Eixo há uma plataforma feita para alinhar, cercada de "
+        "instrumentos mecânicos, sem nada neles que não seja peso, engrenagem e paciência. "
+        "Alguém precisava muito saber para onde ficava cada coisa.",
     ),
     "codex.fragment.nareth.observatory.brazier": FragmentPresentation(
         "Braseiro do Eixo", "O Braseiro do Eixo foi descoberto e registrado permanentemente."
@@ -974,18 +1014,24 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.vales.routes.s7_marker_shift": FragmentPresentation(
         "Marcações deslocadas",
-        "As raízes alteraram fisicamente o terreno e deslocaram marcações da rota.",
+        "Os marcos dos Vales mudam de lugar. Não é engano nem má-fé: a raiz cresce por "
+        "baixo, ergue a pedra e a leva um pouco por estação. Quem segue o marco sem olhar o "
+        "chão acaba diante do paredão.",
     ),
     "codex.fragment.mata.entrada_registrada": FragmentPresentation(
         "Entrada", "A Mata Suspensa foi alcançada pela rota aberta durante a missão."
     ),
     "codex.fragment.mata.raizes_sob_a_pedra": FragmentPresentation(
         "Raízes sob a pedra",
-        "As raízes convergem para linhas antigas sob o solo; o crescimento não parece aleatório.",
+        "Raízes de árvores diferentes, distantes entre si, tomam a mesma direção debaixo da "
+        "pedra. Seguem linhas mais velhas que a mata. Crescimento ao acaso não faz curva no "
+        "mesmo ponto.",
     ),
     "codex.fragment.mata.rotas_adaptadas": FragmentPresentation(
         "Passagens adaptadas",
-        "Os habitantes adaptam rotas e passarelas conforme as raízes avançam pelo terreno.",
+        "Na Mata Suspensa, passarela não é obra terminada. Quando a raiz avança, as famílias "
+        "soltam as tábuas e remontam o caminho ao lado. O traçado antigo fica à vista, e as "
+        "crianças aprendem os dois.",
     ),
     "codex.fragment.vales.routes.s8_alternate_passage": FragmentPresentation(
         "Rota alternativa",
@@ -1024,8 +1070,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.vigia.rotinas_que_permanecem": FragmentPresentation(
         "Rotinas que Permanecem",
-        "Alguns Vigias continuam executando rotinas antigas mesmo deformados e "
-        "atravessados por raízes.",
+        "Atravessados por raízes e já sem forma de gente, alguns Vigias ainda fazem a ronda. "
+        "Param onde havia um portão, esperam o tempo de uma resposta e seguem. O corpo "
+        "esqueceu quase tudo, menos o turno.",
     ),
     "codex.fragment.berco.access_opened": FragmentPresentation(
         "Acesso aberto",
@@ -1087,8 +1134,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.varzeas.p19.rotas_initial": FragmentPresentation(
         "Rotas iniciais",
-        "Uma passagem segura entre os Diques Rubros e o Porto da Salmoura foi registrada "
-        "a partir das indicações de viajantes atuais.",
+        "Entre os Diques Rubros e o Porto da Salmoura existe um caminho seguro, e ele não "
+        "está em mapa nenhum. Está nas fitas que os viajantes amarram nas estacas, trocadas "
+        "sempre que o fundo muda.",
     ),
     "codex.fragment.varzeas.diques.comporta_primeiro_dique": FragmentPresentation(
         "Comporta do Primeiro Dique",
@@ -1096,7 +1144,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.varzeas.figure.sera_morn": FragmentPresentation(
         "Coordenação civil",
-        "Sera Morn coordena a manutenção dos diques e a segurança das rotas.",
+        "Sera Morn cuida dos diques e das rotas. O nome dela aparece no quadro de turnos "
+        "como qualquer outro, com comporta, chave e horário. Nas Várzeas, é assim que se "
+        "confia em alguém: pela comporta que essa pessoa não deixou de fechar.",
     ),
     "codex.fragment.varzeas.brejos.braseiro_juncos_baixos": FragmentPresentation(
         "Braseiro dos Juncos Baixos",
@@ -1112,7 +1162,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.varzeas.p20.pulso_sob_a_lama": FragmentPresentation(
         "Interpretação de Sera",
-        "Os registros relacionam água, pressão, atividade biológica e infraestrutura antiga enterrada; sua origem permanece aberta.",
+        "O brejo sobe e desce num ritmo que se pode medir com uma tigela de água. Há "
+        "pressão, há atividade biológica e há infraestrutura antiga enterrada, tudo sob a "
+        "mesma lama. O que marca o compasso, ninguém sabe dizer.",
     ),
     "codex.fragment.varzeas.hortos.braseiro_horto_seco": FragmentPresentation(
         "Braseiro do Horto Seco",
@@ -1337,18 +1389,26 @@ ACHIEVEMENTS = (
         "Estudou os guardiões conhecidos das Terras do Ocaso.",
     ),
     AchievementPresentation(
-        "feat.tdo.nomes_sob_a_cinza", "Nomes sob a Cinza", "secrets",
-        "Reuniu os registros disponíveis sobre a rota dos Peregrinos.",
-        "Título · Nome Apagado", hidden=True,
+        "feat.tdo.nomes_sob_a_cinza",
+        "Nomes sob a Cinza",
+        "secrets",
+        "Concluiu as três Missões Secundárias das Terras do Ocaso.",
+        "Título · Nome Apagado",
+        hidden=True,
     ),
     AchievementPresentation(
-        "feat.tdo.a_ordem_ainda_permanece", "A Ordem Ainda Permanece", "secrets",
-        "Reuniu os registros conhecidos sobre o Primeiro Selo e a Âncora.",
-        "Moldura · Vigília Antiga", hidden=True,
+        "feat.tdo.a_ordem_ainda_permanece",
+        "A Ordem Ainda Permanece",
+        "secrets",
+        "Concluiu o Ato 1 da história e as Galerias do Vigia.",
+        "Moldura · Vigília Antiga",
+        hidden=True,
     ),
     AchievementPresentation(
-        "feat.tdo.terras_do_ocaso", "Terras do Ocaso", "exploration",
-        "Concluiu a campanha principal das Terras do Ocaso.",
+        "feat.tdo.terras_do_ocaso",
+        "Terras do Ocaso",
+        "exploration",
+        "Concluiu o Ato 1 da história.",
         "Moldura · Ocaso",
     ),
     AchievementPresentation(
@@ -1356,8 +1416,10 @@ ACHIEVEMENTS = (
         "Concluiu Linhas no Horizonte (P13).",
     ),
     AchievementPresentation(
-        "feat.nareth.andarilho_de_nareth", "Andarilho de Nareth", "exploration",
-        "Descobriu os cinco Locais principais e os cinco Braseiros permanentes de Nareth.",
+        "feat.nareth.andarilho_de_nareth",
+        "Andarilho de Nareth",
+        "exploration",
+        "Concluiu A Vila Apagada, no Ato 3 da história.",
         "Título · Andarilho de Nareth",
     ),
     AchievementPresentation(
@@ -1397,18 +1459,25 @@ ACHIEVEMENTS = (
     ),
     AchievementPresentation(
         "feat.nareth.os_caminhos_que_nao_coincidem",
-        "Os Caminhos que Não Coincidem", "secrets",
-        "Concluiu S16 e S18 após reunir os trechos disponíveis de Rotas e Cartografia.",
-        "Título · Sem Norte", hidden=True,
+        "Os Caminhos que Não Coincidem",
+        "secrets",
+        "Concluiu as três Missões Secundárias de Nareth.",
+        "Título · Sem Norte",
+        hidden=True,
     ),
     AchievementPresentation(
-        "feat.nareth.a_rede_mede_ainda", "A Rede Mede Ainda", "secrets",
-        "Concluiu o Observatório Afundado após P18 e reuniu os registros disponíveis.",
-        "Moldura · Meridiano Antigo", hidden=True,
+        "feat.nareth.a_rede_mede_ainda",
+        "A Rede Mede Ainda",
+        "secrets",
+        "Concluiu o Ato 3 da história e o Observatório Afundado.",
+        "Moldura · Meridiano Antigo",
+        hidden=True,
     ),
     AchievementPresentation(
-        "feat.nareth.planicies_de_nareth", "Planícies de Nareth", "exploration",
-        "Concluiu P18 no Nv.30 e descobriu os cinco Locais principais.",
+        "feat.nareth.planicies_de_nareth",
+        "Planícies de Nareth",
+        "exploration",
+        "Concluiu o Ato 3 da história.",
         "Moldura · Planícies de Nareth",
     ),
     AchievementPresentation(
@@ -1440,20 +1509,25 @@ ACHIEVEMENTS = (
         "Estudou o Vigia Enraizado, o Custódio, o Prelado e o Guardião do Nó Antigo.",
     ),
     AchievementPresentation(
-        "feat.vde.vales_dos_enforcados", "Vales dos Enforcados", "exploration",
-        "Concluiu a campanha dos Vales no Nv.20 e descobriu seus cinco Locais principais.",
+        "feat.vde.vales_dos_enforcados",
+        "Vales dos Enforcados",
+        "exploration",
+        "Concluiu o Ato 2 da história.",
         "Moldura · Vales dos Enforcados",
     ),
     AchievementPresentation(
-        "feat.vde.a_rede_nao_dorme", "A Rede Não Dorme", "secrets",
-        "Concluiu o Santuário após registrar os conhecimentos disponíveis sobre a rede.",
-        "Moldura · Pedra Enlaçada", hidden=True,
+        "feat.vde.a_rede_nao_dorme",
+        "A Rede Não Dorme",
+        "secrets",
+        "Concluiu o Ato 2 da história e o Santuário do Nó Antigo.",
+        "Moldura · Pedra Enlaçada",
+        hidden=True,
     ),
     AchievementPresentation(
         "feat.vde.nomes_presos_madeira",
         "Nomes Presos à Madeira",
         "secrets",
-        "Concluiu S10 e S12 após reunir os trechos disponíveis de Nomes dos Vales.",
+        "Concluiu as três Missões Secundárias dos Vales.",
         "Título · Nome Entalhado",
         hidden=True,
     ),
@@ -1467,13 +1541,15 @@ ACHIEVEMENTS = (
         "feat.varzeas.entre_os_diques",
         "Entre os Diques",
         "exploration",
-        "Descobriu os resultados únicos publicados dos Diques Rubros.",
+        "Concluiu as três Missões Secundárias das Várzeas.",
+        "Título · Guardião dos Diques",
     ),
     AchievementPresentation(
         "feat.varzeas.o_pulso_sob_a_lama",
         "O Pulso sob a Lama",
         "exploration",
-        "Concluiu P20 — O Pulso sob a Lama.",
+        "Concluiu O Pulso sob a Lama, no Ato 4 da história.",
+        "Título · Andarilho da Salmoura",
     ),
     AchievementPresentation(
         "feat.varzeas.hortos_vazios",
@@ -1485,7 +1561,8 @@ ACHIEVEMENTS = (
         "feat.varzeas.nome_recuperado",
         "Nome Recuperado",
         "chronicles",
-        "Registrou legitimamente Projeto Hemaris no Códice.",
+        "Concluiu Os Registros Manchados, no Ato 4 da história.",
+        "Título · Testemunha de Hemaris",
     ),
     AchievementPresentation(
         "feat.varzeas.transferencia",
@@ -1498,12 +1575,14 @@ ACHIEVEMENTS = (
         "Sem Paciente",
         "pve",
         "Concluiu a Enfermaria Afundada pela primeira vez.",
+        "Moldura · Ferruginosa",
     ),
     AchievementPresentation(
         "feat.varzeas.fluxo_contido",
         "Fluxo Contido",
         "pve",
         "Concluiu a Cisterna de Transferência pela primeira vez.",
+        "Moldura · Vidro Escurecido",
     ),
     AchievementPresentation(
         "feat.varzeas.persistencia_tem_preco",
@@ -1515,13 +1594,15 @@ ACHIEVEMENTS = (
         "feat.varzeas.quarentena_encerrada",
         "Quarentena Encerrada",
         "pve",
-        "Concluiu S24 — A Porta de Quarentena.",
+        "Concluiu a Missão Secundária A Quarentena.",
+        "Título · Persistente sem Protocolo",
     ),
     AchievementPresentation(
         "feat.varzeas.matriz_silenciada",
         "Matriz Silenciada",
         "combat",
-        "Concluiu P24 — A Matriz Rubra.",
+        "Concluiu o Ato 4 da história.",
+        "Aparência · Sobrevivente das Várzeas",
     ),
     AchievementPresentation(
         "feat.varzeas.naturalista_das_varzeas",
@@ -1581,13 +1662,15 @@ ACHIEVEMENTS = (
         "achievement.altos.colosso_silenciado",
         "O Peso Pode Cessar",
         "combat",
-        "Concluiu P30 após sua primeira vitória válida contra o Colosso Cinéreo.",
+        "Concluiu o Ato 5 da história.",
+        "Aparência · Sobrevivente dos Altos",
     ),
     AchievementPresentation(
         "achievement.altos.regiao",
         "Altos Cinéreos",
         "exploration",
-        "Concluiu P30, alcançou Nv.50 e descobriu os seis Locais principais dos Altos Cinéreos.",
+        "Concluiu o Ato 5 da história e as três Missões Secundárias dos Altos.",
+        "Moldura · Altos Cinéreos",
     ),
     AchievementPresentation(
         "achievement.altos.cartografo_peso",
@@ -1611,7 +1694,7 @@ ACHIEVEMENTS = (
         "achievement.confins.primeira_marcha",
         "Primeira Marcha",
         "exploration",
-        "Concluiu P31 — Onde o Véu Afina.",
+        "Concluiu A Casa que Não Chegou, no Ato 6 da história.",
         "Título · Testemunha de Rota",
     ),
     AchievementPresentation(
@@ -1624,7 +1707,7 @@ ACHIEVEMENTS = (
         "achievement.confins.avesso_nomeado",
         "Nomear sem Dominar",
         "exploration",
-        "Concluiu P33 — O Avesso.",
+        "Concluiu a Missão Secundária Duas Listas.",
         "Título · Leitor de Incoerências",
     ),
     AchievementPresentation(
@@ -1637,8 +1720,8 @@ ACHIEVEMENTS = (
         "achievement.confins.cadeia_ruptura",
         "A Noite Reconstruída",
         "chronicles",
-        "Concluiu P35 — A Noite da Convergência.",
-        "Moldura · Arquivo Duplo",
+        "Concluiu A Noite da Convergência, no Ato 6 da história.",
+        "Molduras · Arquivo Duplo e Marcos do Véu",
     ),
     AchievementPresentation(
         "achievement.confins.regente_primeira",
@@ -1651,14 +1734,14 @@ ACHIEVEMENTS = (
         "achievement.confins.s36",
         "Depois da Ordem",
         "chronicles",
-        "Concluiu S36 — Depois da Última Ordem.",
+        "Concluiu as três Missões Secundárias dos Confins.",
         "Título · Guardião de Testemunhas",
     ),
     AchievementPresentation(
         "achievement.confins.regiao",
         "Confins do Véu",
         "exploration",
-        "Concluiu P36 em Nv.60 e descobriu os seis Locais dos Confins do Véu.",
+        "Concluiu o Ato 6 da história.",
         "Aparência · Viajante do Véu",
     ),
     AchievementPresentation(

@@ -224,7 +224,7 @@ async def test_permanent_brazier_rest_recovers_individual_without_economic_chang
         assert c.hp == c.max_hp == Decimal("100")
         assert c.vigor == 43
         assert c.xp == 2345 and c.crowns == 678
-        assert [(row.consumable_id, row.quantity) for row in consumables] == [
+        assert [(row.consumable_id, row.quantity + row.belt_quantity) for row in consumables] == [
             ("consumable.heal.vde.ii", 3)
         ]
         assert world.region == region_name and world.location == _hub_of(location)

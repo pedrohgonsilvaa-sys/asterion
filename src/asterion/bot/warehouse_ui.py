@@ -265,7 +265,7 @@ def _render_sources(view: WarehouseView, page: int) -> Screen:
     listing = []
     callbacks = []
     for entry in entries:
-        block = item_line(_as_inventory_entry(entry))
+        block = item_line(_as_inventory_entry(entry), character_level=view.character_level)
         if not entry.eligible:
             reason = UNAVAILABLE_REASON.get(entry.reason or "", "verificação necessária")
             block += f"\n🚫 <code>{escape(reason)}</code>"
@@ -345,7 +345,10 @@ def _render_root(view: WarehouseView, page: int, back_to_refuge: bool) -> Screen
     # Especificação consolidada 2026-11-26 §4: o Armazém não exige Braseiro permanente.
     page, pages, start, entries = page_slice(view.entries, page)
     listing = (
-        "\n\n".join(item_line(_as_inventory_entry(entry)) for entry in entries)
+        "\n\n".join(
+            item_line(_as_inventory_entry(entry), character_level=view.character_level)
+            for entry in entries
+        )
         if entries
         else f"<i>{escape(WAREHOUSE_EMPTY_TEXT)}</i>"
     )

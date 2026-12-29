@@ -19,6 +19,8 @@ from asterion.domain.equipment_nouns import WEAPON_NOUNS
 from asterion.domain.equipment_texts import equipment_description as equipment_text
 from asterion.domain.item_descriptions import equipment_description
 from asterion.domain.professions import (
+    COMPONENT_NEEDED_FROM,
+    COMPONENT_USED_BY,
     MATERIAL_NAMES,
     RECIPE_BY_ID,
     recipe_crown_cost,
@@ -202,7 +204,7 @@ def test_recipes_with_the_spec_ids_and_one_per_craft_rarity():
 def test_grade_and_profession_requirement_follow_the_global_tables():
     grades = {"tdo": 1, "vde": 2, "nareth": 3, "varzeas": 4, "altos": 5, "confins": 6}
     minimum = {1: 1, 2: 3, 3: 6, 4: 9, 5: 12, 6: 15}
-    rarity_req = {"Épico": 10, "Lendário": 16, "Mítico": 26}
+    rarity_req = {"Épico": 12, "Lendário": 22, "Mítico": 28}
     for recipe_id, template in cat.TEMPLATES_BY_RECIPE.items():
         recipe = RECIPE_BY_ID[recipe_id]
         assert recipe.grade == grades[template.region]
@@ -238,6 +240,10 @@ def test_recipe_cost_is_the_global_formula_times_sw_plus_flagelo_fragment(
             assert not lines[catalyst].transmits_bind
         # Só materiais existentes: nenhum básico paralelo.
         allowed = regional | {catalyst, fragment, nucleus, *cat.FLAGELO_FRAGMENT_IDS.values()}
+        if recipe.required_level >= COMPONENT_NEEDED_FROM:
+            component = COMPONENT_USED_BY[recipe.profession_id]
+            assert lines[component].quantity == 1
+            allowed = allowed | {component}
         assert set(lines) <= allowed
 
 

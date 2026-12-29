@@ -206,3 +206,106 @@ O autor deixou a escolha com o Claude ("pode fazer o que você achar melhor").
 - O equipamento que cai sorteia a raridade: 20% Raro, 60% Épico, 19% Lendário, 1% Mítico. Peça de Torso não tem Mítico (GDD §24.6): o sorteio Mítico dá Lendário.
 - A Receita aprendida do Flagelo fabrica Épico, Lendário (Ofício 16) e Mítico (Ofício 26); Torso só Épico e Lendário. Custos do GDD §49.11.
 - Fator da taxa em Coroas do Mítico: 1,50 (decisão do autor; o GDD não definia).
+
+## 2026-12-28 — Itens, cinto de frascos e Ofícios v0.2.0 (aprovada inteira)
+
+O autor aprovou a proposta `docs/specs/ASTERION_ITENS_CINTO_E_OFICIOS_v0.2.0_PARA_APROVACAO.md` inteira. Ela é programada em etapas (§10). **Etapa 1, programada:**
+
+- Cinto com 3 espaços (o banco aceita até 10; o que abre espaços vem na etapa 2). O limite de frascos da luta é o cinto. Usar gasta o turno e não vale em dois turnos seguidos, como antes.
+- O jogador monta uma vez. O cinto se enche com a bolsa quando a luta termina e no Descansar; na Masmorra, entre as lutas; no Flagelo e na Ruptura, depois de uma derrota. Falta frasco: espaço vazio e aviso, sem troca automática.
+- A força e o nível exigido vêm da Região do frasco (tabelas do §2, em `domain/consumables.py`).
+- Entre jogadores: até 3 frascos por luta, só 1 de cura; cura e Barreira valem 50%; o frasco usado é gasto, também na Arena.
+- Todo item que exige nível mostra "Nível"; quem está abaixo lê "Requer nível N".
+
+Escolhas de implementação, que a proposta não detalhava:
+
+- Quem nunca montou o cinto recebe a montagem automática: as Poções de Cura mais fortes que o nível permite. Assim ninguém entra em luta com o cinto vazio sem querer.
+- O Juramento inteiro (3 etapas) conta como uma luta só, e a Ruptura também: o cinto não se enche entre as etapas ou os Núcleos.
+- Sair do Flagelo encerra a luta daquele jogador, então o cinto se enche, como na derrota (a espera para voltar é a mesma).
+- Ajuste mínimo dos Chefes (§10): as poções das Regiões altas curam mais, então o ATQ do Chefe sobe na mesma medida (`balance.belt_attack`): +0% na Região 1 até +18% na 6 em covis e Juramento, e metade disso na Expedição. Nas Masmorras da Região 2 em diante, quem entra sozinho enfrenta inimigos com +30% de ATQ (`balance.DUNGEON_BELT_SOLO_ATTACK`), porque o cinto se enche entre as salas; em grupo nada muda. Os números finos ficam para o balanceamento geral.
+- Nenhum dado existente é convertido: as poções continuam na bolsa, e a migração `20261228_0091` só cria colunas.
+
+**Substitui:** os limites de 3 por luta e de 6 na Masmorra; a proibição de consumíveis em PvP; a Poção de Cura fixa em 22%; a decisão de 2026-12-15 de esconder o Nível na recompensa da Masmorra. O limite de 1 Poção de Vigor por dia, os níveis de Ofício 10/16/26 e o vínculo por material só mudam nas etapas 2 e 3.
+
+**Etapa 2, programada em 2026-12-28:** misturas, óleos, arremessáveis, Frasco Reforçado e Odre de Vigor. Os efeitos são os do §2. Custos aprovados pelo autor, que a proposta não trazia (taxa em Coroas da Região 1 à 6; materiais por unidade):
+
+- Raro: 8 a 30, com 3 ervas e 3 resíduos. Épico: 12 a 45, com 4 e 4 e 1 Pó de Têmpera. Lendário: 18 a 70, com 5 e 5 e 1 Catalisador. Mítico: 25 a 100, com 6 e 6 e 2 Catalisadores.
+- Frasco Reforçado, do 4º ao 10º espaço: 25, 40, 55, 70, 85, 100 e 200, com 10 ervas e 10 resíduos, e 2 Catalisadores do 6º em diante. Loja NPC: 50 (4º) e 80 (5º).
+- Odre de Vigor, da 2ª à 10ª poção: 25, 40, 40, 55, 55, 70, 70, 85 e 100, com 8 ervas, 6 resíduos e 1 Catalisador.
+
+Escolhas de implementação da etapa 2:
+
+- A loja NPC vende 1 Frasco Reforçado de cada por dia.
+- A DEF perdida com a Fúria não pode ser removida por Purificação nem por Pureza.
+- Cinza Cegante e Quebra-Guarda valem metade também contra o Flagelo e os Núcleos da Ruptura marcados como Chefe.
+- Na Ruptura, os acúmulos de óleo e de frasco viram dano na hora, porque lá os inimigos não guardam dano contínuo. No Flagelo e na Ruptura, o arremessável acerta o primeiro inimigo vivo.
+- Ajuste mínimo dos Chefes: cada espaço de cinto que o nível já permite abrir, do 4º ao 10º, soma 2% de ATQ ao Chefe em covis e Juramento (`balance.BELT_SLOT_ATTACK`) e 1% na Expedição. Masmorras e PvP ficaram como estavam. Medido com 12 lutas por caso: com 4% por espaço, trios do Nv.58 sem o cinto ampliado caíam para 0% de vitória, por isso ficou em 2%. O cinto cheio de Orvalho, Sangue e Pedra e Último Fôlego ainda vence quase sempre, e grupos de 4 no Nv.58 só com Cura vencem menos do que antes: os dois casos ficam para o balanceamento geral (etapa 6).
+- A migração `20261228_0092` só cria colunas.
+
+**Substitui:** 1 Poção de Vigor por dia (GDD v1.8.0 §17), que vira o começo do Odre.
+
+**Etapa 3, programada em 2026-12-28:** Ofícios até o 30, componentes, venda livre, Runas e Encantamentos. Números aprovados pelo autor, que a proposta não trazia:
+
+- Componente: 10 materiais básicos e 2 Catalisadores da Região, com taxa de 13, 20, 28, 35, 43 e 50 Coroas da Região 1 à 6. É o mesmo item em qualquer Região, pode ser vendido entre jogadores e a loja NPC não compra.
+- Runa no Grau VI: Comum 3 essências, 1 metal e 20 Coroas; Mítica 14 essências, 6 metais, 4 Catalisadores, 14 Pós de Têmpera e 200 Coroas. Encantamento no Grau VI: Comum 2 essências, 1 metal e 14 Coroas; Mítico 12 essências, 4 metais, 4 Catalisadores, 5 Pós e 140 Coroas. Raro, Épico e Lendário seguem o GDD §49. Graus menores pagam taxa menor, pela regra que já valia.
+- Runa Dupla (Mestria do Artífice): 1 Runa Mítica, 1 Runa Épica do mesmo Grau, 1 Banho Alquímico e a taxa de uma Runa Mítica. O segundo atributo vale metade.
+- Grande Mistura (Mestria do Alquimista): 2 misturas prontas da mesma Região, 1 Vidro Lapidado e 25 a 100 Coroas. Cada mistura age com 75% da força, e só 1 cabe no cinto.
+
+Escolhas de implementação da etapa 3:
+
+- Não há migração. Runas e Encantamentos já guardados passam a usar a tabela nova, porque o valor sai da tabela e não do texto gravado no item.
+- Não existe Grande Mistura de Guerra com Fúria: só uma mistura de ataque ou defesa age por vez.
+- As receitas de Mestria só aparecem na lista quando o jogador é nível 30 e tem os ingredientes na bolsa. Componentes e Mestria não entram nos Serviços de fabricação.
+- "Feito por" aparece só em equipamentos, não em Runas nem em frascos.
+- As Mestrias do Ferreiro, do Curteiro e do Joalheiro dependem de elevar raridade e das passivas, e ficam para a etapa 4.
+- Chefes medidos antes (Runas e Encantamentos Épicos) e depois (Míticos), com 12 lutas por caso, cinto do nível e misturas de vida: a vitória média mudou no máximo 3 pontos em covis, Juramento e Expedição. Nenhum Chefe foi ajustado. No PvP, as lutas ficaram cerca de 1 rodada mais longas nos níveis 45 e 60.
+- Ofício 30 para um jogador ativo (40 lutas por dia, 6 dias por semana): de 54 a 101 dias usando metade dos materiais e das Coroas do dia, e de 74 a 167 dias usando um quarto (`scripts/sim_oficios.py`). O Joalheiro é o mais lento e o Artífice, o mais rápido.
+
+**Substitui:** os níveis de Ofício 10, 16 e 26 (GDD §49), que viram 12, 22 e 28; "item feito com material vinculado sai vinculado" e o vínculo dos equipamentos de Flagelo fabricados (decisão de 2026-11-25), porque tudo o que é fabricado sai livre para venda; e o arredondamento de 0,25 com a dobra de Crítico e Penetração nas Runas e nos Encantamentos.
+
+**Etapa 4, programada em 2026-12-28:** passivas, elevar raridade, Receita Lendária da Região e as Mestrias do Ferreiro, do Curteiro e do Joalheiro. Decisões do autor, que a proposta não trazia:
+
+- A Barreira de Muralha, Último Suspiro e Véu Partido dura 2 turnos.
+- O item exclusivo de Missão Principal não recebe passiva: o efeito dele já é a passiva.
+- Vínculo: a parte do aliado é extra, não sai da cura de quem usa.
+- Elevar raridade dá o mesmo PXP de fabricar a peça na raridade de destino.
+
+Escolhas de implementação da etapa 4:
+
+- Não há migração. A passiva sai do ID da peça, que nunca muda. As peças que os jogadores já têm recebem a sua, e elevar a raridade mantém a mesma passiva.
+- Entre jogadores, a passiva vale metade. A cura de Sede e de Vínculo e as Barreiras já são cortadas pela metade pela regra geral de PvP, e não são cortadas duas vezes. Último Suspiro não vale.
+- No Flagelo e na Ruptura não existe Bloqueio, então Guarda Alta e Revide não agem lá. Esquiva só existe no Flagelo, então Contragolpe e Passo Leve não agem na Ruptura. Nela, o acúmulo de Sangria, Peçonha e Brasa vira dano na hora, como o do óleo.
+- Elevar fica na Forja, em lugar seguro, e aceita peça equipada. O Ofício pedido é 12 para Épico e 22 para Lendário em qualquer Região. Os 10% de chance de poupar materiais valem só para fabricar; o desconto na taxa em Coroas vale para os dois.
+- Peça sem receita própria (Troféu, item de missão, item antigo) usa o custo de uma peça do mesmo espaço e Grau.
+- A Receita Lendária cai entre as 42 peças da Região com a mesma chance. A repetida cai também e pode ser vendida.
+- Mestria: só quem fabricou escolhe a passiva, uma vez, na tela da peça. Até lá, ou se a peça for vendida antes, vale a primeira das 3. Peça feita por Serviço de fabricação não abre a escolha.
+
+Medição da etapa 4 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida e Runas Míticas nos dois lados; o "depois" soma uma passiva Lendária em cada peça, sem mudar os atributos, com `SIM_PASSIVAS`):
+
+| Conteúdo | Vitória antes | Vitória depois | Duração da luta |
+|---|---:|---:|---:|
+| Covis, 1 a 4 jogadores | 97 a 100% | 100% | 3 a 9% menor |
+| Juramento, 1 a 4 jogadores | 94 a 100% | 100% | 6 a 11% menor |
+| Expedição, 1 e 4 jogadores | 96 a 100% | 100% | 2 a 10% menor |
+| Masmorras, 1 e 4 jogadores | 100% | 100% | 0 a 19% menor |
+
+- Nenhum Chefe foi ajustado: a vitória já estava perto de 100% antes das passivas, por causa das Runas e do cinto cheio. Isso fica para o balanceamento geral (etapa 6).
+- Soma de passiva Mítica, mistura e óleo no mesmo personagem (Juramento sozinho, `SIM_MISTURAS=ataque`): de 42% para 83% de vitória no jogador comum, e de 67% para 94% (Alquimia) ou 100% (dano) no jogador bom. A luta não encurta mais que 4%: o ganho vem de sobreviver, não de matar mais rápido.
+- PvP (`scripts/sim_pvp.py`, `SIM_FRASCOS=2`, 180 lutas por nível): a luta fica 5 a 8% mais longa. O Vigia no nível 60 caiu de 43% para 28%, mas são só 60 lutas por classe, então pode ser sorteio: medir de novo na etapa 6. Já existia antes, e continua, o Errante forte (75 a 87%) e o Oráculo fraco no nível 30 (3 a 8%). Também fica para a etapa 6.
+
+**Etapa 5, programada em 2026-12-29:** bônus de 2 e 4 peças dos sets do Estandarte, da Vigília e do Véu (§5) e drops novos (§7). Decisões que a proposta não trazia:
+
+- A Barreira das 4 peças do Estandarte dura 2 turnos (autor).
+- A mistura do Chefe cai de Chefe na Caçada, no Desbravar e na Masmorra; é Rara em 14% das vitórias e Épica em 6% (escolha delegada pelo autor). Misturas são Sangue e Pedra, Orvalho, Guerra e Pureza.
+
+Escolhas de implementação da etapa 5:
+
+- Não há migração. O set sai do modelo da peça (`template_id`). Os bônus usam o mesmo caminho das passivas: valem metade entre jogadores; o Véu de 4 peças não vale lá.
+- Na Ruptura e no Flagelo, a Barreira do Estandarte protege todos os que estão na rodada.
+- O óleo ou arremessável de Elite cai na Caçada e no Desbravar, não no baú da Masmorra. Os dois drops seguem a penalidade de Vigor, como os outros drops.
+
+Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida, Runas Míticas e passivas Lendárias; `SIM_SET=vigilia:4,veu:2` e `estandarte:4,veu:2`; 12 lutas por caso):
+
+- Covis, Juramento, Expedição e Masmorras, com 1 e 4 jogadores: 100% de vitória antes e depois. A luta fica até 8% mais curta com o conjunto ofensivo. Nenhum Chefe foi ajustado.
+- Soma no mesmo personagem (Juramento sozinho, cinto de ataque, passivas Míticas, 48 lutas por nível): jogador comum vai de 74 a 79% de vitória sem set para 81 a 90% com set; jogador bom, de 97 a 99% para 99 a 100%.
+- PvP (`scripts/sim_pvp.py`, `SIM_FRASCOS=2`, 180 lutas por nível, os dois lados com o mesmo conjunto): duração quase igual (até 1 rodada a mais com o defensivo). O Errante continua forte (60 a 87%) e o Oráculo fraco no nível 30 (3% antes; 7 a 10% depois). Fica para a etapa 6.

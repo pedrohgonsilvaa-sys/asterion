@@ -10,7 +10,9 @@ from asterion.domain.balance import (
     GROUP_ATTACK_STEP,
     GROUP_HP_STEP,
     HARD_DUNGEON_SOLO,
+    apply_boss_pressure,
     solo_scale,
+    tuned_boss,
 )
 from asterion.domain.combat import (
     Combat,
@@ -182,7 +184,12 @@ def _room_specs(
             marker_scale = StatMultipliers(D("0.25"), D(0), D(1), D(0))
             return (
                 CreatureCombatantSpec(
-                    _RETURNING_BOSS, 27, "enemy", stat_multipliers=boss_scale
+                    _RETURNING_BOSS,
+                    27,
+                    "enemy",
+                    stat_multipliers=tuned_boss(
+                        boss_scale, "nareth.galerias", initial_group_size
+                    ),
                 ),
                 *(
                     CreatureCombatantSpec(
@@ -237,7 +244,12 @@ def _room_specs(
             axis_scale = StatMultipliers(D("0.25"), D(0), D(1), D(0))
             return (
                 CreatureCombatantSpec(
-                    _REFERENCE_GUARDIAN, 30, "guardian", stat_multipliers=boss_scale
+                    _REFERENCE_GUARDIAN,
+                    30,
+                    "guardian",
+                    stat_multipliers=tuned_boss(
+                        boss_scale, "nareth.observatorio", initial_group_size
+                    ),
                 ),
                 *(
                     CreatureCombatantSpec(
@@ -326,6 +338,7 @@ def create_nareth_dungeon_combat(
             ),
         )
     elif family_id == NARETH_GALLERIES_FAMILY_ID and ordinal == 5:
+        apply_boss_pressure(state, "nareth.galerias", initial_group_size)
         state.enemy_actions["e0_colisao_recorrente"] = replace(
             state.enemy_actions["e0_colisao_recorrente"], phase_ids=("III",)
         )

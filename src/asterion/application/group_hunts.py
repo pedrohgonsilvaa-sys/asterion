@@ -29,20 +29,22 @@ from asterion.application.fallen_xp import (
 from asterion.application.groups import ActivityEligibility, GroupError
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain.combat import (
+    FLEE_ACTION,
     act,
     active_player_key,
     combat_consumable_options,
     pass_turn,
     use_combat_consumable,
+    withdraw_fighter,
 )
 from asterion.domain.combat_math import StatMultipliers
-from asterion.domain.consumables import ENCOUNTER_CONSUMABLE_LIMITS
 from asterion.domain.road import (
     HUNT_PROFILES,
     RULESET,
     CreatureCombatantSpec,
     PlayerCombatantSpec,
     create_creature_party_combat,
+    creature_for,
     eligible_creature_weights,
     hunt_enemy_level,
     hunt_profile_for_location,
@@ -62,6 +64,8 @@ from asterion.infrastructure.db.models import (
     GroupHuntEncounter,
     GroupHuntMember,
     HuntContext,
+    RewardComponent,
+    RewardEvent,
     SocialGroup,
     WorldState,
 )
@@ -662,6 +666,10 @@ class GroupHuntService:
                 return True, await self._combat_view(
                     session, character_seed, activity, encounter, members, combat
                 )
+            if action == FLEE_ACTION:
+                return True, await self._flee(
+                    session, encounter, members, character_by_id, activity_by_id, combat, member
+                )
             if action is not None:
                 updated = act(
                     combat,
@@ -671,17 +679,16 @@ class GroupHuntService:
                     effect_id=effect_id,
                 )
             else:
-                limit = ENCOUNTER_CONSUMABLE_LIMITS.get(encounter.category, 0)
                 stack = await session.scalar(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == character_seed.id,
                         ConsumableStack.consumable_id == consumable_id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .with_for_update()
                 )
-                if stack is None or member.consumable_uses >= limit:
+                if stack is None:
                     return True, await self._combat_view(
                         session, character_seed, activity, encounter, members, combat
                     )
@@ -694,7 +701,7 @@ class GroupHuntService:
                     actor_key=member.actor_key,
                 )
                 if updated.version != combat.version:
-                    stack.quantity -= 1
+                    stack.belt_quantity -= 1
                     member.consumable_uses += 1
             if updated.version == combat.version:
                 return True, await self._combat_view(
@@ -716,6 +723,68 @@ class GroupHuntService:
                 session, character_seed, activity, encounter, members, updated
             )
 
+    async def _flee(self, session, encounter, members, characters, activities, combat, member):
+        """Fugir em Grupo: só quem foge sai, com o HP que tem; os outros seguem lutando.
+
+        Sem recompensa e sem perda de XP. Se ninguém de pé sobrar, o grupo perde, e a queda
+        vale para quem já estava caído.
+        """
+        character = characters[member.character_id]
+        activity = activities[member.game_activity_id]
+        now = datetime.now(UTC)
+        member.result = "fled"
+        member.settlement_state = "settled"
+        member.settled_at = now
+        activity.status = "completed"
+        activity.last_valid_action_at = now
+        await reconcile_character_vigor(session, character)
+        spend_action_vigor(character)
+        context = await session.scalar(
+            select(HuntContext)
+            .where(HuntContext.game_activity_id == activity.id)
+            .with_for_update()
+        )
+        if context is not None:
+            context.result_acknowledged = True
+            if context.pvpve_collision_id is not None:
+                await self.road.pvpve.finish_prey_member(
+                    session, context.pvpve_collision_id, character.id, victory=False
+                )
+        reservation = await session.scalar(
+            select(GroupActivityParticipant)
+            .where(
+                GroupActivityParticipant.proposal_id == encounter.proposal_id,
+                GroupActivityParticipant.character_id == character.id,
+            )
+            .with_for_update()
+        )
+        if reservation is not None:
+            reservation.reservation_state = "released"
+        updated = withdraw_fighter(combat, member.actor_key)
+        self._persist_combat(
+            encounter, members, characters, activities, updated, valid_action=True
+        )
+        if updated.result:
+            await self._settle_terminal(
+                session, encounter, members, characters, activities, updated
+            )
+        await session.flush()
+        from asterion.application.road import RoadView, _location_label
+
+        return RoadView(
+            "hunt_fled",
+            character.id,
+            _location_label(encounter.local_id),
+            activity_id=activity.id,
+            vigor=character.vigor,
+            max_vigor=character.max_vigor,
+            name=character.name,
+            hp=character.hp,
+            max_hp=character.max_hp,
+            creature=creature_for(context.creature_id).name if context is not None else None,
+            combat_context="group_hunt",
+        )
+
     @staticmethod
     def _persist_combat(
         encounter, members, characters, activities, updated, *, valid_action: bool
@@ -734,6 +803,8 @@ class GroupHuntService:
             else now + timedelta(seconds=GROUP_HUNT_TURN_TIMEOUT_SECONDS)
         )
         for row in members:
+            if row.result == "fled":
+                continue
             roster_activity = activities[row.game_activity_id]
             fighter = updated.fighters.get(row.actor_key)
             if fighter is not None:
@@ -946,7 +1017,7 @@ class GroupHuntService:
                     consumable_notice="⚠️ Consumível · Não está mais disponível.",
                 )
             if screen == "choose_item":
-                if item.family.value == "dispeller":
+                if item.targets_enemy:
                     targets = tuple(dict.fromkeys(option.target_id for option in item_options))
                     if len(targets) > 1:
                         return replace(
@@ -964,7 +1035,7 @@ class GroupHuntService:
                 return self.road._selection_after_target(
                     view, item, target_id, selected, parent=parent
                 )
-            if screen == "choose_target" and item.family.value == "dispeller":
+            if screen == "choose_target" and item.targets_enemy:
                 selected = tuple(option for option in item_options if option.target_id == target_id)
                 if not selected:
                     return replace(
@@ -975,7 +1046,7 @@ class GroupHuntService:
                 return self.road._selection_after_target(
                     view, item, target_id, selected, parent="targets"
                 )
-            if screen == "targets" and item.family.value == "dispeller":
+            if screen == "targets" and item.targets_enemy:
                 targets = tuple(dict.fromkeys(option.target_id for option in item_options))
                 return replace(
                     view,
@@ -1010,35 +1081,29 @@ class GroupHuntService:
 
     async def _combat_view(self, session, character, activity, encounter, members, combat):
         member = next((row for row in members if row.game_activity_id == activity.id), None)
-        context = await session.scalar(
-            select(HuntContext).where(HuntContext.game_activity_id == activity.id)
-        )
         actor_key = member.actor_key if member is not None else None
         consumables = ()
         quantities = ()
-        budget = 0
         if actor_key is not None and active_player_key(combat) == actor_key:
-            limit = ENCOUNTER_CONSUMABLE_LIMITS.get(context.category, 0) if context else 0
-            budget = max(0, limit - member.consumable_uses)
             stacks = list(
                 (
                     await session.scalars(
                         select(ConsumableStack)
                         .where(
                             ConsumableStack.character_id == character.id,
-                            ConsumableStack.quantity > 0,
+                            ConsumableStack.belt_quantity > 0,
                         )
                         .order_by(ConsumableStack.consumable_id)
                     )
                 ).all()
             )
-            quantities = tuple((row.consumable_id, row.quantity) for row in stacks)
+            quantities = tuple((row.consumable_id, row.belt_quantity) for row in stacks)
             consumables = combat_consumable_options(
                 combat,
                 tuple(item for item, _ in quantities),
                 budget_limit=None,
                 actor_key=actor_key,
-            ) if budget > 0 else ()
+            )
         from asterion.application.road import RoadView, _location_label
 
         return RoadView(
@@ -1057,7 +1122,6 @@ class GroupHuntService:
             max_hp=character.max_hp,
             consumable_options=consumables,
             consumable_quantities=quantities,
-            consumable_budget_limit=budget,
             combat_context="group_hunt",
             combat_actor_key=actor_key,
         )
@@ -1070,9 +1134,6 @@ class GroupHuntService:
             return None
         if fighter.cooldowns.get("consumable", 0) > fighter.opportunity:
             return "⏳ Consumíveis · Em Recarga"
-        limit = ENCOUNTER_CONSUMABLE_LIMITS.get(category, 0)
-        if limit and member.consumable_uses >= limit:
-            return "🔒 Consumíveis · Limite Atingido"
         return None
 
     async def _result_view(self, session, character, activity):
@@ -1101,6 +1162,8 @@ class GroupHuntService:
         encounter.deadline_at = None
         kills = count_defeated(combat.fighters, {member.actor_key for member in members})
         for member in members:
+            if member.result == "fled":
+                continue
             character = characters[member.character_id]
             activity = activities[member.game_activity_id]
             context = await session.scalar(
@@ -1115,6 +1178,7 @@ class GroupHuntService:
                 )
             fighter = combat.fighters[member.actor_key]
             if combat.result == "victory":
+                level_before = character.level
                 character.road_kills += kills
                 config = await load_equipment_configuration(session, character)
                 # PowerlevelFactor individual (GDD 3795): gap para o maior nível do Grupo.
@@ -1141,8 +1205,25 @@ class GroupHuntService:
                     await self.road._recover_normal_pve_defeat(
                         session, character, encounter.local_id, world
                     )
+                    if character.level > level_before:  # subir de nível recupera tudo
+                        character.hp = character.max_hp
                 elif region_id is not None:
-                    if recover_fallen_xp(character, SCOPE_REGION, region_id):
+                    if recovered := recover_fallen_xp(character, SCOPE_REGION, region_id):
+                        event_id = await session.scalar(
+                            select(RewardEvent.id).where(
+                                RewardEvent.character_id == character.id,
+                                RewardEvent.source_id == f"activity:{activity.id}",
+                            )
+                        )
+                        if event_id is not None:
+                            session.add(
+                                RewardComponent(
+                                    reward_event_id=event_id,
+                                    kind="fallen_xp",
+                                    quantity=recovered,
+                                    payload={},
+                                )
+                            )
                         from asterion.application.progression import (
                             consolidate_character_level,
                         )
@@ -1172,7 +1253,7 @@ class GroupHuntService:
                         character,
                         SCOPE_REGION,
                         world.region,
-                        f"group_hunt:{encounter.id}:{character.id}",
+                        f"road:{activity.id}",
                     )
                 await self.road._recover_normal_pve_defeat(
                     session, character, encounter.local_id, world
@@ -1247,7 +1328,7 @@ class GroupHuntService:
                         character,
                         SCOPE_REGION,
                         world.region,
-                        f"group_hunt:{encounter.id}:{character.id}",
+                        f"road:{activity.id}",
                     )
                 await self.road._recover_normal_pve_defeat(
                     session, character, encounter.local_id, world

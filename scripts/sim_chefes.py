@@ -1,9 +1,13 @@
 """Mede Juramento, Expedição, covil da história e Desbravar em grupo no motor real. Sem banco.
 
 Juramento e Expedição usam a rodada simultânea do jogo (``oath_rounds``); covil e Desbravar em
-grupo usam turnos um a um. O Juramento é medido inteiro (3 etapas, vida e Poções seguem).
+grupo usam turnos um a um. O Juramento é medido inteiro (3 etapas, vida e Poções seguem: a
+Provação é uma luta só para o cinto).
 Personagem de ``sim_jogador_real`` (``--equip`` troca por fraco ou forte), 12 Caminhos em rodízio,
-até 3 Poções por personagem (limite do jogo).
+cinto só com Poções de Cura da Região: 3, ou o que ``SIM_CINTO`` disser (até 10, ou ``nivel``:
+todos os espaços que o nível abre). ``SIM_MISTURAS`` troca o conteúdo do cinto: ``vida`` (Orvalho,
+Sangue e Pedra e Último Fôlego) ou ``ataque`` (Fúria, óleo, Quebra-Guarda e frasco de dano, com o
+resto em cura).
 
 Jogadores simulados:
 - normal: Poção com HP <= 45%, Arte de dano quando pronta, senão Atacar. Ignora o golpe avisado.
@@ -27,6 +31,8 @@ from __future__ import annotations
 
 import argparse
 import inspect
+import os
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from decimal import Decimal
@@ -60,16 +66,24 @@ from asterion.domain.combat import (
     act,
     active_player_key,
     allowed_actions,
+    coated_oil,
     consumable_available,
     pass_turn,
-    use_heal_consumable,
+    use_combat_consumable,
+)
+from asterion.domain.consumables import (
+    BELT_START_SLOTS,
+    BELT_UPGRADES,
+    CONSUMABLE_CATALOG,
+    ConsumableFamily,
 )
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.oath_rounds import resolve_round, viewer_combat
 from asterion.domain.paths import PATH_CLASS
 
 D = Decimal
-POTIONS = 3
+# Frascos no cinto: 3 no começo, até 10; ``nivel`` abre todos os espaços que o nível permite.
+SLOTS = os.environ.get("SIM_CINTO", "3")
 MODES = ("juramento", "expedicao", "covil", "grupo", "masmorra", "cronica", "regioes",
          "prologo", "evento", "compasso")
 ENEMY = "enemy"
@@ -148,12 +162,92 @@ def team_value(before, after, key, keys, foe) -> float:
     return total
 
 
-def choose(combat, key, keys, policy: str, potions: int):
-    """Devolve (intenção, combate resultante) para o personagem da vez."""
+HEALS = {
+    item.grade: item.id
+    for item in CONSUMABLE_CATALOG.values()
+    if item.family is ConsumableFamily.HEALING
+}
+# Conteúdo do cinto, na ordem em que os espaços se enchem (10 posições).
+BELTS = {
+    "": ("heal",) * 10,
+    "vida": ("dew", "last_breath", "blood_stone", "dew", "blood_stone", "dew", "last_breath",
+             "blood_stone", "dew", "dew"),
+    "ataque": ("fury", "dew", "last_breath", "oil_bleed", "fury", "guard_break", "dew",
+               "bomb_poison", "fury", "last_breath"),
+}
+BELT = BELTS[os.environ.get("SIM_MISTURAS", "")]
+
+
+def full_belt(level: int) -> Counter:
+    if SLOTS == "nivel":
+        opened = [slot for slot, (needed, *_) in BELT_UPGRADES.items() if level >= needed]
+        return Counter(BELT[: max(opened, default=BELT_START_SLOTS)])
+    return Counter(BELT[: int(SLOTS)])
+
+
+def belts(specs) -> dict[str, Counter]:
+    return {spec.fighter_key: full_belt(spec.level) for spec in specs}
+
+
+def flask_id(code: str, level: int) -> str:
+    grade = max(1, min(6, (level + 9) // 10))
+    if code == "heal":
+        return HEALS[grade]
+    prefix = f"consumable.{code}."
+    return next(
+        item.id for item in CONSUMABLE_CATALOG.values()
+        if item.grade == grade and item.id.startswith(prefix)
+    )
+
+
+def wanted_flasks(me, foe, low):
+    """Frascos que valem a vez agora, do mais urgente para o menos."""
+    active = {effect.id for effect in me.effects if effect.remaining > 0}
+    hp = me.hp / me.stats.hp
+    if hp < D("0.30"):
+        yield "last_breath"
+    if hp <= low:
+        yield from ("blood_stone", "heal")
+    if hp <= D("0.70") and "consumable.orvalho" not in active:
+        yield "dew"
+    if hp <= D("0.50") or foe is None or foe.hp < foe.stats.hp * D("0.30"):
+        return
+    if "consumable.mistura.attack" not in active:
+        yield "fury"
+    if not coated_oil(me):
+        yield "oil_bleed"
+    if not any(effect.id == "consumable.quebra_guarda" for effect in foe.effects):
+        yield "guard_break"
+    yield "bomb_poison"
+
+
+def drink(combat, key, foe, low, belt):
+    """``(intenção, combate)`` do primeiro frasco útil do cinto, ou ``None``."""
     me = combat.fighters[key]
+    for code in wanted_flasks(me, combat.fighters.get(foe), low):
+        if belt[code] <= 0:
+            continue
+        item_id = flask_id(code, me.level)
+        target = foe if CONSUMABLE_CATALOG[item_id].targets_enemy else key
+        after = use_combat_consumable(combat, item_id, target_id=target, actor_key=key)
+        if after is not combat:
+            return {"item": item_id, "target": target}, after
+    return None
+
+
+def spend(belt: Counter, intent) -> None:
+    code = intent["item"].split(".")[1]
+    belt[code] -= 1
+
+
+def choose(combat, key, keys, policy: str, belt: Counter):
+    """Devolve (intenção, combate resultante) para o personagem da vez."""
+    combat.fighters[key]
     foes = [
         k for k, f in combat.fighters.items() if k not in keys and f.hp > 0
     ]
+    # Raizes, Nos e afins nao contam para a vitoria: o alvo e quem precisa cair.
+    foes = [k for k in foes if combat.fighters[k].required_for_victory is not False] or foes
     foe = min(foes, key=lambda k: combat.fighters[k].hp) if foes else ENEMY
     allowed = allowed_actions(combat, key)
     low = D("0.50") if policy == "bom" else D("0.45")
@@ -163,10 +257,10 @@ def choose(combat, key, keys, policy: str, potions: int):
             after = act(combat, "defend", target_id=foe, actor_key=key)
             return {"action": "defend", "target": foe}, after
         return {"action": "defend", "target": key}, after
-    if potions and me.hp / me.stats.hp <= low and consumable_available(combat, key):
-        healed = use_heal_consumable(combat, actor_key=key)
-        if healed is not combat:
-            return {"item": "consumable.heal", "target": key}, healed
+    if belt.total() and consumable_available(combat, key):
+        used = drink(combat, key, foe, low, belt)
+        if used:
+            return used
     if policy == "normal":
         arts = [a for a in allowed if a not in ("attack", "defend")]
         arts = [a for a in arts if combat.player_actions[a].coefficient >= 1] if arts else []
@@ -202,9 +296,9 @@ def fight_rounds(combat, keys, policy, potions):
             intent, _ = choose(seen, key, keys, policy, potions[key])
             if intent:
                 intents[key] = intent
-        outcome = resolve_round(combat, intents, potions)
+        outcome = resolve_round(combat, intents)
         for key in outcome.consumed:
-            potions[key] -= 1
+            spend(potions[key], intents[key])
         if outcome.combat.version == combat.version:
             break
         combat = outcome.combat
@@ -219,9 +313,9 @@ def fight_turns(combat, keys, policy, potions):
         if key is None:
             break
         turns += 1
-        _, after = choose(combat, key, keys, policy, potions[key])
+        intent, after = choose(combat, key, keys, policy, potions[key])
         if after.consumable_uses > combat.consumable_uses:
-            potions[key] -= 1
+            spend(potions[key], intent)
         if after is combat:
             after = pass_turn(combat, key)
         if after is combat:
@@ -244,7 +338,7 @@ def oath(size, level, policy, index, gear):
         specs = party_specs(size, middle, policy, index, hp, gear)
         level = oaths.enemy_level(tuple(spec.level for spec in specs))
         keys = [s.fighter_key for s in specs]
-        potions = potions or dict.fromkeys(keys, POTIONS)
+        potions = potions or belts(specs)
         enemy = road.CreatureCombatantSpec(
             creature, level, ENEMY, stat_multipliers=oaths.engine_multipliers(creature, size)
         )
@@ -277,16 +371,25 @@ def expedition(size, level, policy, index, gear):
     combat.fighters[ENEMY].stats = expeditions.boss_stats(creature, level, size)
     for fighter in combat.fighters.values():
         fighter.hp = fighter.stats.hp
-    combat, rounds = fight_rounds(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    combat, rounds = fight_rounds(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
 def lair(size, level, policy, index, gear):
     specs = party_specs(size, level, policy, index, gear=gear)
     keys = [s.fighter_key for s in specs]
-    enemies = story_lair.lair_encounter_specs(story_lair.CAMARA_LAIR_ID, size)
-    combat = build(f"covil:{size}:{level}:{index}", specs, enemies, level, player_first=True)
-    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    # O covil do Ato que esse nivel joga: 7 a 17 e o Ato 1, 18 a 27 o Ato 2, e assim por diante.
+    act_number = max(1, min(6, (level + 2) // 10))
+    family = next(key for key, value in story_lair.LAIR_ACT.items() if value == act_number)
+    lead = specs[0]
+    combat = story_lair.create_lair_combat(
+        uuid5(NAMESPACE_URL, f"covil:{size}:{level}:{index}"), family_id=family,
+        environment="Covil", name=lead.name, character_class=lead.character_class, race=RACE,
+        hp=lead.hp, level=level, equipment=lead.equipment_configuration,
+        active_art_ids=lead.active_art_ids, run_seed=str(index), initial_group_size=size,
+        party=specs if size > 1 else None,
+    )
+    combat, rounds = fight_turns(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -304,7 +407,7 @@ def group(size, level, policy, index, gear):
         stat_multipliers=group_hunt_scaling(size) if size > 1 else None,
     )
     combat = build(f"{seed}:{size}", specs, (enemy,), level, field=True)
-    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    combat, rounds = fight_turns(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -344,19 +447,39 @@ def dungeon_specs(module, function, family, ordinal, size):
     return build_specs(**{key: values[key] for key in wanted if key in values})
 
 
+def dungeon_combat(choice, tag, specs, level, ordinal, size):
+    """A luta como ``application/dungeons`` a monta, com fases, Pressao e apoios do Chefe."""
+    module, _, family = choice
+    create = next(value for name, value in vars(module).items()
+                  if name.startswith("create_") and name.endswith("_combat")
+                  and value.__module__ == module.__name__)
+    lead = specs[0]
+    values = {
+        "family_id": family, "reference_level": REFERENCE_LEVEL.get(family, level),
+        "name": lead.name, "character_class": lead.character_class, "race": RACE, "hp": lead.hp,
+        "level": level, "equipment": lead.equipment_configuration,
+        "active_art_ids": lead.active_art_ids, "ordinal": ordinal, "run_seed": "sim",
+        "initial_group_size": size, "party": specs if size > 1 else None,
+    }
+    wanted = inspect.signature(create).parameters
+    return create(
+        uuid5(NAMESPACE_URL, tag), **{key: values[key] for key in wanted if key in values}
+    )
+
+
 def dungeon(size, level, policy, index, gear):
-    """Masmorra inteira: vida e 3 Poções seguem de sala em sala; o Braseiro cura depois da
+    """Masmorra inteira: a vida segue de sala em sala e o cinto se enche; o Braseiro cura depois da
     3ª sala. ``level`` é o número da Masmorra, de 1 a 12, na ordem de ``DUNGEONS``."""
     choice = DUNGEONS[level - 1]
     rooms = [dungeon_specs(*choice, n, size) for n in range(1, 6)]
     level = max(spec.level for spec in rooms[-1])
-    hp, potions, total, combat, keys = None, {}, 0, None, []
-    for number, enemies in enumerate(rooms):
+    hp, total, combat, keys = None, 0, None, []
+    for number in range(len(rooms)):
         specs = party_specs(size, level, policy, index, None if number == 3 else hp, gear)
         keys = [s.fighter_key for s in specs]
-        potions = potions or dict.fromkeys(keys, POTIONS)
+        potions = belts(specs)
         tag = f"mas:{choice[0].__name__}:{choice[2]}:{size}:{index}:{number}"
-        combat = build(tag, specs, enemies, level, player_first=True, dungeon_size=size)
+        combat = dungeon_combat(choice, tag, specs, level, number + 1, size)
         for spec in specs:
             fighter = combat.fighters[spec.fighter_key]
             fighter.hp = min(spec.hp, fighter.stats.hp) if spec.active else D(0)
@@ -379,7 +502,7 @@ def chronicle_fight(size, code, policy, index, gear):
         chronicle_encounters.enemy_specs(encounter.creature, level, size), level,
         configure_combat=chronicle_encounters.configure_encounter,
     )
-    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    combat, rounds = fight_turns(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -398,7 +521,7 @@ def campaign(size, number, policy, index, gear):
     keys = [s.fighter_key for s in specs]
     enemy = road.CreatureCombatantSpec(creature, level, ENEMY, campaign_boss_group_size=size)
     combat = build(f"regiao:{number}:{size}:{index}", specs, (enemy,), level)
-    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, POTIONS))
+    combat, rounds = fight_turns(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -418,7 +541,7 @@ def prologue_fight(size, number, policy, index, gear):
             prologue.P1PartyMember(key, uuid5(tag, key), key, cls, RACE, 1, full, empty)
             for key, cls, full in zip(keys, seats, hp, strict=True)
         ))
-    combat, rounds = fight_turns(combat, keys, policy, dict.fromkeys(keys, 0))
+    combat, rounds = fight_turns(combat, keys, policy, {key: Counter() for key in keys})
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
@@ -435,7 +558,7 @@ def shared_event(definitions):
         actions = falls = 0
         clock = [0] * size  # quando cada um volta a agir, em segundos
         hp: list = [None] * size
-        potions = [POTIONS] * size
+        potions = [full_belt(spec.level) for spec in specs]
         for number_phase in (1, 2, 3):
             phase = definition.phase(number_phase)
             stats = event_rules.boss_stats(phase.creature, level, size)
@@ -463,9 +586,9 @@ def shared_event(definitions):
                     me = combat.fighters["player"]
                     me.hp = me.stats.hp if hp[seat] is None else min(hp[seat], me.stats.hp)
                 combat.fighters[ENEMY].hp = shared
-                _, after = choose(combat, "player", ["player"], policy, potions[seat])
+                intent, after = choose(combat, "player", ["player"], policy, potions[seat])
                 if after.consumable_uses > combat.consumable_uses:
-                    potions[seat] -= 1
+                    spend(potions[seat], intent)
                 if after is combat:
                     after = pass_turn(combat, "player")
                 shared = min(shared, max(D(0), after.fighters[ENEMY].hp))
@@ -475,7 +598,7 @@ def shared_event(definitions):
                 if hp[seat] <= 0 or (after.result and shared > 0):
                     falls += 1
                     fights[seat] = hp[seat] = None
-                    potions[seat] = POTIONS
+                    potions[seat] = full_belt(specs[seat].level)
                     clock[seat] += int(event_rules.REENTRY_DELAY.total_seconds())
             if shared > 0:
                 return False, falls / size, round(actions / size)
@@ -502,7 +625,7 @@ LEVELS = {
     "evento": tuple(range(1, 7)),
     "compasso": tuple(range(1, len(chronicle_events.ALL_DEFINITIONS) + 1)),
     "juramento": (10, 30, 60), "expedicao": (10, 30, 60),
-    "covil": (7, 8, 10), "grupo": (3, 13, 33, 53), "masmorra": tuple(range(1, 13)),
+    "covil": (8, 18, 28, 38, 48, 58), "grupo": (3, 13, 33, 53), "masmorra": tuple(range(1, 13)),
 }
 
 

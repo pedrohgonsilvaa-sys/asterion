@@ -89,6 +89,8 @@ class Character(Base):
         UniqueConstraint("telegram_id", "server_id", name="uq_character_actor_server"),
         Index("uq_character_server_name", "server_id", text("lower(name)"), unique=True),
         CheckConstraint("name ~ '^[A-Z][a-z]{2,15}$'", name="ck_character_name"),
+        CheckConstraint("belt_slots BETWEEN 3 AND 10", name="ck_character_belt_slots"),
+        CheckConstraint("vigor_slots BETWEEN 1 AND 10", name="ck_character_vigor_slots"),
         CheckConstraint(
             "race IN ('remanescente','velado','cinereo','hemario','alvorano')",
             name="ck_character_race",
@@ -187,7 +189,19 @@ class Character(Base):
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     tracked_secondary_quest_id: Mapped[str | None] = mapped_column(String(32))
+    # Dia (corte das 06:00) da última Poção de Vigor, quantas foram nele e o limite do Odre.
     vigor_consumable_cycle: Mapped[date | None] = mapped_column(Date)
+    vigor_potions_used: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    vigor_slots: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
+    # Cinto de frascos: espaços abertos e se o jogador já escolheu a própria montagem.
+    belt_slots: Mapped[int] = mapped_column(Integer, nullable=False, default=3, server_default="3")
+    belt_configured: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     # Last paid Marca de Legado removal; the next one waits RESPEC_COOLDOWN.
     legacy_mark_respec_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     combat_configuration_version: Mapped[int] = mapped_column(
@@ -2440,12 +2454,23 @@ class ConsumableStack(Base):
     __table_args__ = (
         UniqueConstraint("character_id", "consumable_id", name="uq_character_consumable"),
         CheckConstraint("quantity BETWEEN 0 AND 99", name="ck_consumable_quantity"),
+        CheckConstraint(
+            "belt_quantity BETWEEN 0 AND 10 AND belt_target BETWEEN 0 AND 10",
+            name="ck_consumable_belt",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     character_id: Mapped[UUID] = mapped_column(ForeignKey("characters.id"), nullable=False)
     consumable_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    # ``quantity`` é a bolsa; o cinto é contado à parte (``application/belt.py``).
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    belt_quantity: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    belt_target: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
 
 class WarehouseRuneStack(Base):
@@ -5551,3 +5576,60 @@ class StoryProgress(Base):
         BigInteger, nullable=False, default=0, server_default="0"
     )
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class EncounterProgress(Base):
+    """Encontros do Desbravar (``domain/encounters``): uma linha por personagem."""
+
+    __tablename__ = "encounter_progress"
+    __table_args__ = (CheckConstraint("misses >= 0", name="ck_encounter_progress_misses"),)
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    misses: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Escolhas que abrem um reencontro, e os Encontros de uma vez só já vividos.
+    marks: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    done: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    # Últimos vistos em cada Região, para não repetir cedo.
+    recent: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    # A cena aberta: id, verdade, semente, Vigor insuficiente e a escolha que leva à luta.
+    open: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    state_version: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default="0"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class SideMissionProgress(Base):
+    """Ponto de uma Missão Secundária (``domain/side_missions.py``), uma linha por missão."""
+
+    __tablename__ = "side_mission_progress"
+    __table_args__ = (
+        CheckConstraint("misses >= 0", name="ck_side_mission_progress_misses"),
+    )
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    mission_id: Mapped[str] = mapped_column(String(8), primary_key=True)
+    node: Mapped[str] = mapped_column(String(24), nullable=False)
+    choices: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    misses: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    abandoned: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    state_version: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default="0"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

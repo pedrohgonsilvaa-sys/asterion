@@ -9,23 +9,36 @@ from asterion.domain.consumables import (
     COMBAT_CD_GROUP,
     CONSUMABLE_CATALOG,
     CONSUMABLE_FAMILIES,
-    ENCOUNTER_CONSUMABLE_LIMITS,
     FAMILY_POLICIES,
-    OTHER_CONSUMABLE_LIMITS,
+    UPGRADE_FAMILIES,
     VIGOR_CYCLE_TIMEZONE,
     VIGOR_DAILY_RESET_HOUR,
     ConsumableFamily,
     ConsumableTarget,
     UseContext,
-    consumable_limit,
     definition,
     family_definitions,
     grade_label,
+    percent,
     round_eligible,
     vigor_potion_restore,
     vigor_potion_usable,
 )
 from asterion.domain.professions import RECIPE_BY_ID
+
+NEW_FAMILIES = {
+    ConsumableFamily.BLOOD_STONE,
+    ConsumableFamily.DEW,
+    ConsumableFamily.WAR,
+    ConsumableFamily.PURITY,
+    ConsumableFamily.FURY,
+    ConsumableFamily.LAST_BREATH,
+    ConsumableFamily.OIL,
+    ConsumableFamily.BOMB,
+    ConsumableFamily.GUARD_BREAK,
+    ConsumableFamily.BLINDING_ASH,
+    ConsumableFamily.GRAND,
+} | UPGRADE_FAMILIES
 
 
 def test_catalog_has_all_seven_families_and_stable_item_ids():
@@ -38,8 +51,10 @@ def test_catalog_has_all_seven_families_and_stable_item_ids():
         ConsumableFamily.PROTECTION,
         ConsumableFamily.DISPELLER,
         ConsumableFamily.WARDING,
-    }
-    assert len(CONSUMABLE_CATALOG) == 38
+    } | NEW_FAMILIES
+    # 38 frascos antigos + 14 tipos novos em 6 Regiões + 7 Frascos Reforçados + 9 Odres
+    # + 14 pares de Grande Mistura em 6 Regiões.
+    assert len(CONSUMABLE_CATALOG) == 38 + 14 * 6 + 7 + 9 + 14 * 6
     assert len(CONSUMABLE_CATALOG) == len(set(CONSUMABLE_CATALOG))
     assert all(len(item_id) <= 64 for item_id in CONSUMABLE_CATALOG)
     assert all(family_definitions(family) for family in CONSUMABLE_FAMILIES)
@@ -216,7 +231,10 @@ def test_catalog_names_real_grades_regions_and_targets():
             "Resguardo do Véu", 6, "Confins do Véu", ConsumableTarget.SELF
         ),
     }
-    assert set(expected) == set(CONSUMABLE_CATALOG)
+    old = [i.id for i in CONSUMABLE_CATALOG.values() if i.family not in NEW_FAMILIES]
+    assert set(expected) == set(old)
+    # Os novos entram no fim: os botões do cinto usam a posição no catálogo.
+    assert list(CONSUMABLE_CATALOG)[: len(old)] == old
     for item_id, (name, grade, region, target) in expected.items():
         item = definition(item_id)
         assert item is not None
@@ -242,7 +260,7 @@ def test_only_healing_and_purification_are_round_eligible_and_combat_items_share
     assert round_eligible("consumable.dispeller.vde.ii") is False
     assert round_eligible("consumable.warding.nareth.iii") is False
     for item in CONSUMABLE_CATALOG.values():
-        if item.family == ConsumableFamily.VIGOR:
+        if item.family in {ConsumableFamily.VIGOR, *UPGRADE_FAMILIES}:
             assert item.use_context is UseContext.OUT_OF_COMBAT
             assert item.cooldown_group is None
         else:
@@ -280,25 +298,27 @@ def test_official_recipe_and_cycle_metadata():
     assert grade_label(2) == "II"
 
 
-def test_official_consumable_budget_policy():
-    assert dict(ENCOUNTER_CONSUMABLE_LIMITS) == {
-        "common": 3,
-        "uncommon": 3,
-        "elite": 3,
-        "boss": 3,
-    }
-    assert dict(OTHER_CONSUMABLE_LIMITS) == {
-        "dungeon_run": 3,
-        "world_event": 3,
-        "oath_trial": 3,
-        "expedition": 3,
-        "pvp": 0,
-    }
-    assert consumable_limit("encounter", "elite") == 3
-    assert consumable_limit("dungeon_run") == 3
-    assert consumable_limit("world_event") == 3
-    assert consumable_limit("oath_trial") == 3
-    assert consumable_limit("pvp") == 0
+def test_strength_and_level_grow_with_the_region():
+    """Tabela aprovada em 2026-12-28 (spec ITENS_CINTO_E_OFICIOS v0.2.0 §1.4)."""
+    def row(family, value):
+        items = sorted(
+            (i for i in CONSUMABLE_CATALOG.values() if i.family is family), key=lambda i: i.grade
+        )
+        return [(i.grade, value(i)) for i in items]
+
+    heals = row(ConsumableFamily.HEALING, lambda i: percent(i.heal_fraction))
+    assert heals == list(enumerate(("22%", "24%", "26%", "28%", "30%", "32%"), 1))
+    for family in (ConsumableFamily.PURIFICATION, ConsumableFamily.ANTIDOTE):
+        cleanse = row(family, lambda i: percent(i.heal_fraction))
+        assert cleanse == list(enumerate(("10%", "11%", "12%", "13%", "14%", "15%"), 1))
+    barriers = row(ConsumableFamily.PROTECTION, lambda i: percent(i.barrier_fraction))
+    assert barriers == list(enumerate(("22%", "24%", "26%", "28%", "30%"), 2))
+    dispels = row(ConsumableFamily.DISPELLER, lambda i: i.dispel_count)
+    assert dispels == [(2, 1), (3, 1), (4, 2), (5, 2), (6, 2)]
+    wards = row(ConsumableFamily.WARDING, lambda i: i.ward_charges)
+    assert wards == [(3, 1), (4, 1), (5, 2), (6, 2)]
+    levels = {i.grade: i.required_level for i in CONSUMABLE_CATALOG.values() if not i.step}
+    assert levels == {1: 1, 2: 11, 3: 21, 4: 31, 5: 41, 6: 51}
 
 
 def test_inventory_resolves_stable_id_and_renders_actual_grade():

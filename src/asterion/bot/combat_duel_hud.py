@@ -16,7 +16,13 @@ from collections.abc import Iterable
 from html import escape
 
 from asterion.domain.balance import CONTRA_ATAQUE_BONUS
-from asterion.domain.combat import DOT_DURATIONS, contra_ataque_ready
+from asterion.domain.combat import (
+    DOT_DURATIONS,
+    REGENERATION_STAT,
+    coated_oil,
+    contra_ataque_ready,
+    pure_against,
+)
 
 # Contextos 1x1 que usam este molde. ``road`` é o Desbravar PvE, ``pvpve`` é o
 # PvP de Desbravar, ``pvp_arena`` é a Arena da Vigília e ``pvp_duel`` o Duelo Amistoso.
@@ -170,6 +176,9 @@ def effect_tokens(state, fighter, class_tokens: list[str]) -> list[str]:
         if effect.stat == "interpor_next_direct" and effect.remaining > 0:
             order.append(f"🧱 1 ({effect.remaining})")
             continue
+        if effect.stat == REGENERATION_STAT and effect.remaining > 0:
+            order.append(f"💧 +{percent(effect.magnitude * 100)}% ({effect.remaining})")
+            continue
         emoji = STAT_EMOJI.get(effect.stat)
         if emoji is None or effect.remaining <= 0:
             continue
@@ -295,6 +304,11 @@ def class_tokens(state, fighter_key: str, viewer_key: str) -> list[str]:
                 tokens.append(f"🔮 DF ({int(omen['remaining'])})")
         if fighter.ward_charges > 0 and fighter.ward_remaining > 0:
             tokens.append(f"🧿 {fighter.ward_charges} ({fighter.ward_remaining})")
+        if (oil := coated_oil(fighter)) is not None:
+            # Óleo na arma: o dano contínuo que ele leva e os golpes que restam.
+            tokens.append(f"🗡️{DOT_EMOJI.get(oil[0], '')} {oil[1]}")
+        if (immunity := pure_against(fighter)) is not None:
+            tokens.append(f"🕊️ ({immunity[1]})")
     else:
         for owner_key, owner in state.fighters.items():
             if owner.hp <= 0 or _fighter_side(state, owner_key) != viewer_side:
@@ -367,7 +381,7 @@ def _entity_key(state, identifier) -> str | None:
 
 def _consumable_duel_line(state, event, actor_name: str, target_name: str, number) -> str:
     """Poção no molde novo: quem usou, qual poção e o que ela fez."""
-    from asterion.bot.combat_ui import _effect_label
+    from asterion.bot.combat_ui import _effect_label, flask_clause, flask_weakening, grand_clause
     from asterion.domain.consumables import ConsumableFamily, definition
     from asterion.domain.item_names import consumable_emoji
 
@@ -379,6 +393,28 @@ def _consumable_duel_line(state, event, actor_name: str, target_name: str, numbe
     family = item.family if item is not None else None
     if family == ConsumableFamily.HEALING:
         return f"{head} recuperou <b>{number(event.healed)} HP</b>."
+    if family == ConsumableFamily.LAST_BREATH:
+        return f"{head} recuperou <b>{number(event.healed)} HP</b>."
+    if family == ConsumableFamily.BLOOD_STONE:
+        return (
+            f"{head} recuperou <b>{number(event.healed)} HP</b> e recebeu "
+            f"<b>Barreira {number(event.barrier_value)}</b> (2)."
+        )
+    if (both := grand_clause(state, event, item)) is not None:
+        return f"{head} {both}."
+    if family == ConsumableFamily.PURITY:
+        effect = _effect_label(state, event.effect_id, target_id=event.target)
+        return f"{head} perdeu <b>{effect}</b> e está imune a ele (3)."
+    if (own := flask_clause(item)) is not None:
+        return f"{head} {own}."
+    if family == ConsumableFamily.BOMB:
+        return (
+            f"{head} sofreu <b>{number(event.effective_damage)}</b> e recebeu "
+            f"<b>2 de {DOT_LABEL[item.dot_kind]}</b>."
+        )
+    victim = state.fighters.get(_entity_key(state, event.target))
+    if (weakening := flask_weakening(item, victim is not None and victim.boss)) is not None:
+        return f"{head} recebeu {weakening}."
     if family == ConsumableFamily.PROTECTION:
         turns = event.barrier_duration or 2
         return f"{head} recebeu <b>Barreira {number(event.barrier_value)}</b> ({turns})."
@@ -405,12 +441,38 @@ def _dot_tick_line(state, tick, number) -> str | None:
     """Tick de DoT: evento próprio, com o dano real, nunca como novo ataque da criatura."""
     emoji = DOT_EMOJI.get(tick.dot_kind)
     victim = _name(state, tick.target)
+    if tick.action.startswith("regeneration:") and victim and tick.healed > 0:
+        return f"💧 {victim} recuperou <b>{number(tick.healed)} HP</b> por Orvalho."
     if not (emoji and victim and tick.damage > 0):
         return None
     # DoT sempre mostra o alvo, também no 1v1 (sem ele "Veneno causou 30 de dano" fica vago).
     # v1.85: a origem do dano aparece ("por Veneno"), como pedido pelo Pedro.
     label = DOT_LABEL.get(tick.dot_kind, "dano contínuo")
     return f"{emoji} {victim} sofreu <b>{number(tick.damage)}</b> por {label}."
+
+
+def _passive_lines(state, event, shown, number) -> list[str]:
+    """As passivas de equipamento que agiram neste evento, uma linha cada."""
+    from asterion.bot.action_history import passive_line
+
+    lines = []
+    for mechanic in state.mechanic_events:
+        if not mechanic.action.startswith("passive:"):
+            continue
+        opening = mechanic.anchor < 0 and event.sequence == 0
+        late = event is shown[-1] and mechanic.anchor > event.sequence
+        if mechanic.anchor != event.sequence and not opening and not late:
+            continue
+        amount = mechanic.damage or mechanic.healed or mechanic.barrier_value
+        lines.append(
+            passive_line(
+                mechanic.action.removeprefix("passive:"),
+                _name(state, mechanic.actor_entity_id),
+                number(amount),
+                target=_name(state, mechanic.target),
+            )
+        )
+    return lines
 
 
 def _dot_recoil_line(state, tick, number) -> str | None:
@@ -517,7 +579,7 @@ def history_lines(state, viewer_key: str, *, limit: int = HISTORY_EVENTS) -> lis
     ticks = [
         tick
         for tick in state.mechanic_events
-        if tick.round >= first_round and tick.action.startswith("dot:")
+        if tick.round >= first_round and tick.action.startswith(("dot:", "regeneration:"))
     ]
     lines: list[str] = []
     placed: set[int] = set()
@@ -570,6 +632,7 @@ def history_lines(state, viewer_key: str, *, limit: int = HISTORY_EVENTS) -> lis
                     lines.append(line)
         if event.action != _TRIAL_EXPOSE_ACTION:
             lines.extend(_event_lines(state, event, viewer_key, event_line, number))
+        lines.extend(_passive_lines(state, event, shown, number))
         lines.extend(
             line for line in _trial_state_lines(state, event) if line not in lines[-6:]
         )

@@ -189,7 +189,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             35,
             (
                 ("Alvo Exposto", "Com ≥2 Mira, +5% Dano Direto."),
-                ("Recuo Instintivo", "Na primeira vez com ≤40% HP, +20% DEF por 3T."),
+                ("Recuo Instintivo", "Na primeira vez com ≤60% HP, +30% DEF por 4T."),
                 ("Visão Persistente", "Ao trocar alvo, preserva 1 Mira no anterior por 1T."),
             ),
         ),
@@ -357,7 +357,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             35,
             (
                 ("Veredito Ardente", "Dano Direto fortalecido por Julgamento +4% potência."),
-                ("Cura Prudente", "Cura em alvo com ≤60% HP +15%."),
+                ("Cura Prudente", "Cura em alvo com ≤60% HP +25%."),
                 (
                     "Ciclo Luminoso",
                     "Primeiro Fulgor/Julgamento que expira sem uso no combate renova por 1T.",
@@ -371,7 +371,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
                 ("Luz Protetora", "Enquanto sob Barreira, +10% DEF."),
                 (
                     "Fluxo Restaurador",
-                    "Cura efetiva consumindo Fulgor concede +10% DEF ao alvo por 2T.",
+                    "Cura ou Barreira que consome Fulgor concede +10% DEF ao alvo por 2T.",
                 ),
             ),
         ),

@@ -33,8 +33,9 @@ from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.equipment import EquipmentSlot
 from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
+    component_potency,
     equipment_grade,
-    rune_family_attribute,
+    rune_attributes,
 )
 from asterion.domain.item_descriptions import (
     EQUIPMENT_SLOT_DESCRIPTIONS,
@@ -43,6 +44,7 @@ from asterion.domain.item_descriptions import (
     rune_description,
 )
 from asterion.domain.item_names import display_name, rune_emoji, rune_title
+from asterion.domain.mission_effects import EFFECT_TEXT
 
 SLOT_PRESENTATION = (
     (EquipmentSlot.PRINCIPAL, "Arma Principal", "🗡️", "p"),
@@ -145,6 +147,7 @@ def slot_block(emoji: str, label: str, item: EquipmentItemView | None, *, blocke
         return f"{head}\n🚫 Vazio"
     favorite = "⭐" if item.favorite else ""
     lines = [head, f"{favorite}{rarity_emoji(item.rarity)} {escape(_item_name(item))}"]
+    lines.append(_field("📈", "Nível", str(item.item_level)))
     lines.extend(stat_lines(item))
     return "\n".join(lines)
 
@@ -195,11 +198,13 @@ def _proficiency(item: EquipmentItemView) -> str | None:
 
 
 def _component_lines(
-    emoji: str, label: str, name: str, attribute: str | None, potency: str | None
+    emoji: str, label: str, name: str, attributes: list[str], component: dict
 ) -> str:
     lines = [_field(emoji, label, name)]
-    if attribute and potency and (effect := component_stat(attribute, potency)):
-        lines.append(effect)
+    potencies = component_potency(component).split(" + ")
+    for attribute, potency in zip(attributes, potencies, strict=False):
+        if potency and (effect := component_stat(attribute, potency)):
+            lines.append(effect)
     return "\n".join(lines)
 
 
@@ -234,9 +239,17 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     ]
     if stats:
         parts.append("\n".join(stats))
+    # Efeito de missão logo abaixo dos atributos.
+    mission_effect = item.special_line in EFFECT_TEXT.values()
+    if mission_effect:
+        parts.append(f"🌟 {escape(item.special_line)}")
+    if item.passive_line:
+        parts.append(f"🌟 {escape(item.passive_line)}")
+    if item.set_line:
+        parts.append(f"🧩 {escape(item.set_line)}")
     for rune in item.runes:
         family = str(rune.get("family") or "")
-        attribute = rune_family_attribute(family, rune.get("grade"))
+        attributes = rune_attributes(family, rune.get("grade"))
         name = display_name(
             str(
                 rune.get("name")
@@ -246,7 +259,7 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
         parts.append(
             _component_lines(
                 rarity_emoji(rune.get("rarity")) if rune.get("rarity") else rune_emoji(name),
-                "Runa", name, attribute, rune.get("potency"),
+                "Runa", name, attributes, rune,
             )
         )
         if name in RUNE_EMOJI_BY_NAME:
@@ -257,8 +270,8 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
         name = str(enchantment.get("name") or family or "Encantamento")
         parts.append(
             _component_lines(
-                "💫", "Encantamento", name, ENCHANTMENT_FAMILIES.get(family),
-                enchantment.get("potency"),
+                "💫", "Encantamento", name, [ENCHANTMENT_FAMILIES.get(family, "")],
+                enchantment,
             )  # fmt: skip
         )
     facts = [
@@ -275,8 +288,10 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
         facts.append(_field("🎓", "Proficiência", proficiency))
     if item.bound:
         facts.append(_field("🔗", "Vínculo", "Vinculado"))
+    if item.crafted_by:
+        facts.append(_field("⚒️", "Feito por", item.crafted_by))
     parts.append("\n".join(facts))
-    if item.special_line:
+    if item.special_line and not mission_effect:
         parts.append(f"🌟 <b>{escape(item.special_line)}</b>")
     for ability in item.special_abilities:
         heading = f"🌟 <b>{escape(str(ability.get('name', '')))}</b>"
@@ -292,6 +307,10 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     slot_code = SLOT_CODES[item.slot]
     swap = InlineKeyboardButton(text="🔄 Trocar", callback_data=f"eq:c:{slot_code}:{version}")
     rows: list[list[InlineKeyboardButton]] = []
+    if item.passive_options:
+        rows.append(
+            [InlineKeyboardButton(text="🌟 Escolher Passiva", callback_data=f"em:p:{token}")]
+        )
     rows.append([swap])
     if item.equipped:
         rows.append(

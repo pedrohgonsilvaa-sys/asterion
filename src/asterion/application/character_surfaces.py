@@ -30,6 +30,7 @@ from asterion.application.knowledge_catalog import (
     MATERIAL_LABELS,
     VARIANT_LABELS,
 )
+from asterion.application.mission_feats import reconcile_mission_feats
 from asterion.application.tdo_feats import reconcile_tdo_feats
 from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain.flagelos import REGIONS as FLAGELO_REGIONS
@@ -316,6 +317,7 @@ class CharacterSurfacesService:
             if character is None:
                 return None
             await reconcile_tdo_feats(session, character)
+            await reconcile_mission_feats(session, character)
             profile = await session.scalar(
                 select(CharacterProfile).where(CharacterProfile.character_id == character.id)
             )
@@ -515,6 +517,7 @@ class CharacterSurfacesService:
             if character is None:
                 return None
             await reconcile_tdo_feats(session, character)
+            await reconcile_mission_feats(session, character)
             await sync_chronicle_codex(session, character, datetime.now(UTC))
             character_id = character.id
             codex_rows = list(

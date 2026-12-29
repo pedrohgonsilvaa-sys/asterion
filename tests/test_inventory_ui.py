@@ -7,6 +7,7 @@ from asterion.application.inventory import (
 )
 from asterion.bot.inventory_ui import render_inventory
 from asterion.domain.consumables import CONSUMABLE_CATALOG, grade_label
+from asterion.domain.item_descriptions import MIXTURE_TEXTS
 from asterion.domain.item_names import consumable_emoji
 
 
@@ -33,13 +34,14 @@ def test_protection_detail_matches_player_facing_source_without_floor():
     assert "<i>" in screen.text
     assert "🏷️ <b>Tipo</b> · <code>Consumível</code>" in screen.text
     # v1.4: efeito e alvo vivem só na descrição, com o efeito em negrito.
-    assert "<b>cria em você uma Barreira de 20% do seu HP Máximo por 2 turnos</b>" in screen.text
+    assert "<b>cria em você uma Barreira de 22% do seu HP Máximo por 2 turnos</b>" in screen.text
     assert "🔰 <b>Barreira</b>" not in screen.text and "🎯 <b>Alvo</b>" not in screen.text
     assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
-    assert "⚔️ <b>Uso</b> · <code>Combate PvE</code>" in screen.text
+    assert "⚔️ <b>Uso</b> · <code>Combate</code>" in screen.text
+    assert "📈 <b>Nível</b> · <code>11</code>" in screen.text
     assert "floor(" not in screen.text
     assert "Usar" not in [button.text for row in screen.keyboard.inline_keyboard for button in row]
-    assert _callbacks(screen) == ["inventory:back", "menu:back"]
+    assert _callbacks(screen) == ["belt:root", "inventory:back", "menu:back"]
 
 
 def test_all_seven_families_resolve_names_grades_and_context_in_details():
@@ -67,6 +69,7 @@ def test_all_seven_families_resolve_names_grades_and_context_in_details():
         assert f"✨ <b>Grau</b> · <code>{grade_label(item.grade)}</code>" in screen.text
         assert "🏷️ <b>Tipo</b> · <code>Consumível</code>" in screen.text
         assert "<b>Alvo</b>" not in screen.text and "☣️" not in screen.text
+        assert "{" not in screen.text
         assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
         assert "consumable." not in screen.text
         assert not any(
@@ -74,7 +77,7 @@ def test_all_seven_families_resolve_names_grades_and_context_in_details():
             for row in screen.keyboard.inline_keyboard
             for button in row
         )
-    assert families == set(expected_family_lines)
+    assert families == set(expected_family_lines) | set(MIXTURE_TEXTS)
 
 
 def test_vigor_detail_only_exposes_use_when_backend_marks_it_available():
@@ -393,7 +396,8 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
         ["🛡️ Equipamentos", "🧪 Consumíveis"],
         ["🧱 Materiais", "🔷 Runas"],
         ["✨ Encantamentos", "📖 Receitas"],
-        ["📦 Entregas", "🗄️ Armazém"],
+        ["👝 Cinto", "📦 Entregas"],
+        ["🗄️ Armazém"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
@@ -453,7 +457,7 @@ def test_inventory_paginates_eight_items_per_page_with_nav_above_return():
     assert "inventory:category:all:2" in _callbacks(middle)
     last = render_inventory(view, 2)
     assert _rows(last)[-3:] == [["◀️ Anterior"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
-    assert len(_rows(last)) == 8 + 4 + 3  # 8 itens, 4 filas de filtros, navegação, retorno e menu
+    assert len(_rows(last)) == 8 + 5 + 3  # 8 itens, 5 filas de filtros, navegação, retorno e menu
     assert render_inventory(view, 99).text == last.text
     assert all(len(render_inventory(view, page).text) <= 4096 for page in range(3))
 
@@ -617,5 +621,11 @@ def test_warehouse_sources_keep_deposit_buttons_and_explain_unavailable_items():
 
 
 def test_every_consumable_has_its_own_emoji():
-    emojis = [consumable_emoji(item.name) for item in CONSUMABLE_CATALOG.values()]
-    assert len(emojis) == len(set(emojis))
+    # Misturas, óleos, arremessáveis e melhorias têm um emoji por tipo, igual em toda Região.
+    kinds = {}
+    for item in CONSUMABLE_CATALOG.values():
+        new = item.family.value in MIXTURE_TEXTS
+        kind = (item.family, item.dot_kind) if new else item.id
+        kinds.setdefault(kind, set()).add(consumable_emoji(item.name))
+    assert all(len(found) == 1 for found in kinds.values())
+    assert len({min(found) for found in kinds.values()}) == len(kinds)

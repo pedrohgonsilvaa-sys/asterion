@@ -12,6 +12,7 @@ from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from asterion.application.belt import FLASK_ACTION
 from asterion.application.pvp import (
     HallView,
     HistoryView,
@@ -30,6 +31,7 @@ from asterion.bot import combat_duel_hud as duel
 from asterion.bot.combat_ui import HISTORY_HEADING, PvpCombatCallback, art_label, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
+from asterion.bot.pvp_flask_ui import FLASK_LABEL
 from asterion.bot.ui_format import back_home, home, options
 from asterion.domain.arena import (
     ARENA_TIMEZONE,
@@ -404,20 +406,22 @@ def render_history(view: HistoryView) -> Screen:
     for row in view.rows:
         icon, label = _OUTCOME[row.outcome]
         if row.renome_delta is not None:
-            detail = f" · ⭐ <code>{row.renome_delta:+d} Renome</code>"
+            detail = f"⭐ <code>{row.renome_delta:+d} Renome</code>"
         elif row.placement_played is not None and row.elo is None:
             detail = (
-                f" · 🏅 <code>Colocação {row.placement_played}/{PLACEMENT_MATCHES}</code>"
+                f"🏅 <b>Colocação</b> · <code>{row.placement_played}/{PLACEMENT_MATCHES}</code>"
             )
         else:
             detail = ""
         lines = [
             f"{class_emoji(row.character_class)} "
-            f"<b>{escape(_tag_name(row.guild_tag, row.name))}</b> <b>vs.</b> "
-            f"<code>{class_emoji(row.opponent_class)} "
-            f"{escape(_tag_name(row.opponent_guild_tag, row.opponent))}</code>",
-            f"{icon} <b>{label}</b>{detail}",
+            f"{escape(_tag_name(row.guild_tag, row.name))} vs. "
+            f"{class_emoji(row.opponent_class)} "
+            f"{escape(_tag_name(row.opponent_guild_tag, row.opponent))}",
+            f"{icon} <code>{label}</code>",
         ]
+        if detail:
+            lines.append(detail)
         if row.elo is not None:
             lines.append(f"{elo_emoji(row.elo)} <code>{escape(row.elo)}</code>")
         entries.append("\n".join(lines))
@@ -618,9 +622,21 @@ def _render_combat(view: PvpCombatView) -> Screen:
                 battle.activity_id, state.version, index, target
             )
             rows.append([_button(label, callback.pack())])
+        callback = PvpCombatCallback.for_intent(
+            battle.activity_id, state.version, FLASK_ACTION, "s"
+        )
+        rows.append([_button(FLASK_LABEL, callback.pack())])
     if view.can_surrender:
         rows.append([_button("🏳️ Render", f"pvp:sur:{token}")])
-    return Screen("\n".join(lines).rstrip(), battle.context, _keyboard(*rows), "HTML")
+    # Retrato do adversário (aparência e moldura, como no Personagem); sem ele, a arte da arena.
+    opponent = view.opponent_telegram_id
+    return Screen(
+        "\n".join(lines).rstrip(),
+        "character" if opponent is not None else battle.context,
+        _keyboard(*rows),
+        "HTML",
+        portrait_owner=opponent,
+    )
 
 
 def render_targets(view: PvpCombatView, action_index: int) -> Screen:

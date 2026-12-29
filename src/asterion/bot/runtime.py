@@ -7,6 +7,7 @@ from sqlalchemy import select
 from asterion.application.account import AccountService, filter_private_notices
 from asterion.application.active_arts import ActiveArtService
 from asterion.application.armor_proficiency import ArmorTrainerService
+from asterion.application.belt import BeltService
 from asterion.application.character_surfaces import CharacterSurfacesService
 from asterion.application.chronicle import ChronicleService
 from asterion.application.chronicle_activities import ChronicleActivityService
@@ -16,12 +17,14 @@ from asterion.application.conquest_shop import ConquestShopService
 from asterion.application.consumables import ConsumableService
 from asterion.application.contracts import ContractService
 from asterion.application.contracts import set_enabled as set_contracts_enabled
+from asterion.application.contracts import set_types_enabled as set_contract_types_enabled
 from asterion.application.cosmetics import CosmeticService
 from asterion.application.craft_services import CraftServiceService
 from asterion.application.crafting import CraftingService
 from asterion.application.creation import CreationService
 from asterion.application.doctrines import DoctrineService
 from asterion.application.dungeons import DungeonService
+from asterion.application.encounters import EncounterService
 from asterion.application.engagement import DailyGiftService
 from asterion.application.equipment import EquipmentService
 from asterion.application.equipment_modifications import EquipmentModificationService
@@ -48,6 +51,8 @@ from asterion.application.ranking import RankingService
 from asterion.application.recruitment import RecruitmentService
 from asterion.application.road import BRAZIER_DETAILS, RoadService
 from asterion.application.sanctions import SanctionService
+from asterion.application.side_missions import SideMissionService
+from asterion.application.side_missions import set_enabled as set_side_missions_enabled
 from asterion.application.social import SocialService
 from asterion.application.story import StoryService
 from asterion.application.story import set_enabled as set_story_enabled
@@ -64,6 +69,7 @@ from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.application.world_events import WorldEventService
 from asterion.bot.armor_trainer_handlers import armor_trainer_router
 from asterion.bot.asset_catalog import build_asset_images
+from asterion.bot.belt_handlers import belt_router
 from asterion.bot.benefits_handlers import benefits_router
 from asterion.bot.character_progression_handlers import character_progression_router
 from asterion.bot.character_surfaces_handlers import character_surfaces_router
@@ -71,7 +77,7 @@ from asterion.bot.chronicle_handlers import chronicle_router
 from asterion.bot.class_trial_handlers import class_trial_router
 from asterion.bot.combat_handlers import combat_router
 from asterion.bot.conquest_shop_handlers import conquest_shop_router
-from asterion.bot.contracts_handlers import contracts_router
+from asterion.bot.contracts_handlers import ContractFind, contracts_router
 from asterion.bot.cosmetics_handlers import cosmetics_router
 from asterion.bot.craft_service_handlers import craft_service_router
 from asterion.bot.creation_handlers import (
@@ -79,8 +85,10 @@ from asterion.bot.creation_handlers import (
     set_character_art_lookup,
     set_cosmetic_choice_lookup,
 )
+from asterion.bot.desbravar_finds import SideFind
 from asterion.bot.doctrines_handlers import doctrines_router
 from asterion.bot.dungeon_handlers import dungeon_router
+from asterion.bot.encounter_handlers import EncounterFind, encounter_router
 from asterion.bot.equipment_handlers import equipment_router
 from asterion.bot.equipment_modification_handlers import equipment_modification_router
 from asterion.bot.expedition_handlers import expedition_router, runtime_expedition_notifier
@@ -99,12 +107,14 @@ from asterion.bot.oath_handlers import oath_group_router, oath_router, runtime_o
 from asterion.bot.path_handlers import path_router
 from asterion.bot.popup_text import PopupPlainTextMiddleware
 from asterion.bot.profession_handlers import profession_router
+from asterion.bot.proximo_evento_handlers import proximo_evento_router
 from asterion.bot.pvp_handlers import pvp_router
 from asterion.bot.pvpve_handlers import pvpve_router
 from asterion.bot.ranking_handlers import ranking_router
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.settings_handlers import settings_router
 from asterion.bot.shop_handlers import shop_router
+from asterion.bot.side_handlers import side_router
 from asterion.bot.social_handlers import social_router
 from asterion.bot.story_handlers import story_router
 from asterion.bot.tdo_navigation_labels import TdoReturnLabelMiddleware
@@ -207,6 +217,9 @@ def get_bot_runtime() -> BotRuntime:
         guild_tag=GuildService(SessionFactory, settings.server_id).tag_of,
         flagelos=FlageloService(SessionFactory, settings.server_id),
         groups=groups,
+        story=StoryService(SessionFactory, settings.server_id),
+        side=SideMissionService(SessionFactory, settings.server_id),
+        contracts=ContractService(SessionFactory, settings.server_id, road),
     )
     inventory = InventoryService(SessionFactory, settings.server_id)
     warehouse = WarehouseService(SessionFactory, settings.server_id)
@@ -232,7 +245,11 @@ def get_bot_runtime() -> BotRuntime:
     )
     # First on purpose: /start and /menu must resume a PvP activity (39.4).
     pvp_service = PvpService(SessionFactory, settings.server_id)
+    dispatcher.include_router(proximo_evento_router())
     dispatcher.include_router(pvp_router(pvp_service, settings.creation_images))
+    dispatcher.include_router(
+        belt_router(BeltService(SessionFactory, settings.server_id), settings.creation_images)
+    )
     dispatcher.include_router(
         ranking_router(
             RankingService(SessionFactory, settings.server_id),
@@ -363,6 +380,7 @@ def get_bot_runtime() -> BotRuntime:
     # Contratos Regionais: dormant unless ASTERION_CONTRACTS_ENABLED
     # (see docs/CONTRATOS_REGIONAIS_CONFLITOS.md).
     set_contracts_enabled(settings.contracts_enabled)
+    set_contract_types_enabled(settings.contract_types_enabled)
     configure_ttk_telemetry(
         enabled=settings.ttk_telemetry, build_version=settings.build_version
     )
@@ -422,7 +440,11 @@ def get_bot_runtime() -> BotRuntime:
     dispatcher.include_router(
         character_progression_router(talents, active_arts, settings.creation_images)
     )
-    dispatcher.include_router(profession_router(professions, crafting, settings.creation_images))
+    dispatcher.include_router(
+        profession_router(
+            professions, crafting, character_surfaces, settings.creation_images
+        )
+    )
     dispatcher.include_router(class_trial_router(class_trials, settings.creation_images))
     dispatcher.include_router(dungeon_router(dungeons, settings.creation_images, groups))
     dispatcher.include_router(
@@ -458,12 +480,27 @@ def get_bot_runtime() -> BotRuntime:
     # História em 6 atos: desligada até ASTERION_STORY_ENABLED=true.
     set_story_enabled(settings.story_enabled)
     story = StoryService(SessionFactory, settings.server_id)
+    set_side_missions_enabled(settings.side_missions_enabled)
+    side = SideMissionService(SessionFactory, settings.server_id)
+    encounters = EncounterService(SessionFactory, settings.server_id)
+    dispatcher.include_router(encounter_router(encounters, road, settings.creation_images))
+    dispatcher.include_router(
+        side_router(
+            side,
+            road,
+            settings.creation_images,
+            story,
+            trainers=(weapon_trainer, armor_trainer),
+            professions=professions,
+        )
+    )
     dispatcher.include_router(story_router(
             story,
             road,
             settings.creation_images,
             dungeons,
             ContractService(SessionFactory, settings.server_id, road),
+            side,
         ))
     dispatcher.include_router(pvpve_router(road, settings.creation_images))
     dispatcher.include_router(
@@ -489,6 +526,12 @@ def get_bot_runtime() -> BotRuntime:
             guilds=guilds,
             story=story,
             starter=starter,
+            side=side,
+            finds=(
+                SideFind(side),
+                ContractFind(ContractService(SessionFactory, settings.server_id, road)),
+                EncounterFind(encounters),
+            ),
         )
     )
     dispatcher.include_router(

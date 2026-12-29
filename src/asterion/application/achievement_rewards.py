@@ -40,9 +40,11 @@ def _source_id(character_id: UUID, achievement_id: str) -> str:
 async def grant_altos_cosmetic(
     session: AsyncSession, character_id: UUID, achievement_id: str
 ) -> None:
-    """Concede o cosmético ligado a um Feito dos Altos Cinéreos (idempotente)."""
+    """Concede o cosmético ligado a um Feito dos Altos ou dos Confins (idempotente)."""
     cosmetic = COSMETIC_BY_ACHIEVEMENT.get(achievement_id)
-    if cosmetic is None or not achievement_id.startswith("achievement.altos."):
+    if cosmetic is None or not achievement_id.startswith(
+        ("achievement.altos.", "achievement.confins.")
+    ):
         return
     await session.execute(
         pg_insert(CharacterCosmetic)

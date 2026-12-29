@@ -11,18 +11,18 @@ from sqlalchemy import func, select
 
 from asterion.application.flagelos import (
     CONSUMABLE_FAMILIES,
-    CONSUMABLE_LIMIT_PER_FIGHT,
     CombatScreen,
     FlageloError,
     FlageloService,
     _metrics,
 )
-from asterion.bot.flagelo_ui import error_text, render_combat, render_consumables
+from asterion.bot.flagelo_ui import render_combat, render_consumables
 from asterion.domain import consumables as cons
 from asterion.domain import flagelos as fl
 from asterion.domain import veu_combat as vc
 from asterion.domain.veu_bestiary import ActionKind, VeuAction
 from asterion.infrastructure.db.models import (
+    Character,
     ConsumableStack,
     FlageloAction,
     FlageloEvent,
@@ -30,6 +30,7 @@ from asterion.infrastructure.db.models import (
     FlageloRound,
 )
 from tests.flagelo_open_round import open_or_current
+from tests.helpers.belt import OWNED, belted
 from tests.test_flagelos_service import SERVER, T0, _characters, _spawn
 
 HEAL = "consumable.heal"
@@ -45,8 +46,9 @@ WARDING = "consumable.warding.nareth.iii"
 
 async def _give(database, character_id, item_id=HEAL, quantity=3):
     async with database[1].begin() as session:
+        (await session.get(Character, character_id)).belt_configured = True
         session.add(
-            ConsumableStack(character_id=character_id, consumable_id=item_id, quantity=quantity)
+            belted(character_id, item_id, min(quantity, 3), max(0, quantity - 3))
         )
 
 
@@ -54,7 +56,7 @@ async def _quantity(database, character_id, item_id=HEAL) -> int:
     async with database[1]() as session:
         return int(
             await session.scalar(
-                select(ConsumableStack.quantity).where(
+                select(OWNED).where(
                     ConsumableStack.character_id == character_id,
                     ConsumableStack.consumable_id == item_id,
                 )
@@ -302,8 +304,7 @@ async def _use_in_round(database, service, a, b, b_id, item_id):
     return round_
 
 
-async def test_limit_is_three_per_fight_and_the_fourth_is_refused_without_consuming(database):
-    assert CONSUMABLE_LIMIT_PER_FIGHT == 3
+async def test_the_belt_is_the_limit_and_the_bag_is_out_of_reach(database):
     service, (a, a_id), (b, b_id) = await _setup(database)
     await _give(database, a_id, PROTECTION, 4)
     for round_index in range(1, 8):
@@ -317,8 +318,7 @@ async def test_limit_is_three_per_fight_and_the_fourth_is_refused_without_consum
                 await service.register_action(
                     a, round_.round_number, "consumable", target_ref=PROTECTION, now=T0
                 )
-            assert error.value.code == "consumable_limit"
-            assert "3" in error_text("consumable_limit")
+            assert error.value.code == "no_consumable"
         else:
             round_ = await _open(database, service, b_id)
             await service.register_action(a, round_.round_number, "defend", now=T0)
@@ -346,7 +346,9 @@ async def test_leaving_and_reentering_starts_a_new_fight_with_a_fresh_count(data
             await service.register_action(a, round_.round_number, "defend", now=T0)
             await service.register_action(b, round_.round_number, "attack", now=T0)
     assert await _quantity(database, a_id, PROTECTION) == 2
-    # Sai e reentra (depois da espera): a luta nova começa do zero.
+    # Sai e reentra (depois da espera): a luta nova começa com o cinto cheio de novo.
+    async with database[1].begin() as session:
+        (await session.get(Character, a_id)).level = 60  # o Preparado exige nível 11
     await service.leave(a, now=T0)
     later = T0 + fl.REENTRY_DELAY
     # O job fecha a rodada que venceu durante a espera.
@@ -521,7 +523,7 @@ def test_combat_screen_offers_consumables_and_the_picker_lists_items():
     ]
     # Título, quantidade e a descrição de uma linha (como no Desbravar).
     assert "Escolha o Consumível" in picker.text
-    assert "📦 <b>Quantidade</b> · <code>3</code>" in picker.text
+    assert "🎒 <b>Cinto</b> · <code>3</code>" in picker.text
     assert "❤️ Recupera 22% do HP Máximo" in picker.text
     assert "Nenhum" not in picker.text
     assert "não tem" in render_consumables([], 7).text

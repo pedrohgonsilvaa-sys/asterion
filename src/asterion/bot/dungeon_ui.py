@@ -32,6 +32,7 @@ from asterion.bot.ui_format import (
     blocks,
     button,
     column,
+    fallen_xp_notice,
     mono,
     narrative,
     reward_html,
@@ -47,8 +48,10 @@ from asterion.domain.story_lair import (
     ARCONTE_LAIR_ID,
     BERCO_LAIR_ID,
     CAMARA_LAIR_ID,
+    COLOSSO_LAIR_ID,
     LAIR_ACT,
     MATRIZ_LAIR_ID,
+    REGENCIA_LAIR_ID,
     is_lair,
 )
 
@@ -76,7 +79,14 @@ FAMILY_KEYS = {
     "dungeon.confins.camara_contradicoes": "v",
 }
 # Covis da história: fora da lista de Masmorras.
-LAIR_KEYS = {CAMARA_LAIR_ID: "1", BERCO_LAIR_ID: "2", ARCONTE_LAIR_ID: "3", MATRIZ_LAIR_ID: "4"}
+LAIR_KEYS = {
+    CAMARA_LAIR_ID: "1",
+    BERCO_LAIR_ID: "2",
+    ARCONTE_LAIR_ID: "3",
+    MATRIZ_LAIR_ID: "4",
+    COLOSSO_LAIR_ID: "5",
+    REGENCIA_LAIR_ID: "6",
+}
 FAMILY_BY_KEY = {key: family for family, key in (FAMILY_KEYS | LAIR_KEYS).items()}
 FAMILY_CALLBACKS = {family: f"dungeon:m:{key}" for family, key in FAMILY_KEYS.items()}
 FAMILY_EMOJI = {"dungeon.tdo.cripta_ocaso": "⛓️", "dungeon.tdo.galerias_vigia": "🏛️"}
@@ -210,6 +220,7 @@ FIRST_CLEAR_FEATS = {
 }
 EXIT_LABEL = "🚪 Sair da Masmorra"
 ABANDON_LABEL = "🚪 Abandonar"
+FLEE_LABEL = "🏃 Fugir"  # no meio da luta, Abandonar vira Fugir (penalidade de morte §6.3)
 # Tela do abandono voluntário (só o jogador que confirmou; a derrota tem texto próprio).
 ABANDONED_TITLE = "🚪 <b>Masmorra Abandonada</b>"
 ABANDONED_TEXT = {
@@ -244,7 +255,14 @@ def _main_menu() -> list[InlineKeyboardButton]:
     return [button(MAIN_MENU_LABEL, MAIN_MENU_CALLBACK)]
 
 
-LAIR_EMOJI = {CAMARA_LAIR_ID: "🚪", BERCO_LAIR_ID: "🌳", ARCONTE_LAIR_ID: "🧭", MATRIZ_LAIR_ID: "⚙️"}
+LAIR_EMOJI = {
+    CAMARA_LAIR_ID: "🚪",
+    BERCO_LAIR_ID: "🌳",
+    ARCONTE_LAIR_ID: "🧭",
+    MATRIZ_LAIR_ID: "⚙️",
+    COLOSSO_LAIR_ID: "🏔️",
+    REGENCIA_LAIR_ID: "⌛",
+}
 
 
 def _emoji(family_id: str) -> str:
@@ -298,13 +316,14 @@ def _reward(line: str, view: DungeonView) -> str:
         shown = pluralize_item(family.core_name, count)
         return f"{material_emoji(family.core_name)} {mono(f'{quantity} {shown}')}"
     if line.startswith("🛡️ "):
-        # "🛡️ Nome · Raridade · Nv.N" -> "🟣 `1 Nome`": emoji da raridade, quantidade e nome;
-        # o nível do item não aparece (decisão do autor 2026-12-15).
+        # "🛡️ Nome · Raridade · Nv.N" -> "🟣 `1 Nome` · Nv.N": emoji da raridade, quantidade, nome
+        # e nível (decisão do autor 2026-12-28, no lugar da de 2026-12-15).
         from asterion.bot.item_lines import RARITY_EMOJI
 
         name, *rest = line.removeprefix("🛡️ ").split(" · ")
         rarity = rest[0] if rest else ""
-        return f"{RARITY_EMOJI.get(rarity, '🛡️')} {mono(f'1 {name}')}"
+        level = f" · {rest[1]}" if len(rest) > 1 else ""
+        return f"{RARITY_EMOJI.get(rarity, '🛡️')} {mono(f'1 {name}')}{level}"
     if line.startswith("📜 Receita · "):
         name = line.removeprefix("📜 Receita · ").removesuffix(" · Revelada")
         return f"📜 {mono(f'1 Receita · {name}')}"
@@ -452,7 +471,7 @@ def _story(view: DungeonView, key: str) -> str:
 
 def _closed(view: DungeonView, title: str, key: str) -> Screen:
     return Screen(
-        blocks(title, _story(view, key)),
+        blocks(title, _story(view, key), fallen_xp_notice(view.fallen_xp, view.dungeon_name)),
         "dungeon_crypt",
         _kb([button(EXIT_LABEL, "dungeon:known")], _main_menu()),
         "HTML",
@@ -481,7 +500,7 @@ def _family_back(family_id: str) -> list[InlineKeyboardButton]:
 
 def _lair_closed(view: DungeonView, title: str, key: str) -> Screen:
     return Screen(
-        blocks(title, _story(view, key)),
+        blocks(title, _story(view, key), fallen_xp_notice(view.fallen_xp, view.dungeon_name)),
         "dungeon_crypt",
         _kb(back(_lair_entry(view.family_id)), _main_menu()),
         "HTML",
@@ -605,7 +624,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
             and view.member_status == "active"
             and run
         ):
-            abandon_row = [button(ABANDON_LABEL, f"dungeon:confirm:{run}")]
+            abandon_row = [button(FLEE_LABEL, f"dungeon:confirm:{run}")]
             rows = [*(screen.keyboard.inline_keyboard if screen.keyboard else []), abandon_row]
             screen = replace(screen, keyboard=InlineKeyboardMarkup(inline_keyboard=rows))
         return screen

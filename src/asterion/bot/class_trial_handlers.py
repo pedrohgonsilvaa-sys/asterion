@@ -21,7 +21,6 @@ from asterion.bot.combat_ui import (
     class_trial_target_ids,
 )
 from asterion.bot.creation_handlers import present
-from asterion.domain.consumables import ConsumableFamily
 from asterion.domain.consumables import definition as consumable_definition
 
 
@@ -290,7 +289,7 @@ def class_trial_router(
             elif step in {"i", "t"} and item is not None and options:
                 if (
                     step == "i"
-                    and item.family == ConsumableFamily.DISPELLER
+                    and item.targets_enemy
                     and len(targets) > 1
                 ):
                     fields["consumable_screen"] = "targets"

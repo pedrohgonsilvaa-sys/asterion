@@ -18,8 +18,7 @@ from asterion.bot.road_ui import render_road
 from asterion.bot.story_handlers import story_router
 from asterion.bot.world_handlers import world_router
 from asterion.domain.regional_equipment import (
-    regional_armor_templates,
-    regional_jewel_templates,
+    MISSION_TEMPLATES,
 )
 from asterion.domain.story_rewards import usable_weapons
 from asterion.domain.weapon_proficiency import ProficiencyFamily
@@ -173,14 +172,16 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
     assert "Alda, a Guardiã" in shown[-1].text
     await tap("🌇 Câmara do Poente")
     text = await tap("✅ Concluir Missão")
-    assert "Três coisas esperam" in text and text.count("🟣") == 3 and "XP" not in text
+    assert "Três coisas esperam" in text and "🟣" not in text and "XP" not in text
     weapon, armor, jewel, menu = labels()
     # Só espadas (a proficiência dele) e armadura pesada (a classe de armadura dele).
-    swords = usable_weapons("tdo", "sentinela", frozenset({ProficiencyFamily.SWORDS}))
+    swords = usable_weapons("vigia", "sentinela", frozenset({ProficiencyFamily.SWORDS}))
     assert weapon.removeprefix("⚔️ ") in {template.display_name for template in swords}
-    heavy = {t.display_name for t in regional_armor_templates("tdo") if t.armor_class == "pesada"}
+    heavy = {t.display_name for t in MISSION_TEMPLATES["vigia"]
+             if getattr(t, "armor_class", None) == "pesada"}
     assert armor.removeprefix("🛡️ ") in heavy
-    jewels = {t.display_name for t in regional_jewel_templates("tdo") if t.slot == "Acessório"}
+    jewels = {t.display_name for t in MISSION_TEMPLATES["vigia"]
+              if getattr(t, "slot", None) == "Acessório"}
     assert jewel.removeprefix("💍 ") in jewels
     assert menu == "🏠 Menu Principal"
     detail = await tap(armor)

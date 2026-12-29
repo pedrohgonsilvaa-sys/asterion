@@ -22,6 +22,7 @@ from asterion.domain.equipment_modifications import (
 from asterion.domain.professions import (
     RECIPE_BY_ID,
     RECIPE_DEFINITIONS,
+    is_mastery,
     recipe_crown_cost,
 )
 from asterion.domain.regional_equipment import regional_template
@@ -298,19 +299,21 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
         "ATQ": ("0.45%", "0.65%", "0.80%"),
         "DEF": ("0.80%", "1.10%", "1.40%"),
         "AGI": ("0.80%", "1.10%", "1.40%"),
-        "PER": ("0.50 p.p.", "0.50 p.p.", "0.75 p.p."),
-        "CRIT": ("0.50 p.p.", "0.50 p.p.", "0.75 p.p."),
-        "Esquiva": ("0.25 p.p.", "0.50 p.p.", "0.50 p.p."),
-        "Bloqueio": ("0.50 p.p.", "0.50 p.p.", "0.75 p.p."),
+        "PER": ("0.80 p.p.", "1.20 p.p.", "1.60 p.p."),
+        "CRIT": ("0.80 p.p.", "1.20 p.p.", "1.60 p.p."),
+        "Esquiva": ("0.20 p.p.", "0.30 p.p.", "0.40 p.p."),
+        "Bloqueio": ("0.80 p.p.", "1.20 p.p.", "1.60 p.p."),
     }
     assert {family: RUNE_FAMILIES[family][0] for family in rune_attributes} == rune_attributes
     assert len(
         [
             recipe
             for recipe in RECIPE_DEFINITIONS
-            if recipe.grade == 4 and recipe.output_kind == "rune"
+            if recipe.grade == 4
+            and recipe.output_kind == "rune"
+            and not is_mastery(recipe)
         ]
-    ) == 16
+    ) == 40
     rune_slugs = {
         "Dique": "dike",
         "Contenção": "containment",
@@ -328,7 +331,7 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
         ) == rune_power[stat]
         for rarity, level, essences, metal, catalysts, fragments, crowns in (
             ("Rara", 5, 4, 2, 0, 2, 21),
-            ("Épica", 10, 7, 3, 1, 4, 42),
+            ("Épica", 12, 7, 3, 1, 4, 42),
         ):
             rarity_id = "rara" if rarity == "Rara" else "epica"
             recipe = RECIPE_BY_ID[
@@ -366,10 +369,10 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
         "ATQ": ("0.15%", "0.30%", "0.40%"),
         "DEF": ("0.30%", "0.55%", "0.80%"),
         "AGI": ("0.30%", "0.55%", "0.80%"),
-        "PER": ("0.25 p.p.", "0.50 p.p.", "0.50 p.p."),
-        "CRIT": ("0.25 p.p.", "0.50 p.p.", "0.50 p.p."),
-        "Esquiva": ("0.25 p.p.", "0.25 p.p.", "0.50 p.p."),
-        "Bloqueio": ("0.25 p.p.", "0.50 p.p.", "0.50 p.p."),
+        "PER": ("0.40 p.p.", "0.80 p.p.", "1.20 p.p."),
+        "CRIT": ("0.40 p.p.", "0.80 p.p.", "1.20 p.p."),
+        "Esquiva": ("0.20 p.p.", "0.30 p.p.", "0.40 p.p."),
+        "Bloqueio": ("0.40 p.p.", "0.80 p.p.", "1.20 p.p."),
     }
     enchantment_slugs = {
         "Fio do Dique": "dike_wire",
@@ -390,7 +393,7 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
             for recipe in RECIPE_DEFINITIONS
             if recipe.grade == 4 and recipe.output_kind == "enchantment"
         ]
-    ) == 17  # 16 normal recipes plus the direct P24 recipe.
+    ) == 41  # 40 normal recipes plus the direct P24 recipe.
     for family, stat in enchantment_attributes.items():
         assert tuple(
             enchantment_potency_for(family, rarity, 4)
@@ -398,7 +401,7 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
         ) == enchantment_power[stat]
         for rarity, rarity_id, level, essences, metal, catalysts, crowns in (
             ("Raro", "raro", 5, 3, 1, 0, 14),
-            ("Épico", "epico", 10, 5, 2, 1, 28),
+            ("Épico", "epico", 12, 5, 2, 1, 28),
         ):
             recipe = RECIPE_BY_ID[
                 f"recipe.varzeas.artificer.enchantment.{enchantment_slugs[family]}.{rarity_id}"
@@ -418,13 +421,6 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
                 expected_materials["material.varzeas.catalisador_elite_iv"] = catalysts
             assert materials == expected_materials
             assert recipe_crown_cost(recipe, 40) == crowns
-
-    assert not any(
-        recipe.grade == 4
-        and recipe.output_kind in {"rune", "enchantment"}
-        and recipe.rarity == "Lendário"
-        for recipe in RECIPE_DEFINITIONS
-    )
 
 
 def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs():
@@ -488,8 +484,8 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
             },
         ),
         "recipe.varzeas.cisterna.peitoral_fluxo_contido": (
-            ("blacksmith", 10), "Peitoral do Fluxo Contido", "Torso",
-            "equipment", "Épico", 2, 10, True, 70,
+            ("blacksmith", 12), "Peitoral do Fluxo Contido", "Torso",
+            "equipment", "Épico", 2, 12, True, 70,
             {
                 "material.varzeas.ferro_de_salmoura": 14,
                 "material.varzeas.soro_antigo": 6,
@@ -499,8 +495,8 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
             },
         ),
         "recipe.varzeas.matriz.regulacao": (
-            ("artificer", 10), "Regulação da Matriz", "HP",
-            "enchantment", "Épico", None, 10, False, 28,
+            ("artificer", 12), "Regulação da Matriz", "HP",
+            "enchantment", "Épico", None, 12, False, 28,
             {
                 "material.varzeas.soro_antigo": 5,
                 "material.varzeas.ferro_de_salmoura": 2,
@@ -579,7 +575,9 @@ def test_varzeas_closure_catalog_has_all_feats_codex_and_unassigned_cosmetics():
     ]
     assert len(cosmetics) == 7
     assert {item.name: item.cosmetic_type for item in cosmetics} == expected_cosmetics
-    assert all(item.achievement_id is None for item in cosmetics)
+    # 2026-12-28: cada um tem um Feito que o concede (antes não havia como ganhar).
+    assert {item.achievement_id for item in cosmetics} <= expected_feats
+    assert len({item.achievement_id for item in cosmetics}) == 7
     # v1.85: Pedro pediu Origem nestes sete; a região aparece como Origem em vez do texto padrão.
     assert all(item.origin == "Várzeas Carmesins" for item in cosmetics)
 

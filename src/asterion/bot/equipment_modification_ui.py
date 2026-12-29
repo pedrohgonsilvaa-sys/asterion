@@ -11,8 +11,9 @@ from typing import Any
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.bot.creation_ui import Screen
-from asterion.domain.equipment_modifications import displayed_potency
+from asterion.domain.equipment_modifications import rune_attributes
 from asterion.domain.item_names import material_emoji
+from asterion.domain.professions import profession_name
 
 
 def _value(entry: Any, key: str, default: Any = None) -> Any:
@@ -103,6 +104,8 @@ def _reason(preview: Any) -> str:
         "FAVORITE": "🔒 Item Favorito",
         "LOCKED": "🔒 Item Bloqueado",
         "EXTRACT_RUNES": "🔒 Extraia as Runas antes da Desmontagem",
+        "PROFESSION_LEVEL": "🔒 Ofício · Nível insuficiente",
+        "ELEVATION_LIMIT": "🔒 Raridade · Esta peça não pode subir mais",
         "PROFESSION": "🔒 Ofício · Requisito inválido",
     }
     return labels.get(str(reason), f"🔒 {escape(str(reason).replace('_', ' ').capitalize())}")
@@ -136,6 +139,13 @@ ENHANCE_DETAIL_TEXT = (
     "exatamente o nível atual, o próximo nível, o atributo resultante e os recursos que "
     "serão consumidos."
 )
+ELEVATE_TITLE = "🌟 Elevar Raridade"
+ELEVATE_TEXT = (
+    "A peça sobe de raridade e mantém o aprimoramento, as Runas, o Encantamento e os atributos "
+    "que já tem. A operação sempre dá certo."
+)
+MASTERY_TITLE = "🌟 Mestria do Ofício"
+MASTERY_TEXT = "Escolha 1 das 3 passivas para a peça que você fabricou. A escolha é definitiva."
 DISMANTLE_TITLE = "🔧 Desmontar"
 DISMANTLE_TEXT = (
     "O equipamento será destruído permanentemente. Confira os materiais que serão "
@@ -180,8 +190,7 @@ def _forge_item_block(item: Any, *, enhancement: bool = False) -> str:
 
 
 def _effect_text(attribute: str, potency: Any) -> str:
-    shown = displayed_potency(attribute, str(potency))
-    amount = shown.replace(" p.p.", "%").replace(".", ",").strip()
+    amount = str(potency).replace(" p.p.", "%").replace(".", ",").strip()
     return f"+{amount} {attribute}"
 
 
@@ -351,7 +360,14 @@ def render_rune_preview(preview: Any, *, affinity: str) -> Screen:
                     "Raridade",
                     _value(candidate, "rarity", ""),
                 ),
-                _effect_line(rune_attribute(family), _value(candidate, "potency", "")),
+                *(
+                    _effect_line(attribute, potency)
+                    for attribute, potency in zip(
+                        rune_attributes(family, _value(candidate, "grade", None)),
+                        str(_value(candidate, "potency", "")).split(" + "),
+                        strict=False,
+                    )
+                ),
             )
         ),
     ]
@@ -452,6 +468,87 @@ def render_enchantment_preview(preview: Any, *, candidate_index: int) -> Screen:
     else:
         parts.append(_reason(preview))
     rows.append([_button("↩️ Retornar", f"em:e:{item_id}")])
+    return _forge_screen(_html(*parts), rows)
+
+
+def render_elevation(preview: Any) -> Screen:
+    from asterion.bot.item_lines import rarity_emoji
+
+    item, details = preview.item, preview.details
+    parts = [
+        f"<b>{escape(ELEVATE_TITLE)}</b>",
+        f"<i>{escape(ELEVATE_TEXT)}</i>",
+        _forge_item_block(item, enhancement=True),
+    ]
+    if details:
+        target = details["target_rarity"]
+        change = [
+            _field("📈", "Nível", item.item_level),
+            _field(rarity_emoji(target), "Raridade", f"{item.rarity} → {target}"),
+        ]
+        if extra := details["new_secondary"]:
+            change.append(_effect_line(extra["attribute"], extra["value"]))
+        change.append(
+            _field(
+                "🛠️", "Ofício",
+                f"{profession_name(details['profession_id'])} Nv.{details['required_level']}",
+            )
+        )
+        parts.append("\n".join(change))
+        parts.append(
+            "\n".join(
+                [
+                    "🧱 <b>Materiais</b>",
+                    *(
+                        f"{material_emoji(row['name'])} "
+                        f"<code>{escape(row['name'])} {row['owned']}/{row['required']}</code>"
+                        for row in details["ingredients"]
+                    ),
+                    _field("🪙", "Custo", f"{_amount(details['crown_cost'])} Coroas"),
+                ]
+            )
+        )
+    rows = []
+    if preview.available:
+        rows.append(
+            [
+                _button(
+                    "🌟 Elevar",
+                    f"em:vc:{item.item_instance_id.hex}:{_base36(preview.item_version)}:"
+                    f"{_base36(preview.combat_configuration_version)}:{details['token']}",
+                )
+            ]
+        )
+    else:
+        parts.append(_reason(preview))
+    rows.append([_button("↩️ Retornar", "forge:l:v:0")])
+    return _forge_screen(_html(*parts), rows)
+
+
+def render_passive_choice(item: Any, combat_configuration_version: int) -> Screen:
+    from asterion.domain.item_passives import PASSIVE_BY_ID
+
+    token = item.item_instance_id.hex
+    options = [PASSIVE_BY_ID[passive_id] for passive_id in item.passive_options]
+    parts = [
+        f"<b>{escape(MASTERY_TITLE)}</b>",
+        f"<i>{escape(MASTERY_TEXT)}</i>",
+        _forge_item_block(item),
+        *(
+            f"🌟 <b>{escape(option.name)}</b>\n{escape(option.describe(item.rarity))}"
+            for option in options
+        ),
+    ]
+    rows = [
+        [
+            _button(
+                f"🌟 {option.name}",
+                f"em:pc:{token}:{index}:{item.item_version}:{combat_configuration_version}",
+            )
+        ]
+        for index, option in enumerate(options)
+    ]
+    rows.append([_button("↩️ Retornar", f"eq:v:{token}")])
     return _forge_screen(_html(*parts), rows)
 
 

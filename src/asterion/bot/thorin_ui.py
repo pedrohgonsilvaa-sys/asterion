@@ -20,11 +20,13 @@ from asterion.domain.professions import (
     PROFESSION_BY_ID,
     PROFESSION_IDS,
     ProfessionSlot,
+    profession_perks,
     slot_cap,
 )
 
 THORIN_TITLE = "⚔️ <b>Darian, o Veterano</b>"
 THORIN_IMAGE = npc_key("darian veyr")
+CHARACTER_IMAGE = "character"
 RETURN = "↩️ Retornar"
 MENU = "🏠 Menu Principal"
 MENU_CALLBACK = "menu:back"
@@ -61,10 +63,16 @@ def _line(text: str) -> str:
     return f"<i>{escape(text)}</i>"
 
 
-def _screen(title: str, texts: tuple[str, ...], rows, extra: tuple[str, ...] = ()) -> Screen:
+def _screen(
+    title: str,
+    texts: tuple[str, ...],
+    rows,
+    extra: tuple[str, ...] = (),
+    image: str = THORIN_IMAGE,
+) -> Screen:
     blocks = [title, *(_line(text) for text in texts), *extra]
     keyboard = InlineKeyboardMarkup(inline_keyboard=rows)
-    return Screen("\n\n".join(blocks), THORIN_IMAGE, keyboard, parse_mode="HTML")
+    return Screen("\n\n".join(blocks), image, keyboard, parse_mode="HTML")
 
 
 def _back(callback: str) -> list[InlineKeyboardButton]:
@@ -247,72 +255,33 @@ INTRO_TEXTS = (
 
 # Seção 2: primeira entrada em Ofícios (lista dos cinco).
 CHOOSE_TEXTS = (
-    "Darian caminha lentamente pela oficina, passando os dedos pelas ferramentas. O som distante "
-    "de metal sendo trabalhado se mistura ao cheiro de couro, óleo e ervas que permanece no ar.",
-    "— Há muitas formas de trabalhar em Asterion. Alguns transformam metal em armas e armaduras. "
-    "Outros trabalham com runas, misturas, couro ou pedras preciosas.",
-    "Ele para diante das bancadas e observa cada uma delas antes de voltar os olhos para você.",
-    "— Cada Ofício exige um tipo diferente de conhecimento. Com o tempo, suas mãos aprendem "
-    "aquilo que sua escolha determinar. Comece pelo caminho que pretende dominar como principal; "
-    "depois, poderá aprender uma segunda especialidade para acompanhar sua jornada.",
+    "Darian caminha pela oficina, passando os dedos pelas ferramentas.",
+    "— Há muitas formas de trabalhar em Asterion: metal, runas, misturas, couro ou pedras "
+    "preciosas.",
+    "Ele para diante das bancadas antes de voltar os olhos para você.",
+    "— Comece pelo caminho que pretende dominar como principal. Depois, escolha uma "
+    "segunda especialidade para acompanhar sua jornada.",
 )
 
 # Seção 8: seleção do Secundário (sem o Principal).
 SECONDARY_CHOICE_TEXTS = (
-    "Darian observa sua escolha antes de voltar os olhos para as demais bancadas. Há um breve "
-    "silêncio enquanto ele considera o caminho que você acabou de assumir.",
-    "— Esse será o caminho principal que você vai aprender e desenvolver ao longo da jornada.",
-    "Ele então aponta para as outras ferramentas espalhadas pela oficina e começa a caminhar "
-    "entre elas.",
-    "— Mas isso não significa que suas mãos precisem se limitar a uma única especialidade. Você "
-    "pode aprender um segundo Ofício para acompanhar sua jornada, complementar aquilo que já sabe "
-    "e abrir possibilidades que o caminho principal sozinho não alcançaria.",
-    "Darian para diante de você e olha novamente para as bancadas.",
-    "— Mas não confunda uma segunda especialidade com domínio. Ninguém se torna mestre em tudo. "
-    "O principal será aquilo que você terá mais tempo para aperfeiçoar; o secundário estará ao "
-    "seu lado como uma segunda ferramenta.",
+    "Darian observa sua escolha e aponta para as outras bancadas.",
+    "— Esse será seu caminho principal. Mas suas mãos podem aprender um segundo Ofício, "
+    "para complementar o que o primeiro não alcança.",
+    "— Só não confunda com domínio. O principal é o que você terá mais tempo para "
+    "aperfeiçoar; o secundário é uma segunda ferramenta.",
 )
 
 # Seção 10: resumo antes da confirmação (falas com os nomes escolhidos).
 SUMMARY_TEXTS = (
-    "Darian observa suas escolhas por alguns instantes. Depois, olha primeiro para uma bancada e "
-    "em seguida para a outra, como se já conseguisse imaginar o trabalho que aquelas duas "
-    "especialidades poderiam produzir juntas.",
+    "Darian olha para uma bancada, depois para a outra.",
     "— Então… {primary} como principal e {secondary} como secundário.",
-    "Ele faz um pequeno aceno, satisfeito com a combinação.",
-    "— Boas escolhas. {primary} vai dar às suas mãos um caminho para dominar, e {secondary} pode "
-    "acompanhar essa jornada com aquilo que você precisar preparar antes de enfrentar a estrada.",
-    "Darian volta os olhos para você e deixa a decisão repousar por alguns segundos.",
-    "— Um será o caminho que você terá mais tempo para dominar. O outro estará ao seu lado para "
-    "complementar aquilo que aprender.",
-    "Ele finalmente estende a mão em direção às duas bancadas, como quem encerra a escolha.",
-    "— Se é esse o caminho que deseja seguir, então podemos começar.",
+    "— Boas escolhas. {primary} dá às suas mãos um caminho para dominar; {secondary} "
+    "acompanha a jornada.",
+    "Ele estende a mão em direção às duas bancadas.",
+    "— Se é esse o caminho, podemos começar.",
 )
 
-# Trocar Ofícios e Alterar (molde aprovado de Darian).
-# Fase C2 (moldes aprovados 2026-12-04): falas sem termos de jogo; o risco vira aviso ⚠️.
-CHANGE_ROOT_TEXTS = (
-    "Darian afasta as ferramentas de uma das bancadas e limpa o tampo com a manga, abrindo "
-    "espaço.",
-    "— Toda mão pode mudar de rumo. Mas o que se aprende na bancada principal não cabe inteiro "
-    "na outra. Pense no que quer dominar, e no que aceita deixar pela metade.",
-)
-REPLACE_PRIMARY_TEXTS = (
-    "Darian percorre as bancadas com o olhar, uma por uma, e para diante de você.",
-    "— Então quer outro ofício à frente de todos. Diga qual deles vai ocupar suas mãos de "
-    "verdade daqui em diante.",
-)
-REPLACE_SECONDARY_TEXTS = (
-    "Darian bate os dedos na bancada menor, a que fica ao lado da principal.",
-    "— Uma segunda arte, para quando a primeira não bastar. Escolha qual vai ficar ao alcance "
-    "da mão.",
-)
-HUB_TEXTS = (
-    "Darian não para o martelo quando você entra. Termina o golpe, confere a peça contra a luz "
-    "do braseiro e só então a deixa esfriar na bancada.",
-    "— Mãos que já aprenderam um ofício nunca mais ficam paradas. Escolha em que bancada vai "
-    "trabalhar hoje.",
-)
 # Tela de cada Ofício: narração curta (1 base; as 3 variantes entram na Fase D).
 WORKBENCH_TEXT = {
     "blacksmith": "O metal espera na bigorna, ainda escuro. O fole sopra, a brasa responde, e o "
@@ -326,7 +295,7 @@ WORKBENCH_TEXT = {
     "jeweler": "A pedra gira entre a pinça e a luz até mostrar o defeito escondido. Um corte "
     "errado e ela vira pó; um corte certo e ela guarda a luz para sempre.",
 }
-# Ferreiro e Curteiro trabalham na Forja; os demais usam o retrato de Darian.
+# Ferreiro e Curteiro trabalham na Forja; os demais usam o retrato do jogador.
 FORGE_IMAGE = "menu.forja"
 FORGE_PROFESSIONS = frozenset({"blacksmith", "leatherworker"})
 SECONDARY_CAP_WARNING = (
@@ -351,7 +320,7 @@ def slot_options(view: ProfessionHomeView, slot: str) -> tuple[str, ...]:
 
 def render_profession_home(view: ProfessionHomeView) -> Screen:
     if view.configured and view.primary is not None and view.secondary is not None:
-        return render_thorin_hub(view.primary, view.secondary)
+        return render_professions_hub(view.primary, view.secondary)
     return render_thorin_intro()
 
 
@@ -386,9 +355,9 @@ def render_primary_detail(primary_index: int) -> Screen:
 
 def render_choose_secondary(primary_index: int) -> Screen:
     options = tuple(item for index, item in enumerate(PROFESSION_IDS) if index != primary_index)
-    rows = _grid(
-        [_button(_label(item), f"prof:is:{primary_index}:{_index(item)}") for item in options]
-    )
+    rows = [
+        [_button(_label(item), f"prof:is:{primary_index}:{_index(item)}")] for item in options
+    ]
     rows.append([_button("↩️ Voltar", f"prof:ip:{primary_index}")])
     return _screen(OFICIOS_TITLE, SECONDARY_CHOICE_TEXTS, rows)
 
@@ -420,11 +389,11 @@ def render_confirm_initial(primary_index: int, secondary_index: int) -> Screen:
     return _screen(OFICIOS_TITLE, texts, rows)
 
 
-# --- Darian com Ofícios ----------------------------------------------------------------------
+# --- Ofícios já escolhidos (menu Personagem, sem NPC) -----------------------------------------
 
 
-def render_thorin_hub(primary: ProfessionProgress, secondary: ProfessionProgress) -> Screen:
-    """Tela de Darian para quem já possui os dois Ofícios (molde aprovado)."""
+def render_professions_hub(primary: ProfessionProgress, secondary: ProfessionProgress) -> Screen:
+    """Ofícios no menu Personagem: retrato do jogador, sem Darian (decisão 2026-12-26)."""
     # Um botão por linha, do Ofício Principal ao Secundário (decisão do autor 2026-12-11).
     rows = [
         [_button(_label(primary.profession_id), f"prof:own:{_index(primary.profession_id)}")],
@@ -433,7 +402,7 @@ def render_thorin_hub(primary: ProfessionProgress, secondary: ProfessionProgress
         _back(HUB_EXIT_CALLBACK),
         _menu(),
     ]
-    return _screen(THORIN_TITLE, HUB_TEXTS, rows)
+    return _screen(OFICIOS_TITLE, (), rows, image=CHARACTER_IMAGE)
 
 
 def _progress_lines(progress: ProfessionProgress) -> str:
@@ -446,6 +415,17 @@ def _progress_lines(progress: ProfessionProgress) -> str:
     return "\n".join(
         (field("📈", "Nível", f"Nv. {progress.level}"), field("✨", "XP", xp), filled)
     )
+
+
+def _perk_lines(progress: ProfessionProgress, *, primary: bool) -> tuple[str, ...]:
+    """Vantagens do Ofício Principal, do nível 16 ao 30: as que já valem e as que faltam."""
+    if not primary:
+        return ()
+    rows = [
+        f"{'✅' if progress.level >= level else '🔒'} <b>Nv. {level}</b> · {escape(text)}"
+        for level, text in profession_perks(progress.profession_id)
+    ]
+    return ("🏅 <b>Vantagens do Ofício</b>\n" + "\n".join(rows),)
 
 
 def render_owned_detail(progress: ProfessionProgress, *, primary: bool) -> Screen:
@@ -465,9 +445,10 @@ def render_owned_detail(progress: ProfessionProgress, *, primary: bool) -> Scree
             f"{item.emoji} <b>{escape(item.name)}</b>",
             _line(WORKBENCH_TEXT[profession_id]),
             _progress_lines(progress),
+            *_perk_lines(progress, primary=primary),
         )
     )
-    image = FORGE_IMAGE if profession_id in FORGE_PROFESSIONS else THORIN_IMAGE
+    image = FORGE_IMAGE if profession_id in FORGE_PROFESSIONS else CHARACTER_IMAGE
     return Screen(text, image, InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
 
 
@@ -487,19 +468,20 @@ def render_change_root(primary: ProfessionProgress, secondary: ProfessionProgres
         _back("prof:root"),
         _menu(),
     ]
-    return _screen("🔄 <b>Trocar Ofícios</b>", CHANGE_ROOT_TEXTS, rows, extra=extra)
+    return _screen(
+        "🔄 <b>Trocar Ofícios</b>", (), rows, extra=extra, image=CHARACTER_IMAGE
+    )
 
 
 def render_replace_profession(slot: str, options: tuple[str, ...]) -> Screen:
     code = "p" if slot == ProfessionSlot.PRIMARY.value else "s"
-    texts = REPLACE_PRIMARY_TEXTS if code == "p" else REPLACE_SECONDARY_TEXTS
     title = "🔄 <b>Alterar Principal</b>" if code == "p" else "🔄 <b>Alterar Secundário</b>"
     rows = _grid(
         [_button(_label(item), f"prof:replace:{code}:{_index(item)}") for item in options]
     )
     rows.append(_back("prof:change"))
     rows.append(_menu())
-    return _screen(title, texts, rows)
+    return _screen(title, (), rows, image=CHARACTER_IMAGE)
 
 
 def render_change_preview(view: ProfessionChangePreview) -> Screen:
@@ -516,11 +498,6 @@ def _render_replace_preview(view: ProfessionChangePreview) -> Screen:
     assert current is not None
     old = PROFESSION_BY_ID[current.profession_id]
     new = PROFESSION_BY_ID[view.profession_id]
-    texts = (
-        "Darian passa o dedo pela ferramenta do ofício antigo, como quem se despede de uma velha "
-        "conhecida.",
-        "— Largar um ofício é largar o que suas mãos sabiam dele. Tem certeza?",
-    )
     details = "\n".join(
         (
             field(old.emoji, "Ofício Atual", f"{old.name} · Nv. {current.level}"),
@@ -535,7 +512,7 @@ def _render_replace_preview(view: ProfessionChangePreview) -> Screen:
         _back(f"prof:slot:{code}"),
         _menu(),
     ]
-    return _screen("🔄 <b>Confirmar Troca</b>", texts, rows, extra=extra)
+    return _screen("🔄 <b>Confirmar Troca</b>", (), rows, extra=extra, image=CHARACTER_IMAGE)
 
 
 def _render_swap_preview(view: ProfessionChangePreview) -> Screen:
@@ -544,11 +521,6 @@ def _render_swap_preview(view: ProfessionChangePreview) -> Screen:
     secondary = PROFESSION_BY_ID[view.secondary.profession_id]
     secondary_cap = slot_cap(ProfessionSlot.SECONDARY)
     demoted_level = min(view.primary.level, secondary_cap)
-    texts = (
-        "Darian troca as duas bancadas de lugar com um empurrão firme, e as ferramentas "
-        "tilintam.",
-        "— O que estava à frente vai para o lado, e o que estava ao lado vem para a frente.",
-    )
     details = "\n".join(
         (
             field(secondary.emoji, secondary.name, f"Nv. {view.secondary.level} → Principal"),
@@ -566,4 +538,4 @@ def _render_swap_preview(view: ProfessionChangePreview) -> Screen:
         _back("prof:change"),
         _menu(),
     ]
-    return _screen("🔄 <b>Trocar Posições</b>", texts, rows, extra=extra)
+    return _screen("🔄 <b>Trocar Posições</b>", (), rows, extra=extra, image=CHARACTER_IMAGE)

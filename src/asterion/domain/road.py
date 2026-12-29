@@ -1860,7 +1860,7 @@ EQUIPMENT_CATALOG = (
     ("Relicário de Cinzas", "Artefato", None),
 )
 # Explicit per-template Nv.60 cores. Baseline v2.0 (escala FINAL §2.5): Escudo HP16 DEF6.
-TEMPLATE_CORE60 = {"weapon.type.base.escudo": {"HP": 16, "DEF": 6}}
+SHIELD_CORE60 = {"HP": 16, "DEF": 6}
 RARITY_SECONDARIES = {"Comum": 0, "Raro": 1, "Épico": 2, "Lendário": 3, "Mítico": 4}
 RUNE_FAMILIES = (("Brasa", "ATQ"), ("Pedra", "DEF"), ("Caminhante", "AGI"), ("Fresta", "PER"), ("Presságio", "CRIT"), ("Persistência", "HP"), ("Desvio", "Esquiva"), ("Guarda", "Bloqueio"))
 # Baseline v2.0 (escala FINAL §2.5): Núcleo(slot, n) = ceil(Núcleo60 × G(n)) por linha.
@@ -1870,7 +1870,10 @@ CORE60 = {"Principal": {"ATQ": 16}, "Secundária": {"ATQ": 6, "DEF": 4}, "2H": {
 def equipment_core(slot: str, level: int, weapon_type_id: str | None = None) -> dict[str, int]:
     """Núcleo da peça no nível: ceil por linha (escala FINAL §1.3 e §2.5)."""
     g = growth(level)
-    core60 = TEMPLATE_CORE60.get(weapon_type_id or "", CORE60[slot])
+    # Vale para todo Escudo, também os dos Flagelos, que têm tipo de arma próprio.
+    definition = weapon_definition(weapon_type_id) if weapon_type_id else None
+    shield = definition is not None and definition.weapon_form == "weapon.form.shield"
+    core60 = SHIELD_CORE60 if shield else CORE60[slot]
     return {attribute: ceil_int(D(value) * g) for attribute, value in core60.items()}
 
 def _stable_draw(seed: str, purpose: str, modulo: int) -> int:
@@ -4498,6 +4501,8 @@ def create_player_versus_player_combat(
                 character_class=member.character_class,
                 selected_path=equipment.selected_path,
                 talent_ids=talent_ids,
+                mission_effects=equipment.mission_effects,
+                passives=equipment.passives,
                 side=side,
                 takes_turn=member.active,
                 defeat_on_zero=False,
@@ -4519,7 +4524,6 @@ def create_player_versus_player_combat(
             party_mode=True,
             pvp_mode=True,
             manual_sides=("player", "enemy"),
-            external_consumables_allowed=False,
         )
     )
 
@@ -4755,6 +4759,8 @@ def create_creature_party_combat(
                 character_class=member.character_class,
                 selected_path=member_equipment.selected_path,
                 talent_ids=tuple(talent_id for _, talent_id in member_equipment.talent_choices),
+                mission_effects=member_equipment.mission_effects,
+                passives=member_equipment.passives,
                 side="player",
                 takes_turn=member.active,
                 defeat_on_zero=False,
@@ -4765,6 +4771,8 @@ def create_creature_party_combat(
             "player", name, player_level, player_stats, hp, race, character_class,
             selected_path=(equipment.selected_path if equipment is not None else None),
             talent_ids=talent_ids,
+            mission_effects=equipment.mission_effects if equipment is not None else (),
+            passives=equipment.passives if equipment is not None else {},
         )
     ai_cycles: dict[str, tuple[str, ...]] = {}
     ai_positions: dict[str, int] = {}
@@ -4786,7 +4794,14 @@ def create_creature_party_combat(
         if specification.rarity:
             scales = (*scales, RARITY_STATS[specification.rarity])
         if dungeon_size is not None and not specification.passive:
-            scales = (*scales, dungeon_scale(dungeon_size, boss=creature.category == "boss"))
+            scales = (
+                *scales,
+                dungeon_scale(
+                    dungeon_size,
+                    boss=creature.category == "boss",
+                    level=specification.level,
+                ),
+            )
         if field and _roams(creature):
             scales = (
                 *scales, StatMultipliers(field_hp_factor(specification.level), D(1), D(1), D(1))
@@ -4818,6 +4833,7 @@ def create_creature_party_combat(
             defeat_on_zero=specification.defeat_on_zero,
             required_for_victory=specification.required_for_victory,
             damage_taken_modifiers=dict(creature.damage_taken_modifiers),
+            boss=creature.category == "boss",
         )
         ai_cycles[specification.fighter_key] = cycle
         ai_positions[specification.fighter_key] = 0

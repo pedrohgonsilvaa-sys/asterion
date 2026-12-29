@@ -14,7 +14,10 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application import scene_fights
+from asterion.application import side_missions as _side_missions  # noqa: F401 (dono de cena)
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import refill_belts
 from asterion.application.bestiary import BESTIARY_STAGE_LABELS, BestiaryRecorder
 from asterion.application.chronicle_activities import desbravar_offer, settle_desbravar
 from asterion.application.combat_configuration_guard import (
@@ -24,13 +27,19 @@ from asterion.application.combat_configuration_guard import (
 from asterion.application.combat_names import combat_display_name
 from asterion.application.contracts import (
     count_defeated,
+    rastro_targets,
     record_hunt_victory,
-    tracked_creatures,
 )
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
+)
+from asterion.application.fallen_xp import (
+    SCOPE_REGION,
+    apply_pve_death,
+    fallen_from,
+    recover_fallen_xp,
 )
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.guild_works import character_work_levels
@@ -41,8 +50,8 @@ from asterion.application.inventory_capacity import (
 )
 from asterion.application.knowledge_catalog import CREATURE_PRESENTATION
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.story import advance_after_fight
-from asterion.application.story import fight_screen as story_fight_screen
+from asterion.application.recipe_items import grant_recipe_item
+from asterion.application.scene_fights import SceneFight
 from asterion.application.ttk_telemetry import (
     SOURCE_HUNT_MANUAL,
     record_abandoned_hunt,
@@ -62,12 +71,12 @@ from asterion.domain.combat import (
     use_combat_consumable,
 )
 from asterion.domain.consumables import (
-    ENCOUNTER_CONSUMABLE_LIMITS,
     HEALING_POTION_BY_REGION,
     ConsumableFamily,
+    boss_mixture_drop,
+    elite_flask_drop,
 )
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.contracts_config import TRACK_PERCENT as CONTRACT_TRACK_PERCENT
 from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE, HEALING_POTION_DROP_CHANCE
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
@@ -93,6 +102,7 @@ from asterion.domain.item_names import (
 )
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.npc_shop import REGION_MAX_LEVEL
+from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
 from asterion.domain.region_passage import (
     NEXT_REGION,
     PASSAGE_BRAZIER,
@@ -534,6 +544,9 @@ GROUP_HUNT_CONTENT = "road_group_hunt"
 PVPVE_QUEUE_CONTENT = "road_pvpve_queue"
 PVPVE_CONTENT = "road_pvpve"
 EXPLORE_CONTENT = "road_exploration"
+# Linhas do recibo que a tela de Vitória reconhece.
+RECOVERED_XP_PREFIX = "🔁 XP Recuperado · "
+LEVEL_UP_PREFIX = "⬆️ Nível · "
 CHARNECA_DUNGEON_UNLOCK = "dungeon.tdo.cripta_ocaso"
 CHARNECA_KNOWN_PATH_UNLOCK = "known_path.tdo.cripta_ocaso"
 CHARNECA_MARKS_CODEX_ENTRY = "codex.mystery.marcas_na_fuligem"
@@ -823,6 +836,15 @@ def _thousands(value) -> str:
     return f"{int(value):,}".replace(",", ".")
 
 
+def _combat_outcome(attempt) -> str | None:
+    """Como terminou uma luta do Desbravar que não foi vencida."""
+    if attempt is None or attempt.category != "combat":
+        return None
+    if (attempt.progress or {}).get("fled"):
+        return "fled"
+    return "defeat" if attempt.status == "failed" else None
+
+
 @dataclass(frozen=True)
 class RoadView:
     kind: str
@@ -839,6 +861,10 @@ class RoadView:
     exploration_category: str | None = None
     # Luta de uma cena da história: a Vitória ganha o botão Continuar.
     story_fight: bool = False
+    # Luta de cena de uma Missão Secundária: o Continuar segue a missão.
+    side_fight: bool = False
+    # Luta do Desbravar sem vitória: "defeat" ou "fled". None nos demais casos.
+    combat_outcome: str | None = None
     state_version: int = 0
     vigor: int = 0
     max_vigor: int = 100
@@ -860,7 +886,6 @@ class RoadView:
     selection_parent: str = "items"
     consumable_notice: str | None = None
     consumable_quantities: tuple[tuple[str, int], ...] = ()
-    consumable_budget_limit: int = 0
     consumable_page: int = 0
     ready_consumable_option: CombatConsumableOption | None = None
     route_available: bool = False
@@ -885,6 +910,9 @@ class RoadView:
     # Identidade mostrada nas telas de Braseiro: emoji da Classe, [TAG] e nome.
     character_class: str = ""
     guild_tag: str | None = None
+    # Derrota: XP que caiu e a Região onde se recupera (``application/fallen_xp.py``).
+    fallen_xp: int = 0
+    fallen_xp_place: str | None = None
 
 
 def _exploration_local_id(profile) -> str:
@@ -1014,6 +1042,22 @@ def _grade_material_for_level(level: int, material_kind: str) -> str:
         region, roman_grade = regional_grade
         return f"material.{region}.{material_kind}_{roman_grade}"
     raise ValueError(f"no global {material_kind} configured for level {level}")
+
+
+def _profile_with_creature(location: str, current, creature_id: str):
+    """O Local da Região onde o inimigo fixo de uma cena vive: o sorteado, ou outro do hub."""
+    delegates = HUB_DESBRAVAR_DELEGATES.get(location, ())
+    profiles = [current] + [
+        HUNT_PROFILES[local_id] for local_id, _ in delegates if local_id in HUNT_PROFILES
+    ]
+    return next(
+        (
+            profile
+            for profile in profiles
+            if any(key == creature_id for key, _ in profile.creature_weights)
+        ),
+        None,
+    )
 
 
 class RoadService:
@@ -1269,6 +1313,7 @@ class RoadService:
             # Reaching this point guarantees there is no active encounter whose
             # state could be mutated or resumed after the rest.
             c.hp = c.max_hp
+            await refill_belts(s, (c.id,))
             location = hub_location
             if acknowledge_defeat:
                 await self._acknowledge_failed_results(s, c)
@@ -2147,9 +2192,7 @@ class RoadService:
                 if consumable_id is not None:
                     return replace(
                         current,
-                        consumable_notice=self._consumable_rejection_notice(
-                            current.combat, current.consumable_budget_limit
-                        )
+                        consumable_notice=self._consumable_rejection_notice(current.combat)
                         or "⚠️ Consumível · A tela ficou desatualizada.",
                     )
                 return current
@@ -2171,20 +2214,12 @@ class RoadService:
                     )
                 )
             else:
-                context = await s.scalar(
-                    select(HuntContext).where(HuntContext.game_activity_id == activity.id)
-                )
-                budget_limit = (
-                    ENCOUNTER_CONSUMABLE_LIMITS.get(context.category, 0)
-                    if context is not None
-                    else 0
-                )
                 stack = await s.scalar(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == c.id,
                         ConsumableStack.consumable_id == consumable_id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .with_for_update()
                 )
@@ -2199,16 +2234,15 @@ class RoadService:
                     consumable_id,
                     target_id=target_id,
                     effect_id=effect_id,
-                    budget_limit=budget_limit,
                 )
                 if updated.version == before:
                     current = await self._combat_view(s, c, activity)
-                    notice = self._consumable_rejection_notice(current.combat, budget_limit)
+                    notice = self._consumable_rejection_notice(current.combat)
                     return replace(
                         current,
                         consumable_notice=notice or "⚠️ Consumível · Não está mais disponível.",
                     )
-                stack.quantity -= 1
+                stack.belt_quantity -= 1
             if updated.version == combat.version:
                 return await self._combat_view(s, c, activity)
             activity.state_version = updated.version
@@ -2389,17 +2423,13 @@ class RoadService:
                     return replace(current, consumable_screen="items")
                 return replace(
                     current,
-                    consumable_notice=self._consumable_rejection_notice(
-                        current.combat, current.consumable_budget_limit
-                    )
+                    consumable_notice=self._consumable_rejection_notice(current.combat)
                     or "⚠️ Consumível · Nenhum disponível agora.",
                 )
             if activity.state_version != version:
                 return replace(
                     current,
-                    consumable_notice=self._consumable_rejection_notice(
-                        current.combat, current.consumable_budget_limit
-                    )
+                    consumable_notice=self._consumable_rejection_notice(current.combat)
                     or "⚠️ Consumível · A tela ficou desatualizada.",
                 )
 
@@ -2417,7 +2447,7 @@ class RoadService:
                 return current
 
             if screen == "choose_item":
-                if item.family == ConsumableFamily.DISPELLER:
+                if item.targets_enemy:
                     target_ids = tuple(dict.fromkeys(option.target_id for option in item_options))
                     if len(target_ids) > 1:
                         return replace(
@@ -2436,7 +2466,7 @@ class RoadService:
                     current, item, target_id, selected, parent=parent
                 )
 
-            if screen == "choose_target" and item.family == ConsumableFamily.DISPELLER:
+            if screen == "choose_target" and item.targets_enemy:
                 selected = tuple(option for option in item_options if option.target_id == target_id)
                 if not selected:
                     return replace(
@@ -2448,7 +2478,7 @@ class RoadService:
                     current, item, target_id, selected, parent="targets"
                 )
 
-            if screen == "targets" and item.family == ConsumableFamily.DISPELLER:
+            if screen == "targets" and item.targets_enemy:
                 target_ids = tuple(dict.fromkeys(option.target_id for option in item_options))
                 if len(target_ids) > 1:
                     return replace(
@@ -2516,7 +2546,7 @@ class RoadService:
         )
 
     @staticmethod
-    def _consumable_rejection_notice(combat, budget_limit):
+    def _consumable_rejection_notice(combat):
         key = active_player_key(combat) or "player"
         player = combat.fighters.get(key) or combat.fighters.get("player")
         if player is None:
@@ -2525,8 +2555,6 @@ class RoadService:
             return "⏳ Consumíveis · Turno Esgotado"
         if player.cooldowns.get("consumable", 0) > player.opportunity:
             return "⏳ Consumíveis · Em Recarga"
-        if budget_limit and combat.consumable_uses >= budget_limit:
-            return "🔒 Consumíveis · Limite Atingido"
         return None
 
     async def retry_blocked_deliveries(self, actor: int) -> bool:
@@ -2659,14 +2687,19 @@ class RoadService:
             return await self._view_for_world(s, c, world) if world else None
 
     async def explore(
-        self, actor: int, *, story_screen: str | None = None, story_act: int = 1
+        self,
+        actor: int,
+        *,
+        story_screen: str | None = None,
+        story_act: int = 1,
+        scene: SceneFight | None = None,
     ) -> RoadView | None:
-        """Um Desbravar. ``story_screen`` força uma luta normal do Local, a da cena da história
-        (``story_act``: o ato dela)."""
+        """Um Desbravar. ``scene`` força uma luta normal da Região, a de uma cena
+        (``scene_fights``); ``story_screen`` e ``story_act`` são o atalho da história."""
+        if story_screen is not None:
+            scene = SceneFight("story", story_screen, act=story_act)
         async with self.sessions.begin() as s:
-            return await self.explore_in(
-                s, actor, story_screen=story_screen, story_act=story_act
-            )
+            return await self.explore_in(s, actor, scene=scene)
 
     async def explore_in(
         self,
@@ -2674,8 +2707,7 @@ class RoadService:
         actor: int,
         *,
         after_search=None,
-        story_screen: str | None = None,
-        story_act: int = 1,
+        scene: SceneFight | None = None,
     ) -> RoadView | None:
         """Desbravar dentro de uma transação aberta.
 
@@ -2727,10 +2759,8 @@ class RoadService:
                 if attempt and attempt.status == "active"
                 else await self._attempt_view(s, c, attempt)
             )
-        if story_screen is not None and not await story_fight_screen(
-            s, c.id, story_screen, story_act
-        ):
-            return None  # clique antigo: a história já passou desta luta
+        if scene is not None and not await scene_fights.pending(s, c.id, scene):
+            return None  # clique antigo: a missão já passou desta luta
         now = datetime.now(UTC)
         # v2.14 (decisão do Pedro 2026-12-15): sem travas de recarga, limite por hora
         # nem anti-spam. A trava de linha do personagem já serializa cliques concorrentes.
@@ -2739,12 +2769,12 @@ class RoadService:
         # resultado normal. Achada a Passagem, ela é o resultado deste Desbravar.
         # Decisão do autor 2026-12-02: no hub, sorteios separados de Braseiro e
         # Masmorra. Tudo que cair é gravado; a tela mostra Passagem, Braseiro, Masmorra.
-        # A luta de uma cena da história é só a luta: nada de descoberta no lugar dela.
+        # A luta de uma cena é só a luta: nada de descoberta no lugar dela.
         hub_found = (
-            await self._roll_hub_discoveries(s, c, world, seed) if story_screen is None else []
+            await self._roll_hub_discoveries(s, c, world, seed) if scene is None else []
         )
         if (
-            story_screen is None
+            scene is None
             and _draw_int(seed, "region-passage", 100) < REGION_PASSAGE_PERCENT
         ):
             passage_region = await self._region_passage_candidate(s, c, world)
@@ -2847,7 +2877,7 @@ class RoadService:
         offer = await desbravar_offer(
             s, c, explore_profile, attempt_local_id, self.latest_explorable_local, now
         )
-        if story_screen is not None:
+        if scene is not None:
             offer = replace(offer, forced=None, objective_id=None)
             fight = next(
                 item
@@ -2883,7 +2913,7 @@ class RoadService:
         category, result_id, result_text = result
         if (
             category == "combat"
-            and story_screen is None
+            and scene is None
             and offer.forced is None
             and after_search is None
             and _desbravar_unrestricted(attempt_local_id)
@@ -2896,11 +2926,26 @@ class RoadService:
             if search is not None:
                 return search
         selected_creature_id = None
-        if category == "combat" and offer.forced is None:
+        fixed = scene.creature_id if scene is not None else None
+        home = _profile_with_creature(world.location, hunt_profile, fixed) if fixed else None
+        if home is None:
+            fixed = None  # o inimigo não vive nos Locais daqui: vale o sorteio normal
+        if fixed is not None:
+            hunt_profile = home
+            explore_profile = PLAYABLE_EXPLORATION_PROFILES[hunt_profile.local_id]
+            attempt_local_id = _exploration_local_id(hunt_profile)
+            result_id = next(
+                item.result_id for item in explore_profile.results if item.category == "combat"
+            )
+            selected_creature_id = fixed
+            result_text = f"Combate · {creature_for(fixed).name}"
+        elif category == "combat" and offer.forced is None:
             # Decisão do autor 2026-11-29 (Entrega 2): sem Ronda e Caçada, a luta do
             # Desbravar sorteia na tabela completa de criaturas do Local, com alfas e
             # elites, nos mesmos pesos e filtros de nível da Caçada.
-            tracked = await self._contract_track(s, c, world, hunt_profile, result_id, seed, now)
+            tracked = await self._contract_track(
+                s, c, world, hunt_profile, result_id, seed, now, in_scene=scene is not None
+            )
             if tracked is not None:
                 selected_creature_id, tracked_profile = tracked
                 if tracked_profile is not hunt_profile:
@@ -2930,11 +2975,7 @@ class RoadService:
             state_version=0 if category == "combat" else 1,
             progress={
                 "result_text": result_text,
-                **(
-                    {"story_screen": story_screen, "story_act": story_act}
-                    if story_screen
-                    else {}
-                ),
+                **(scene_fights.to_progress(scene) if scene is not None else {}),
                 **({"creature_id": selected_creature_id} if selected_creature_id else {}),
                 **(
                     {"chronicle_objective": offer.objective_id}
@@ -2957,8 +2998,9 @@ class RoadService:
                 raise RuntimeError(f"combat exploration result {result_id!r} has no creature")
             creature = creature_for(creature_id)
             level = hunt_enemy_level(hunt_profile, creature, c.level, seed=seed)
-            variant = select_variant(seed, creature, profile=hunt_profile)
-            rarity = select_rarity(seed)
+            # Inimigo fixo de cena é sempre o normal: sem variante nem raridade.
+            variant = None if fixed else select_variant(seed, creature, profile=hunt_profile)
+            rarity = None if fixed else select_rarity(seed)
             equipment_configuration = await load_equipment_configuration(s, c)
             active_art_configuration = await load_active_art_configuration(s, c)
             reconcile_character_hp(c, equipment_configuration)
@@ -3018,16 +3060,19 @@ class RoadService:
         await self._settle_exploration(s, c, attempt)
         return await self._attempt_view(s, c, attempt)
 
-    async def _contract_track(self, s, c, world, hunt_profile, result_id, seed, now):
+    async def _contract_track(
+        self, s, c, world, hunt_profile, result_id, seed, now, *, in_scene=False
+    ):
         """Rastro do Contrato (2026-12-23): (criatura, Local) da luta, ou None no sorteio normal.
 
         Só muda qual criatura aparece; nível, variante, raridade e recompensa seguem iguais.
         """
         if is_chronicle_result(result_id):
             return None
-        if _draw_int(seed, "contract-track", 100) >= CONTRACT_TRACK_PERCENT:
-            return None
-        targets = await tracked_creatures(s, c, hunt_profile.local_id, now)
+        # O Rastro nunca leva uma Elite para dentro de uma cena (``scene_fight``).
+        targets = await rastro_targets(
+            s, c, hunt_profile.local_id, seed, scene_fight=in_scene, now=now
+        )
         if not targets:
             return None
         delegates = HUB_DESBRAVAR_DELEGATES.get(world.location, ())
@@ -3380,6 +3425,20 @@ class RoadService:
                     s, c.id, f"activity:{context.game_activity_id}:equipment", "equipment", item
                 )
             components.append(("equipment", item["item_name"], 1, dict(item)))
+        if (
+            context.category == "boss"
+            and _draw_int(context.seed, "recipe.legendary.chance", 100)
+            < BOSS_LEGENDARY_RECIPE_CHANCE
+            and vigor_keep_drop(context.seed, "recipe", penalized)
+        ):
+            unlock_id = legendary_recipe_drop(
+                context.seed, self._travel_region(_location_label(context.local_id))
+            )
+            await grant_recipe_item(
+                s, c.id, unlock_id, f"activity:{context.game_activity_id}:recipe"
+            )
+            components.append(("unlock", unlock_id, 1, {"revealed": True}))
+        await self._drop_region_flask(s, c, context, components, penalized)
         if _draw_int(
             context.seed, "rune", 1000
         ) < rune_chance and vigor_keep_drop(context.seed, "rune", penalized):
@@ -3481,6 +3540,31 @@ class RoadService:
                 )
             lines.append(_loot_line(kind, item_id, quantity, payload))
 
+    async def _drop_region_flask(self, s, c, context, components, penalized) -> None:
+        """Elite: óleo ou arremessável. Chefe: mistura. Sempre da Região (itens v0.2.0 §7)."""
+        roll = {"elite": elite_flask_drop, "boss": boss_mixture_drop}.get(context.category)
+        if roll is None or not vigor_keep_drop(context.seed, "flask", penalized):
+            return
+        region_key = self._travel_region(_location_label(context.local_id))
+        potion_id = HEALING_POTION_BY_REGION[REGION_NAMES[region_key]]
+        flask_id = roll(
+            consumable_definition(potion_id).grade,
+            _draw_int(context.seed, "flask.chance", 100),
+            _draw_int(context.seed, "flask.pick", 1000),
+        )
+        if flask_id is None:
+            return
+        payload = {"consumable_id": flask_id}
+        if await self._deliver_consumable_to_inventory(s, c, flask_id, 1):
+            await self._pending(
+                s,
+                c.id,
+                f"activity:{context.game_activity_id}:flask",
+                "consumable",
+                payload,
+            )
+        components.append(("consumable", flask_id, 1, payload))
+
     async def _drop_healing_potion(self, s, c, context, components, penalized) -> None:
         """1 Poção de Cura da Região (Escala nova v1.0.0 §2.10)."""
         if _draw_int(
@@ -3504,17 +3588,38 @@ class RoadService:
 
     async def _settle_exploration(self, s, c, attempt, combat=None):
         already_settled = bool((attempt.progress or {}).get("settled"))
-        story_screen = (attempt.progress or {}).get("story_screen")
+        scene = scene_fights.from_progress(attempt.progress or {})
+        level_before = c.level
         await self._settle_exploration_core(s, c, attempt, combat)
-        if story_screen and combat is not None and not already_settled:
-            act = (attempt.progress or {}).get("story_act", 1)
-            await advance_after_fight(s, c.id, story_screen, act)
+        if scene is not None and combat is not None and not already_settled:
+            if lines := await scene_fights.won(s, c, scene, attempt.created_at):
+                progress = dict(attempt.progress or {})
+                receipt = progress.get("receipt_text") or progress.get("result_text", "")
+                progress["receipt_text"] = "\n".join([receipt, *lines])
+                attempt.progress = progress
         if (
             not already_settled
             and attempt.category == "knowledge"
             and attempt.result_id in HABITAT_KNOWLEDGE_RESULTS
         ):
             await self._knowledge_habitat(s, c, attempt)
+        if already_settled:
+            return
+        lines = []
+        if combat is not None and (
+            recovered := recover_fallen_xp(
+                c, SCOPE_REGION, self._region_name_of_local(attempt.local_id)
+            )
+        ):
+            lines.append(f"{RECOVERED_XP_PREFIX}{recovered}")
+            await consolidate_character_level(s, c)
+        if c.level > level_before:
+            lines.append(f"{LEVEL_UP_PREFIX}{c.level}")
+        if lines:
+            progress = dict(attempt.progress or {})
+            receipt = progress.get("receipt_text") or progress.get("result_text", "")
+            progress["receipt_text"] = "\n".join([receipt, *lines])
+            attempt.progress = progress
 
     @staticmethod
     def _vestigios_minimum_xp(c, components) -> str:
@@ -6437,6 +6542,16 @@ class RoadService:
             return None
         return profile
 
+    def _region_name_of_local(self, local_id) -> str:
+        return REGION_NAMES[self._travel_region(_location_label(local_id))]
+
+    def _drop_road_xp(self, c, activity, context) -> None:
+        """Derrota (ou abandono por inatividade) numa luta de Região: parte do XP cai."""
+        if context is not None:
+            apply_pve_death(
+                c, SCOPE_REGION, self._region_name_of_local(context.local_id), f"road:{activity.id}"
+            )
+
     async def recover_normal_pve_defeat(self, s, c, local_id, world=None):
         """Apply the shared regional recovery rule to a normal PvE defeat."""
         return await self._recover_normal_pve_defeat(s, c, local_id, world)
@@ -6457,91 +6572,40 @@ class RoadService:
                 world.location = REFUGE
             await self._ensure_refuge_brazier(s, c)
             return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[REFUGE]][1], REFUGE
-        region_key = self._travel_region(_location_label(local_id))
-        if region_key != "tdo":
-            # Decisão do autor 2026-12-24: nas outras Regiões a queda termina no Braseiro do
-            # refúgio da própria Região, como no Ocaso.
-            hub_location = MAP_REGION_HUBS[region_key]
-            if world is None:
-                world = await s.scalar(
-                    select(WorldState).where(WorldState.character_id == c.id).with_for_update()
-                )
-            if world is not None:
-                world.region = REGION_NAMES[region_key]
-                world.location = hub_location
-            await self._ensure_hub_brazier(s, c, hub_location)
-            return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[hub_location]][1], hub_location
-        if local_id not in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
-            return None, None
+        # Decisão do autor 2026-12-28: a queda leva ao Braseiro descoberto mais próximo na
+        # Região (o do próprio Local, ou o de um Local anterior); sem nenhum, ao da cidade.
+        location = _location_label(local_id)
+        region_key = self._travel_region(location)
+        hub_location = MAP_REGION_HUBS[region_key]
         if world is None:
             world = await s.scalar(
                 select(WorldState).where(WorldState.character_id == c.id).with_for_update()
             )
-        if local_id == RUINS_LOCATION:
-            poente = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == RUINS_BRAZIER,
-                )
-            )
-            galhos = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == BOSQUE_BRAZIER,
-                )
-            )
-            vento = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == CHARNECA_BRAZIER,
-                )
-            )
-            brazier_id = (
-                RUINS_BRAZIER
-                if poente is not None
-                else BOSQUE_BRAZIER
-                if galhos is not None
-                else CHARNECA_BRAZIER
-                if vento is not None
-                else BRAZIER_FOR_LOCATION[REFUGE]
-            )
-            recovery_location = BRAZIER_DETAILS[brazier_id][0]
-        elif local_id == BOSQUE_LOCATION:
-            galhos = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == BOSQUE_BRAZIER,
-                )
-            )
-            vento = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == CHARNECA_BRAZIER,
-                )
-            )
-            brazier_id = (
-                BOSQUE_BRAZIER
-                if galhos is not None
-                else CHARNECA_BRAZIER
-                if vento is not None
-                else BRAZIER_FOR_LOCATION[REFUGE]
-            )
-            recovery_location = BRAZIER_DETAILS[brazier_id][0]
-        else:
-            vento = await s.scalar(
-                select(Brazier).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == CHARNECA_BRAZIER,
-                )
-            )
-            brazier_id = CHARNECA_BRAZIER if vento is not None else BRAZIER_FOR_LOCATION[REFUGE]
-            recovery_location = BRAZIER_DETAILS[brazier_id][0]
+        region_locations = [
+            place for place in BRAZIER_FOR_LOCATION if self._travel_region(place) == region_key
+        ]
+        nearest_first = (
+            region_locations[region_locations.index(location) :: -1]
+            if location in region_locations
+            else []
+        )
+        discovered = set(
+            await s.scalars(select(Brazier.brazier_id).where(Brazier.character_id == c.id))
+        )
+        recovery_location = next(
+            (
+                place
+                for place in nearest_first
+                if place == hub_location or BRAZIER_FOR_LOCATION[place] in discovered
+            ),
+            hub_location,
+        )
         if world is not None:
-            world.region = REGION
+            world.region = REGION_NAMES[region_key]
             world.location = recovery_location
-        if brazier_id == BRAZIER_FOR_LOCATION[REFUGE]:
-            await self._ensure_refuge_brazier(s, c)
-        return BRAZIER_DETAILS[brazier_id][1], recovery_location
+        if recovery_location == hub_location:
+            await self._ensure_hub_brazier(s, c, hub_location)
+        return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[recovery_location]][1], recovery_location
 
     async def _ensure_refuge_brazier(self, s, c) -> None:
         """Registra o Braseiro do Refúgio quando a derrota recua o personagem para lá.
@@ -6617,6 +6681,7 @@ class RoadService:
             await self._record_bestiary_combat_events(s, c.id, context, combat)
             if activity.content_id == HUNT_CONTENT:
                 await self._record_ttk(s, c, context, combat, source=SOURCE_HUNT_MANUAL)
+        self._drop_road_xp(c, activity, context)
         recovery_brazier, recovery_location = await self._recover_normal_pve_defeat(
             s,
             c,
@@ -6815,6 +6880,8 @@ class RoadService:
             max_vigor=c.max_vigor,
             recovery_brazier=recovery_brazier,
             recovery_location=recovery_location,
+            fallen_xp=fallen_from(c, f"road:{activity.id}"),
+            fallen_xp_place=c.fallen_xp_scope_id,
             route_available=(
                 context is not None
                 and (
@@ -6858,6 +6925,7 @@ class RoadService:
             await self.pvpve.finish_prey_member(
                 s, context.pvpve_collision_id, c.id, victory=False
             )
+        self._drop_road_xp(c, activity, context)
         recovery_brazier, recovery_location = await self._recover_normal_pve_defeat(
             s,
             c,
@@ -6928,21 +6996,18 @@ class RoadService:
         context = await s.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == activity.id)
         )
-        budget_limit = (
-            ENCOUNTER_CONSUMABLE_LIMITS.get(context.category, 0) if context is not None else 0
-        )
         stock = (
             await s.scalars(
                 select(ConsumableStack)
                 .where(
                     ConsumableStack.character_id == c.id,
-                    ConsumableStack.quantity > 0,
+                    ConsumableStack.belt_quantity > 0,
                 )
                 .order_by(ConsumableStack.consumable_id)
             )
         ).all()
         stock_ids = tuple(row.consumable_id for row in stock)
-        consumable_options = combat_consumable_options(combat, stock_ids, budget_limit=budget_limit)
+        consumable_options = combat_consumable_options(combat, stock_ids)
         return RoadView(
             "combat",
             c.id,
@@ -6957,8 +7022,7 @@ class RoadService:
             hp=c.hp,
             max_hp=c.max_hp,
             consumable_options=consumable_options,
-            consumable_quantities=tuple((row.consumable_id, row.quantity) for row in stock),
-            consumable_budget_limit=budget_limit,
+            consumable_quantities=tuple((row.consumable_id, row.belt_quantity) for row in stock),
         )
 
     @staticmethod
@@ -8476,6 +8540,8 @@ class RoadService:
             # Bloco UI 1 §3/§4: valor em monoespaçado, quantidade em linguagem natural.
             if row.kind == "xp":
                 reward_lines.append(f"✨ <code>{_thousands(row.quantity)} XP</code>")
+            elif row.kind == "fallen_xp":
+                reward_lines.append(f"🔁 <code>Recuperou {_thousands(row.quantity)} XP</code>")
             elif row.kind == "crowns":
                 reward_lines.append(f"🪙 <code>{_thousands(row.quantity)} Coroas</code>")
             elif row.kind == "equipment":
@@ -8504,7 +8570,11 @@ class RoadService:
                 reward_lines.append(
                     f"{consumable_emoji(consumable_name)} <code>{_thousands(row.quantity)} "
                     f"{html_escape(pluralize_item(consumable_name, int(row.quantity)))}</code>"
+                    f" · Nv.{consumable_definition(row.item_id).required_level}"
                 )
+            elif row.kind == "unlock" and payload.get("revealed") and row.item_id in RECIPE_BY_ID:
+                recipe_name = html_escape(RECIPE_BY_ID[row.item_id].name)
+                reward_lines.append(f"📜 <code>1 Receita · {recipe_name}</code>")
             elif row.kind == "bestiary":
                 reward_lines.append("📖 <code>Códice Atualizado</code>")
             else:
@@ -8592,7 +8662,13 @@ class RoadService:
             result_id=attempt.result_id if attempt else None,
             result_text=text or persisted,
             exploration_category=attempt.category if attempt else None,
+            combat_outcome=_combat_outcome(attempt),
             story_fight=bool((attempt.progress or {}).get("story_screen")) if attempt else False,
+            side_fight=(
+                ((attempt.progress or {}).get("scene") or {}).get("owner") == "side"
+                if attempt
+                else False
+            ),
             state_version=attempt.state_version if attempt else 0,
             vigor=c.vigor,
             max_vigor=c.max_vigor,
@@ -8604,6 +8680,8 @@ class RoadService:
             retry_available=await self._explore_retry_available(s, c, attempt),
             recovery_brazier=(attempt.progress or {}).get("recovery_brazier"),
             recovery_location=(attempt.progress or {}).get("recovery_location"),
+            fallen_xp=fallen_from(c, f"road:{attempt.activity_id}") if attempt else 0,
+            fallen_xp_place=c.fallen_xp_scope_id,
             route_available=(
                 attempt.local_id == CHARNECA_LOCATION
                 and (attempt.progress or {}).get("recovery_location") == REFUGE
@@ -8631,6 +8709,10 @@ def _explore_result(
 EXPLORATION_COMBAT_CROWNS = Decimal("0.10")
 
 
+# Itens v0.2.0 §7: Receita Lendária da Região nos Chefes de Região, em %.
+BOSS_LEGENDARY_RECIPE_CHANCE = 2
+
+
 def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
     """Catalisador (Elite) e Pó de Têmpera (Elite 40%, Incomum 5%): Caçada e Desbravar."""
     loot: list[tuple] = []
@@ -8648,13 +8730,17 @@ def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
 def _loot_line(kind: str, item_id: str | None, quantity: int, payload: dict) -> str:
     """Linha do Saque no resultado do Desbravar: nome exibido do item, nunca o código."""
     if kind == "equipment":
-        return f"🛡️ {html_escape(str(payload['item_name']))} · {payload['rarity']}"
+        level = f" · Nv.{payload['item_level']}" if payload.get("item_level") else ""
+        return f"🛡️ {html_escape(str(payload['item_name']))} · {payload['rarity']}{level}"
+    if kind == "unlock" and payload.get("revealed"):
+        return f"📜 Receita · {html_escape(RECIPE_BY_ID[item_id].name)}"
     if kind == "rune":
         name = rune_title(payload["family"], payload.get("grade"))
         return f"{rune_emoji(name)} {html_escape(name)} · {payload['rarity']}"
     if kind == "consumable":
         name = consumable_definition(item_id).name
-        return f"{consumable_emoji(name)} {html_escape(name)} · {quantity}"
+        level = consumable_definition(item_id).required_level
+        return f"{consumable_emoji(name)} {html_escape(name)} · {quantity} · Nv.{level}"
     known = MATERIAL_TEXTS.get(item_id or "")
     name = known[0] if known else MATERIAL_LABELS.get(item_id, item_id)
     return f"📦 {html_escape(str(name))} · {quantity}"

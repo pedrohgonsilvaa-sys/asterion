@@ -25,6 +25,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
+from asterion.domain import combat as combat_engine  # noqa: E402
 from asterion.domain.armor_proficiency import (  # noqa: E402
     STARTING_ARMOR_CLASS,
     STARTING_ARMOR_REGION,
@@ -34,9 +35,9 @@ from asterion.domain.combat import (  # noqa: E402
     act,
     allowed_actions,
     consumable_available,
-    use_heal_consumable,
 )
 from asterion.domain.combat_math import resolve_combat_stats  # noqa: E402
+from asterion.domain.consumables import HEAL_BY_GRADE  # noqa: E402
 from asterion.domain.creation import CLASSES  # noqa: E402
 from asterion.domain.equipment import assign_equipment_instance_id, assignment_for_item_slot  # noqa: E402
 from asterion.domain.equipment_stats import (  # noqa: E402
@@ -56,6 +57,15 @@ MAX_ACTIONS = 300
 POTIONS = int(os.environ.get("SIM_POTIONS", "1"))  # 1 = limite da Escala §2.10; 3 = medição antiga
 SEED = "asterion:sim:criaturas:v2"
 _KIT_CACHE: dict = {}
+
+
+def use_heal_consumable(combat, *, actor_key: str | None = None):
+    """Poção de Cura da Região do personagem: a força vem do Grau (cinto, 2026-12-28)."""
+    key = actor_key or combat_engine.active_player_key(combat) or "player"
+    grade = max(1, min(6, (combat.fighters[key].level + 9) // 10))
+    return combat_engine.use_heal_consumable(
+        combat, actor_key=key, fraction=HEAL_BY_GRADE[grade - 1]
+    )
 
 
 def _snapshot(payload: dict):

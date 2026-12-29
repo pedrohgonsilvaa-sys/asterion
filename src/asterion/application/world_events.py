@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import belt_stock, refill_belts
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.chronicle import calendar_of, load_cycle
 from asterion.application.chronicle_activities import (
@@ -44,6 +45,12 @@ from asterion.application.chronicle_activities import (
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
 from asterion.application.engagement import grant_bundle
 from asterion.application.equipment_configuration import load_equipment_configuration
+from asterion.application.fallen_xp import (
+    SCOPE_EVENT,
+    apply_pve_death,
+    fallen_from,
+    recover_fallen_xp,
+)
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.prologue import CombatView
 from asterion.application.vigor import add_vigor_state, reconcile_character_vigor
@@ -61,7 +68,6 @@ from asterion.domain.combat import (
     combat_consumable_options,
     use_combat_consumable,
 )
-from asterion.domain.consumables import ConsumableFamily, consumable_limit
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_stats import equipment_configuration_from_data
 from asterion.domain.road import RULESET as COMBAT_RULESET
@@ -475,10 +481,15 @@ class WorldEventService:
                 consumable_screen="items",
                 consumable_notice="⚠️ Consumível · Não está disponível.",
             )
+        if screen in {"choose_item", "targets"} and item.targets_enemy:
+            targets = tuple(dict.fromkeys(option.target_id for option in options))
+            if len(targets) > 1:
+                return replace(
+                    current, consumable_screen="targets", selected_consumable_id=item.id
+                )
+            screen, target_id = "choose_target", targets[0]
         if screen in {"choose_item", "choose_target"}:
-            chosen = (
-                target_id if item.family == ConsumableFamily.DISPELLER and target_id else _ACTOR_KEY
-            )
+            chosen = target_id if item.targets_enemy and target_id else _ACTOR_KEY
             selected = tuple(option for option in options if option.target_id == chosen)
             if len(selected) == 1:
                 return replace(current, ready_consumable_option=selected[0])
@@ -518,6 +529,38 @@ class WorldEventService:
                 participation.combat_phase = None
             participation.status = "withdrawn"
             return await self._hub_view(session, character, occurrence, now, None)
+
+    async def flee(
+        self, actor: int, activity_id: UUID, *, now: datetime | None = None
+    ) -> WorldEventHubView:
+        """Fugir: sai da luta com o HP que tem, sem perder XP; a volta espera a recarga."""
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character = await self._lock_character(session, actor)
+            occurrence_id = await session.scalar(
+                select(WorldEventParticipation.occurrence_id).where(
+                    WorldEventParticipation.character_id == character.id,
+                    WorldEventParticipation.activity_id == activity_id,
+                )
+            )
+            if occurrence_id is None:
+                return await self._stale_hub(session, character, now)
+            occurrence = await self._lock_occurrence(session, occurrence_id)
+            await self._tick(session, occurrence, now)
+            participation = await self._participation(
+                session, occurrence.id, character.id, lock=True
+            )
+            if participation is None or participation.activity_id != activity_id:
+                return await self._hub_view(session, character, occurrence, now, None)
+            activity = await session.get(GameActivity, activity_id)
+            if activity is not None and activity.status == "active":
+                activity.status = "completed"
+                activity.last_valid_action_at = now
+            participation.activity_id = None
+            participation.combat_phase = None
+            participation.reentry_at = now + REENTRY_DELAY
+            notice = "🏃 Você fugiu e não perdeu XP. A reentrada abre em 1 minuto."
+            return await self._hub_view(session, character, occurrence, now, notice)
 
     async def _apply(
         self,
@@ -571,15 +614,12 @@ class WorldEventService:
             stack = None
             if consumable is not None:
                 item_id, target_id, effect_id = consumable
-                remaining = consumable_limit("world_event") - participation.consumable_uses
-                if remaining <= 0:
-                    return await current
                 stack = await session.scalar(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == character.id,
                         ConsumableStack.consumable_id == item_id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .with_for_update()
                 )
@@ -590,7 +630,6 @@ class WorldEventService:
                     item_id,
                     target_id=target_id,
                     effect_id=effect_id,
-                    budget_limit=remaining,
                     actor_key=_ACTOR_KEY,
                 )
             else:
@@ -603,7 +642,7 @@ class WorldEventService:
             if updated.version == combat.version:
                 return await current
             if stack is not None:
-                stack.quantity -= 1
+                stack.belt_quantity -= 1
                 participation.consumable_uses += 1
             return await self._after_action(
                 session,
@@ -654,9 +693,12 @@ class WorldEventService:
             participation.combat_phase = None
             participation.hp = Decimal(0)
             participation.reentry_at = now + REENTRY_DELAY
-            return await self._hub_view(
-                session, character, occurrence, now, "💀 Você caiu. A reentrada abre em 1 minuto."
-            )
+            source = f"world_event:{occurrence.id}"
+            apply_pve_death(character, SCOPE_EVENT, occurrence.event_id, source)
+            notice = "💀 Você caiu. A reentrada abre em 1 minuto."
+            if lost := fallen_from(character, source):
+                notice += f" Você perdeu {lost} XP: vença este evento para recuperar."
+            return await self._hub_view(session, character, occurrence, now, notice)
         return await self._combat_view(
             session, character, occurrence, participation, activity, record, updated
         )
@@ -797,6 +839,7 @@ class WorldEventService:
                 )
                 xp = vigor_scaled(reward_xp(level_xp(definition.reference_level)), penalized)
                 character.xp += xp
+                recover_fallen_xp(character, SCOPE_EVENT, occurrence.event_id)
                 await consolidate_character_level(session, character)
                 if definition.family:
                     # §0.3.8 and §8: the same occurrence counts for objective and Trilha.
@@ -946,6 +989,13 @@ class WorldEventService:
             WorldEventParticipation.occurrence_id == occurrence.id,
             WorldEventParticipation.activity_id.is_not(None),
         )
+        fighting = (
+            await session.scalars(
+                select(GameActivity.character_id).where(
+                    GameActivity.id.in_(activity_ids), GameActivity.status == "active"
+                )
+            )
+        ).all()
         await session.execute(
             update(GameActivity)
             .where(GameActivity.id.in_(activity_ids), GameActivity.status == "active")
@@ -961,6 +1011,7 @@ class WorldEventService:
             .values(activity_id=None, combat_phase=None)
             .execution_options(synchronize_session=False)
         )
+        await refill_belts(session, fighting)
 
     def _new_combat(
         self, character, definition, occurrence, participation, *, first_instance: bool = True
@@ -1035,19 +1086,18 @@ class WorldEventService:
         definition = self._definition(occurrence)
         name = definition.name if definition is not None else ""
         quantities = tuple(
-            (row.consumable_id, row.quantity)
+            (row.consumable_id, row.belt_quantity)
             for row in (
                 await session.scalars(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == character.id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .order_by(ConsumableStack.consumable_id)
                 )
             ).all()
         )
-        remaining = max(0, consumable_limit("world_event") - participation.consumable_uses)
         return CombatView(
             activity.id,
             record.id,
@@ -1059,11 +1109,9 @@ class WorldEventService:
             consumable_options=combat_consumable_options(
                 combat,
                 tuple(item for item, _ in quantities),
-                budget_limit=remaining,
                 actor_key=_ACTOR_KEY,
             ),
             consumable_quantities=quantities,
-            consumable_budget_limit=remaining,
             combat_actor_key=_ACTOR_KEY,
         )
 
@@ -1127,7 +1175,7 @@ class WorldEventService:
                     )
                 ),
                 consumables_left=(
-                    max(0, consumable_limit("world_event") - participation.consumable_uses)
+                    sum(count for _, count in await belt_stock(session, character.id))
                     if participation is not None
                     else 0
                 ),

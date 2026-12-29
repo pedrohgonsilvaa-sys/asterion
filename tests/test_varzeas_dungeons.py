@@ -321,7 +321,7 @@ def test_varzeas_dungeon_special_recipes_match_published_contracts():
         cistern.output_slot,
         cistern.sw,
         cistern.fixed_crown_cost,
-    ) == ("blacksmith", 10, 4, "Épico", "Peitoral do Fluxo Contido", "Torso", 2, None)
+    ) == ("blacksmith", 12, 4, "Épico", "Peitoral do Fluxo Contido", "Torso", 2, None)
     assert [(row.material_id, row.quantity) for row in cistern.fixed_materials] == [
         ("material.varzeas.ferro_de_salmoura", 14),
         ("material.varzeas.soro_antigo", 6),

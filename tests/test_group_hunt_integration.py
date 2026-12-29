@@ -537,6 +537,35 @@ def test_start_combat_with_faster_enemy_hands_first_manual_turn_to_a_player():
     assert active_player_key(combat) in {"p1", "p2"}
 
 
+def test_alfa_cinereo_acts_against_a_group_without_a_player_key():
+    """O Alfa escolhe a ação pelo Sangramento do alvo; em grupo as chaves são p1, p2..."""
+    party = _party_specs()
+    combat = create_creature_party_combat(
+        uuid4(),
+        party[0].name,
+        party[0].character_class,
+        party[0].race,
+        party[0].hp,
+        (
+            CreatureCombatantSpec(
+                creature_for("alfa_cinereo"),
+                10,
+                "enemy",
+                None,
+                stat_multipliers=StatMultipliers(
+                    Decimal(1), Decimal(1), Decimal(1), Decimal(100)
+                ),
+            ),
+        ),
+        player_level=10,
+        party=party,
+    )
+
+    assert combat.order[0] == "enemy"
+    assert active_player_key(combat) in {"p1", "p2"}
+    assert any(combat.fighters[key].hp < Decimal(1000) for key in ("p1", "p2"))
+
+
 @pytest.mark.asyncio
 async def test_new_active_group_hunt_gets_180_second_deadline(database):
     actors, ids = await _seed_hunters(database, count=2)

@@ -7,6 +7,7 @@ Coroas, Receita indisponível) não ganham linha na tela: viram pop-up ao tocar 
 import re
 from dataclasses import dataclass, replace
 from html import escape
+from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -17,30 +18,38 @@ from asterion.application.crafting import (
 )
 from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import page_buttons, page_slice
-from asterion.bot.item_lines import rarity_emoji
+from asterion.bot.item_lines import consumable_level, level_line, rarity_emoji
 from asterion.bot.recipe_texts import RECIPE_TEXTS
 from asterion.bot.ui_format import HOME_CALLBACK, mono
 from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
+from asterion.domain.consumables import LEVEL_BY_GRADE
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.equipment_modifications import displayed_potency, enchantment_potency_for
+from asterion.domain.equipment_modifications import (
+    enchantment_potency_for,
+    rune_potency_for,
+)
 from asterion.domain.flagelo_catalog import TEMPLATES_BY_ID as FLAGELO_TEMPLATES_BY_ID
 from asterion.domain.item_descriptions import (
-    CONSUMABLE_DESCRIPTIONS,
     consumable_origin,
+    consumable_text,
     equipment_description,
+    material_description,
     rune_description,
 )
-from asterion.domain.item_names import material_emoji, rune_attribute
+from asterion.domain.item_names import consumable_emoji, material_emoji
+from asterion.domain.item_passives import OPTIONS_KEY
 from asterion.domain.professions import (
+    CONSUMABLE_INGREDIENT,
     PROFESSION_BY_ID,
     PROFESSION_IDS,
     RECIPE_DEFINITIONS,
+    RUNE_INGREDIENT,
     RecipeDefinition,
+    is_mastery,
 )
 from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.regional_equipment import regional_template
-from asterion.domain.road import rune_potency
 from asterion.domain.weapon_metadata import weapon_definition
 
 RETURN = "↩️ Retornar"
@@ -60,7 +69,7 @@ _RECIPE_SLOT_ICON = {
     "Acessório": "💍",
     "Artefato": "🧿",
 }
-_RECIPE_KIND_ICON = {"enchantment": "🧶", "rune": "🔷", "consumable": "🧪"}
+_RECIPE_KIND_ICON = {"enchantment": "🧶", "rune": "🔷", "consumable": "🧪", "material": "🧱"}
 
 # Filtros da lista de Receitas: "all" ou o índice do Ofício em PROFESSION_IDS.
 FILTER_ALL = "all"
@@ -142,6 +151,8 @@ def _index(profession_id: str) -> int:
 def recipe_icon(recipe: RecipeDefinition) -> str:
     if recipe.output_kind == "equipment":
         return _RECIPE_SLOT_ICON.get(recipe.output_slot or "", "⚔️")
+    if recipe.output_kind == "material":
+        return material_emoji(recipe.name)
     return _RECIPE_KIND_ICON.get(recipe.output_kind, "📜")
 
 
@@ -152,6 +163,10 @@ def _recipe_icon_rarity(recipe: RecipeDefinition) -> str:
 
 def recipe_tipo(recipe: RecipeDefinition) -> str:
     """Tipo do produto: o texto aprovado ou, no catálogo regional, a arma ou a Classe."""
+    if recipe.output_kind == "material":
+        return f"Componente de Ofício · {_REGION_LABELS[recipe.grade - 1]}"
+    if is_mastery(recipe):
+        return "Runa Dupla" if recipe.output_kind == "rune" else "Grande Mistura"
     template = regional_template(recipe.output_id)
     if piece := FLAGELO_TEMPLATES_BY_ID.get(recipe.output_id or ""):
         if weapon := weapon_definition(piece.weapon_type_id):
@@ -167,18 +182,38 @@ def recipe_tipo(recipe: RecipeDefinition) -> str:
     return template.slot
 
 
+def recipe_level_line(
+    recipe: RecipeDefinition, item_level: int | None = None, character_level: int = 0
+) -> str | None:
+    """Nível do item criado. O do equipamento só se sabe com o personagem: ele nasce no Nível
+    de quem cria, dentro da faixa do Grau; sem ele, mostra o começo da faixa."""
+    if recipe.output_kind == "consumable":
+        return level_line(consumable_level(recipe.output_id), character_level)
+    if recipe.output_kind != "equipment":
+        return None
+    return level_line(item_level or LEVEL_BY_GRADE[recipe.grade - 1], character_level)
+
+
 def _recipe_entry(recipe: RecipeDefinition) -> str:
     tipo = recipe_tipo(recipe)
     rows = [f"<b>{_recipe_icon_rarity(recipe)} {escape(recipe.name)}</b>"]
     if tipo:
         rows.append(f"🧩 <b>Tipo</b> · {mono(tipo)}")
+    if level := recipe_level_line(recipe):
+        rows.append(level)
     rows.append(f"🔓 <b>Requisito</b> · {mono(f'Nv. {recipe.required_level}')}")
     return "\n".join(rows)
 
 
-_FILTER = re.compile(r"(all|\d)(?:g([1-6]))?(?:r([0-2]))?")
-_FILTER_RARITIES = (("⚪️", {"Comum"}), ("🔵", {"Raro", "Rara"}), ("🟣", {"Épico", "Épica"}))
-_FILTER_RARITY_NAMES = ("Comum", "Raro", "Épico")
+_FILTER = re.compile(r"(all|\d)(?:g([1-6]))?(?:r([0-4]))?")
+_FILTER_RARITIES = (
+    ("⚪️", {"Comum"}),
+    ("🔵", {"Raro", "Rara"}),
+    ("🟣", {"Épico", "Épica"}),
+    ("🟠", {"Lendário", "Lendária"}),
+    ("🔴", {"Mítico", "Mítica"}),
+)
+_FILTER_RARITY_NAMES = ("Comum", "Raro", "Épico", "Lendário", "Mítico")
 _REGION_LABELS = tuple(REGION_NAMES.values())
 
 
@@ -242,7 +277,7 @@ def _recipe_filter_rows(
     recipes: tuple[RecipeDefinition, ...],
     state: RecipeFilter,
 ) -> list[list[InlineKeyboardButton]]:
-    """O filtro ativo não tem botão; os demais ficam em duas colunas. Raridade em uma linha."""
+    """O filtro ativo não tem botão; os demais ficam em duas colunas. Raridade, em três."""
 
     def option(label: str, **change) -> InlineKeyboardButton:
         return _button(label, f"craft:list:{replace(state, **change)}:0")
@@ -279,7 +314,9 @@ def _recipe_filter_rows(
         ]
         if state.rarity is not None:
             rarities.append(option("✨ Todas", rarity=None))
-    return columns(professions) + columns(regions) + ([rarities] if rarities else [])
+    return columns(professions) + columns(regions) + [
+        rarities[start : start + 3] for start in range(0, len(rarities), 3)
+    ]
 
 
 def render_recipe_list(
@@ -335,6 +372,15 @@ def render_recipe_list(
     return _screen(lines, rows, "crafting")
 
 
+def _ingredient_emoji(item: IngredientPreview) -> str:
+    """Material; na Mestria, também Runa ou frasco pronto."""
+    if item.material_id.startswith(RUNE_INGREDIENT):
+        return rarity_emoji(item.material_id.split(":")[2])
+    if item.material_id.startswith(CONSUMABLE_INGREDIENT):
+        return consumable_emoji(item.name)
+    return material_emoji(item.name)
+
+
 def _material_lines(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
     return [
         f"{material_emoji(item.name)} {escape(item.name)} · {item.owned}/{item.required}"
@@ -344,7 +390,7 @@ def _material_lines(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
 
 def _material_lines_molde(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
     return [
-        f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · "
+        f"{_ingredient_emoji(item)} <b>{escape(item.name)}</b> · "
         f"{mono(f'{item.owned}/{item.required}')}"
         for item in ingredients
     ]
@@ -358,13 +404,30 @@ def _own_description(recipe: RecipeDefinition) -> str | None:
         return own
     if recipe.output_kind == "rune" and recipe.name in RUNE_EMOJI_BY_NAME:
         return rune_description(recipe.name)
+    if recipe.output_kind == "rune" and is_mastery(recipe):
+        return rune_description(recipe.name)
+    if recipe.output_kind == "material":
+        return material_description(recipe.output_id or "")
     if recipe.output_kind == "consumable":
         definition = consumable_definition(recipe.output_id or "")
         if definition is not None:
-            text = CONSUMABLE_DESCRIPTIONS.get(definition.family.value)
+            text = consumable_text(definition.id)
             origin = consumable_origin(definition.id)
             return f"{text} {origin}" if text and origin else text
     return None
+
+
+def _component_effect(recipe: RecipeDefinition) -> str | None:
+    """O que a Runa ou o Encantamento dá: é o que muda de uma raridade para outra."""
+    if recipe.output_kind not in {"rune", "enchantment"}:
+        return None
+    from asterion.application.inventory import InventoryEntry
+    from asterion.bot.inventory_ui import rune_effect_line
+
+    return rune_effect_line(
+        InventoryEntry(kind="rune", key="x", title=recipe.name, rarity=recipe.rarity,
+                       grade=recipe.grade)
+    )
 
 
 def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Screen:
@@ -381,6 +444,10 @@ def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Scr
     if recipe.rarity:
         emoji = rarity_emoji(recipe.rarity)
         attributes.append(f"{emoji} <b>Raridade</b> · <code>{escape(recipe.rarity)}</code>")
+    if level := recipe_level_line(recipe, view.item_level, view.character_level):
+        attributes.append(level)
+    if effect := _component_effect(recipe):
+        attributes.append(effect)
     attributes.append(f"⚒️ <b>Ofício</b> · <code>{escape(profession.name)}</code>")
     attributes.append(f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>")
     lines = [
@@ -450,18 +517,20 @@ def render_craft_preview(view: CraftPreviewView, active_filter: str, page: int) 
         potency = enchantment_potency_for(
             recipe.output_family or "", recipe.rarity or "", recipe.grade
         )
-        potency = displayed_potency(rune_attribute(recipe.output_family or "") or "", potency)
         lines.append(f"✨ Efeito · {escape(potency)} · Grau {recipe.grade}")
     elif recipe.output_kind == "rune":
-        potency = rune_potency(recipe.output_family or "Brasa", recipe.rarity or "Rara")
-        potency = displayed_potency(rune_attribute(recipe.output_family or "Brasa") or "", potency)
+        potency = rune_potency_for(
+            recipe.output_family or "Brasa", recipe.rarity or "Rara", recipe.grade
+        )
         lines.append(
-            f"🔷 Família · {escape(recipe.output_family or '')} · Grau I · {escape(potency)}"
+            f"🔷 Família · {escape(recipe.output_family or '')} · "
+            f"Grau {recipe.grade} · {escape(potency)}"
         )
     elif recipe.output_kind == "consumable":
         item = consumable_definition(recipe.output_id or "")
         if item is not None:
             lines.append(f"🧪 Grau {item.grade}")
+            lines.append(f"📈 Nível · {item.required_level}")
     lines.extend(["", "🧱 Materiais", *_ingredient_lines(view.ingredients)])
     lines.extend(
         [
@@ -469,7 +538,7 @@ def render_craft_preview(view: CraftPreviewView, active_filter: str, page: int) 
             f"🎒 Destino · {escape(view.delivery)}",
         ]
     )
-    if recipe.output_kind in {"equipment", "rune", "enchantment"}:
+    if recipe.output_kind in {"equipment", "rune", "enchantment", "material"}:
         lines.append("🔗 Vinculado" if view.result_bound else "🔓 Negociável")
     if recipe.output_kind == "equipment":
         lines.append("✨ Secundários · Gerados uma vez ao confirmar")
@@ -492,17 +561,28 @@ def render_craft_result(view: CraftPreviewView, active_filter: str, page: int) -
             f"Grau {rune.get('grade', view.recipe.grade)}"
         )
         lines.append("🔗 Vinculado" if rune.get("bound") else "🔓 Negociável")
+    if view.recipe.output_kind == "material":
+        lines.append(f"{recipe_icon(view.recipe)} {escape(view.recipe.name)} · +1")
     if view.recipe.output_kind == "consumable":
         item = consumable_definition(view.recipe.output_id or "")
         if item is not None:
-            lines.append(f"🧪 {item.name} · +1")
+            lines.append(f"🧪 {item.name} · +1 · Nv.{item.required_level}")
     lines.append(f"🎒 Destino · {escape(str(payload.get('delivery', view.delivery)))}")
+    if view.basics_saved:
+        lines.append("🍀 Seu Ofício poupou os materiais básicos desta fabricação.")
     if view.pxp_gained:
         lines.append(f"📈 PXP · +{view.pxp_gained}")
     if view.new_profession_level and view.new_profession_level > view.profession_level:
         lines.append(f"✨ Ofício · Nv.{view.new_profession_level}")
     recipe_index = RECIPE_DEFINITIONS.index(view.recipe)
     rows = [[_button(RETURN, f"craft:r:{recipe_index}:{active_filter}:{page}")]]
+    equipment = payload.get("equipment") or {}
+    if equipment.get(OPTIONS_KEY):
+        lines.append("🌟 Mestria · Escolha a passiva da peça")
+        # A peça que foi para as Entregas Pendentes escolhe depois, na tela dela.
+        if payload.get("delivery") == "Inventário":
+            token = UUID(payload["equipment_item_id"]).hex
+            rows.insert(0, [_button("🌟 Escolher Passiva", f"em:p:{token}")])
     return _screen(lines, rows, "crafting")
 
 

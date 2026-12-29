@@ -9,7 +9,6 @@ from typing import Any
 
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_modifications import (
-    COMPONENT_POWER,
     ENCHANTMENT_FAMILIES,
     POINT_ATTRIBUTES,
     EquipmentModificationError,
@@ -21,7 +20,10 @@ from asterion.domain.equipment_modifications import (
     rune_compatible,
     rune_family_attribute,
     rune_potency_for,
+    second_rune_attribute,
 )
+from asterion.domain.item_passives import active_passives, passive_of, set_of
+from asterion.domain.mission_effects import active_mission_effects, mission_effect_of
 from asterion.domain.regional_equipment import (
     ARMOR_CLASS_BONUS,
     ARMOR_CLASSES,
@@ -169,6 +171,9 @@ class EquippedItemSnapshot:
     enchantment: InstalledComponent | None = None
     runes: tuple[tuple[str, InstalledComponent], ...] = ()
     armor_class: str | None = None
+    mission_effect: str | None = None
+    passive: str | None = None
+    set_key: str | None = None
 
     def to_data(self) -> dict[str, Any]:
         data = {
@@ -191,6 +196,12 @@ class EquippedItemSnapshot:
         }
         if self.item_slot == "2H":
             data["runes"] = {key: value.to_data() for key, value in self.runes}
+        if self.mission_effect is not None:
+            data["special_effect_id"] = self.mission_effect
+        if self.passive is not None:
+            data["passive_id"] = self.passive
+        if self.set_key is not None:
+            data["set_key"] = self.set_key
         return data
 
 
@@ -202,6 +213,16 @@ class EquipmentConfigurationSnapshot:
     items: tuple[EquippedItemSnapshot, ...] = ()
     selected_path: str | None = None
     talent_choices: tuple[tuple[int, str], ...] = ()
+
+    @property
+    def mission_effects(self) -> tuple[str, ...]:
+        """Os efeitos dos itens de Missão Principal equipados."""
+        return active_mission_effects(self.items)
+
+    @property
+    def passives(self) -> dict[str, Decimal]:
+        """As passivas das peças equipadas, com o valor da raridade."""
+        return active_passives(self.items)
 
     def contribution(self) -> EquipmentStatContribution:
         slots: set[EquipmentSlot] = set()
@@ -368,6 +389,11 @@ def item_snapshot_from_persisted(
         enchantment=enchantment,
         runes=runes,
         armor_class=armor_class,
+        mission_effect=mission_effect_of(payload),
+        passive=passive_of(
+            payload, item_instance_id=item_instance_id, item_slot=item_slot, rarity=rarity
+        ),
+        set_key=payload.get("set_key") or set_of(payload.get("template_id")),
     )
 
 
@@ -455,6 +481,8 @@ def equipment_configuration_from_data(data: Mapping[str, Any]) -> EquipmentConfi
             "item_instance_id": raw.get("item_instance_id"),
             "armor_class": raw.get("armor_class"),
             "special_effect_id": raw.get("special_effect_id"),
+            "passive_id": raw.get("passive_id"),
+            "set_key": raw.get("set_key"),
         }
         items.append(
             item_snapshot_from_persisted(
@@ -528,34 +556,32 @@ def _add_component_power(
     *,
     multiplier: int = 1,
 ) -> None:
-    position = tuple(ATTRIBUTE_NAMES).index(component.effect)
+    second = second_rune_attribute(component.family, component.grade)
+    effects = [component.effect, second] if second else [component.effect]
     try:
-        amount = (
-            parse_component_potency(component.potency, component.effect)
-            * COMPONENT_POWER.get(component.effect, 1)
-            * multiplier
-        )
-    except EquipmentModificationError as exc:
+        for effect, potency in zip(effects, component.potency.split(" + "), strict=True):
+            position = tuple(ATTRIBUTE_NAMES).index(effect)
+            amount = parse_component_potency(potency, effect) * multiplier
+            (points if effect in POINT_ATTRIBUTES else percentages)[position] += amount
+    except ValueError as exc:
         raise EquipmentConfigurationError(str(exc)) from exc
-    (points if component.effect in POINT_ATTRIBUTES else percentages)[position] += amount
 
 
 def _installed_component(
     raw: Any, item_slot: str, item_level: int, *, kind: str, affinity: str = "A"
 ) -> InstalledComponent:
+    """O valor vem da tabela atual, e não do texto gravado, que pode ser de uma tabela antiga."""
     if not isinstance(raw, Mapping):
         raise EquipmentConfigurationError("Installed component is invalid.")
     family = raw.get("family")
     rarity = raw.get("rarity")
     grade = raw.get("grade")
-    potency = raw.get("potency")
     bound = raw.get("bound")
     if (
         not isinstance(family, str)
         or not isinstance(rarity, str)
         or isinstance(grade, bool)
         or not isinstance(grade, int)
-        or not isinstance(potency, str)
         or not isinstance(bound, bool)
     ):
         raise EquipmentConfigurationError("Installed component fields are invalid.")
@@ -566,21 +592,16 @@ def _installed_component(
             if not rune_compatible(item_slot, family, affinity):
                 raise EquipmentModificationError("Rune effect is incompatible with equipment.")
             effect = rune_family_attribute(family, grade)
-            expected = rune_potency_for(family, rarity, grade)
+            potency = rune_potency_for(family, rarity, grade)
         else:
             if not enchantment_compatible(item_slot, family):
                 raise EquipmentModificationError(
                     "Enchantment effect is incompatible with equipment."
                 )
             effect = ENCHANTMENT_FAMILIES[family]
-            expected = enchantment_potency_for(family, rarity, grade)
+            potency = enchantment_potency_for(family, rarity, grade)
         if raw.get("effect", effect) != effect:
             raise EquipmentModificationError("Component effect contradicts its family.")
-        parse_component_potency(potency, effect)
-        if potency != expected:
-            raise EquipmentModificationError(
-                "Component potency contradicts its family, rarity or Grade."
-            )
     except EquipmentModificationError as exc:
         raise EquipmentConfigurationError(str(exc)) from exc
     identifier = raw.get("enchantment_id")

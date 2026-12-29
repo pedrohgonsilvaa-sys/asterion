@@ -313,11 +313,14 @@ OFFERABLE_PAGE_SIZE = 8
 
 def _recipe_preview(recipe: RecipeDefinition) -> str:
     """Prévia da Receita na lista: nome, Tipo e Grau, como a lista de Receitas dos Ofícios."""
+    from asterion.bot.professions_ui import recipe_level_line
+
     type_emoji, type_label = recipe_type(recipe)
     return "\n".join(
         (
             f"{recipe_emoji(recipe)} <b>{escape(recipe.output_name or recipe.name)}</b>",
             field(type_emoji, "Tipo", type_label),
+            *([level] if (level := recipe_level_line(recipe)) else []),
             field("✨", "Grau", roman(recipe.grade)),
         )
     )
@@ -379,13 +382,14 @@ def render_offerable(
 def recipe_card(recipe: RecipeDefinition) -> list[str | None]:
     """Ficha do item da Receita no padrão da Mochila (v1.35): título, descrição em itálico e
     dados. Atributos numéricos não aparecem: nascem só quando o item é criado."""
-    from asterion.bot.professions_ui import _own_description
+    from asterion.bot.professions_ui import _own_description, recipe_level_line
     from asterion.bot.recipe_texts import RECIPE_TEXTS
     from asterion.domain.weapon_proficiency import weapon_proficiency_label
 
     description, _tipo = RECIPE_TEXTS.get(recipe.name, ("", ""))
     description = _own_description(recipe) or description
-    facts = [field("✨", "Grau", roman(recipe.grade))]
+    level = recipe_level_line(recipe)
+    facts = [*([level] if level else []), field("✨", "Grau", roman(recipe.grade))]
     if rarity := rarity_name(recipe.rarity):
         facts.append(field(rarity_emoji(rarity), "Raridade", rarity))
     facts.append(field("📦", "Quantidade", "1"))

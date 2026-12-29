@@ -178,16 +178,51 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         ),
         (
             ("🧪 Consumíveis em Combate",
-             "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e cada luta "
-             "tem um limite de usos por jogador: 3 por luta (criaturas, Evento Mundial e "
-             "Provação do Juramento) e nenhum em PvP. "
-             "Na Masmorra o limite é por run (ver a página Masmorras). O botão Consumíveis "
-             "fica indisponível quando você não tem nenhum utilizável ou já esgotou o "
-             "limite."),
+             "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e não podem "
+             "ser usados em dois turnos seguidos. Na luta só vale o que está no seu Cinto."),
+            ("👝 Cinto",
+             "O Cinto fica no Inventário e começa com 3 espaços: 1 frasco em cada, do jeito "
+             "que você quiser. Monte uma vez. Quando a luta termina, e também no Descansar, "
+             "ele se enche de novo com o que há no Inventário; durante a luta, nunca. Se "
+             "faltar um frasco, o espaço fica vazio e a tela avisa. Sem montagem sua, ele usa "
+             "as Poções de Cura mais fortes que você tem. Frascos de Regiões mais altas são "
+             "mais fortes e exigem mais nível."),
+            ("🎗️ Frasco Reforçado e Odre de Vigor",
+             "Cada Frasco Reforçado abre mais 1 espaço no Cinto, até 10. O 4º e o 5º também "
+             "são vendidos nas lojas das duas primeiras Regiões (Níveis 5 e 11); "
+             "os outros, só o Alquimista faz. "
+             "O Odre de Vigor libera mais Poções de Vigor por dia, até 10. Use pelo Inventário, "
+             "em ordem: a melhoria fica para sempre."),
+            ("🧪 Misturas, Óleos e Frascos de Jogar",
+             "Feitos pelo Alquimista. As misturas curam, protegem ou deixam você mais forte por "
+             "alguns turnos; só uma mistura de ataque ou defesa age por vez. O óleo vale nos "
+             "seus próximos 3 golpes que acertarem. Os de jogar pedem um alvo: causam dano, "
+             "quebram a DEF ou baixam o ATQ. Em Chefes, baixar DEF e ATQ vale metade."),
+            ("⚔️ Frascos entre Jogadores",
+             "Contra outros jogadores valem até 3 frascos por luta, e só 1 que cure. A cura e "
+             "a Barreira valem a metade. O frasco usado é gasto, inclusive na Arena."),
             ("💀 Derrota",
              "Ao ser derrotado, você volta ao Braseiro e precisa descansar para recuperar o "
-             "HP. Em combate contra criaturas, perder não apaga o que você já tem. Na "
-             "Masmorra, a derrota segue as regras da run."),
+             "HP. Equipamentos, Coroas e materiais ficam com você. O que cai é uma parte "
+             "pequena do XP, explicada logo abaixo."),
+            ("🔻 XP Perdido",
+             "Perder uma luta contra criaturas derruba 10% do XP que você juntou no nível "
+             "atual. Você nunca volta de nível, e a tela da Derrota mostra quanto caiu e onde. "
+             "Luta contra outro jogador, Provação de Classe e Juramento não tiram XP."),
+            ("🏃 Fugir",
+             "Está quase caindo? Fuja: você sai da luta com o HP que restar e não perde XP. "
+             "Também não ganha nada, e o que gastou fica gasto. Se o inimigo for mais ágil, "
+             "ele ainda acerta um golpe fraco, que nunca derruba você. Em grupo, os outros "
+             "continuam lutando. No Flagelo e nos Eventos, espere a recarga para voltar. Na "
+             "Masmorra, fugir encerra a sua incursão."),
+            ("🔁 Como Recuperar",
+             "Vença uma luta no mesmo lugar e todo o XP perdido volta. Caiu num Desbravar das "
+             "Terras do Ocaso? Vença um Desbravar nas Terras do Ocaso. Na Masmorra, vença uma "
+             "luta na mesma Masmorra. No Flagelo e nos Eventos, só a primeira queda tira XP, e "
+             "ele volta se o grupo vencer e você tiver ajudado. Cuidado: se cair de novo antes "
+             "de recuperar, o XP perdido antes se vai de vez."),
+            ("⬆️ Subir de Nível",
+             "Ao subir de nível, você recupera todo o HP e todo o Vigor na hora."),
             ("🔒 Configuração Travada",
              "Ao começar um combate, a sua Configuração de Combate (equipamentos, Runas, "
              "Encantamentos, Caminho, Talentos e Artes) fica travada até o fim da luta. "
@@ -207,16 +242,26 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              " aparelho não sorteia de novo, e enquanto uma tentativa está aberta você não "
              "começa outra."),
             ("🎲 O Que Pode Acontecer",
-             "Cerca de 70% das tentativas são combate. O restante se divide entre achados: "
-             "conhecimento sobre a região (cerca de 9%), cenas narrativas (6%), cenas de "
-             "atmosfera (8%), pequenos recursos como ferro, couro, erva e resíduo (4%) e "
-             "grandes descobertas (cerca de 3%). O mesmo resultado não aparece duas vezes "
-             "seguidas, e quem apareceu entre os três últimos perde força no sorteio."),
+             "A maior parte das tentativas é luta. No resto, você acha Encontros, "
+             "conhecimento sobre a Região, acontecimentos, pequenos recursos e grandes "
+             "descobertas. O mesmo resultado não aparece duas vezes seguidas, e quem apareceu "
+             "entre os três últimos perde força no sorteio."),
+            ("🎭 Encontros",
+             "Quem desbrava sozinho tem 15% de chance de achar um Encontro: viajante, tesouro, "
+             "perigo, memória, mercador ou algo raro. Depois de 9 tentativas seguidas sem "
+             "nenhum, o próximo é garantido. São 20 em cada Região."),
+            ("👁️ Preste Atenção",
+             "Cada Encontro tem três escolhas, e a narração sempre traz um detalhe que ajuda a "
+             "decidir. Ele não vem marcado: leia com calma antes de tocar. O mesmo Encontro "
+             "pode voltar com outro detalhe, e então a melhor escolha muda. Escolher bem rende XP, "
+             "Coroas, materiais e, às vezes, equipamento. Escolher mal pode custar algumas "
+             "Coroas, um pouco de HP ou começar uma luta. Você nunca perde item, e o Encontro "
+             "nunca derruba você. Memórias e raros acontecem uma vez só, e quem você ajudou "
+             "pode aparecer de novo."),
             ("⚡ Custo",
              "Cada tentativa custa 1 Vigor, cobrado ao começar. Sem Vigor você ainda pode "
-             "desbravar, mas XP, Coroas e chance de materiais valem metade. Há só um "
-             "intervalo curto de 3 segundos entre tentativas, para evitar toques repetidos, "
-             "e não existe limite por hora."),
+             "desbravar, mas XP, Coroas e chance de materiais valem metade. Não "
+             "existe limite por hora."),
             ("🔥 Braseiros",
              "Vento Morto, Galhos Mortos e Poente são Braseiros que o Desbravar pode "
              "revelar. Eles podem aparecer de novo quantas vezes o sorteio os trouxer, e "
@@ -263,7 +308,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Uma run tem 5 encontros: introdutório, misto, Elite ou minichefe, mecânico ou "
              "Elite, e o Chefe final. Você avança um de cada vez com o botão Avançar; o "
              "combate nunca começa sozinho. O HP persiste entre os encontros, mas Recargas e"
-             " efeitos comuns recomeçam a cada um."),
+             " efeitos comuns recomeçam a cada um. Contra alguns Chefes de Masmorra e da "
+             "história, uma luta longa demais deixa os golpes deles mais fortes."),
             ("🔥 Braseiro de Masmorra",
              "Algumas runs têm um Braseiro depois do 3º encontro (70% de "
              "chance). Ele existe ou não desde o início, e você só descobre ao "
@@ -273,9 +319,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         (
             ("🔒 Travas",
              "A sua Configuração de Combate fica travada durante a run inteira, inclusive "
-             "entre encontros. Consumíveis têm um limite de usos por jogador e por run, que "
-             "não zera após derrota, Retry nem Braseiro: 6 usos. Ter "
-             "mais unidades no Inventário não dá mais usos."),
+             "entre encontros. O Cinto também: ele só se enche de novo "
+             "entre uma luta e outra, com os frascos do seu Inventário."),
             ("⏳ Tempo",
              "Uma run inativa por 4 horas ou aberta por 24 horas expira. Sair da tela, "
              "navegar por outro menu ou trocar de aparelho não tira você da run: ao voltar, "
@@ -394,6 +439,18 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Épico 2, Lendário 3 e Mítico 4. Os secundários são sorteados uma vez, quando o"
              " item nasce, sem repetição. Nenhum sorteio leva em conta a sua Classe ou o que"
              " você precisa."),
+            ("🌟 Passivas",
+             "Armas e armaduras Lendárias e Míticas têm 1 passiva; Acessórios e Artefatos, a "
+             "partir do Épico. A mesma passiva em duas peças não soma, e contra jogadores ela "
+             "vale metade. O item de Missão Principal já tem o próprio efeito."),
+            ("🧩 Sets Especiais",
+             "Peças do Estandarte (Guilda), da Vigília (Arena) e do Véu (Ruptura) dão bônus "
+             "com 2 e com 4 peças. Arma de duas mãos conta 1. Contra jogadores valem metade, "
+             "e o de 4 peças do Véu não vale lá."),
+            ("🌟 Elevar Raridade",
+             "Na Forja, uma peça Rara vira Épica, e uma Épica vira Lendária. Pede o Ofício "
+             "que fabrica a peça (Nv. 12 e 22), os materiais de fabricar e Núcleos de "
+             "Masmorra. Sempre dá certo e a peça mantém o que já tinha."),
             ("🔨 Aprimoramento",
              "De +0 a +10, sempre com sucesso: não há falha, destruição nem queda. O bônus "
              "cresce até 1,25 vez no +10. O custo sobe a cada etapa e depende do Grau, da "
@@ -563,27 +620,43 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Abandonar um Ofício zera o nível dele; as Receitas já descobertas continuam "
              "suas, mas só servem quando o Ofício voltar a estar ativo."),
             ("📈 Experiência",
-             "Cada fabricação dá PXP, a experiência de Ofício: 80 mais 20 vezes o nível "
+             "Cada fabricação dá PXP, a experiência de Ofício: 8 mais 2 vezes o nível "
              "exigido pela Receita. Receita um Grau abaixo do seu rende metade, dois abaixo "
-             "rende 20% e três ou mais não rendem. Subir ao Nv. 15 pede 8.540 PXP no total, "
-             "e ao Nv. 30, 54.300."),
+             "rende 20% e três ou mais não rendem. Subir ao Nv. 15 pede 861 PXP no total, "
+             "e ao Nv. 30, 5.445."),
+            ("🏅 Do Nv. 16 ao 30",
+             "Todo Ofício ganha: no 16, fabrica um componente que outro Ofício usa; no 18, "
+             "10% de chance de não gastar os materiais básicos; no 20, taxa em Coroas 10% "
+             "menor; no 22, itens Lendários; no 25, o equipamento mostra Feito por e o seu "
+             "nome; no 28, itens Míticos. No 30, o Artífice faz a Runa Dupla; o Alquimista, a "
+             "Grande Mistura; e o Ferreiro, o Curteiro e o Joalheiro escolhem 1 de 3 passivas "
+             "nas peças que fabricam."),
+            ("🔩 Componentes",
+             "Receita de Ofício 18 ou mais pede 1 componente. O Ferreiro faz Liga Temperada "
+             "para o Joalheiro; o Joalheiro, Vidro Lapidado para o Alquimista; o Alquimista, "
+             "Banho Alquímico para o Artífice; o Artífice, Selo Rúnico para o Curteiro; o "
+             "Curteiro, Tira Curtida para o Ferreiro."),
         ),
         (
             ("🧪 Fabricar",
              "Fabricar é imediato, sem espera. Primeiro vem a prévia, que mostra os "
-             "materiais gastos e o vínculo do resultado; depois você confirma, e a partir "
+             "materiais gastos; depois você confirma, e a partir "
              "daí a fabricação aconteceu. Em local seguro, os materiais saem do Inventário e"
              " do Armazém. O equipamento sai sempre +0, sem chance de falha, e o nível dele "
-             "acompanha o seu, dentro da faixa do Grau da Receita."),
+             "acompanha o seu, dentro da faixa do Grau da Receita. O que você fabrica sai "
+             "livre para venda, mesmo com material vinculado."),
             ("📜 Receitas",
              "Receitas vêm de progresso, exploração, Chefes, Masmorras, eventos e Crônicas. "
+             "A Receita Lendária de uma peça da Região cai em Masmorras (8%) e Chefes de "
+             "Região (2%), e pode ser vendida. "
              "Conhecer uma Receita não exige o Ofício, mas usá-la exige Ofício ativo e "
              "nível. O Grau pede nível de Ofício: I no 1, II no 3, III no 6, IV no 9, V no "
              "12 e VI no 15."),
             ("💰 Custo",
              "Além dos materiais, a fabricação cobra uma taxa em Coroas, que cresce com o "
-             "seu nível, o espaço do item e a raridade. Comum, Raro, Épico e Lendário "
-             "exigem, respectivamente, nível de Ofício 1, 5, 10 e 16."),
+             "seu nível, o espaço do item e a raridade; nas Receitas de Grau I, a taxa de "
+             "Comum e Raro é menor. Comum, Raro, Épico, Lendário "
+             "e Mítico exigem, respectivamente, nível de Ofício 1, 5, 12, 22 e 28."),
             ("🛠️ Serviços",
              "Um Serviço é a sua Receita vendida como trabalho, na sua Loja (ver a página "
              "Mercado). O cliente traz os materiais e paga o preço; você ganha as Coroas e a"
@@ -697,7 +770,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         (
             ("🔥 Poder Real",
              "Nenhum modo PvP equaliza atributos. Nível, equipamento e Talentos valem "
-             "como são. Não há Consumíveis em PvP. Cada partida custa 1 Vigor. A sua "
+             "como são. Frascos do Cinto são permitidos: até 3 por luta, só 1 de cura, e valem a "
+             "metade. Cada partida custa 1 Vigor. A sua "
              "Configuração de Combate trava ao entrar na fila e só solta no fim; ver o "
              "adversário nunca abre brecha para trocar. Não há nível mínimo para entrar "
              "na Arena."),
@@ -775,25 +849,27 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Região e 1 Fragmento do Flagelo. O ranking premia os 3 melhores em Ofensivo, "
              "Defensivo e Suporte: o 1º recebe 3 Fragmentos e 3 materiais, o 2º 2 e 2, o 3º "
              "1 e 1. Cada morte pode revelar uma Receita do Flagelo (10% de chance, no "
-             "máximo uma por morte), e os equipamentos dessas Receitas são vinculados ao "
-             "Adquirir."),
+             "máximo uma por morte), e os equipamentos dessas Receitas saem livres para "
+             "venda. O equipamento que cai do Flagelo é vinculado ao Adquirir."),
             ("💠 Raridade",
              "O equipamento que cai sai Raro (20%), Épico (60%), Lendário (19%) ou Mítico (1%). "
-             "A Receita do Flagelo fabrica Épico, Lendário (Ofício Nv. 16) e Mítico (Ofício "
-             "Nv. 26). Peça de peito não tem versão Mítica."),
+             "A Receita do Flagelo fabrica Épico, Lendário (Ofício Nv. 22) e Mítico (Ofício "
+             "Nv. 28). Peça de peito não tem versão Mítica."),
         ),
         (
             ("🕳️ Ruptura do Véu",
              "Em horas marcadas, o Véu se rasga e criaturas atravessam a fenda. A Ruptura "
              "acontece às terças, quintas e sábados, às 12:00 e às 20:00 (Brasília), em 3 "
-             "fases de 30 a 45 minutos no total. Dá para entrar nos primeiros 15 minutos ou "
-             "até a fase final. Quem cai pode voltar depois de 1 minuto. Quem está "
+             "fases. A fenda fica aberta por 1 hora, e dá para entrar a qualquer momento "
+             "enquanto ela durar. Quem cai pode voltar depois de 1 minuto. Quem está "
              "abaixo do Nv. 30 luta amparado pelo Véu: causa mais dano e recebe menos, até "
              "alcançar os outros. Os valores vêm do código e podem mudar no próximo patch."),
             ("🏅 Participar",
-             "Dar um golpe e sair não basta. Você precisa estar em 2 das 3 fases e fazer 8 "
-             "ações significativas. A recompensa por participação é 0,40 vez C em Coroas, 2 "
-             "materiais básicos e 1 Fragmento, além de XP. Custa 1 Vigor."),
+             "Para ganhar a recompensa, lute em pelo menos 1 das 3 Fases e junte 8 pontos. "
+             "Cada turno em que você causa dano, cura ou protege alguém vale 1 ponto. Derrubar "
+             "um inimigo vale 4 pontos a mais. Depois de chegar a 8, a recompensa é a mesma "
+             "para todos: 0,40 vez C em Coroas, 2 materiais básicos, 1 Fragmento e XP. Custa "
+             "1 Vigor."),
             ("🌫️ Sintonização do Véu",
              "Em eventos antigos de Regiões inferiores, o Véu reduz o seu poder para perto "
              "do nível do evento, sem apagar as suas Artes, Talentos e equipamentos. Não "

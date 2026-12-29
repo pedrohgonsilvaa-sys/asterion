@@ -175,7 +175,7 @@ async def test_occurrence_is_created_with_the_domain_state_and_window(database):
         row = await session.scalar(select(VeuEventOccurrence))
     assert row.state == "AGENDADO" and row.phase == 1 and row.state_version == 0
     assert row.occurrence_key == KEY
-    assert row.entry_closes_at - row.scheduled_at == timedelta(minutes=15)
+    assert row.entry_closes_at - row.scheduled_at == timedelta(minutes=60)
     assert row.deadline_at - row.scheduled_at == timedelta(minutes=60)
     assert row.opened_at is None and row.closed_at is None
 
@@ -666,7 +666,7 @@ def test_alembic_has_a_single_head_and_it_chains_the_veu_migrations():
     # a cabeÃ§a Ãºnica continua encadeando as migrations do VÃ©u.
     # A cabeÃ§a avanÃ§a com as migrations posteriores (loja NPC de Sila, 0073; XP caÃ­do, 0074).
     # A cabeÃ§a avanÃ§a com as migrations posteriores (loja NPC de Sila, 0073).
-    assert script.get_heads() == ["20261225_0089"]  # Dádiva Diária por personagem (0089)
+    assert script.get_heads() == ["20261229_0093"]  # União: Odre de Vigor e Encontros
     # Véu (0077) encadeia depois do Flagelo (0076), que vem após a 0075.
     assert script.get_revision("20261205_0071").down_revision == "20261204_0070"
     assert script.get_revision("20261130_0069").down_revision == "20261130_0068"

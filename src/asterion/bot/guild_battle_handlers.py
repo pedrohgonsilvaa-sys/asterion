@@ -21,6 +21,7 @@ from aiogram.exceptions import (
 from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from asterion.application.belt import FLASK_ACTION, BeltService
 from asterion.application.guild_battle import (
     COMMUNITY_TOPIC,
     GuildBattleError,
@@ -50,6 +51,7 @@ from asterion.bot.guild_battle_ui import (
     render_cancel_confirm,
     render_community_notice,
     render_draft,
+    render_fight_flasks,
     render_fight_targets,
     render_guild_battle,
     render_hub,
@@ -57,6 +59,7 @@ from asterion.bot.guild_battle_ui import (
     render_review,
     render_surrender_confirm,
 )
+from asterion.bot.pvp_flask_ui import NO_FLASK
 
 logger = logging.getLogger(__name__)
 DEEP_LINK = "batalha"
@@ -153,6 +156,7 @@ def guild_battle_router(
     clock: Callable[[], datetime] = _utcnow,
 ) -> Router:
     router = Router(name="guild_battle")
+    belt = BeltService(service.sessions, service.server_id)
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
     register_timer(LIVE_TIMER, _fight_timer(service, picking=False))
@@ -355,6 +359,18 @@ def guild_battle_router(
             return
         if callback_data.target == "b":
             await query.answer("Esta ação ainda está em recarga.", show_alert=True)
+            return
+        if callback_data.action_index == FLASK_ACTION and callback_data.target in {"s", "r"}:
+            fresh = callback_data.combat_version == view.battle.combat.version
+            if callback_data.target == "r" or not fresh or not view.my_turn:
+                await show(query, render_guild_battle(view))
+                return
+            key = view.battle.combat_actor_key
+            options, stock = await belt.flasks(query.from_user.id, view.battle.combat, key)
+            if not options:
+                await query.answer(NO_FLASK, show_alert=True)
+                return
+            await show(query, render_fight_flasks(view, options, stock))
             return
         if callback_data.target == "s":
             # A stale button only redraws the current round.

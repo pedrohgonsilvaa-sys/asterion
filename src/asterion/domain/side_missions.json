@@ -1,0 +1,4332 @@
+{
+ "S1.1": {
+  "emoji": "📦",
+  "name": "Carga Perdida",
+  "npc": "sila renn",
+  "scenes": {
+   "2": [
+    {
+     "label": "🧺 Virar a Caixa",
+     "screen": "2A",
+     "mark": "s11_frascos",
+     "fight": true
+    },
+    {
+     "label": "👣 Seguir o Rastro",
+     "screen": "2B",
+     "mark": "s11_rastro",
+     "fight": false
+    },
+    {
+     "label": "🌳 Chamar no Tronco",
+     "screen": "2C",
+     "mark": "s11_lauro",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [
+   {
+    "screen": "4B",
+    "marks": [
+     "s11_rastro",
+     "s11_lauro"
+    ]
+   }
+  ],
+  "screens": {
+   "1": {
+    "title": "📦 Carga Perdida",
+    "image": "sila_renn.jpg",
+    "body": [
+     [
+      "narration",
+      "Há um vão na prateleira do meio, largo como uma caixa. Sila passa o pano em volta dele pela terceira vez e não põe nada no lugar. No balcão, um prato de sopa esfriou ao lado de uma colher limpa."
+     ],
+     [
+      "speech",
+      "— Korvin ia buscar os meus frascos vazios e voltar antes do escuro. Isso foi anteontem."
+     ],
+     [
+      "narration",
+      "Ela dobra o pano em dois, depois em quatro. Os olhos âmbar vão até a porta e voltam para você."
+     ],
+     [
+      "speech",
+      "— Ele corta caminho pelo Bosque, por mais que eu diga que não. Ache o homem. Os frascos vêm depois."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "📦 A Alça",
+    "image": "s3_rastros_sob_os_galhos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Uma alça de couro pende de um galho queimado, na altura do seu ombro. Embaixo, a terra cinzenta está revirada, e há vidro por toda parte, em cacos grossos. Um rastro de coisa arrastada sai dali e entra no mato seco."
+     ],
+     [
+      "narration",
+      "Mais adiante, uma caixa de madeira está emborcada entre duas raízes. Alguma coisa bate dentro dela, ou atrás dela. Do alto de um tronco oco vem uma tosse curta, abafada de propósito."
+     ]
+    ],
+    "buttons": [
+     "🧺 Virar a Caixa",
+     "👣 Seguir o Rastro",
+     "🌳 Chamar no Tronco"
+    ]
+   },
+   "2A": {
+    "title": "🧺 A Caixa",
+    "image": "s3_rastros_sob_os_galhos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você mete os dedos por baixo da borda e levanta de uma vez. Metade dos frascos continua inteira, enrolada em palha. O que batia era o fecho solto, balançando. A tampa bate no chão, e o vidro que sobrou canta alto."
+     ],
+     [
+      "narration",
+      "A tosse no alto para. Uma voz sussurra para você subir, depressa. No mato, na ponta do rastro, os talos se deitam um depois do outro, vindo na sua direção."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "👣 O Rastro",
+    "image": "s3_rastros_sob_os_galhos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "O rastro é largo e raso, de saco puxado por uma ponta. Você o acompanha abaixando a cabeça sob os galhos. No fim há um casaco, rasgado nas costas e cheio de palha, preso numa forquilha. Alguém o montou para parecer gente deitada."
+     ],
+     [
+      "narration",
+      "Você desfaz o engano e volta por onde veio. Korvin desce do tronco oco, em mangas de camisa, batendo os dentes. O tornozelo dele está do tamanho de um punho."
+     ],
+     [
+      "speech",
+      "— Funcionou. Aquilo ficou a noite inteira mordendo o meu casaco."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🌳 O Tronco",
+    "image": "s3_rastros_sob_os_galhos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você encosta a boca na fenda e diz que vem da parte de Sila. O silêncio dura. Depois sai lá de cima um homem magro, sujo de carvão até as sobrancelhas, que desce de costas e pisa só com um pé."
+     ],
+     [
+      "speech",
+      "— Ela mandou você atrás de mim ou dos frascos?"
+     ],
+     [
+      "narration",
+      "Você responde. Ele olha os cacos no chão, limpa o rosto com a manga e só espalha mais o carvão. Deixa a caixa onde está e passa o braço pelo seu ombro."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "📦 Carga Perdida",
+    "image": "sila_renn.jpg",
+    "body": [
+     [
+      "narration",
+      "Sila enxerga Korvin antes de enxergar a caixa. Já está de joelhos, com o tornozelo dele no colo, quando você a põe no balcão. Aperta o osso com o polegar, ele xinga, e ela parece satisfeita."
+     ],
+     [
+      "speech",
+      "— Não quebrou. E os frascos que você salvou valem o meu mês."
+     ],
+     [
+      "narration",
+      "Só então ela levanta a cabeça para você e indica o banco."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "4B": {
+    "title": "📦 Carga Perdida",
+    "image": "sila_renn.jpg",
+    "body": [
+     [
+      "narration",
+      "Sila enxerga Korvin antes de qualquer coisa. Já está de joelhos, com o tornozelo dele no colo, quando ele começa a pedir desculpa pelos frascos. Ela aperta o osso com o polegar, e a desculpa vira um xingamento."
+     ],
+     [
+      "speech",
+      "— Vidro eu peço ao próximo carroceiro. Outro de você demora mais."
+     ],
+     [
+      "narration",
+      "Ela enfaixa o pé sem erguer os olhos e indica o banco para você."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "📦 Carga Perdida",
+    "image": "sila_renn.jpg",
+    "body": [
+     [
+      "narration",
+      "Ela tira as moedas de um frasco de boca larga, rotulado com letra miúda como pó amargo. Sacode, conta na palma e torna a contar. Korvin, no banco, toma a sopa fria sem reclamar."
+     ],
+     [
+      "speech",
+      "— Ninguém rouba pó amargo. Guarde o segredo e coma alguma coisa."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Lauro foi buscar frascos para Sila e não voltou. Desbrave as Terras do Ocaso e procure por ele nos caminhos do Bosque.",
+   "report": "Lauro está vivo, com o tornozelo inchado. Volte ao Refúgio do Ocaso e fale com Sila.",
+   "done": "Você trouxe de volta o carregador de Sila. Ela jura que ele não corta mais pelo Bosque. Ele não jurou nada."
+  }
+ },
+ "S1.2": {
+  "emoji": "🔆",
+  "name": "Luz Fria",
+  "npc": "darian veyr",
+  "scenes": {
+   "2": [
+    {
+     "label": "✋ Aproximar a Mão",
+     "screen": "2A",
+     "mark": "s12_mao",
+     "fight": false
+    },
+    {
+     "label": "🪨 Cavar a Cinza",
+     "screen": "2B",
+     "mark": "s12_cavou",
+     "fight": true
+    },
+    {
+     "label": "🌑 Esperar o Escuro",
+     "screen": "2C",
+     "mark": "s12_esperou",
+     "fight": false
+    }
+   ],
+   "3": [
+    {
+     "label": "👁️ Contar Tudo",
+     "screen": "3A",
+     "mark": "s12_verdade",
+     "fight": false
+    },
+    {
+     "label": "😴 Culpar o Sono",
+     "screen": "3B",
+     "mark": "s12_sono",
+     "fight": false
+    },
+    {
+     "label": "🏹 Treinar a Guarda",
+     "screen": "3C",
+     "mark": "s12_guarda",
+     "fight": true
+    }
+   ]
+  },
+  "deliveries": [
+   {
+    "screen": "4B",
+    "marks": [
+     "s12_sono"
+    ]
+   }
+  ],
+  "screens": {
+   "1": {
+    "title": "🔆 Luz Fria",
+    "image": "darian_veyr.jpg",
+    "body": [
+     [
+      "narration",
+      "Um rapaz de vigia está sentado no chão, junto aos suportes de armas, com uma manta nos ombros. Darian afia a mesma lâmina há um bom tempo, sem olhar o fio. Quando você chega, ele aponta o rapaz com o queixo."
+     ],
+     [
+      "speech",
+      "— Diz que viu luz no mato, três noites seguidas. Sem fumaça, sem estalo e sem ninguém segurando."
+     ],
+     [
+      "narration",
+      "A pedra para no meio da lâmina. Darian sopra o pó de aço e experimenta o gume na unha."
+     ],
+     [
+      "speech",
+      "— Metade do que um vigia vê é sono. Quero saber qual é a outra metade. Vá olhar e não seja valente."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🔆 O Clarão",
+    "image": "s1_luzes_sob_as_cinzas.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "A luz está onde o rapaz disse: baixa, amarelada, atrás de um monte de cinza. Não treme com o vento. Em volta dela o orvalho continua inteiro, gota por gota, em cada folha seca."
+     ],
+     [
+      "narration",
+      "Não há lenha nem pegada de gente. Há pegadas de bicho, muitas, que chegam até um círculo a alguns passos da luz e ali dão meia-volta. Uma ave pousa num toco e fica olhando."
+     ]
+    ],
+    "buttons": [
+     "✋ Aproximar a Mão",
+     "🪨 Cavar a Cinza",
+     "🌑 Esperar o Escuro"
+    ]
+   },
+   "2A": {
+    "title": "✋ A Mão",
+    "image": "s1_luzes_sob_as_cinzas.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você atravessa o círculo e estende os dedos. Nenhum calor. A pele fica amarela até o pulso, e o frio da manhã continua igual em cima dela. Você chega a um palmo do chão, e a luz não recua nem cresce."
+     ],
+     [
+      "narration",
+      "Quando tira a mão, a sombra dela demora a sair da cinza. Um instante só, talvez menos. Você faz de novo para ter certeza, e a segunda sombra sai junto com os dedos."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🪨 A Cinza",
+    "image": "s1_luzes_sob_as_cinzas.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você afasta a cinza com a bota e depois com as mãos. Aparece uma aresta de pedra lisa, cortada em ângulo reto. A luz não vem dela nem de coisa alguma que você consiga pegar. Está simplesmente ali, um palmo acima."
+     ],
+     [
+      "narration",
+      "A ave levanta voo aos gritos. As pegadas paravam no círculo, e o barulho que você fez chamou um dono de pegadas que não tem esse escrúpulo."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🌑 A Espera",
+    "image": "s1_luzes_sob_as_cinzas.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você senta fora do círculo, com as costas num tronco. O céu escurece. A luz continua do mesmo tamanho e da mesma cor, sem ganhar força com a noite. Você conta a própria respiração para não cochilar."
+     ],
+     [
+      "narration",
+      "Perto da centésima, mais longe, acende outra. Depois uma terceira, na mesma linha. Ficam o tempo de um pão comido devagar e se apagam juntas, as três, sem piscar."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "🔆 O Vigia",
+    "image": "s5_a_luz_que_nao_aquece.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "No caminho de volta você encontra o rapaz da manta. Veio atrás, com uma lança curta grande demais para ele. Está parado no meio da trilha, olhando para o lugar de onde você vem."
+     ],
+     [
+      "speech",
+      "— Era de verdade? Eles riem de mim no muro."
+     ],
+     [
+      "narration",
+      "Ele troca a lança de mão. Tem as unhas roídas e olheiras de muitas noites. Espera a resposta sem piscar."
+     ]
+    ],
+    "buttons": [
+     "👁️ Contar Tudo",
+     "😴 Culpar o Sono",
+     "🏹 Treinar a Guarda"
+    ]
+   },
+   "3A": {
+    "title": "👁️ A Verdade",
+    "image": "s5_a_luz_que_nao_aquece.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você descreve a luz, o orvalho, as pegadas que dão meia-volta. Ele escuta com a boca meio aberta. No começo os ombros descem, de alívio. Depois sobem outra vez."
+     ],
+     [
+      "speech",
+      "— Então ela está lá agora."
+     ],
+     [
+      "narration",
+      "Vocês voltam juntos. Ele caminha do lado de dentro da trilha e não olha mais para trás nem uma vez, com um esforço que dá para ver no pescoço."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "😴 O Sono",
+    "image": "s5_a_luz_que_nao_aquece.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você diz que era reflexo em pedra molhada e que três noites sem dormir fazem coisa pior. Ele concorda depressa, agradecido, e até ri de si mesmo. O riso sai fino."
+     ],
+     [
+      "narration",
+      "No portão, pede para trocar de turno e ficar do outro lado do muro. Não explica por quê, já que não há nada deste lado. O orvalho na sua bota ainda não secou."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "🏹 A Guarda",
+    "image": "s5_a_luz_que_nao_aquece.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você tira a lança da mão dele, encurta a pegada e mostra onde pôr o pé de trás. Ele repete três vezes. Na quarta, já não olha para os próprios pés e sorri um pouco."
+     ],
+     [
+      "narration",
+      "O sorriso fica parado. Ele está vendo alguma coisa por cima do seu ombro. Você se vira, e desta vez o que se mexe no mato não brilha."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🔆 Luz Fria",
+    "image": "darian_veyr.jpg",
+    "body": [
+     [
+      "narration",
+      "Darian ouve com os braços cruzados. Não interrompe na parte do orvalho nem na das pegadas. Quando você acaba, ele fica um tempo olhando o fogo do braseiro, como quem confere se aquele esquenta."
+     ],
+     [
+      "speech",
+      "— O rapaz não estava dormindo. Devo um pedido de desculpa a ele, e detesto isso."
+     ],
+     [
+      "narration",
+      "Pega um giz e risca no mapa do muro um arco em volta do lugar."
+     ],
+     [
+      "speech",
+      "— Ninguém passa dali até alguém saber o que é."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "4B": {
+    "title": "🔆 Luz Fria",
+    "image": "darian_veyr.jpg",
+    "body": [
+     [
+      "narration",
+      "Darian ouve você descrever a luz, o orvalho e as pegadas. Depois olha para o rapaz, que está do outro lado do abrigo, rindo alto demais com os colegas."
+     ],
+     [
+      "speech",
+      "— A ele você contou outra coisa."
+     ],
+     [
+      "narration",
+      "Não é pergunta. Ele pousa a pedra de afiar na bancada com cuidado."
+     ],
+     [
+      "speech",
+      "— Ele vai dormir esta semana. Na outra, vê de novo e não conta a ninguém. Vou mantê-lo perto de mim."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🔆 Luz Fria",
+    "image": "darian_veyr.jpg",
+    "body": [
+     [
+      "narration",
+      "Darian tira de baixo da bancada uma bolsa de couro engraxado e conta as moedas em voz baixa, de cinco em cinco. Confere o total duas vezes. Empurra a pilha para você com o lado da mão."
+     ],
+     [
+      "speech",
+      "— Pago por olho aberto. Continue com os dois."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Um vigia diz que viu uma luz sem fogo, três noites seguidas. Darian quer saber se foi sono. Desbrave as Terras do Ocaso e procure o clarão.",
+   "report": "A luz existe e não esquenta. Volte ao Refúgio do Ocaso e fale com Darian.",
+   "done": "Você viu a luz que não aquece. Ninguém no Refúgio sabe de onde ela vem, e Darian mandou riscar o lugar no mapa do muro."
+  }
+ },
+ "S1.3": {
+  "emoji": "💌",
+  "name": "Envelope Antigo",
+  "npc": "alda veyr",
+  "scenes": {
+   "2": [
+    {
+     "label": "🎒 Abrir o Pano",
+     "screen": "2A",
+     "mark": "s13_colher",
+     "fight": false
+    },
+    {
+     "label": "🔥 Acender a Fogueira",
+     "screen": "2B",
+     "mark": "s13_fogo",
+     "fight": true
+    },
+    {
+     "label": "🔎 Ler as Lajes",
+     "screen": "2C",
+     "mark": "s13_lajes",
+     "fight": false
+    }
+   ],
+   "3": [
+    {
+     "label": "🪨 Refazer o Túmulo",
+     "screen": "3A",
+     "mark": "s13_tumulo",
+     "fight": false
+    },
+    {
+     "label": "📝 Copiar os Nomes",
+     "screen": "3B",
+     "mark": "s13_nomes",
+     "fight": false
+    },
+    {
+     "label": "🕯️ Entrar no Fundo",
+     "screen": "3C",
+     "mark": "s13_fundo",
+     "fight": true
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "💌 Envelope Antigo",
+    "image": "alda_veyr.jpg",
+    "body": [
+     [
+      "narration",
+      "A gaveta está aberta sobre a mesa, com o maço de envelopes ao lado. Desde que os carroceiros voltaram a passar, Alda resolveu conferir os mais velhos. Separou um, pardo, com o canto roído. A letra da frente não é dela."
+     ],
+     [
+      "speech",
+      "— Quem guardou isto foi quem cuidava do portão antes de mim. Theyl, caminhada dos peregrinos, metade paga."
+     ],
+     [
+      "narration",
+      "Ela pesa o envelope na palma. As moedas lá dentro fazem um som curto. Depois vira o papel e mostra um risco a carvão: três traços e uma curva."
+     ],
+     [
+      "speech",
+      "— Um grupo inteiro saiu e não mandou notícia. Se deixaram esse sinal pelo caminho, ache onde ele acaba."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "⛺ O Acampamento",
+    "image": "s2_os_nomes_esquecidos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Três traços e uma curva, riscados numa laje. Atrás dela há um resto de acampamento que o mato quase fechou. Panelas empilhadas por tamanho, um cajado encostado, uma sandália de criança sem a fivela."
+     ],
+     [
+      "narration",
+      "Nada está quebrado. Quem saiu daqui pretendia voltar. No centro, a cinza de uma fogueira endureceu em crosta, e ao lado um pano amarrado faz um volume pequeno."
+     ]
+    ],
+    "buttons": [
+     "🎒 Abrir o Pano",
+     "🔥 Acender a Fogueira",
+     "🔎 Ler as Lajes"
+    ]
+   },
+   "2A": {
+    "title": "🎒 O Pano",
+    "image": "s2_os_nomes_esquecidos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "O nó se desfaz em pó. Dentro há seis colheres de madeira, cada uma com uma marca no cabo para não haver briga. Numa delas, a canivete, lê-se TELES. O cabo é o mais gasto de todos."
+     ],
+     [
+      "narration",
+      "Você guarda essa e amarra as outras cinco como estavam. Do outro lado da laje, o sinal se repete, menor, apontando para as ruínas."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🔥 A Fogueira",
+    "image": "s2_os_nomes_esquecidos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você quebra a crosta, junta lenha seca e sopra até pegar. A luz sobe e mostra o que a sombra escondia: o sinal dos três traços num tronco, apontando para as ruínas. Por um momento o lugar parece habitado."
+     ],
+     [
+      "narration",
+      "A fumaça sobe reta e alta. Alguma coisa no mato leva aquilo como convite. Você apanha o cajado antigo para espalhar as brasas e não chega a tempo."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🔎 As Lajes",
+    "image": "s2_os_nomes_esquecidos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você limpa o limo de uma laje, depois de outra. São contas de viagem: dias andados, água achada, quem carregou o quê. Theyl aparece em quase todas, sempre do lado de quem carregou mais."
+     ],
+     [
+      "narration",
+      "A última linha está pela metade. Diz que um dos seis adoeceu e que ninguém vai na frente. O sinal continua dali, rumo às ruínas, riscado mais baixo, por alguém já curvado de peso."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "🪨 Último Traço",
+    "image": "s6_onde_os_nomes_terminaram.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "O sinal termina na parede de um abrigo de pedra, pela metade: três traços e nenhuma curva. Embaixo, há um montinho de pedras arrumadas com cuidado, grande o bastante para uma pessoa. Só um."
+     ],
+     [
+      "narration",
+      "Na laje ao lado, alguém riscou cinco nomes e uma seta que sai do abrigo. O sexto nome não está ali. Do fundo, onde o teto desce, vem um estalo de coisa que se ajeita."
+     ]
+    ],
+    "buttons": [
+     "🪨 Refazer o Túmulo",
+     "📝 Copiar os Nomes",
+     "🕯️ Entrar no Fundo"
+    ]
+   },
+   "3A": {
+    "title": "🪨 As Pedras",
+    "image": "s6_onde_os_nomes_terminaram.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você repõe as pedras caídas, das maiores para as menores, como estavam. Na base há um cordão com uma conta de osso, a mesma conta riscada ao lado do nome que falta na laje: Theyl."
+     ],
+     [
+      "narration",
+      "Os outros cinco ficaram para trás tempo bastante para juntar pedra. Depois seguiram para onde a seta aponta, e dali em diante não há mais sinal nenhum."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "📝 Os Nomes",
+    "image": "s6_onde_os_nomes_terminaram.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você copia os cinco nomes no verso do envelope, letra por letra. Onde o limo comeu uma sílaba, deixa o espaço. O sexto é Theyl, que não aparece na lista dos que seguiram."
+     ],
+     [
+      "narration",
+      "O estalo no fundo se repete, e você termina a última letra sem levantar os olhos. Quando levanta, o abrigo está igual, e as pedras arrumadas continuam no lugar."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "🕯️ O Fundo",
+    "image": "s6_onde_os_nomes_terminaram.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você se agacha sob o teto baixo. Há um cantil rachado e, preso numa fenda, um cordão com conta de osso. Na conta, o nome: Theyl. Os dedos alcançam o cordão na segunda tentativa."
+     ],
+     [
+      "narration",
+      "O estalo vem de muito perto. O que se ajeitava no escuro não era pedra. Você sai de costas, com o cordão na mão, e a coisa sai atrás."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "💌 Envelope Antigo",
+    "image": "alda_veyr.jpg",
+    "body": [
+     [
+      "narration",
+      "Alda escuta com o envelope fechado diante dela. Você conta do acampamento arrumado, do abrigo, do monte de pedras. Ela pergunta quantos nomes havia na lista dos que seguiram, e repete o número."
+     ],
+     [
+      "speech",
+      "— Um ficou, e cinco fizeram a gentileza de enterrar. Isso já é uma notícia."
+     ],
+     [
+      "narration",
+      "Ela molha a pena, escreve no verso do envelope onde o homem está e sopra a tinta. Não quebra o lacre."
+     ],
+     [
+      "speech",
+      "— Se algum dos cinco tiver parente que apareça por aqui, ainda há o que entregar."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "💌 Envelope Antigo",
+    "image": "alda_veyr.jpg",
+    "body": [
+     [
+      "narration",
+      "Ela devolve o envelope à gaveta, na frente de todos os outros. Depois abre a bolsa do Refúgio, e não a do envelope, e separa a sua parte."
+     ],
+     [
+      "speech",
+      "— O dinheiro dele fica com ele. O seu sai das minhas contas."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Um envelope guardado desde antes de Alda traz o nome Theyl e um sinal de três traços e uma curva. Desbrave as Terras do Ocaso e siga o sinal.",
+   "report": "Você chegou ao fim do sinal de Theyl. Volte ao Refúgio do Ocaso e conte a Alda.",
+   "done": "Teles ficou num abrigo de pedra, enterrado pelos companheiros. Os outros cinco seguiram. Alda anotou o lugar no envelope e o guardou outra vez."
+  }
+ },
+ "S2.1": {
+  "emoji": "🫧",
+  "name": "Água Parada",
+  "npc": "saera nol",
+  "scenes": {
+   "2": [
+    {
+     "label": "🪝 Puxar a Bolsa",
+     "screen": "2A",
+     "mark": "s21_bolsa",
+     "fight": true
+    },
+    {
+     "label": "🦶 Entrar na Água",
+     "screen": "2B",
+     "mark": "s21_agua",
+     "fight": true
+    },
+    {
+     "label": "🌿 Rodear a Margem",
+     "screen": "2C",
+     "mark": "s21_volta",
+     "fight": false
+    }
+   ],
+   "3": [
+    {
+     "label": "📣 Chamar por Ysel",
+     "screen": "3A",
+     "mark": "s21_chamou",
+     "fight": true
+    },
+    {
+     "label": "🏮 Deixar uma Luz",
+     "screen": "3B",
+     "mark": "s21_luz",
+     "fight": false
+    },
+    {
+     "label": "🛤️ Voltar Agora",
+     "screen": "3C",
+     "mark": "s21_voltou",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🫧 Água Parada",
+    "image": "saera_nol.jpg",
+    "body": [
+     [
+      "narration",
+      "Saera tem duas cestas vazias sobre a bancada e continua separando folhas em volta delas, sem encostar. Erra um pote, percebe, despeja e começa de novo. Só então limpa as mãos."
+     ],
+     [
+      "speech",
+      "— Tavik e Ysel foram colher turfeira nos Baixios. Três marcas de giz cada um, como eu ensinei, para voltar."
+     ],
+     [
+      "narration",
+      "Ela puxa um fio solto da própria manga até arrebentar."
+     ],
+     [
+      "speech",
+      "— Fui até onde a água começa e não tive coragem de ir além. Vá você. Siga o giz e não beba nada de lá."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🎒 A Bolsa",
+    "image": "s10_agua_sem_reflexo.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "A terceira marca de giz está numa raiz na beira de um alagado. A água é negra, lisa, e não devolve o céu nem o seu rosto. Uma bolsa de coleta boia presa num galho, a alguns passos da margem."
+     ],
+     [
+      "narration",
+      "Pegadas descalças saem da lama e entram na água. Há um par de botas em pé num tronco caído, lado a lado, com as meias dentro."
+     ]
+    ],
+    "buttons": [
+     "🪝 Puxar a Bolsa",
+     "🦶 Entrar na Água",
+     "🌿 Rodear a Margem"
+    ]
+   },
+   "2A": {
+    "title": "🪝 A Bolsa",
+    "image": "s10_agua_sem_reflexo.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você deita no tronco e pesca a alça com um galho torto. A bolsa vem pesada, arrastando lodo. Dentro há folhas já amarelas, um pedaço de giz e um bilhete: a água baixa fica para o lado do poente."
+     ],
+     [
+      "narration",
+      "A superfície não se fecha onde a bolsa estava. O buraco fica ali, redondo, e depois se alarga. O que sobe por ele estava esperando que alguém puxasse."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🦶 A Água",
+    "image": "s10_agua_sem_reflexo.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você entra até a cintura, atrás das pegadas. O frio aperta as pernas, e o fundo cede a cada passo. A água não faz onda quando você anda. Do outro lado há uma mão agarrada a um galho, viva, que se fecha com mais força."
+     ],
+     [
+      "narration",
+      "Antes de chegar, alguma coisa roça o seu joelho, dá a volta e roça o outro. A voz na margem de lá grita para você não ficar parado."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🌿 A Volta",
+    "image": "s10_agua_sem_reflexo.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você contorna o alagado por cima das raízes, sem tocar na água. Leva o dobro do tempo, e em dois lugares precisa se pendurar. Do outro lado, numa raiz, há uma quarta marca de giz, feita com a mão trêmula."
+     ],
+     [
+      "narration",
+      "Ela aponta para cima. Lá está um rapaz encolhido na forquilha, com os pés enrugados e brancos. Ele demora a acreditar em você e toca na sua manga duas vezes."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "🫧 O Rapaz",
+    "image": "s10_agua_sem_reflexo.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "É Tavik. Treme, mas responde ao próprio nome. Conta que Ysel viu um brilho de fruta do outro lado e foi buscar. Ele olhou para amarrar a cesta, e quando tornou a olhar a água estava lisa."
+     ],
+     [
+      "speech",
+      "— Eu chamei até ficar sem voz. Ela não gritou nem uma vez."
+     ],
+     [
+      "narration",
+      "Ele olha para o alagado e para a trilha de volta. Está escurecendo. Lá adiante, na outra margem, há uma marca branca que pode ser giz e pode ser um fungo."
+     ]
+    ],
+    "buttons": [
+     "📣 Chamar por Ysel",
+     "🏮 Deixar uma Luz",
+     "🛤️ Voltar Agora"
+    ]
+   },
+   "3A": {
+    "title": "📣 O Nome",
+    "image": "s10_agua_sem_reflexo.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Você chama. O nome atravessa o alagado e não volta em eco. Chama de novo, mais alto, e Tavik junta a voz rouca à sua. Do outro lado, um galho estala."
+     ],
+     [
+      "narration",
+      "Vocês se calam para ouvir a resposta. Quem responde vem andando pelas raízes, pesado, do lado de cá. Tavik tapa a própria boca com as duas mãos."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "🏮 A Luz",
+    "image": "s10_agua_sem_reflexo.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Você acende um toco de vela, finca num nó do tronco e deixa ao lado o cantil e um pedaço de pão. Tavik risca uma seta de giz apontando para a Vigília. Faz três vezes a mesma seta, para ficar grossa."
+     ],
+     [
+      "narration",
+      "Vocês vão andando. Da última curva ele ainda olha. A chama continua em pé, pequena, e a água em volta não mostra o reflexo dela."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "🛤️ A Volta",
+    "image": "s10_agua_sem_reflexo.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Você diz que dois vivos à noite valem mais que três perdidos. Tavik não discute. Calça as botas erradas, as dela, percebe no terceiro passo e não troca."
+     ],
+     [
+      "narration",
+      "A trilha é curta quando não se procura ninguém. Vocês chegam à primeira marca de giz antes de o escuro fechar. Ele passa o dedo nela e guarda o pó branco na palma."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🫧 Água Parada",
+    "image": "saera_nol.jpg",
+    "body": [
+     [
+      "narration",
+      "Saera vê Tavik e procura, por cima da cabeça dele, a segunda pessoa. Procura tempo demais. Depois senta o rapaz junto ao fogo, tira as botas dele e reconhece o remendo. Fica com uma delas no colo."
+     ],
+     [
+      "speech",
+      "— Ela não está. Você viu corpo?"
+     ],
+     [
+      "narration",
+      "Você diz que não. Ela faz que sim e põe a bota no chão, ao lado da outra, com as pontas para a porta."
+     ],
+     [
+      "speech",
+      "— Então deixo as coisas dela onde estão."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🫧 Água Parada",
+    "image": "saera_nol.jpg",
+    "body": [
+     [
+      "narration",
+      "Ela abre um pote de cerâmica que não cheira a erva e tira dele o que tem. Não conta duas vezes, como faz com tudo. Fecha a sua mão sobre as moedas e volta depressa para Tavik."
+     ],
+     [
+      "speech",
+      "— Amanhã ensino outra regra. Ninguém colhe de costas para ninguém."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Nilo e Ysel foram colher nos Baixios e não voltaram. Desbrave os Vales dos Enforcados e siga as marcas de giz.",
+   "report": "Você encontrou Tavik. De Ysel, só as botas. Volte à Vigília do Vale e fale com Saera.",
+   "done": "Nilo voltou. Ysel não foi achada, viva ou morta, e Saera mantém as coisas dela no lugar."
+  }
+ },
+ "S2.2": {
+  "emoji": "🪵",
+  "name": "Sob a Casca",
+  "npc": "iven raal",
+  "scenes": {
+   "2": [
+    {
+     "label": "🔪 Cortar uma Amostra",
+     "screen": "2A",
+     "mark": "s22_amostra",
+     "fight": false
+    },
+    {
+     "label": "🤲 Soltar o Objeto",
+     "screen": "2B",
+     "mark": "s22_fivela",
+     "fight": true
+    },
+    {
+     "label": "✏️ Desenhar sem Tocar",
+     "screen": "2C",
+     "mark": "s22_desenho",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [
+   {
+    "screen": "4B",
+    "marks": [
+     "s22_fivela"
+    ]
+   },
+   {
+    "screen": "4C",
+    "marks": [
+     "s22_desenho"
+    ]
+   }
+  ],
+  "screens": {
+   "1": {
+    "title": "🪵 Sob a Casca",
+    "image": "iven_raal.jpg",
+    "body": [
+     [
+      "narration",
+      "Sobre a mesa de Iven há uma placa de casca do tamanho de um antebraço, presa com duas pedras. Ele a ergue contra a lamparina. A luz passa mal por ela e mostra, por dentro, um desenho de ramos finos."
+     ],
+     [
+      "speech",
+      "— Chamam isso de Casca Errante. Parece madeira por fora. Do lado de dentro, não sei o que parece."
+     ],
+     [
+      "narration",
+      "Ele pousa a placa e alinha um estilete ao lado, com todo o cuidado."
+     ],
+     [
+      "speech",
+      "— Traga uma amostra de dentro, se achar uma caída. Anote o que vir, e não o que supuser."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🪵 O Casulo",
+    "image": "s9_sob_a_casca.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Encostada num paredão há uma casca inteira, de pé, mais alta que você. Está aberta de cima a baixo, vazia como roupa largada. O interior é claro, úmido, cheio de fios que ainda se soltam uns dos outros."
+     ],
+     [
+      "narration",
+      "Na altura do peito, presa entre os fios, há uma coisa dura e redonda. No chão, um rastro molhado dá a volta no paredão. Ele ainda não secou."
+     ]
+    ],
+    "buttons": [
+     "🔪 Cortar uma Amostra",
+     "🤲 Soltar o Objeto",
+     "✏️ Desenhar sem Tocar"
+    ]
+   },
+   "2A": {
+    "title": "🔪 A Amostra",
+    "image": "s9_sob_a_casca.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "A lâmina entra fácil e sai pegajosa. Você corta um quadrado do forro e enrola num pano. Por baixo dele há outra camada, e outra, cada uma mais fina, crescidas uma sobre a outra como anéis de um tronco."
+     ],
+     [
+      "narration",
+      "No corte, a seiva junta devagar e fecha metade da fenda enquanto você amarra o pano. Você guarda a amostra e vai embora pelo lado oposto ao rastro."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🤲 O Objeto",
+    "image": "s9_sob_a_casca.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você mete o braço até o cotovelo entre os fios. A coisa resiste, depois cede com um puxão. É uma fivela de cinto, de metal simples, verde de umidade. Um pedaço de couro ainda está preso nela."
+     ],
+     [
+      "narration",
+      "O puxão corre pelos fios até o chão e segue pelo rastro, paredão afora. Do outro lado, alguma coisa para de andar. Depois volta, mais depressa."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "✏️ O Desenho",
+    "image": "s9_sob_a_casca.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você se agacha e copia os fios no verso de uma placa. Demora. Aos poucos o desenho mostra o que o olhar não pegava: os fios têm a forma de um oco, com ombros, com um vão estreito onde seria um pescoço."
+     ],
+     [
+      "narration",
+      "Você olha o que desenhou, olha a casca e não sabe se a forma é dela ou da sua mão. Anota a dúvida no canto da placa e não a apaga."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🪵 Sob a Casca",
+    "image": "iven_raal.jpg",
+    "body": [
+     [
+      "narration",
+      "Iven desembrulha o pano e aproxima a amostra da lamparina sem encostar a chama. Conta as camadas com o estilete, em voz baixa, perde a conta e recomeça. Parece contente e preocupado ao mesmo tempo."
+     ],
+     [
+      "speech",
+      "— Cresce como planta. Isso prova que cresce como planta. Não prova o que havia antes."
+     ],
+     [
+      "narration",
+      "Ele anota a data no pano e o guarda numa caixa com tampa de cera."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "4B": {
+    "title": "🪵 Sob a Casca",
+    "image": "iven_raal.jpg",
+    "body": [
+     [
+      "narration",
+      "Iven não toca na fivela de imediato. Vira-a com a ponta do estilete, examina o couro, o desgaste nos furos. Depois olha para a placa de casca, e passa um bom tempo sem falar."
+     ],
+     [
+      "speech",
+      "— Alguém usou isto por anos. Se estava dentro ou se foi engolido depois, não sei dizer."
+     ],
+     [
+      "narration",
+      "Ele escreve as duas hipóteses, uma embaixo da outra, do mesmo tamanho."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "4C": {
+    "title": "🪵 Sob a Casca",
+    "image": "iven_raal.jpg",
+    "body": [
+     [
+      "narration",
+      "Iven segura o seu desenho à distância do braço. Franze os olhos, gira a placa, lê a dúvida anotada no canto. É nela que o dedo dele para."
+     ],
+     [
+      "speech",
+      "— Gostei disto. Quase todo mundo me entrega a forma e esquece de dizer que não tem certeza."
+     ],
+     [
+      "narration",
+      "Ele passa cera sobre os traços, para a umidade não os levar."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🪵 Sob a Casca",
+    "image": "iven_raal.jpg",
+    "body": [
+     [
+      "narration",
+      "Iven abre um estojo que devia ser de carvão. Entre os tocos pretos há um saquinho, e ele o limpa na manga antes de entregar. A manga fica marcada."
+     ],
+     [
+      "speech",
+      "— Pelo trabalho. A pergunta continua aberta, e eu também pago por isso."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Iven quer saber o que há dentro de uma Casca Errante. Desbrave os Vales dos Enforcados e procure uma casca caída.",
+   "report": "Você examinou uma casca vazia. Volte à Vigília do Vale e fale com Iven.",
+   "done": "A casca cresce como planta. O que ela era antes, Iven não sabe, e anotou que não sabe."
+  }
+ },
+ "S2.3": {
+  "emoji": "🎒",
+  "name": "Última Lição",
+  "npc": "edras vhal",
+  "scenes": {
+   "2": [
+    {
+     "label": "🔪 Seguir os Talhos",
+     "screen": "2A",
+     "mark": "s23_talhos",
+     "fight": false
+    },
+    {
+     "label": "🪜 Subir pelo Seco",
+     "screen": "2B",
+     "mark": "s23_alto",
+     "fight": true
+    },
+    {
+     "label": "🕳️ Descer na Fenda",
+     "screen": "2C",
+     "mark": "s23_fenda",
+     "fight": true
+    }
+   ],
+   "3": [
+    {
+     "label": "📖 Ler a Página",
+     "screen": "3A",
+     "mark": "s23_leu",
+     "fight": false
+    },
+    {
+     "label": "📔 Fechar o Caderno",
+     "screen": "3B",
+     "mark": "s23_fechou",
+     "fight": false
+    },
+    {
+     "label": "🔪 Riscar o Nome",
+     "screen": "3C",
+     "mark": "s23_nome",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [
+   {
+    "screen": "4B",
+    "marks": [
+     "s23_fechou"
+    ]
+   }
+  ],
+  "screens": {
+   "1": {
+    "title": "🎒 Última Lição",
+    "image": "edras_vhal.jpg",
+    "body": [
+     [
+      "narration",
+      "O caderno pequeno está aberto numa página antiga, de tinta desbotada. Edras esfrega o joelho direito com o polegar, em círculos. Há um nome no alto da folha, Vaela, e uma lista de correções que para no meio."
+     ],
+     [
+      "speech",
+      "— As raízes pararam, e a Passagem Funda abriu. Faz sete anos que ela está fechada."
+     ],
+     [
+      "narration",
+      "Ele fecha o caderno sobre o dedo, para não perder a página."
+     ],
+     [
+      "speech",
+      "— Saí de lá com o joelho torto. Ela ficou para eu poder sair. Vá ver o que sobrou, porque a minha perna não desce aquilo."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🌿 A Passagem",
+    "image": "p8_entre_galhos_suspensos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "A Passagem Funda é um corte estreito entre dois paredões. Raízes mortas ainda a atravessam de lado a lado, duras e imóveis. Numa delas, à altura do peito, há um talho antigo de lâmina, e outro adiante, mais baixo."
+     ],
+     [
+      "narration",
+      "Os talhos seguem até onde o corte se divide. Um lado sobe, seco. O outro desce para uma fenda escura, de onde vem um vento frio com cheiro de coisa fechada."
+     ]
+    ],
+    "buttons": [
+     "🔪 Seguir os Talhos",
+     "🪜 Subir pelo Seco",
+     "🕳️ Descer na Fenda"
+    ]
+   },
+   "2A": {
+    "title": "🔪 Os Talhos",
+    "image": "p8_entre_galhos_suspensos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você conta os talhos. São curtos e firmes no começo, todos no mesmo ângulo. Depois ficam rasos, tortos, mais perto do chão. Quem os fez seguia andando e já não tinha força para erguer o braço."
+     ],
+     [
+      "narration",
+      "O último está ao lado de um nicho na pedra. Ali há uma mochila encostada, com as alças para fora, do jeito que se deixa para vestir de novo."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🪜 A Subida",
+    "image": "p8_entre_galhos_suspensos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você escala pelas raízes mortas. De cima, o corte inteiro se mostra, com os talhos descendo até um nicho onde há um volume de pano e couro. É um bom lugar para olhar e um mau lugar para pisar."
+     ],
+     [
+      "narration",
+      "A raiz sob a sua bota se parte com um estalo seco. Você cai de pé, no meio do corte, e alguma coisa que morava no alto desce para saber quem foi."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🕳️ A Fenda",
+    "image": "p8_entre_galhos_suspensos.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você desce de lado, raspando as costas. No fundo há um resto de fogueira muito velha e uma faixa de treino enrolada, das que se amarram no punho. O nó está benfeito. Quem o deu tinha tempo e mão firme."
+     ],
+     [
+      "narration",
+      "O vento frio para. Alguma coisa ocupa a entrada da fenda e tapa a pouca luz que vinha de cima. Você enfia a faixa no cinto e prepara a arma."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "🎒 A Mochila",
+    "image": "s12_os_nomes_presos_a_madeira.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "A mochila de Vaela está no nicho, dura de pó. Dentro há uma pedra de amolar, um par de luvas e um caderno igual ao de Edras, só que novo por dentro: ela encheu três páginas. Não há ossos, nem roupa, nem sinal de para onde foi."
+     ],
+     [
+      "narration",
+      "A terceira página começa com o nome dele e fala daquele dia. A letra aperta no fim. Você lê a primeira linha antes de perceber o que está fazendo."
+     ]
+    ],
+    "buttons": [
+     "📖 Ler a Página",
+     "📔 Fechar o Caderno",
+     "🔪 Riscar o Nome"
+    ]
+   },
+   "3A": {
+    "title": "📖 A Página",
+    "image": "s12_os_nomes_presos_a_madeira.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Ela escreveu que o joelho dele não aguentava e que alguém tinha de segurar a passagem. Escreveu que ele ia discutir, e por isso não perguntou. No pé da folha, uma correção de guarda, das dele, copiada duas vezes."
+     ],
+     [
+      "narration",
+      "Embaixo, uma última linha: o pé de trás, professor, eu finalmente acertei. Você fecha o caderno e põe tudo de volta na mochila, na mesma ordem."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "📔 O Fecho",
+    "image": "s12_os_nomes_presos_a_madeira.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "A primeira linha é o nome dele. Não foi escrita para você. Você fecha o caderno, passa o cordão em volta e dá um nó simples, que se desfaz com um puxão."
+     ],
+     [
+      "narration",
+      "Antes de sair, olha o nicho de novo. Na pedra, acima de onde a mochila estava, há um talho a mais, fundo e reto, feito com calma. Aponta para fora da passagem."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "🔪 O Nome",
+    "image": "s12_os_nomes_presos_a_madeira.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você encosta a ponta da lâmina na pedra, ao lado do nicho, e risca três letras. A pedra é dura, e leva tempo. Na última, o fio perde o gume. Vai ser preciso amolar, e a pedra de amolar dela está ali, na mochila."
+     ],
+     [
+      "narration",
+      "Você a usa e devolve. O nome fica claro na rocha escura, à altura dos olhos, onde quem passar não precisa se abaixar para ler."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🎒 Última Lição",
+    "image": "edras_vhal.jpg",
+    "body": [
+     [
+      "narration",
+      "Edras puxa a mochila para o colo e não a abre. Reconhece o remendo na alça, que é dele, e passa o dedo por cima. Depois pergunta onde estava, e se havia mais alguma coisa. Alguém."
+     ],
+     [
+      "narration",
+      "Você conta. O caderno ele abre na terceira página, lê até o pé e torna a ler. A perna ruim está esticada, e ele se esquece de esfregar o joelho."
+     ],
+     [
+      "speech",
+      "— Ela acertou o pé."
+     ],
+     [
+      "narration",
+      "Ele diz isso para a folha. Depois fecha o caderno, pigarreia e olha para você."
+     ],
+     [
+      "speech",
+      "— Obrigado. Eu não ia saber descer."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "4B": {
+    "title": "🎒 Última Lição",
+    "image": "edras_vhal.jpg",
+    "body": [
+     [
+      "narration",
+      "Edras puxa a mochila para o colo e reconhece o remendo na alça, que é dele. Vê o cordão em volta do caderno, com um nó que ela não daria, e levanta os olhos."
+     ],
+     [
+      "speech",
+      "— Você não leu."
+     ],
+     [
+      "narration",
+      "Não é pergunta. Ele segura a ponta do nó um bom tempo, sem puxar, e por fim guarda o caderno fechado no bolso de dentro, junto do seu próprio."
+     ],
+     [
+      "speech",
+      "— Hoje não. Obrigado por deixar isso comigo."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🎒 Última Lição",
+    "image": "edras_vhal.jpg",
+    "body": [
+     [
+      "narration",
+      "Edras conta as moedas sobre a capa do caderno velho e as empurra para você. Depois pega a pena, volta à página com o nome de Vaela e traça um risco curto ao lado da última correção, a que faltava marcar."
+     ],
+     [
+      "speech",
+      "— Agora venha cá. Mostre onde você põe o pé de trás."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "As raízes pararam e a Passagem Funda abriu. Há sete anos, uma aluna de Edras ficou lá dentro. Desbrave os Vales dos Enforcados e procure o que restou.",
+   "report": "Você achou a mochila de Vaela. Volte à Vigília do Vale e fale com Edras.",
+   "done": "Edras recebeu de volta a mochila da aluna. Para onde ela foi, ninguém sabe."
+  }
+ },
+ "S3.1": {
+  "emoji": "🪧",
+  "name": "Pedras Apontadas",
+  "npc": "talen orm",
+  "scenes": {
+   "2": [
+    {
+     "label": "🪏 Desenterrar a Pedra",
+     "screen": "2A",
+     "mark": "s31_desenterrou",
+     "fight": true
+    },
+    {
+     "label": "✏️ Copiar como Está",
+     "screen": "2B",
+     "mark": "s31_copiou",
+     "fight": false
+    },
+    {
+     "label": "🛞 Ler os Rastros",
+     "screen": "2C",
+     "mark": "s31_rastros",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🪧 Pedras Apontadas",
+    "image": "talen_orm.jpg",
+    "body": [
+     [
+      "narration",
+      "Talen tem três folhas presas na mesma tacha, cada uma com um desenho de marco e uma seta. Ele as sobrepõe contra o lampião. As setas se abrem como os dedos de uma mão."
+     ],
+     [
+      "speech",
+      "— Três carroceiros, três marcos, três direções para a mesma cisterna. Um deles eu mesmo desenhei."
+     ],
+     [
+      "narration",
+      "Ele enrola um cordel de prumo e o põe na sua mão, junto com um toco de carvão. O carvão é novo, o cordel tem nós gastos."
+     ],
+     [
+      "speech",
+      "— Vá aos três e copie o que está na pedra. Não copie o que acha que deveria estar."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🪨 O Terceiro",
+    "image": "s13_pedras_que_apontam.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Os dois primeiros marcos estavam de pé, e as cópias já vão na sua bolsa. As setas concordam. O terceiro está enterrado até a metade, inclinado, com a terra revolvida de um lado só."
+     ],
+     [
+      "narration",
+      "A seta dele aponta para trás, para o caminho por onde você veio. Na face virada para o chão há outro risco, do qual só se vê a ponta. Sob a pedra, alguma coisa abriu uma toca, e o capim em volta está deitado há pouco tempo."
+     ]
+    ],
+    "buttons": [
+     "🪏 Desenterrar a Pedra",
+     "✏️ Copiar como Está",
+     "🛞 Ler os Rastros"
+    ]
+   },
+   "2A": {
+    "title": "🪏 A Toca",
+    "image": "s13_pedras_que_apontam.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você cava com as mãos e depois com o que tem. A pedra se mexe, gira um quarto e mostra a face de baixo: uma seta antiga, gasta, que concorda com as outras duas. A de cima foi riscada muito depois, por outra mão."
+     ],
+     [
+      "narration",
+      "Você mal termina de copiar quando a terra cede do outro lado. O dono da toca não gostou de perder o teto."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "✏️ A Cópia",
+    "image": "s13_pedras_que_apontam.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você copia a seta que se vê, com a inclinação da pedra, a fundura da terra e o lado revolvido. Não endireita nada no desenho. Onde a face some no chão, deixa o papel em branco e escreve que não viu."
+     ],
+     [
+      "narration",
+      "O carvão acaba antes da última linha. Você termina com a ponta suja do dedo. A seta continua apontando para as suas costas enquanto você se afasta."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🛞 A Roda",
+    "image": "s13_pedras_que_apontam.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você se abaixa e procura no chão antes de olhar a pedra. Há um sulco de roda que passa rente ao marco, fundo num ponto, como se a carga tivesse batido ali. Ao lado, pegadas de duas pessoas, de calcanhares cravados."
+     ],
+     [
+      "narration",
+      "Alguém derrubou o marco com a carroça e tentou pô-lo de pé sem ver para que lado ficava a frente. Você copia a seta, o sulco e as pegadas na mesma folha."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🪧 Pedras Apontadas",
+    "image": "talen_orm.jpg",
+    "body": [
+     [
+      "narration",
+      "Talen estende as suas cópias ao lado das três folhas e compara linha por linha. Demora no terceiro marco. Depois pega o próprio desenho, escreve no alto uma palavra curta e o assina embaixo dela."
+     ],
+     [
+      "speech",
+      "— Errado. Dois marcos servem, o terceiro não serve. Vou dizer isso a quem sai amanhã."
+     ],
+     [
+      "narration",
+      "Ele prende a folha nova por cima das antigas, sem tirar nenhuma."
+     ],
+     [
+      "speech",
+      "— Sabemos menos do que ontem e andamos mais seguros. Em Nareth isso conta como bom dia."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🪧 Pedras Apontadas",
+    "image": "talen_orm.jpg",
+    "body": [
+     [
+      "narration",
+      "Talen conta as moedas em cima do mapa, confere a soma e anota a saída num canto da folha, com a data."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Talen tem três desenhos que mandam para lados diferentes. Desbrave as Planícies de Nareth e copie o que está nos marcos.",
+   "report": "As cópias estão na sua bolsa. Volte ao Posto de Nareth e fale com Talen.",
+   "done": "Dois marcos ainda servem e um não. Talen assinou a correção sobre o próprio desenho."
+  }
+ },
+ "S3.2": {
+  "emoji": "🌱",
+  "name": "Sementes Tardias",
+  "npc": "lira mav",
+  "scenes": {
+   "2": [
+    {
+     "label": "📣 Gritar o Nome",
+     "screen": "2A",
+     "mark": "s32_chamou",
+     "fight": true
+    },
+    {
+     "label": "🌾 Seguir as Cascas",
+     "screen": "2B",
+     "mark": "s32_cascas",
+     "fight": false
+    },
+    {
+     "label": "🛤️ Seguir o Amassado",
+     "screen": "2C",
+     "mark": "s32_largo",
+     "fight": true
+    }
+   ],
+   "3": [
+    {
+     "label": "🧺 Levar o Cesto",
+     "screen": "3A",
+     "mark": "s32_cesto",
+     "fight": true
+    },
+    {
+     "label": "🤝 Carregar o Velho",
+     "screen": "3B",
+     "mark": "s32_bento",
+     "fight": false
+    },
+    {
+     "label": "🌱 Encher os Bolsos",
+     "screen": "3C",
+     "mark": "s32_bolsos",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🌱 Sementes Tardias",
+    "image": "lira_mav.jpg",
+    "body": [
+     [
+      "narration",
+      "Lira separa sementes sobre o pano claro, mas os montes estão misturados. Ela percebe, junta tudo de novo com o lado da mão e tira o chapéu."
+     ],
+     [
+      "speech",
+      "— Odrim saiu para colher a última leva há três dias. Ele sempre volta em um."
+     ],
+     [
+      "narration",
+      "Ela dobra um saquinho vazio, de costura torta, e o alisa sobre o balcão. Há outro igual preso no cinto dela."
+     ],
+     [
+      "speech",
+      "— Seguiu o marco grande, para o lado do poente. Se ele estiver bravo comigo, ótimo. Quero ele bravo e aqui."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🧺 A Carga",
+    "image": "s15_sob_o_mesmo_ceu.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Um cesto de vime está tombado no capim, com metade das vagens abertas pelo sol. A alça arrebentou. Ao lado, um saquinho de costura torta, igual ao de Lira, meio cheio."
+     ],
+     [
+      "narration",
+      "Dali partem dois rastros. Um é largo, de capim amassado, e segue direto para o horizonte. O outro é quase nada: cascas de vagem, uma aqui, outra muito adiante, descendo para onde o chão parece plano. O céu fica cinza nas bordas."
+     ]
+    ],
+    "buttons": [
+     "📣 Gritar o Nome",
+     "🌾 Seguir as Cascas",
+     "🛤️ Seguir o Amassado"
+    ]
+   },
+   "2A": {
+    "title": "📣 A Resposta",
+    "image": "s15_sob_o_mesmo_ceu.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Você sobe numa pedra e grita o nome dele. O vento leva. Grita outra vez, e de muito baixo, de um lado onde não há nada para ver, vem um assobio curto. Depois outro."
+     ],
+     [
+      "narration",
+      "Você marca a direção com o braço. Não é a única coisa que ouviu o seu grito: o capim se abre em linha, rápido, vindo para a pedra."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🌾 As Cascas",
+    "image": "s15_sob_o_mesmo_ceu.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Você anda curvado, de casca em casca. Algumas o vento já levou, e você volta à anterior e procura em roda até achar a seguinte. É lento. A luz baixa enquanto isso."
+     ],
+     [
+      "narration",
+      "As cascas descem, e o chão que parecia plano se dobra numa vala funda, protegida do vento. Lá embaixo sobe um fio de cheiro de fumaça."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🛤️ O Engano",
+    "image": "s15_sob_o_mesmo_ceu.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "O rastro largo é fácil, e você anda depressa por ele. Acaba numa cama de capim pisado, grande demais para um homem, ainda morna, com ossos roídos na beirada."
+     ],
+     [
+      "narration",
+      "O dono da cama volta pelo mesmo caminho que você usou. Na corrida para o lado, o chão some numa dobra, e lá embaixo há uma brasa acesa."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "🔥 A Vala",
+    "image": "s15_sob_o_mesmo_ceu.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "Bento está sentado junto de um fogo pequeno, com o tornozelo inchado, enrolado em tiras de camisa. É velho, magro, e abraça um segundo cesto contra a barriga. Comeu parte da própria colheita e separou as cascas num monte limpo."
+     ],
+     [
+      "speech",
+      "— Se Lira mandou você, diga que eu não larguei a leva. Larguei a outra. Essa aqui não largo."
+     ],
+     [
+      "narration",
+      "Ele tenta se levantar, fica branco e senta de novo. Para subir a vala ele precisa de um ombro, e você tem dois braços só. O cesto está cheio e pesa."
+     ]
+    ],
+    "buttons": [
+     "🧺 Levar o Cesto",
+     "🤝 Carregar o Velho",
+     "🌱 Encher os Bolsos"
+    ]
+   },
+   "3A": {
+    "title": "🧺 A Subida",
+    "image": "s15_sob_o_mesmo_ceu.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "Você passa a alça do cesto no peito e dá a ele um galho para apoiar. Sobem devagar, parando a cada dez passos. Odrim reclama do galho, do tornozelo e da sua maneira de segurar o cesto."
+     ],
+     [
+      "narration",
+      "Na borda da vala, o peso dos dois faz a terra descer com barulho. Alguma coisa que passava por ali para e vira a cabeça."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "🤝 O Ombro",
+    "image": "s15_sob_o_mesmo_ceu.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "Você põe o braço dele sobre os seus ombros. Odrim olha para o cesto, olha para você e não pede. Fica calado a subida inteira."
+     ],
+     [
+      "narration",
+      "Lá em cima, ele pede um instante. Escolhe uma única pedra chata e a deita sobre a boca do cesto, para o vento não levar. Depois vai embora sem olhar para trás."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "🌱 Os Bolsos",
+    "image": "s15_sob_o_mesmo_ceu.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "Vocês passam o resto da luz abrindo vagens e enchendo bolsos, saquinhos e o forro do chapéu dele. O cesto fica vazio. Sobra semente no chão, mais do que você gostaria."
+     ],
+     [
+      "narration",
+      "A subida sai no escuro. Odrim vai no seu ombro, chacoalhando, e a cada tropeço apalpa o bolso do peito para conferir se não caiu nada."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🌱 Sementes Tardias",
+    "image": "lira_mav.jpg",
+    "body": [
+     [
+      "narration",
+      "Lira está no portão com uma lanterna que não precisa mais estar acesa. Vê Odrim, vê o tornozelo, e a primeira coisa que faz é chamá-lo de teimoso, com a voz falhando no meio."
+     ],
+     [
+      "speech",
+      "— Três dias. Você podia ter comido tudo e voltado leve."
+     ],
+     [
+      "narration",
+      "Bento responde que semente comida não nasce. Ela o senta, desenrola as tiras e apalpa o osso. Só depois de enfaixar ergue os olhos para você."
+     ],
+     [
+      "speech",
+      "— Obrigada. Plantar a gente planta outra vez. Ele eu não tinha como."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🌱 Sementes Tardias",
+    "image": "lira_mav.jpg",
+    "body": [
+     [
+      "narration",
+      "Lira tira as moedas de um pote onde também guarda sementes e sopra as cascas antes de entregar. Odrim, do banco, confere a conta em voz alta e acha que ela pagou pouco pelo ombro."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Bento saiu para colher sementes há três dias e não voltou. Desbrave as Planícies de Nareth para o lado do poente.",
+   "report": "Bento está vivo, com o tornozelo ruim. Volte ao Posto de Nareth e fale com Lira.",
+   "done": "Lira enfaixou o tornozelo de Odrim e chamou o velho de teimoso até a voz falhar."
+  }
+ },
+ "S3.3": {
+  "emoji": "🏮",
+  "name": "O Posto Calado",
+  "npc": "varek ios",
+  "scenes": {
+   "2": [
+    {
+     "label": "🪨 Calçar a Laje",
+     "screen": "2A",
+     "mark": "s33_ponte",
+     "fight": false
+    },
+    {
+     "label": "🐾 Descer à Vala",
+     "screen": "2B",
+     "mark": "s33_vala",
+     "fight": true
+    },
+    {
+     "label": "🏃 Atravessar Correndo",
+     "screen": "2C",
+     "mark": "s33_correu",
+     "fight": false
+    }
+   ],
+   "3": [
+    {
+     "label": "🏮 Acender a Lanterna",
+     "screen": "3A",
+     "mark": "s33_lanterna",
+     "fight": true
+    },
+    {
+     "label": "📖 Levar o Livro",
+     "screen": "3B",
+     "mark": "s33_livro",
+     "fight": false
+    },
+    {
+     "label": "🧥 Guardar os Pertences",
+     "screen": "3C",
+     "mark": "s33_casaco",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🏮 O Posto Calado",
+    "image": "varek_ios.jpg",
+    "body": [
+     [
+      "narration",
+      "Varek aponta com a ponta da bota uma linha riscada no chão de terra, que sai do Posto, faz um cotovelo e termina num xis. Desde a Câmara, as contas de Nera têm fechado mais vezes, e ele andou conferindo estradas velhas."
+     ],
+     [
+      "speech",
+      "— Havia um posto de vigia na estrada de serviço. Guia nenhum chegava lá. Ontem eu cheguei à vista dele."
+     ],
+     [
+      "narration",
+      "Ele aperta uma correia que já está apertada e olha para o portão."
+     ],
+     [
+      "speech",
+      "— Não entrei. Quem entra em lugar fechado há tanto tempo vai com alguém para puxar. Vá ver se serve de parada. Eu fico com os novatos."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🌉 A Ponte",
+    "image": "s14_o_peso_da_distancia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "A estrada de serviço chega a uma ponte estreita de pedra, sobre uma vala seca. Falta o parapeito de um lado, e uma das lajes do meio está solta. Do outro lado já se vê o telhado do posto."
+     ],
+     [
+      "narration",
+      "Existe um caminho por baixo, pelo fundo da vala, mais comprido. Lá embaixo há esterco fresco e marcas de casco. Uma caravana de carroças cheias passaria por um dos dois."
+     ]
+    ],
+    "buttons": [
+     "🪨 Calçar a Laje",
+     "🐾 Descer à Vala",
+     "🏃 Atravessar Correndo"
+    ]
+   },
+   "2A": {
+    "title": "🪨 O Calço",
+    "image": "s14_o_peso_da_distancia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você junta pedras no fundo da vala, sobe com elas e as enfia sob a laje solta, uma a uma, batendo com o calcanhar. Leva a tarde. Quando pisa no meio, a pedra não responde."
+     ],
+     [
+      "narration",
+      "Fica faltando o parapeito. Você enfileira na beirada as pedras que sobraram, para que um condutor veja de longe onde o chão acaba."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🐾 O Bebedouro",
+    "image": "s14_o_peso_da_distancia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você desce e anda pelo fundo, medindo a largura com os braços abertos. Carroça passa, com folga. Na curva há um resto de água numa bacia de pedra, e o esterco se junta em volta."
+     ],
+     [
+      "narration",
+      "O caminho serve. Só que já tem dono, e ele está de cabeça baixa, bebendo, entre você e a subida."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🏃 A Laje",
+    "image": "s14_o_peso_da_distancia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você toma distância e passa de uma vez. A laje solta vira debaixo do seu pé e você cai do outro lado sobre o joelho. Atrás, ela escorrega da beirada e bate no fundo da vala."
+     ],
+     [
+      "narration",
+      "Agora há um buraco no meio da ponte, do tamanho de um homem deitado. A pé se salta. Carroça vai ter que ir por baixo, e alguém precisa saber disso antes de chegar aqui."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "🏚️ O Posto",
+    "image": "s14_o_peso_da_distancia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "O posto é uma sala só, com uma janela para cada lado. A mesa tem um livro de passagens aberto, e a última linha parou no meio de um nome. No gancho da porta há um casaco. Na janela do poente, uma lanterna grande, de vidro grosso, sem óleo há muito tempo."
+     ],
+     [
+      "narration",
+      "Não há corpo nem sangue. A caneca foi emborcada no prato, como faz quem pretende voltar. Você traz no cantil de óleo o bastante para uma noite, e a tarde está acabando."
+     ]
+    ],
+    "buttons": [
+     "🏮 Acender a Lanterna",
+     "📖 Levar o Livro",
+     "🧥 Guardar os Pertences"
+    ]
+   },
+   "3A": {
+    "title": "🏮 A Luz",
+    "image": "s14_o_peso_da_distancia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você limpa o vidro com a manga, enche o fundo e acende. A luz sai larga pela janela e alcança a estrada, a ponte, um bom pedaço de capim. Qualquer um que venha do poente agora sabe onde fica a porta."
+     ],
+     [
+      "narration",
+      "Qualquer um. Passos pesados param do lado de fora, rodeiam a parede e voltam à janela acesa."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "📖 As Passagens",
+    "image": "s14_o_peso_da_distancia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você folheia antes de fechar. São anos de nomes, cargas e destinos, com a mesma letra miúda anotando o tempo de cada trecho. Na última semana, os tempos vêm riscados e refeitos, todos os dias."
+     ],
+     [
+      "narration",
+      "A linha interrompida diz o primeiro nome de um viajante e a palavra \"espera\". Você fecha o livro, embrulha no forro do casaco e encosta a porta."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "🧥 O Casaco",
+    "image": "s14_o_peso_da_distancia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você tira o casaco do gancho, sacode a poeira e dobra com a caneca dentro. No bolso há um pião de madeira, sem ponta, gasto de tanto rodar."
+     ],
+     [
+      "narration",
+      "Embaixo do catre você acha um par de botas e as põe junto. Tudo cabe numa trouxa pequena. O livro fica aberto na mesa, onde estava."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🏮 O Posto Calado",
+    "image": "varek_ios.jpg",
+    "body": [
+     [
+      "narration",
+      "Varek manda os novatos beberem água e senta no chão de terra para ouvir. Com a bota, vai refazendo a sua estrada: a ponte, a vala, o telhado. Para onde você hesita, ele para também."
+     ],
+     [
+      "speech",
+      "— Então há onde dormir a meio caminho. Isso salva perna e salva gente."
+     ],
+     [
+      "narration",
+      "Ele fica olhando o desenho. Depois arranca um punhado de capim e o larga em cima do xis."
+     ],
+     [
+      "speech",
+      "— Quem estava lá não voltou. Vou mandar dois de cada vez, com óleo e comida para três. Um posto vazio a gente ocupa direito ou deixa fechado."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🏮 O Posto Calado",
+    "image": "varek_ios.jpg",
+    "body": [
+     [
+      "narration",
+      "Varek paga com moedas quentes, tiradas de dentro da bota. Não pede desculpa por isso. Atrás dele, um novato já separa corda e uma lata de óleo."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Varek avistou um antigo posto de vigia na estrada de serviço. Desbrave as Planícies de Nareth e veja se ele serve de parada.",
+   "report": "Você entrou no posto, e não havia ninguém. Volte ao Posto de Nareth e fale com Varek.",
+   "done": "Varek vai ocupar o posto, dois de cada vez, com óleo e comida para três."
+  }
+ },
+ "S4.1": {
+  "emoji": "🧂",
+  "name": "Tábuas Comidas",
+  "npc": "oris pell",
+  "scenes": {
+   "2": [
+    {
+     "label": "👅 Provar a Crosta",
+     "screen": "2A",
+     "mark": "s41_salmoura",
+     "fight": false
+    },
+    {
+     "label": "🔦 Olhar por Baixo",
+     "screen": "2B",
+     "mark": "s41_embaixo",
+     "fight": true
+    },
+    {
+     "label": "🚰 Seguir a Goteira",
+     "screen": "2C",
+     "mark": "s41_cano",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🧂 Tábuas Comidas",
+    "image": "oris_pell.jpg",
+    "body": [
+     [
+      "narration",
+      "Oris está agachado na passarela, com três pregos na palma. Dois são escuros e inteiros. O terceiro se desfaz em escamas quando ele fecha os dedos."
+     ],
+     [
+      "speech",
+      "— Ferrugem velha eu conheço. Esta comeu um prego novo em nove dias."
+     ],
+     [
+      "narration",
+      "Ele limpa a mão na perna e marca três pontos com giz numa tábua solta, sem pressa."
+     ],
+     [
+      "speech",
+      "— Três trechos dos diques. Olhe cada um e me diga o que mudou. Pise só onde o prego segurar."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🪵 As Estacas",
+    "image": "s19_sal_nas_feridas.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Nos dois primeiros trechos há sal seco e madeira cinzenta, coisa de muitos anos. No terceiro é diferente. Os pregos viraram pó alaranjado, e uma crosta branca, úmida, sobe pelas estacas até um palmo acima da água."
+     ],
+     [
+      "narration",
+      "Acima do trecho passa um cano de drenagem rachado, que goteja. Debaixo da passarela, no escuro, a crosta parece mais grossa, e a água ali se mexe sem vento."
+     ]
+    ],
+    "buttons": [
+     "👅 Provar a Crosta",
+     "🔦 Olhar por Baixo",
+     "🚰 Seguir a Goteira"
+    ]
+   },
+   "2A": {
+    "title": "👅 O Gosto",
+    "image": "s19_sal_nas_feridas.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você raspa um grão com a unha, encosta na ponta da língua e cospe na mesma hora. É sal, muito forte, com um azedo no fundo que sal de cozinha não tem."
+     ],
+     [
+      "narration",
+      "A língua fica dormente até o fim do dia. Você guarda um punhado da crosta num pano dobrado e amarra longe da comida."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🔦 O Ninho",
+    "image": "s19_sal_nas_feridas.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você se deita na passarela e desce a cabeça com a lanterna. A travessa do meio está quase partida, fina como um pulso. Mais um mês e alguém cai aqui com carga e tudo."
+     ],
+     [
+      "narration",
+      "A lanterna pega dois reflexos atrás da estaca. O que mora ali embaixo sobe antes que você termine de se levantar."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🚰 A Goteira",
+    "image": "s19_sal_nas_feridas.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você acompanha o cano até onde ele sai do muro do dique. A rachadura é nova, de borda clara, e há uma estaca de atracação amarrada nele, puxando a cada onda."
+     ],
+     [
+      "narration",
+      "Alguém prendeu um barco no lugar errado, e o cano abriu. Você solta a corda, leva o barco três passos adiante e risca um xis de giz na tábua."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🧂 Tábuas Comidas",
+    "image": "oris_pell.jpg",
+    "body": [
+     [
+      "narration",
+      "Oris escuta sem se mexer. Depois apanha o giz, redesenha os três trechos no chão e risca dois deles. No terceiro, traça um círculo e passa o dedo em volta."
+     ],
+     [
+      "speech",
+      "— Dois são velhice. Este é dano de agora, e dano de agora se conserta."
+     ],
+     [
+      "narration",
+      "Ele chama dois rapazes que enrolavam corda e aponta a madeira empilhada."
+     ],
+     [
+      "speech",
+      "— Fecha-se o trecho hoje. Ninguém passa até ter prego novo. Se reclamarem do caminho comprido, mandem vir reclamar comigo."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🧂 Tábuas Comidas",
+    "image": "oris_pell.jpg",
+    "body": [
+     [
+      "narration",
+      "Oris paga em moedas secas, guardadas num saco encerado. Antes de soltá-las, olha os seus pés e indica a tábua que cede, para você não voltar por ela."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Um prego novo se desfez em nove dias. Desbrave as Várzeas Carmesins e examine os diques que Oris marcou.",
+   "report": "Você achou o trecho com dano recente. Volte ao Porto da Salmoura e fale com Oris.",
+   "done": "Dois trechos eram velhice. O terceiro foi fechado para receber prego novo."
+  }
+ },
+ "S4.2": {
+  "emoji": "🩸",
+  "name": "Rastro Vermelho",
+  "npc": "niva sol",
+  "scenes": {
+   "2": [
+    {
+     "label": "⛰️ Subir ao Outeiro",
+     "screen": "2A",
+     "mark": "s42_outeiro",
+     "fight": false
+    },
+    {
+     "label": "🔍 Examinar as Tiras",
+     "screen": "2B",
+     "mark": "s42_tiras",
+     "fight": false
+    },
+    {
+     "label": "🌿 Entrar nos Juncos",
+     "screen": "2C",
+     "mark": "s42_juncos",
+     "fight": true
+    }
+   ],
+   "3": [
+    {
+     "label": "🗡️ Atacar pela Perna",
+     "screen": "3A",
+     "mark": "s42_perna",
+     "fight": true
+    },
+    {
+     "label": "📝 Desenhar o Andar",
+     "screen": "3B",
+     "mark": "s42_desenho",
+     "fight": true
+    },
+    {
+     "label": "🔔 Avisar a Trilha",
+     "screen": "3C",
+     "mark": "s42_aviso",
+     "fight": true
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🩸 Rastro Vermelho",
+    "image": "niva_sol.jpg",
+    "body": [
+     [
+      "narration",
+      "Niva lava um gancho de barco numa bacia à parte e não põe a mão sem luva. A água da bacia fica turva e rosada. Ela a derrama num barril tampado."
+     ],
+     [
+      "speech",
+      "— Um barqueiro cravou isto num Portador Rubro. O bicho nem parou de andar."
+     ],
+     [
+      "narration",
+      "Ela pendura o gancho para secar e olha o caderno aberto, onde há um desenho de ombros largos e pernas riscado duas vezes."
+     ],
+     [
+      "speech",
+      "— Todo mundo me conta que é enorme. Ninguém me conta como anda. Siga, olhe, derrube se precisar, e volte com o que viu. Sem encostar ferida aberta nele."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🐾 O Rastro",
+    "image": "s20_um_corpo_que_continua.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "As pegadas são fundas e regulares, com um arrasto do lado esquerdo. Entram num trecho de juncos quebrados e de espinhos de ferro, de um dique que caiu. Qualquer viajante teria dado a volta. Elas passam reto."
+     ],
+     [
+      "narration",
+      "Nas pontas de ferro ficaram tiras escuras, ainda molhadas. Ali adiante há um outeiro seco. O vento vem de frente."
+     ]
+    ],
+    "buttons": [
+     "⛰️ Subir ao Outeiro",
+     "🔍 Examinar as Tiras",
+     "🌿 Entrar nos Juncos"
+    ]
+   },
+   "2A": {
+    "title": "⛰️ A Vista",
+    "image": "s20_um_corpo_que_continua.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Do alto dá para ver os juncos se deitando numa linha só, muito longe. O dorso escuro aparece e some. Ele não contorna poça, pedra nem estaca, e quando tropeça não muda o passo seguinte."
+     ],
+     [
+      "narration",
+      "Você conta: puxa a perna esquerda a cada três passadas. Anota isso e desce pelo lado seco, onde o rastro volta a cruzar o caminho."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🔍 A Carne",
+    "image": "s20_um_corpo_que_continua.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você ergue uma tira com a ponta da faca. É pele grossa, com fibra por baixo, e nas bordas já há pele nova, fina e lisa, fechando sobre o que rasgou. Num dos fios de fibra, a ferrugem ficou presa por dentro."
+     ],
+     [
+      "narration",
+      "Aquilo sara andando. Você embrulha a tira em duas voltas de pano, sem tocar com os dedos, e segue o arrasto."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🌿 O Atalho",
+    "image": "s20_um_corpo_que_continua.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você passa por onde ele passou. O ferro morde o couro da bota, os juncos se fecham atrás, e por um bom pedaço não há céu. O cheiro fica mais forte a cada passo."
+     ],
+     [
+      "narration",
+      "Não era só ele que seguia o cheiro. Alguma coisa vem cortando os juncos pelo lado, sem se importar com o barulho."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "🩸 O Portador",
+    "image": "s20_um_corpo_que_continua.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "O Portador Rubro está parado diante de um muro caído, empurrando. Empurra, recua meio passo e empurra de novo, no mesmo ponto. Feridas que matariam um boi se abrem e se fecham nos ombros. Não há roupa, nome nem coisa alguma que diga de onde veio."
+     ],
+     [
+      "narration",
+      "Atrás do muro passa a trilha dos catadores. A pedra já cede. Ele ainda não notou você."
+     ]
+    ],
+    "buttons": [
+     "🗡️ Atacar pela Perna",
+     "📝 Desenhar o Andar",
+     "🔔 Avisar a Trilha"
+    ]
+   },
+   "3A": {
+    "title": "🗡️ A Perna",
+    "image": "s20_um_corpo_que_continua.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "Você chega por trás, pelo lado que arrasta. O primeiro golpe entra fundo, e ele não geme. Termina o empurrão que tinha começado, só então se vira, e apoia o peso na perna ferida como se ela estivesse inteira."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "📝 O Desenho",
+    "image": "s20_um_corpo_que_continua.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "Você apoia o papel no joelho e desenha o passo, o arrasto, a ordem em que os ombros se movem. Fica ali até a folha encher. É a primeira vez que alguém o olha com tempo."
+     ],
+     [
+      "narration",
+      "Uma pedra do muro cai e rola até a sua bota. Ele acompanha a pedra com a cabeça, e acaba em você."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "🔔 O Alarme",
+    "image": "s20_um_corpo_que_continua.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "Você dá a volta e grita para os catadores largarem as sacas e correrem. Eles correm. Um volta para buscar a dele, xingando, e você o puxa pela gola."
+     ],
+     [
+      "narration",
+      "O muro cai no lugar onde a saca estava. O Portador passa por cima das pedras, no passo de sempre, e o único que ficou na trilha é você."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🩸 Rastro Vermelho",
+    "image": "niva_sol.jpg",
+    "body": [
+     [
+      "narration",
+      "Antes de qualquer pergunta, Niva manda você mergulhar as mãos na bacia e conta em voz baixa. Vira as palmas, aperta as unhas. Só quando termina puxa o caderno."
+     ],
+     [
+      "speech",
+      "— Agora. Ele parou quando se feriu? Desviou de alguma coisa? Fez barulho?"
+     ],
+     [
+      "narration",
+      "Ela escreve cada resposta numa linha, com data. Onde você não sabe, ela deixa o espaço e não insiste."
+     ],
+     [
+      "speech",
+      "— Não vou dar nome ao que não entendo. Mas agora sei dizer aos barqueiros: não adianta ferir e esperar. Saiam do caminho."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🩸 Rastro Vermelho",
+    "image": "niva_sol.jpg",
+    "body": [
+     [
+      "narration",
+      "Niva conta a paga sobre um pano fervido, empurra a pilha com as costas da luva e já volta os olhos para as suas botas."
+     ],
+     [
+      "speech",
+      "— Deixe as botas lá fora. Essas eu lavo."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Um Portador Rubro levou um golpe de gancho e não parou. Desbrave as Várzeas Carmesins e observe como ele anda.",
+   "report": "O Portador foi derrubado. Volte ao Porto da Salmoura e conte a Niva o que viu.",
+   "done": "Niva anotou o que se pôde observar e avisou os barqueiros: ferir não basta, é preciso sair do caminho."
+  }
+ },
+ "S4.3": {
+  "emoji": "🔒",
+  "name": "A Quarentena",
+  "npc": "ilyan korr",
+  "scenes": {
+   "2": [
+    {
+     "label": "🧽 Limpar a Placa",
+     "screen": "2A",
+     "mark": "s43_placa",
+     "fight": false
+    },
+    {
+     "label": "🔧 Soltar a Válvula",
+     "screen": "2B",
+     "mark": "s43_valvula",
+     "fight": true
+    },
+    {
+     "label": "💪 Forçar a Roda",
+     "screen": "2C",
+     "mark": "s43_roda",
+     "fight": true
+    }
+   ],
+   "3": [
+    {
+     "label": "🖋️ Copiar os Nomes",
+     "screen": "3A",
+     "mark": "s43_nomes",
+     "fight": false
+    },
+    {
+     "label": "📒 Levar o Caderno",
+     "screen": "3B",
+     "mark": "s43_caderno",
+     "fight": false
+    },
+    {
+     "label": "🧮 Contar os Riscos",
+     "screen": "3C",
+     "mark": "s43_riscos",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🔒 A Quarentena",
+    "image": "ilyan_korr.jpg",
+    "body": [
+     [
+      "narration",
+      "Ilyan junta três pedaços de chapa gravada sobre a mesa, um achado nos diques, um no brejo, um nas galerias. Encaixados, mostram um corredor atrás da porta de isolamento, e no fim dele outra porta."
+     ],
+     [
+      "speech",
+      "— Há uma ala que ninguém abriu. O que sobrou do texto fala em fechar. Não diz por quê."
+     ],
+     [
+      "narration",
+      "Ele passa o polegar na emenda das chapas e não levanta os olhos."
+     ],
+     [
+      "speech",
+      "— No cais já dizem que prendiam lá quem merecia. Gente da minha rua ouve isso. Vá ler o que está escrito na parede, e traga o que estiver, mesmo que seja ruim."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🚪 O Corredor",
+    "image": "s24_a_porta_de_quarentena.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Passada a porta de isolamento, o corredor desce, e a água chega à cintura. No fim há uma porta estanque, com uma roda de ferro. Uma placa ao lado está coberta de limo."
+     ],
+     [
+      "narration",
+      "A água empurra a porta deste lado. Na parede há uma válvula de escoamento, emperrada. Do fundo alagado, atrás de você, sobe uma fileira de bolhas."
+     ]
+    ],
+    "buttons": [
+     "🧽 Limpar a Placa",
+     "🔧 Soltar a Válvula",
+     "💪 Forçar a Roda"
+    ]
+   },
+   "2A": {
+    "title": "🧽 O Texto",
+    "image": "s24_a_porta_de_quarentena.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você esfrega o limo com a manga. A placa manda fechar a ala enquanto houver febre ou tosse, levar água duas vezes ao dia e abrir depois de quarenta dias limpos. Nenhuma linha fala em culpa ou castigo."
+     ],
+     [
+      "narration",
+      "Há também a ordem de abertura: primeiro a válvula, depois a roda. Você faz como está escrito, e a água desce sem pressa."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🔧 O Escoamento",
+    "image": "s24_a_porta_de_quarentena.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você bate na haste com o cabo da arma até ela ceder. A água começa a sair com um ronco que enche o corredor, e o nível desce pela sua cintura, pelos joelhos."
+     ],
+     [
+      "narration",
+      "O que soltava bolhas fica a descoberto junto com o piso, e não gosta de perder a água."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "💪 O Tranco",
+    "image": "s24_a_porta_de_quarentena.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você firma o pé na parede e puxa até os ombros arderem. A roda cede de repente, a porta abre um palmo, e a água se atira pela fresta, levando você junto."
+     ],
+     [
+      "narration",
+      "Você para contra o degrau, do lado de dentro, sem fôlego. A enxurrada trouxe mais alguém pela porta, e não é gente."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "🛏️ A Ala",
+    "image": "s24_a_porta_de_quarentena.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "A ala é seca do degrau para cima. Doze camas, todas arrumadas, cada uma com um nome pintado na parede. Ao lado dos nomes, riscos em grupos de cinco. Alguns passam de quarenta. A porta do fundo, para o ar livre, está aberta."
+     ],
+     [
+      "narration",
+      "Numa mesa há um caderno de cuidados, inchado de umidade, que já começa a se desfazer. Sobre o primeiro travesseiro, uma boneca de pano."
+     ]
+    ],
+    "buttons": [
+     "🖋️ Copiar os Nomes",
+     "📒 Levar o Caderno",
+     "🧮 Contar os Riscos"
+    ]
+   },
+   "3A": {
+    "title": "🖋️ A Parede",
+    "image": "s24_a_porta_de_quarentena.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "Você copia os doze nomes como estão, com a letra torta de um e o borrão de outro. Onde a tinta escorreu, escreve só o que dá para ler e deixa o resto em branco."
+     ],
+     [
+      "narration",
+      "O décimo segundo nome foi pintado mais baixo que os outros, por mão pequena. Você copia na mesma altura, no pé da folha."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "📒 As Páginas",
+    "image": "s24_a_porta_de_quarentena.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "Você embrulha o caderno em lona e o prende alto, nas costas. Na subida, abre uma vez para conferir se secou. Quem cuidava deles anotava tudo: febre, caldo, quem dormiu, quem pediu para escrever à família."
+     ],
+     [
+      "narration",
+      "As últimas folhas vêm coladas num bloco. A última que se solta diz que três saíram andando, e a letra é firme."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "🧮 Os Dias",
+    "image": "s24_a_porta_de_quarentena.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "Você conta cama por cama, com o dedo, sem encostar. Sete passam de quarenta, e um risco atravessa cada uma dessas contas, de ponta a ponta. As outras cinco param antes."
+     ],
+     [
+      "narration",
+      "Você não tem como saber o que houve com quem parou de riscar. Anota os doze números e os nomes ao lado, e não escreve mais do que isso."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🔒 A Quarentena",
+    "image": "ilyan_korr.jpg",
+    "body": [
+     [
+      "narration",
+      "Ilyan lê o que você trouxe em pé, depois senta. Volta ao começo. Separa numa folha o que está provado e, em outra, o que só parece, e a segunda fica bem maior."
+     ],
+     [
+      "speech",
+      "— Fecharam para a doença não sair. Havia quem levasse água. É o que se pode afirmar."
+     ],
+     [
+      "narration",
+      "Ele molha a pena e hesita sobre o papel."
+     ],
+     [
+      "speech",
+      "— Nem todos saíram, e isso vai junto. Vou pregar no cais as duas coisas, do mesmo tamanho. Quem tiver um desses sobrenomes que venha ler sem baixar a cabeça."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🔒 A Quarentena",
+    "image": "ilyan_korr.jpg",
+    "body": [
+     [
+      "narration",
+      "Ilyan paga com o que tira da gaveta das penas, moedas manchadas de tinta. Junta mais uma, confere a soma e, antes de você sair, já está passando os nomes a limpo."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Há uma ala fechada atrás da porta de isolamento. Desbrave as Várzeas Carmesins e leia o que ficou lá.",
+   "report": "Você esteve na ala das doze camas. Volte ao Porto da Salmoura e fale com Ilyan.",
+   "done": "A ala foi fechada contra a doença, e havia quem levasse água. Nem todos saíram. Ilyan vai pregar as duas coisas no cais."
+  }
+ },
+ "S5.1": {
+  "emoji": "🧵",
+  "name": "Cabo Partido",
+  "npc": "hesa tor",
+  "scenes": {
+   "2": [
+    {
+     "label": "🔨 Bater nas Argolas",
+     "screen": "2A",
+     "mark": "sec51_argolas",
+     "fight": false
+    },
+    {
+     "label": "🧗 Descer ao Corte",
+     "screen": "2B",
+     "mark": "sec51_corte",
+     "fight": true
+    },
+    {
+     "label": "👂 Escutar os Fios",
+     "screen": "2C",
+     "mark": "sec51_fios",
+     "fight": false
+    }
+   ],
+   "3": [
+    {
+     "label": "📐 Copiar o Desenho",
+     "screen": "3A",
+     "mark": "sec51_desenho",
+     "fight": false
+    },
+    {
+     "label": "🪢 Passar Dupla Volta",
+     "screen": "3B",
+     "mark": "sec51_volta",
+     "fight": false
+    },
+    {
+     "label": "🚶 Atravessar Puxando Corda",
+     "screen": "3C",
+     "mark": "sec51_travessia",
+     "fight": true
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🧵 Cabo Partido",
+    "image": "hesa_tor.jpg",
+    "body": [
+     [
+      "narration",
+      "Hesa Tor está sentada no chão, com um pedaço de cabo atravessado nos joelhos. Os fios de fora ainda brilham de graxa. Os de dentro viraram pó vermelho, e ela o esfrega entre o indicador e o polegar."
+     ],
+     [
+      "speech",
+      "— Bonito por fora. É o que segura a travessia da escarpa de baixo, por onde a gente traz os feridos."
+     ],
+     [
+      "narration",
+      "Ela joga o pedaço aos seus pés e se levanta, batendo a poeira das calças."
+     ],
+     [
+      "speech",
+      "— Os antigos tinham um jeito de trançar isso que ninguém mais sabe. Passei uma estação tentando copiar. Chega. Vá ver o que sobrou e me diga onde dá para amarrar uma segunda linha."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🪢 O Rompimento",
+    "image": "s27_cabo_partido.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "O cabo atravessa um corte estreito na rocha e, do lado de lá, está aberto como uma corda velha. Restam três fios grossos. A cada rajada eles cantam, cada um numa nota, e um deles canta rouco."
+     ],
+     [
+      "narration",
+      "Dos dois lados há argolas de ferro cravadas na pedra. Umas estão firmes. Outras dançam no próprio furo. Embaixo, na sombra do corte, alguma coisa guardou um monte de ossos pequenos."
+     ]
+    ],
+    "buttons": [
+     "🔨 Bater nas Argolas",
+     "🧗 Descer ao Corte",
+     "👂 Escutar os Fios"
+    ]
+   },
+   "2A": {
+    "title": "🔨 O Ferro",
+    "image": "s27_cabo_partido.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você bate em cada argola com o cabo da faca e espera o som acabar. Três respondem limpo. A quarta, a que parecia a mais nova, responde oco e solta uma lasca de ferrugem do tamanho da sua mão."
+     ],
+     [
+      "narration",
+      "Você risca na rocha um círculo em volta das três boas e um traço atravessado na outra. A argola oca tem marcas de corda recente. Alguém andou confiando nela."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🧗 A Sombra",
+    "image": "s27_cabo_partido.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você desce pela parede, de apoio em apoio. Lá embaixo está a ponta que se soltou, enrolada nos ossos. Os fios não quebraram de uma vez: foram roídos, um depois do outro, com paciência."
+     ],
+     [
+      "narration",
+      "Quando você levanta a ponta para olhar melhor, o monte se mexe. O dono do ninho estava debaixo dele, e não quer dividir o cabo."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "👂 A Nota Rouca",
+    "image": "s27_cabo_partido.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você encosta o ouvido na pedra, junto da amarração, e fica. O vento vem e vai. Os dois fios limpos cantam por inteiro. O rouco engasga sempre no mesmo lugar, a um braço da borda, e solta um estalo miúdo."
+     ],
+     [
+      "narration",
+      "Você marca o ponto com um pedaço de pano. De perto não se vê nada: a graxa cobre tudo. Sem o ouvido, ninguém o acharia antes de ele abrir."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "🧵 Segunda Linha",
+    "image": "s27_cabo_partido.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "No abrigo de pedra ao lado do corte há um rolo de corda nova, deixado por quem não voltou para usar. Não chega para fazer um cabo. Chega para uma linha ao lado dele, que só trabalha quando o primeiro falha."
+     ],
+     [
+      "narration",
+      "Riscado na parede, em letra miúda, há um desenho dos antigos: um único cabo, muito grosso, e nada por baixo."
+     ]
+    ],
+    "buttons": [
+     "📐 Copiar o Desenho",
+     "🪢 Passar Dupla Volta",
+     "🚶 Atravessar Puxando Corda"
+    ]
+   },
+   "3A": {
+    "title": "📐 O Traço",
+    "image": "s27_cabo_partido.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "Você copia o desenho com cuidado, medida por medida, e ao lado põe o que ele não tem: a sua linha, mais fina, presa em argolas próprias. Depois amarra a corda nova como riscou."
+     ],
+     [
+      "narration",
+      "Ela fica frouxa, pendurada debaixo do cabo velho. É feia. Os antigos talvez rissem. Se o de cima abrir, quem estiver atravessando cai um braço e para."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "🪢 A Volta",
+    "image": "s27_cabo_partido.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "Você dá duas voltas em cada argola e fecha com o nó de resgate, o que se desfaz com um puxão do lado certo. Puxa com o peso do corpo, depois com um tranco."
+     ],
+     [
+      "narration",
+      "A linha aguenta. A corda gasta quase toda nas voltas, e a travessia fica com uma barriga no meio, que roça a pedra. Alguém vai ter de vir conferir o desgaste, e voltar a conferir."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "🚶 O Meio",
+    "image": "s27_cabo_partido.v03.jpg",
+    "body": [
+     [
+      "narration",
+      "Você amarra a ponta da corda na cintura e atravessa com todo o peso no cabo velho, mão depois de mão. No meio, um fio estala perto dos seus dedos. Você não para."
+     ],
+     [
+      "narration",
+      "Do outro lado, com a corda já passada, o canto dos fios chamou companhia. Ela desce pela rocha antes que você termine o nó."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🧵 Cabo Partido",
+    "image": "hesa_tor.jpg",
+    "body": [
+     [
+      "narration",
+      "Hesa escuta enquanto desenrola um rolo novo pelo chão do pátio. Pede que você mostre com as mãos onde ficou cada amarração. Repete o gesto, erra, repete."
+     ],
+     [
+      "speech",
+      "— Não ficou como era."
+     ],
+     [
+      "narration",
+      "Ela enrola a corda no antebraço, por cima da cicatriz, e dá um nó na ponta."
+     ],
+     [
+      "speech",
+      "— Ficou melhor. Como era, um fio abria e levava todo mundo. Amanhã mando dois conferirem, e um deles não vai ser quem amarrou."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🧵 Cabo Partido",
+    "image": "hesa_tor.jpg",
+    "body": [
+     [
+      "narration",
+      "Hesa vai até a caixa de ferro, conta as moedas em voz alta e conta outra vez. Põe o seu nome na lista de quem sabe o caminho da travessia, abaixo do dela."
+     ],
+     [
+      "speech",
+      "— Se o nome está aqui, um dia eu chamo."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Hesa quer uma segunda linha na travessia da escarpa de baixo, onde o cabo antigo abriu. Desbrave os Altos Cinéreos até achar o rompimento.",
+   "report": "A travessia ganhou outra amarração. Volte ao Abrigo do Peso e fale com Hesa.",
+   "done": "O cabo antigo não voltou a ser o que era. Agora há uma segunda linha, e gente encarregada de conferir as duas."
+  }
+ },
+ "S5.2": {
+  "emoji": "✉️",
+  "name": "Cartas Guardadas",
+  "npc": "sel ardan",
+  "scenes": {
+   "2": [
+    {
+     "label": "📮 Abrir os Escaninhos",
+     "screen": "2A",
+     "mark": "sec52_escaninhos",
+     "fight": false
+    },
+    {
+     "label": "🎒 Erguer o Saco",
+     "screen": "2B",
+     "mark": "sec52_saco",
+     "fight": true
+    },
+    {
+     "label": "🔥 Vasculhar o Forno",
+     "screen": "2C",
+     "mark": "sec52_forno",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "✉️ Cartas Guardadas",
+    "image": "sel_ardan.jpg",
+    "body": [
+     [
+      "narration",
+      "Sel Ardan tem diante de si um envelope aberto há muito tempo, sem folha dentro. No verso alguém escreveu três lugares, numa letra que aperta no fim da linha. Ela o vira de um lado e de outro antes de falar."
+     ],
+     [
+      "speech",
+      "— Carta de gente comum não entra no arquivo. Ninguém carimba, ninguém numera. Some."
+     ],
+     [
+      "narration",
+      "Ela acrescenta uma etiqueta em branco ao envelope e prende com um alfinete."
+     ],
+     [
+      "speech",
+      "— Esta veio numa trouxa de roupa velha. Fala de outras três, deixadas pelo caminho por quem não pôde entregar. Não sei se é verdade. Procure no posto de correio da subida e traga o que achar, mesmo que não prove nada."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "📮 O Posto",
+    "image": "s28_cartas_de_emergencia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "O posto de correio perdeu metade do telhado. Na parede do fundo, os escaninhos estão cheios de neve velha, menos três, tapados por dentro com trapos. Alguém quis que aqueles aguentassem o inverno."
+     ],
+     [
+      "narration",
+      "A porta do forno está entreaberta, e lá dentro há papel amassado. No chão, pegadas de bicho dão voltas em torno de um saco de couro caído."
+     ]
+    ],
+    "buttons": [
+     "📮 Abrir os Escaninhos",
+     "🎒 Erguer o Saco",
+     "🔥 Vasculhar o Forno"
+    ]
+   },
+   "2A": {
+    "title": "📮 Os Trapos",
+    "image": "s28_cartas_de_emergencia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você tira os trapos um por um, sem puxar. Atrás de cada um há uma folha dobrada. A primeira pede farinha e pergunta se o menino ainda tosse. A segunda, de trabalhadores das pedreiras, diz que faltam luvas e que ninguém desceu."
+     ],
+     [
+      "narration",
+      "A terceira é curta. Alguém avisa que vai esperar mais uma semana e depois segue pelo caminho velho. Não há data. Você tapa os escaninhos de novo, vazios, por hábito de quem passou frio."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🎒 O Couro",
+    "image": "s28_cartas_de_emergencia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "O saco pesa mais do que papel. Você o levanta pela alça, e três cartas escorregam para a neve, junto de um pedaço de carne seca, dura como pedra. Era isso que o bicho rondava."
+     ],
+     [
+      "narration",
+      "Ele não foi longe. Escuta o couro ranger e volta pelo buraco do telhado."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🔥 O Forno",
+    "image": "s28_cartas_de_emergencia.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Alguém ia queimar o papel e não acendeu o fogo. Você alisa as bolas uma por uma sobre o joelho. São três cartas e muitos começos: a mesma primeira linha, escrita e riscada, até a letra cansar."
+     ],
+     [
+      "narration",
+      "Os começos riscados dizem mais que as cartas prontas. Num deles, uma mulher confessa que tem medo. Na versão que dobrou para mandar, escreveu que está tudo bem."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "✉️ Cartas Guardadas",
+    "image": "sel_ardan.jpg",
+    "body": [
+     [
+      "narration",
+      "Sel lê as três em pé, sem pressa, e procura em cada uma a data. Não há. Procura o sobrenome de quem devia receber e acha um, meio comido pela umidade."
+     ],
+     [
+      "speech",
+      "— Sem data e quase sem nome. Pelas minhas regras, não entram."
+     ],
+     [
+      "narration",
+      "Ela fica com a pena parada sobre o livro. Depois puxa uma caixa vazia, escreve na tampa e põe as três dentro, separadas por um pano."
+     ],
+     [
+      "speech",
+      "— Então ficam numa caixa que não é do arquivo. Vou ler o sobrenome em voz alta no braseiro. Alguém daqui teve avó."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "✉️ Cartas Guardadas",
+    "image": "sel_ardan.jpg",
+    "body": [
+     [
+      "narration",
+      "Sel paga sobre a tampa da caixa e anota o valor no livro. No campo do motivo, escreve devagar e risca uma palavra."
+     ],
+     [
+      "speech",
+      "— Eu ia pôr serviço. Ficou outra coisa."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Sel procura três cartas que nunca chegaram. Desbrave os Altos Cinéreos até achar o posto de correio da subida.",
+   "report": "Você tem as três cartas. Volte ao Abrigo do Peso e fale com Sel.",
+   "done": "As cartas não entraram no arquivo. Sel guardou as três numa caixa à parte e procura quem reconheça o sobrenome."
+  }
+ },
+ "S5.3": {
+  "emoji": "🛠️",
+  "name": "As Recusas",
+  "npc": "maro keln",
+  "scenes": {
+   "2": [
+    {
+     "label": "📓 Abrir o Caderno",
+     "screen": "2A",
+     "mark": "sec53_caderno",
+     "fight": false
+    },
+    {
+     "label": "🔒 Forçar o Armário",
+     "screen": "2B",
+     "mark": "sec53_armario",
+     "fight": true
+    },
+    {
+     "label": "🕳️ Descer pelo Alçapão",
+     "screen": "2C",
+     "mark": "sec53_alcapao",
+     "fight": false
+    }
+   ],
+   "3": [
+    {
+     "label": "🧭 Seguir a Trava",
+     "screen": "3A",
+     "mark": "sec53_trava",
+     "fight": false
+    },
+    {
+     "label": "📋 Conferir a Escala",
+     "screen": "3B",
+     "mark": "sec53_escala",
+     "fight": false
+    },
+    {
+     "label": "✂️ Arrancar o Papel",
+     "screen": "3C",
+     "mark": "sec53_papel",
+     "fight": true
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🛠️ As Recusas",
+    "image": "maro_keln.jpg",
+    "body": [
+     [
+      "narration",
+      "Maro pôs sobre a mesa três folhas com o mesmo carimbo vermelho: recusa de ordem. Ele as alinha pela borda, e a terceira insiste em sair do lugar."
+     ],
+     [
+      "speech",
+      "— Aprendi que quem recusava ordem quebrava coisas. Hoje sei que uma ala dos Desvelados quebrou a maior de todas."
+     ],
+     [
+      "narration",
+      "Ele passa a unha sob o nome da primeira folha e demora nela."
+     ],
+     [
+      "speech",
+      "— E agora fica fácil dizer que todo teimoso foi sabotador. Estes três disseram não. Quero saber o que fizeram no dia seguinte. Se quebraram, escreva que quebraram."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🔧 A Oficina",
+    "image": "s29_os_que_disseram_nao.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Atrás da Bastilha há uma oficina baixa, fora de qualquer mapa de serviço. Na bancada, ferramentas penduradas no contorno pintado de cada uma. O primeiro nome da folha está gravado no cabo de um martelo."
+     ],
+     [
+      "narration",
+      "Há um caderno de consertos inchado de umidade, um armário com cadeado e, nos fundos, uma porta de alçapão que dá para a galeria dos cabos."
+     ]
+    ],
+    "buttons": [
+     "📓 Abrir o Caderno",
+     "🔒 Forçar o Armário",
+     "🕳️ Descer pelo Alçapão"
+    ]
+   },
+   "2A": {
+    "title": "📓 Os Consertos",
+    "image": "s29_os_que_disseram_nao.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "As folhas colam umas nas outras. Você as separa com a lâmina. Cano do abrigo, dobradiça, roldana, fogão da viúva. O mesmo punho, semana após semana, durante anos."
+     ],
+     [
+      "narration",
+      "As datas começam no dia seguinte ao carimbo da recusa. Na primeira linha, sem comentário nenhum, está escrito que o aquecimento das crianças voltou a funcionar."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🔒 O Cadeado",
+    "image": "s29_os_que_disseram_nao.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "O cadeado cede com um estalo, e a porta cai inteira, porque as dobradiças já não existiam. Dentro há graxa endurecida, parafusos separados por tamanho e uma carta que começa pedindo desculpa a um chefe de turno."
+     ],
+     [
+      "narration",
+      "O barulho desce pela galeria. O que mora entre os cabos sobe para ver quem está mexendo."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🕳️ A Galeria",
+    "image": "s29_os_que_disseram_nao.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "A escada leva aos cabos que a ordem recusada mandava soltar. Estão lá, presos. Ao lado há remendos de épocas diferentes, todos feitos do mesmo jeito, com a volta para a esquerda."
+     ],
+     [
+      "narration",
+      "Se quem recusou quisesse derrubar alguma coisa, bastava não voltar. Voltou muitas vezes. O último remendo está pela metade, com o arame ainda enrolado no gancho."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "📌 O Mural",
+    "image": "s29_os_que_disseram_nao.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Perto da saída há um mural de recados antigos, com tachas enferrujadas. Os outros dois nomes aparecem nele. Um pede troca de turno para cuidar do pai. O outro tem um papel próprio, grande, pregado por cima dos demais."
+     ],
+     [
+      "strong",
+      "\"Não soltei a trava. Não vou soltar. Quem quiser, que venha me render.\""
+     ],
+     [
+      "narration",
+      "A terceira folha de Maro diz que este abandonou o posto naquela mesma noite."
+     ]
+    ],
+    "buttons": [
+     "🧭 Seguir a Trava",
+     "📋 Conferir a Escala",
+     "✂️ Arrancar o Papel"
+    ]
+   },
+   "3A": {
+    "title": "🧭 O Posto",
+    "image": "s29_os_que_disseram_nao.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "A trava fica no fim de um corredor gelado. Continua fechada. No chão há um banco, uma manta apodrecida e uma caneca, tudo arrumado ao alcance de quem não podia se afastar."
+     ],
+     [
+      "narration",
+      "Na parede, riscos de contagem, um por turno. São muitos mais que uma noite. Depois param. A folha dele dizia abandono, e o banco está virado para a trava."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "📋 A Escala",
+    "image": "s29_os_que_disseram_nao.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "A escala está atrás de um vidro rachado. O nome do primeiro aparece riscado e reescrito na manutenção das casas. O segundo, na enfermaria. O terceiro foi riscado e não voltou a lugar nenhum."
+     ],
+     [
+      "narration",
+      "Você copia o que há e deixa em branco o que falta. Dois continuaram servindo. Do terceiro, o papel não diz para onde foi, nem se foi."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "✂️ A Tacha",
+    "image": "s29_os_que_disseram_nao.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Você solta o papel para levá-lo inteiro a Maro. Atrás dele a parede é oca, e a tacha segurava um arame fino. Uma sineta velha dispara lá dentro e não quer parar."
+     ],
+     [
+      "narration",
+      "Era o aviso de quem ficava no posto, para chamar ajuda. Quem atende agora vem da escuridão, e não traz ferramenta."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🛠️ As Recusas",
+    "image": "maro_keln.jpg",
+    "body": [
+     [
+      "narration",
+      "Maro escuta com as três folhas na mão. Quando você fala dos consertos e da trava, ele põe uma delas de lado, depois outra. Fica com a terceira."
+     ],
+     [
+      "speech",
+      "— Não dá para absolver o que não vi."
+     ],
+     [
+      "narration",
+      "Ele molha a pena e escreve à margem de cada folha, em letra pequena, o que se achou e o que não se achou. Na terceira, o segundo espaço é maior."
+     ],
+     [
+      "speech",
+      "— Mas também não vou deixar a palavra sabotador crescer onde há um fogão consertado. Recusar é uma coisa. Quebrar é outra."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🛠️ As Recusas",
+    "image": "maro_keln.jpg",
+    "body": [
+     [
+      "narration",
+      "Maro conta as moedas e as empurra por cima da mesa. Depois fecha o estojo com as três folhas dentro, cada uma agora com mais tinta do que tinha."
+     ],
+     [
+      "speech",
+      "— Meu mestre ia detestar isto. Passei anos repetindo o que ele dizia."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Maro quer saber o que três pessoas fizeram depois de recusar uma ordem. Desbrave os Altos Cinéreos até achar a oficina atrás da Bastilha.",
+   "report": "Você viu o que ficou dos três nomes. Volte ao Abrigo do Peso e fale com Maro.",
+   "done": "As folhas de recusa ganharam anotações. Nenhum dos três foi declarado inocente por inteiro, e nenhum passou a sabotador sem prova."
+  }
+ },
+ "S6.1": {
+  "emoji": "🔁",
+  "name": "Passos Dobrados",
+  "npc": "talen nyr",
+  "scenes": {
+   "2": [
+    {
+     "label": "🔢 Contar em Voz",
+     "screen": "2A",
+     "mark": "sec61_voz",
+     "fight": false
+    },
+    {
+     "label": "🕯️ Marcar com Cera",
+     "screen": "2B",
+     "mark": "sec61_cera",
+     "fight": false
+    },
+    {
+     "label": "🥾 Refazer os Passos",
+     "screen": "2C",
+     "mark": "sec61_passos",
+     "fight": true
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🔁 Passos Dobrados",
+    "image": "talen_nyr.jpg",
+    "body": [
+     [
+      "narration",
+      "Talen Nyr mostra uma corda cheia de nós, um a cada dez passos. Ele a estica no chão, conta, enrola e conta de novo ao contrário. Os dois números não batem, e isso não parece surpreendê-lo."
+     ],
+     [
+      "speech",
+      "— Ontem medi a trilha do terceiro poste. Havia uma fila de pegadas. Contei quarenta e uma."
+     ],
+     [
+      "narration",
+      "Ele tira da bolsa uma tira de couro com riscos a faca e a põe ao lado da corda."
+     ],
+     [
+      "speech",
+      "— Na volta eram quarenta e sete, e o começo e o fim estavam no mesmo lugar. Vá contar você. Não me diga qual está certo antes de ter olhado o chão."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "👣 A Trilha",
+    "image": "s31_duas_vezes_a_mesma_estrada.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "A lama guarda uma única fila de pegadas, de um poste ao seguinte. São de alguém com passo firme e calcanhar gasto. Em alguns trechos, entre duas marcas, há uma terceira, rasa, que não combina com a distância das pernas."
+     ],
+     [
+      "narration",
+      "A névoa fecha e abre. Numa das aberturas você vê o poste de chegada. Na outra, ele parece mais longe."
+     ]
+    ],
+    "buttons": [
+     "🔢 Contar em Voz",
+     "🕯️ Marcar com Cera",
+     "🥾 Refazer os Passos"
+    ]
+   },
+   "2A": {
+    "title": "🔢 A Conta",
+    "image": "s31_duas_vezes_a_mesma_estrada.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Você conta alto, para não se enganar. Quarenta e quatro na ida. Na volta, para de falar por um instante, e a sua própria voz segue dizendo o número seguinte, um pouco à frente."
+     ],
+     [
+      "narration",
+      "Você espera até ela acabar. Depois anota os dois totais e, ao lado, o que ouviu, com as mesmas palavras, sem tentar consertar."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🕯️ Os Pingos",
+    "image": "s31_duas_vezes_a_mesma_estrada.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Você pinga cera ao lado de cada pegada e numera com a ponta da faca. Quando chega ao poste, volta conferindo. Há pingos em todas as marcas, menos em seis, justamente as rasas."
+     ],
+     [
+      "narration",
+      "Elas não estavam lá quando você passou, ou estavam e a cera não ficou. Você escreve as duas coisas e não escolhe."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🥾 O Calcanhar",
+    "image": "s31_duas_vezes_a_mesma_estrada.v02.jpg",
+    "body": [
+     [
+      "narration",
+      "Você põe o pé dentro de cada marca e anda no ritmo delas. O corpo se acostuma depressa. Depressa demais: o passo seguinte já está feito antes de você decidir dar."
+     ],
+     [
+      "narration",
+      "No meio da trilha, outra coisa vem pelo mesmo caminho, no sentido contrário, e não pretende sair da frente."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🔁 Passos Dobrados",
+    "image": "talen_nyr.jpg",
+    "body": [
+     [
+      "narration",
+      "Talen escuta o seu relato duas vezes. Na segunda, interrompe para perguntar onde estava o sol, se havia sol, e de que lado ficava o poste."
+     ],
+     [
+      "speech",
+      "— Então o seu número não é o meu."
+     ],
+     [
+      "narration",
+      "Ele faz um risco novo na tira de couro, abaixo dos dois antigos, e dá um nó a mais na corda, solto, que se desfaz com um puxão."
+     ],
+     [
+      "speech",
+      "— Ótimo. Se viesse igual, eu ia achar que você só quis concordar comigo. A trilha do terceiro poste fica marcada: ali se anda amarrado."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🔁 Passos Dobrados",
+    "image": "talen_nyr.jpg",
+    "body": [
+     [
+      "narration",
+      "Talen paga e volta para a corda. Amarra um sino pequeno no nó frouxo, sacode e espera o som parar."
+     ],
+     [
+      "speech",
+      "— Um companheiro meu dizia que contar passo era coisa de medroso. Ainda espero que ele chegue, para discutirmos isso."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Talen contou duas vezes a mesma trilha e achou dois números. Desbrave os Confins do Véu até as pegadas do terceiro poste.",
+   "report": "Você tem a sua própria contagem. Volte ao Último Refúgio e fale com Talen.",
+   "done": "Ninguém sabe quantos passos tem a trilha do terceiro poste. Ali, agora, anda-se amarrado."
+  }
+ },
+ "S6.2": {
+  "emoji": "🧾",
+  "name": "Duas Listas",
+  "npc": "roven pell",
+  "scenes": {
+   "2": [
+    {
+     "label": "🌿 Raspar o Musgo",
+     "screen": "2A",
+     "mark": "sec62_musgo",
+     "fight": false
+    },
+    {
+     "label": "✍️ Decalcar as Letras",
+     "screen": "2B",
+     "mark": "sec62_decalque",
+     "fight": false
+    },
+    {
+     "label": "🥘 Revirar o Acampamento",
+     "screen": "2C",
+     "mark": "sec62_fogueira",
+     "fight": true
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🧾 Duas Listas",
+    "image": "roven_pell.jpg",
+    "body": [
+     [
+      "narration",
+      "Roven Pell desenrola duas listas da mesma caravana, escritas na mesma noite por duas pessoas. Põe pedrinhas sobre os cantos. Numa há dezenove nomes. Na outra também, mas em outra ordem, e um deles aparece escrito de dois jeitos."
+     ],
+     [
+      "speech",
+      "— Pode ser mão cansada. A minha troca letras depois do sino das dez."
+     ],
+     [
+      "narration",
+      "Ele indica com o dedo, sem tocar a tinta, o nome que muda."
+     ],
+     [
+      "speech",
+      "— A caravana riscou os nomes em duas pedras de parada. Vá ler as pedras. O que for erro de cópia, a gente corrige. O que não for, fica como está."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🪨 As Pedras",
+    "image": "s33_nomes_em_ordem_errada.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Duas pedras chatas, a poucos passos uma da outra, riscadas com ponta de ferro. O musgo cobre metade dos nomes da primeira. A segunda está limpa demais, como se alguém a esfregasse de vez em quando."
+     ],
+     [
+      "narration",
+      "Entre as duas há restos de fogueira, uma panela virada e o leito seco de um córrego, cheio de capim alto."
+     ]
+    ],
+    "buttons": [
+     "🌿 Raspar o Musgo",
+     "✍️ Decalcar as Letras",
+     "🥘 Revirar o Acampamento"
+    ]
+   },
+   "2A": {
+    "title": "🌿 O Risco",
+    "image": "s33_nomes_em_ordem_errada.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você raspa de leve, para não abrir sulco onde não havia. O nome aparece inteiro, e o autor o riscou duas vezes: errou uma letra, passou um traço e escreveu certo ao lado."
+     ],
+     [
+      "narration",
+      "Era erro de mão, e a pedra o confessa. Mais abaixo há um nome que não está em nenhuma das duas listas. Esse não tem traço nem correção. Você copia os dois casos em folhas separadas."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "✍️ O Carvão",
+    "image": "s33_nomes_em_ordem_errada.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Você estica o papel sobre cada pedra e esfrega o carvão até as letras saltarem brancas. Depois põe um decalque sobre o outro, contra a luz."
+     ],
+     [
+      "narration",
+      "Quase tudo coincide. Os nomes trocados de lugar são os de quem dormia em pontas opostas do fogo. Um só não coincide em nada: a mesma pessoa, a mesma letra, dois nomes de família."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "🥘 A Panela",
+    "image": "s33_nomes_em_ordem_errada.v01.jpg",
+    "body": [
+     [
+      "narration",
+      "Debaixo da panela há um rolo de pano com um rol das rações, noite por noite. São dezenove porções até a última linha, e vinte colheres guardadas juntas."
+     ],
+     [
+      "narration",
+      "O tilintar das colheres na sua mão move o capim do córrego. Alguma coisa estava deitada ali, esperando cheiro de comida."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🧾 Duas Listas",
+    "image": "roven_pell.jpg",
+    "body": [
+     [
+      "narration",
+      "Roven faz três montes: o que se explica, o que não se explica e o que ele ainda não sabe em qual dos dois pôr. O terceiro é o mais alto, e ele começa a passar folhas para os outros."
+     ],
+     [
+      "speech",
+      "— Letra trocada eu corrijo, com a data e o meu nome embaixo, para saberem quem mexeu."
+     ],
+     [
+      "narration",
+      "Ele junta as folhas que sobraram, amarra com um cordão único e marca o nó com cera."
+     ],
+     [
+      "speech",
+      "— Estas vão juntas. Não vou dizer que são duas pessoas, nem que é uma. Vou dizer que as pedras discordam."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🧾 Duas Listas",
+    "image": "roven_pell.jpg",
+    "body": [
+     [
+      "narration",
+      "Roven paga, registra o pagamento e pede que você leia o que ele escreveu antes de assinar. Há um erro no seu nome. Ele o risca uma vez, sem apagar, e escreve certo ao lado."
+     ],
+     [
+      "speech",
+      "— Viu? Começa assim."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Roven tem duas listas da mesma caravana que não combinam. Desbrave os Confins do Véu até as pedras de parada.",
+   "report": "Você leu o que a caravana deixou nas pedras. Volte ao Último Refúgio e fale com Roven.",
+   "done": "O erro de cópia foi corrigido e assinado. O resto ficou amarrado junto, sem decisão."
+  }
+ },
+ "S6.3": {
+  "emoji": "🚧",
+  "name": "O Portão",
+  "npc": "haro sen",
+  "scenes": {
+   "2": [
+    {
+     "label": "🔔 Puxar o Sino",
+     "screen": "2A",
+     "mark": "sec63_sino",
+     "fight": true
+    },
+    {
+     "label": "🔎 Examinar a Tranca",
+     "screen": "2B",
+     "mark": "sec63_tranca",
+     "fight": false
+    },
+    {
+     "label": "📖 Ler o Livro",
+     "screen": "2C",
+     "mark": "sec63_livro",
+     "fight": false
+    }
+   ],
+   "3": [
+    {
+     "label": "✍️ Acrescentar uma Linha",
+     "screen": "3A",
+     "mark": "sec63_linha",
+     "fight": false
+    },
+    {
+     "label": "🪓 Tirar a Tranca",
+     "screen": "3B",
+     "mark": "sec63_aberto",
+     "fight": true
+    },
+    {
+     "label": "🪢 Ligar uma Corda",
+     "screen": "3C",
+     "mark": "sec63_corda",
+     "fight": false
+    }
+   ]
+  },
+  "deliveries": [],
+  "screens": {
+   "1": {
+    "title": "🚧 O Portão",
+    "image": "haro_sen.jpg",
+    "body": [
+     [
+      "narration",
+      "Haro espera você sentar e enche a caneca antes de abrir a boca. Junto à cadeira há um par de botas de criança secando, e ele as vira, para o outro lado pegar calor."
+     ],
+     [
+      "speech",
+      "— Chegou uma família. Dormiu duas noites no frio, na frente do abrigo de fora. O portão diz que só entra quem for conferido por duas pessoas."
+     ],
+     [
+      "narration",
+      "Ele mexe na brasa, e a mão para no meio do gesto."
+     ],
+     [
+      "speech",
+      "— A regra é boa. Salvou muita gente. Só que lá não mora mais ninguém para conferir. Vá ver o que ainda protege e o que só tranca."
+     ]
+    ],
+    "buttons": [
+     "✍️ Aceitar Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "2": {
+    "title": "🏚️ O Abrigo",
+    "image": "s36_depois_da_ultima_ordem.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "O abrigo de fora é uma casa de pedra com portão de ferro. A tranca fecha por dentro e só abre com duas chaves, uma de cada lado do batente. A placa da regra foi repintada muitas vezes."
+     ],
+     [
+      "narration",
+      "Há marcas de gente que esperou: cinza, um sapato, riscos na parede. Lá dentro, pela grade, vê-se lenha empilhada e um sino sem corda."
+     ]
+    ],
+    "buttons": [
+     "🔔 Puxar o Sino",
+     "🔎 Examinar a Tranca",
+     "📖 Ler o Livro"
+    ]
+   },
+   "2A": {
+    "title": "🔔 O Chamado",
+    "image": "s36_depois_da_ultima_ordem.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "Você passa o braço pela grade, alcança o badalo e bate três vezes, o toque de quem chega. O som vai longe. Ninguém responde de dentro, nem das colinas."
+     ],
+     [
+      "narration",
+      "Responde o que anda lá fora e aprendeu que sino quer dizer gente parada no portão."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2B": {
+    "title": "🔎 As Chaves",
+    "image": "s36_depois_da_ultima_ordem.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "Os dois buracos de chave estão a um braço e meio um do outro, para que uma pessoa sozinha não alcance ambos. Quem fez isso quis obrigar alguém a olhar para quem chegava."
+     ],
+     [
+      "narration",
+      "Um dos buracos está tapado de ferrugem há anos. Mesmo com duas pessoas e duas chaves, o portão já não abriria. A regra continuava escrita. A porta é que tinha desistido."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "2C": {
+    "title": "📖 A Última Folha",
+    "image": "s36_depois_da_ultima_ordem.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "O livro fica numa caixa presa ao muro, do lado de fora. As entradas vêm aos pares, duas assinaturas por chegada, anos a fio. Depois as segundas assinaturas rareiam."
+     ],
+     [
+      "narration",
+      "Nas últimas folhas há um só punho, assinando duas vezes, com a segunda letra entortada de propósito para parecer outra. Alguém preferiu mentir a deixar gente do lado de fora."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3": {
+    "title": "🪧 A Placa",
+    "image": "s36_depois_da_ultima_ordem.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "A tábua da regra está solta num prego. Há carvão na cinza da espera e espaço embaixo das letras. Daqui a alguns dias, outra família vai parar diante deste portão e acreditar no que ler."
+     ]
+    ],
+    "buttons": [
+     "✍️ Acrescentar uma Linha",
+     "🪓 Tirar a Tranca",
+     "🪢 Ligar uma Corda"
+    ]
+   },
+   "3A": {
+    "title": "✍️ A Linha",
+    "image": "s36_depois_da_ultima_ordem.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "Você deixa a regra onde está e escreve embaixo, em letras grandes: se não houver quem confira, entre, acenda o fogo e anote quem chegou. A próxima pessoa confere você."
+     ],
+     [
+      "narration",
+      "Depois encosta o portão sem fechar e calça com uma pedra. Lê tudo outra vez, devagar, como leria quem chega com frio e sem dormir."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3B": {
+    "title": "🪓 O Ferrolho",
+    "image": "s36_depois_da_ultima_ordem.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "Você mete a ferramenta sob o ferrolho e força até os rebites saltarem. O portão se abre com um grito de ferro. A lenha, o teto e o fogão passam a ser de quem precisar."
+     ],
+     [
+      "narration",
+      "O grito também chama. Um portão sem tranca serve a todo mundo, e o primeiro a querer usar não é gente."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "3C": {
+    "title": "🪢 O Caminho",
+    "image": "s36_depois_da_ultima_ordem.v04.jpg",
+    "body": [
+     [
+      "narration",
+      "A regra quer duas pessoas, e há duas ali perto: no poste de onde se vê o Refúgio. Você estica uma corda do portão até lá e pendura o sino nela."
+     ],
+     [
+      "narration",
+      "Quem chegar puxa, e alguém desce. A regra fica como era. Só que agora depende de haver gente do outro lado atenta, inclusive de madrugada, inclusive no inverno."
+     ]
+    ],
+    "buttons": [
+     "👣 Continuar"
+    ]
+   },
+   "4": {
+    "title": "🚧 O Portão",
+    "image": "haro_sen.jpg",
+    "body": [
+     [
+      "narration",
+      "Você conta a Haro o que fez no portão. Ele escuta até o fim, depois repete tudo com as próprias palavras, para ver se é a mesma história. Só corrige a cor do ferro."
+     ],
+     [
+      "speech",
+      "— Passei tempo demais achando que mudar uma regra era trair quem a fez."
+     ],
+     [
+      "narration",
+      "Ele levanta, pega uma manta da pilha e a dobra sobre o braço."
+     ],
+     [
+      "speech",
+      "— Quem a fez queria gente viva do lado de dentro. Depois eu desço com a sopa e vejo se aguenta uma semana. Se não aguentar, a gente muda de novo."
+     ]
+    ],
+    "buttons": [
+     "✅ Concluir Missão",
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   },
+   "5": {
+    "title": "🚧 O Portão",
+    "image": "haro_sen.jpg",
+    "body": [
+     [
+      "narration",
+      "Haro conta as moedas sobre o joelho e as põe na sua mão. Depois aponta a cadeira de quem testemunha, vazia, e a outra, onde a criança das botas dorme enrolada até o nariz."
+     ],
+     [
+      "speech",
+      "— Sente um pouco. Hoje ninguém precisa anotar nada."
+     ]
+    ],
+    "buttons": [
+     "↩️ Retornar",
+     "🏠 Menu Principal"
+    ]
+   }
+  },
+  "diary": {
+   "active": "Haro pede que você veja um portão que deixou uma família no frio. Desbrave os Confins do Véu até achar o abrigo de fora.",
+   "report": "O portão não está mais como você o encontrou. Volte ao Último Refúgio e fale com Haro.",
+   "done": "A regra do abrigo de fora foi revista por quem ainda precisa dela. Haro vai conferir se aguenta, e não promete que seja a última mudança."
+  }
+ }
+}

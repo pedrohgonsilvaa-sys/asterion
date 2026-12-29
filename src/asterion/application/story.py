@@ -21,6 +21,7 @@ from asterion.application.armor_proficiency import owned_armor_classes
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_view import EquipmentItemView, EquipmentViewService
 from asterion.application.item_escrow import return_to_owner
+from asterion.application.mission_feats import reconcile_mission_feats
 from asterion.application.progression import consolidate_character_level
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.application.weapon_proficiency import owned_families
@@ -36,6 +37,8 @@ from asterion.infrastructure.db.models import (
     StoryProgress,
     WorldState,
 )
+
+EPILOGUE_BUTTON = "🌅 Epílogo"  # no líder da Região, enquanto o epílogo não acabar
 
 _enabled = False
 
@@ -182,10 +185,28 @@ class StoryService:
         world = await session.get(WorldState, character_id)
         return world is not None and region_key_of(world.location) == story.ACTS[act].region
 
+    async def finished(self, actor: int) -> bool:
+        """A campanha acabou: viu a última tela do ato que tem epílogo."""
+        async with self.sessions() as session:
+            state = _state(await session.scalar(self._row_of(actor)))
+        return state.kind == "done" and story.ACTS[state.act].epilogue is not None
+
     async def act(self, actor: int) -> int:
         """Ato em que o jogador está."""
         async with self.sessions() as session:
             return _state(await session.scalar(self._row_of(actor))).act
+
+    async def state(self, actor: int) -> StoryState | None:
+        """Ponto atual da história (Menu Principal); ``None`` sem personagem."""
+        async with self.sessions() as session:
+            character_id = await session.scalar(
+                select(Character.id).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            if character_id is None:
+                return None
+            return _state(await session.get(StoryProgress, character_id))
 
     async def mission_button(self, actor: int, region_key: str | None = None) -> str | None:
         """Nome da missão no menu do NPC, só quando há o que receber ou entregar.
@@ -199,6 +220,8 @@ class StoryService:
         state = _state(row)
         if region_key is not None and region_key != story.ACTS[state.act].region:
             return None
+        if story.epilogue_open(state):
+            return EPILOGUE_BUTTON
         if state.kind not in {"offer", "report", "reward"}:
             return None
         return story.mission_title(story.mission_of(state), state.act)
@@ -212,7 +235,8 @@ class StoryService:
         act = story.next_act(_state(row))
         if act is None or story.ACTS[act].region != region_key:
             return None
-        return story.screens(act)[story.INTRO_SCREEN]["title"], act
+        intro = story.variant(act, story.INTRO_SCREEN, _state(row).marks).screen
+        return story.screens(act)[intro]["title"], act
 
     async def begin_act(self, actor: int, act: int) -> StoryView:
         """Falou com quem esperava no hub: o ato novo começa, com a missão no NPC."""
@@ -225,7 +249,8 @@ class StoryService:
                 raise StoryError("far_away")
             row = _store(session, character.id, row, following)
             row.offers = None
-            return StoryView(story.INTRO_SCREEN, row.state_version, character.id, act)
+            intro = story.variant(act, story.INTRO_SCREEN, following.marks).screen
+            return StoryView(intro, row.state_version, character.id, act)
 
     async def mission_offered(self, actor: int, region_key: str) -> bool:
         """Há missão da história esperando ser aceita com o NPC desta Região."""
@@ -243,6 +268,8 @@ class StoryService:
             version = row.state_version if row is not None else 0
             if state.kind == "reward":
                 return await self._reward_view(session, character, row)
+            if story.epilogue_open(state):
+                return _view(character.id, row)
             return StoryView(story.talk_screen(state), version, character.id, state.act)
 
     async def accept(self, actor: int, version: int) -> None:
@@ -267,7 +294,6 @@ class StoryService:
                     act_reward_items(
                         f"story:{state.act}:{character.id}",
                         state.act,
-                        story.ACTS[state.act].region,
                         character.character_class,
                         await owned_families(session, character.id),
                         await owned_armor_classes(session, character.id),
@@ -276,6 +302,7 @@ class StoryService:
                 return await self._reward_view(session, character, row)
             xp, crowns = await self._pay(session, character, state.act, mission)
             row = _store(session, character.id, row, following)
+            await reconcile_mission_feats(session, character)
             await consolidate_character_level(session, character)
             return StoryView(
                 story.paid_screen(state.act, mission, state.marks),
@@ -365,6 +392,7 @@ class StoryService:
             shown = await self._item_view(session, character, chosen)
             row = _store(session, character.id, row, following)
             row.offers = None
+            await reconcile_mission_feats(session, character)
             await consolidate_character_level(session, character)
             return StoryView(
                 story.FINAL_SCREEN,
@@ -435,7 +463,9 @@ class StoryService:
                 await reconcile_character_vigor(session, character)
                 spend_action_vigor(character)
                 row = _store(session, character.id, row, story.meet_ansel(state))
-                return StoryView(story.MEET_SCREEN, row.state_version, character.id, row.act)
+                # Do Ato 5 em diante o encontro tem versões por marca.
+                screen = story.variant(state.act, story.MEET_SCREEN, state.marks).screen
+                return StoryView(screen, row.state_version, character.id, row.act)
             if state.kind != "find":
                 return None
             found = story.search(state, self._roll())

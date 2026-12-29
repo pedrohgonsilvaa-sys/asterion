@@ -35,7 +35,7 @@ Data: 2026-12-11. Autor da diretriz: o autor (modelo de combate do Flagelo, já 
 2. `enter_nucleus` passa a, na mesma transação:
    - se o Núcleo está ATIVA e **não há** rodada não resolvida, abrir a rodada (`open_round`) e gravar as decisões do inimigo (`commit_enemy_decisions`);
    - gravar `acts_from_round = número da rodada aberta` (se a rodada já fechou ou está RESOLVING, `acts_from_round = próxima`). Sem `first_action_round`, sem `SWITCH_BLOCKED_ROUNDS` (passam a valer 0).
-3. Entrada no Evento (`join`) não muda: janela de 15 min (`ENTRY_WINDOW`), capacidade 200, sem custo de Vigor na entrada. O Vigor segue cobrado só no acerto final, como hoje (decisão de 2026-11-30 já em vigor).
+3. Entrada no Evento (`join`) não muda: janela igual à duração do evento, 60 min (`ENTRY_WINDOW`; decisão do autor, 2026-12-26; antes eram 15 min), capacidade 200, sem custo de Vigor na entrada. O Vigor segue cobrado só no acerto final, como hoje (decisão de 2026-11-30 já em vigor).
 4. Quem entra no meio da rodada **não está entre os alvos escolhidos na abertura** (alvos são gravados com a IA); age normalmente e passa a ser alvo na rodada seguinte. Decisão delegada ao agente, 2026-12-11: preserva a determinística da semente.
 5. Quem volta após remoção por AFK (`nucleus_removed_at`) também entra agindo na rodada aberta; `afk_streak = 0`.
 
@@ -99,9 +99,9 @@ Reaproveitar a regra do Flagelo (`_spend_consumable`), com os mesmos números:
 
 - Agenda, Fases (3), Núcleos (9), N global por fase congelado, escalonamento, `PHASE_ADVANCE_RESOLVED = 2`, vitória pelo Núcleo I, prazo de 60 min (FRACASSADO).
 - IA determinística e semente; bestiário e kits; Barreira dos kits (2 turnos, `BARRIER_DURATION_TURNS`).
-- Elegibilidade (2 fases + 8 pontos de contribuição), recompensa `reward_bundle`, XP, Vigor cobrado no acerto, penalidade ×0,5 sem Vigor, Códice, acerto único (`settle_occurrence`).
+- Elegibilidade (1 fase, decisão do autor de 2026-12-26; antes 2 ; 8 pontos de contribuição), recompensa `reward_bundle`, XP, Vigor cobrado no acerto, penalidade ×0,5 sem Vigor, Códice, acerto único (`settle_occurrence`).
 - Contribuição e ranking: Ações Significativas, `major_contributions`, `heal_by_character`, `barrier_absorbed_for`, `protection_credit`. Consumível não conta como contribuição.
-- Entrada no Evento (15 min), capacidade 200, saída voluntária, avisos 10/5 min.
+- Entrada no Evento (os 60 min; decisão do autor, 2026-12-26), capacidade 200, saída voluntária, avisos 10/5 min.
 - O Flagelo e o Evento Mundial genérico não mudam.
 
 ## 12. Arquivos que o programador toca

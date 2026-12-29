@@ -75,6 +75,12 @@ async def _render_fight(views: VeuEventViews, actor: int, view: NucleusScreen) -
     return render_fight(view, await views.names(sorted(ids - {""})), _PAGES.get(actor, 0))
 
 
+async def _render_fall(views: VeuEventViews, view: FallView) -> Screen:
+    ids = {item.get("character", "") for item in view.history}
+    ids |= {entry["target"] for item in view.history for entry in item.get("support", ())}
+    return render_fall(view, await views.names(sorted(ids - {""})))
+
+
 def _combat_timer(views: VeuEventViews, images: dict[str, str]):
     """Vigia da luta: a tela muda sozinha quando alguém age, o turno vira ou a luta acaba.
 
@@ -126,7 +132,7 @@ def _combat_timer(views: VeuEventViews, images: dict[str, str]):
             if outcome is None:
                 return None
             if isinstance(outcome, FallView):
-                return Tick(render_fall(outcome), None, FALL_POLL_SECONDS, redraw)
+                return Tick(await _render_fall(views, outcome), None, FALL_POLL_SECONDS, redraw)
             # A primeira leitura do vigia não desenha: pede mais uma para mostrar o fim.
             return Tick(render_panel(outcome), None, 1.0 if reads[0] == 1 else None, redraw)
 
@@ -164,7 +170,7 @@ def veu_event_router(
         if error.code in _ENDED:
             outcome = await _outcome(actor)
             if isinstance(outcome, FallView):
-                await show(query, render_fall(outcome))
+                await show(query, await _render_fall(views, outcome))
             else:
                 await query.answer(error_text(error.code), show_alert=True)
                 try:
@@ -175,7 +181,9 @@ def veu_event_router(
         seconds = 0
         if error.code == "reentry_pending":
             outcome = await _outcome(actor)
-            seconds = outcome.reentry_seconds if isinstance(outcome, FallView) else 0
+            seconds = (
+                outcome.reentry_seconds if isinstance(outcome, FallView) else error.seconds
+            )
         await query.answer(error_text(error.code, seconds), show_alert=True)
         if error.code in _STALE_ERRORS:
             try:
@@ -217,12 +225,14 @@ def veu_event_router(
 
     @router.callback_query(F.data.in_({"veu:leave", "veu:back"}))
     async def leave(query: CallbackQuery) -> None:
-        """🏃 Fugir: sai da luta sem punição e sem sair do Evento (§14.6)."""
+        """🏃 Fugir: sai da luta sem perder XP; a volta espera a recarga."""
         actor = query.from_user.id
         try:
             panel = await views.panel(actor)
             if panel.occurrence_id is not None and panel.current_nucleus is not None:
-                await service.leave_nucleus(panel.occurrence_id, await views.character_id(actor))
+                await service.leave_nucleus(
+                    panel.occurrence_id, await views.character_id(actor), fled=True
+                )
             view = await views.panel(actor)
         except VeuEventError as error:
             await fail(query, error)

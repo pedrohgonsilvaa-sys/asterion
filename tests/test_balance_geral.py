@@ -25,7 +25,6 @@ from asterion.domain.combat import act, allowed_actions, contra_ataque_ready
 from asterion.domain.combat_math import CombatRng, enemy_stats
 from asterion.domain.consumables import HEALING_POTION_BY_REGION
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.equipment_modifications import displayed_potency
 from asterion.domain.equipment_stats import _enhanced_line
 
 
@@ -153,12 +152,6 @@ def test_each_enhancement_step_is_worth_something_from_the_first_weapon():
     assert _enhanced_line(Decimal(100), Decimal("1.5"), 10) == 150
 
 
-def test_crit_and_penetration_runes_are_doubled_and_the_others_are_not():
-    assert Decimal(displayed_potency("CRIT", "0.25").split()[0]) == Decimal("0.5")
-    assert Decimal(displayed_potency("PER", "0.25").split()[0]) == Decimal("0.5")
-    assert Decimal(displayed_potency("ATQ", "0.25").split()[0]) == Decimal("0.25")
-
-
 def test_enemies_grow_inside_each_region_and_reset_at_the_next():
     for start in range(1, 60, 10):
         factors = [balance.region_damage_factor(level) for level in range(start, start + 10)]
@@ -234,9 +227,18 @@ def test_field_reinforcement_starts_after_the_first_levels():
 
 
 def test_pvpve_has_its_own_factor_and_only_there():
-    assert set(balance.PVPVE_PATH_DAMAGE) <= set(balance.PVP_PATH_DAMAGE)
-    assert balance.pvpve_damage(None, 30) == balance.pvpve_damage("atirador", 30) == 1
-    assert balance.pvpve_damage("bastiao", 30) > 1 > balance.pvpve_damage("invocador", 30)
+    paths = set(balance.PVP_PATH_DAMAGE)
+    for table, levels in (
+        (balance.PVPVE_DUEL_DAMAGE, balance.PVPVE_LEVELS),
+        (balance.PVPVE_PAIR_DAMAGE, balance.PVPVE_TEAM_LEVELS),
+        (balance.PVPVE_TEAM_DAMAGE, balance.PVPVE_TEAM_LEVELS),
+    ):
+        assert set(table) == paths
+        assert all(len(row) == len(levels) for row in table.values())
+    for team in (1, 2, 3, 4):
+        assert balance.pvpve_damage(None, 30, team) == 1
+        assert balance.pvpve_damage("bastiao", 30, team) > 1
+    assert balance.pvpve_damage("bastiao", 30, 3) == balance.pvpve_damage("bastiao", 30, 4)
 
 
 def test_expedition_boss_level_leans_to_the_strongest_member():
@@ -260,3 +262,12 @@ def test_pvp_spread_stays_in_range_and_keeps_the_other_rolls():
         assert rng.cursor == cursor
     assert min(factors) >= D("0.80") and max(factors) <= D("1.20")
     assert abs(sum(factors) / len(factors) - 1) < D("0.02")
+
+
+def test_bosses_grow_with_the_belt_slots_the_level_opens():
+    """Ajuste mínimo da etapa 2: 2% de ATQ por espaço que o nível abre, além dos 3 do começo."""
+    assert balance.belt_attack(1) == 1
+    assert balance.belt_attack(5) == D("1.02")
+    assert balance.belt_attack(5, "0.5") == D("1.01")
+    healing = balance.belt_attack(60) / (1 + 7 * balance.BELT_SLOT_ATTACK)
+    assert round(healing, 2) == D("1.18")

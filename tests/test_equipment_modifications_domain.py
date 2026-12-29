@@ -99,10 +99,10 @@ def test_component_pools_and_two_handed_affinities():
     assert enchantment_multiplier("2H", "CRIT") == 2
     assert enchantment_multiplier("2H", "Bloqueio") == 1
     assert effective_enchantment_potency("2H", "Eco do Vigia Partido", "Épico", 1) == (
-        "0.50 p.p."
+        "1.10 p.p."
     )
     assert effective_enchantment_potency("2H", "Selo de Guarda", "Épico", 1) == (
-        "0.25 p.p."
+        "0.55 p.p."
     )
     assert rune_compatible("Torso", "Brasa")  # v1.4: Runa serve em qualquer peça
 
@@ -137,11 +137,11 @@ def test_all_rune_and_enchantment_slot_pools(slot, pool):
 
 def test_regional_and_global_component_potencies_are_exact():
     assert rune_potency_for("Brasa", "Rara", 1) == "0.35%"
-    assert rune_potency_for("Guarda", "Épica", 1) == "0.50 p.p."
+    assert rune_potency_for("Guarda", "Épica", 1) == "0.85 p.p."
     assert rune_potency_for("Brasa", "Rara", 2) == "0.40%"
     assert rune_potency_for("Brasa", "Rara", 6) == "0.60%"
     assert enchantment_potency_for("Fio Cinéreo", "Raro", 1) == "0.10%"
-    assert enchantment_potency_for("Eco do Vigia Partido", "Épico", 1) == "0.25 p.p."
+    assert enchantment_potency_for("Eco do Vigia Partido", "Épico", 1) == "0.55 p.p."
     assert enchantment_potency_for("Fio Cinéreo", "Raro", 6) == "0.20%"
     assert parse_component_potency("0.35%", "ATQ") == D("0.0035")
     assert parse_component_potency("0.25 p.p.", "PER") == D("0.25")
@@ -254,8 +254,8 @@ def test_item_snapshot_freezes_two_handed_runes_and_enchantment_with_stages():
     contribution = equipment_stat_contribution(item)
     assert contribution.attack == D("43.8")
     assert contribution.rune_percent[1] == D("0.0035")
-    assert contribution.rune_points[7] == D("0.50")  # Bloqueio vale em dobro
-    assert contribution.enchantment_points[4] == D("1.00")
+    assert contribution.rune_points[7] == D("0.55")
+    assert contribution.enchantment_points[4] == D("1.10")
     frozen = EquipmentConfigurationSnapshot(7, (item,)).to_data("legacy")
     assert frozen["equipment"][0]["runes"]["B"]["bound"] is True
     restored = equipment_configuration_from_data(frozen)
@@ -270,7 +270,7 @@ def test_item_snapshot_validates_component_effect_grade_and_potency():
     for rune in (
         # v1.4: Runa de DEF em arma principal agora é válida (sem restrição por peça).
         {"family": "Brasa", "rarity": "Rara", "grade": 2, "potency": "0.40%", "bound": False},
-        {"family": "Brasa", "rarity": "Rara", "grade": 1, "potency": "0.35 p.p.", "bound": False},
+        {"family": "Brasa", "rarity": "Única", "grade": 1, "potency": "0.35%", "bound": False},
     ):
         with pytest.raises(EquipmentConfigurationError):
             item_snapshot_from_persisted(

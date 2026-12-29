@@ -14,6 +14,7 @@ aproxima todas de 50%.
 from __future__ import annotations
 
 import argparse
+import os
 import pickle
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
@@ -31,10 +32,17 @@ from sim_jogador_real import loadout, stats_of
 from asterion.domain import balance, simultaneous_round
 from asterion.domain import combat as combat_engine
 from asterion.domain.balance import PVP_CLASS_DAMAGE
-from asterion.domain.combat import choice_state, resolve_simultaneous_round
+from asterion.domain.combat import (
+    CONSUMABLE_ACTION,
+    choice_state,
+    combat_consumable_options,
+    resolve_simultaneous_round,
+    use_combat_consumable,
+)
+from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.paths import PATH_CLASS
 
-BUILD = {"raridade": None, "grau": 0, "style": 0, "luta": ""}
+BUILD = {"raridade": None, "grau": 0, "style": 0, "luta": "", "sorteios": 0}
 POLICY_RNG_OFFSET = 1_000_003
 MAX_ROUNDS = 100
 ARTS: dict[tuple[str, int], tuple[str, ...]] = {}  # preenchido uma vez, para todos os processos
@@ -81,7 +89,11 @@ def gear_of(cls: str, level: int, path: str | None):
     style = BUILD["style"]
     if style < 0:  # misto: cada lado, em cada luta, tem a sua preferencia de Talentos
         style = uuid5(NAMESPACE_URL, f"talentos:{BUILD['luta']}:{cls}:{path}").int % 3
-    equipment = loadout(donor, level, BUILD["raridade"], BUILD["grau"], style)
+    roll = 0
+    if BUILD["sorteios"]:  # cada lado, em cada luta, tem pecas com outros atributos
+        roll = 1 + uuid5(NAMESPACE_URL, f"pecas:{BUILD['luta']}:{cls}:{path}").int % (
+            BUILD["sorteios"])
+    equipment = loadout(donor, level, BUILD["raridade"], BUILD["grau"], style, roll)
     return replace(equipment, selected_path=path if level >= 10 else None)
 
 
@@ -112,6 +124,27 @@ def standing_view(combat, key: str, engine: str):
     return view
 
 
+# Cinto (decisão do autor, 2026-12-28): SIM_FRASCOS=1 deixa os dois lados usarem a Poção de Cura
+# e o Preparado de Proteção da Região deles; SIM_FRASCOS=2 abre todos os frascos de luta, com as
+# misturas, os óleos e os arremessáveis. O motor aplica os limites de PvP (3 e 1 cura).
+FLASKS = {
+    grade: tuple(
+        item.id for item in CONSUMABLE_CATALOG.values()
+        if item.grade == grade
+        and item.belt_item
+        and (
+            os.environ["SIM_FRASCOS"] == "2"
+            or item.family in {ConsumableFamily.HEALING, ConsumableFamily.PROTECTION}
+        )
+    )
+    for grade in range(1, 7)
+} if os.environ.get("SIM_FRASCOS") in {"1", "2"} else {}
+
+
+def _grade(combat, key: str) -> int:
+    return max(1, min(6, (combat.fighters[key].level + 9) // 10))
+
+
 def options_of(combat, key: str, foe: str, engine: str):
     """``[((acao, alvo), nota)]`` olhando so a propria acao."""
     view = standing_view(combat, key, engine)
@@ -122,6 +155,14 @@ def options_of(combat, key: str, foe: str, engine: str):
             if after is not view:
                 found.append(((action, target), value(view, after, key, foe)))
                 break
+    for option in combat_consumable_options(view, FLASKS.get(_grade(view, key), ()), actor_key=key):
+        if option.effect_id:
+            continue  # Purificação e afins: fora da conta
+        target = option.target_id or key
+        after = use_combat_consumable(view, option.item_id, target_id=target, actor_key=key)
+        if after is not view:
+            choice = (f"{CONSUMABLE_ACTION}{option.item_id}", target)
+            found.append((choice, value(view, after, key, foe)))
     return found
 
 
@@ -287,6 +328,8 @@ def add_build_options(parser) -> None:
     )
     parser.add_argument("--raridade", default=None, help="vazio: personagem tipico")
     parser.add_argument("--grau", type=int, default=0)
+    parser.add_argument("--sorteios", type=int, default=0,
+                        help="cada luta sorteia as pecas entre estes tantos conjuntos")
 
 
 def report(rows, levels, names) -> None:
@@ -326,7 +369,8 @@ def main() -> None:
     add_build_options(parser)
     args = parser.parse_args()
     levels = [int(value) for value in args.niveis.split(",")]
-    build = {"raridade": args.raridade, "grau": args.grau, "style": args.style}
+    build = {"raridade": args.raridade, "grau": args.grau, "style": args.style,
+             "sorteios": args.sorteios}
     with ProcessPoolExecutor(args.processos) as pool:
         arts = dict(pool.map(pick_arts, [(cls, n) for cls in CLASSES for n in levels]))
     ARTS.update(arts)

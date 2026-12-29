@@ -154,7 +154,7 @@ def test_equipment_detail_matches_molde_lines():
     assert "🏷️ <b>Tipo</b> · <code>Espada</code>" in text
     assert "✨ <b>Grau</b> · <code>I</code>" in text
     assert "⚪️ <b>Raridade</b> · Comum" in text
-    assert "🪙 <b>Preço</b> · <code>50 Coroas</code>" in text
+    assert "🪙 <b>Preço</b> · <code>28 Coroas</code>" in text
     assert "Possui" not in text
     assert "<i>Aço reto, com o peso bem dividido" in text
     assert "Envie no chat" in text

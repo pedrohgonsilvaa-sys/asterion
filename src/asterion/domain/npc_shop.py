@@ -9,6 +9,8 @@ volta de Raro/Épico.
 - Equipamento: ``ceil(1,5 × (Σ Materiais × P + taxa em Coroas))``, taxa no nível do item.
 - Poção de Cura: ``ceil(0,25 × C(nível máximo))``; Antídoto e Purificação, o mesmo preço.
 - Compra de volta: 25% do preço de referência do próprio item, com ``ceil``.
+- 1ª Região (8ª fase do balanceamento): a loja vende equipamento a 55% do preço de
+  referência. A compra de volta não muda, para não mexer no que o jogador ganha.
 """
 
 from __future__ import annotations
@@ -20,11 +22,15 @@ from decimal import Decimal
 from asterion.domain.chronicle import daily_cycle
 from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.economy import ceil_crowns, crowns_per_level
+from asterion.domain.guild_works import discounted
 from asterion.domain.professions import (
     RARITY_COST_FACTORS,
     RARITY_COSTS_PER_SW,
     RECIPE_BY_ID,
     SLOT_ECONOMY_SW,
+    RecipeDefinition,
+    recipe_crown_cost,
+    recipe_materials,
 )
 from asterion.domain.recipe_items import recipe_for_item_family
 from asterion.domain.regional_equipment import (
@@ -45,6 +51,8 @@ REGION_MAX_LEVEL = {key: 10 * (index + 1) for index, key in enumerate(REGION_ORD
 MATERIAL_PRICE_FACTOR = D("0.05")
 POTION_PRICE_FACTOR = D("0.25")
 EQUIPMENT_MARKUP = D("1.5")
+# Fator do preço de venda do equipamento na loja. Medir com ``scripts/sim_coroas.py``.
+SHOP_EQUIPMENT_FACTOR = {"tdo": D("0.55")}
 BUYBACK_FRACTION = D("0.25")
 FRAGMENT_PRICE_MULTIPLIER = 2
 CATALYST_PRICE_MULTIPLIER = 4
@@ -68,7 +76,12 @@ STOCK_MAXIMUM = {
     ConsumableFamily.HEALING: 5,
     ConsumableFamily.ANTIDOTE: 3,
     ConsumableFamily.PURIFICATION: 3,
+    ConsumableFamily.BELT_UPGRADE: 1,
 }
+
+# Os dois primeiros Frascos Reforçados também saem na loja (decisão do autor, 2026-12-28); os
+# outros vêm só do Alquimista. ``Região -> (item, Coroas)``.
+SHOP_BELT_UPGRADES = {"tdo": ("consumable.belt.4", 50), "vde": ("consumable.belt.5", 80)}
 
 
 # Equipamento: 3 unidades de cada peça, repostas no mesmo corte diário (autor, 2026-12-21).
@@ -120,6 +133,12 @@ def buyback_price(reference_price: int) -> int:
     return ceil_int(D(reference_price) * BUYBACK_FRACTION)
 
 
+def shop_equipment_price(region_key: str, slot: str) -> int:
+    """Preço do Comum da loja, no nível máximo da Região."""
+    reference = equipment_reference_price("Comum", slot, REGION_MAX_LEVEL[region_key]) or 0
+    return ceil_int(D(reference) * SHOP_EQUIPMENT_FACTOR.get(region_key, D(1)))
+
+
 @dataclass(frozen=True, slots=True)
 class ShopEquipment:
     template_id: str
@@ -132,7 +151,6 @@ class ShopEquipment:
 
 def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
     """Os 42 Comuns da Região (20 armas, 16 armaduras, 3 Selos, 3 Relicários)."""
-    level = REGION_MAX_LEVEL[region_key]
     items: list[ShopEquipment] = []
     for weapon in regional_weapon_templates(region_key):
         slot = weapon_definition(weapon.weapon_type_id).persisted_item_slot
@@ -141,7 +159,7 @@ def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
                 weapon.template_id,
                 weapon.display_name,
                 slot,
-                equipment_reference_price("Comum", slot, level) or 0,
+                shop_equipment_price(region_key, slot),
                 weapon.weapon_type_id,
                 weapon.region_id,
             )
@@ -152,7 +170,7 @@ def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
                 armor.template_id,
                 armor.display_name,
                 armor.slot,
-                equipment_reference_price("Comum", armor.slot, level) or 0,
+                shop_equipment_price(region_key, armor.slot),
                 None,
                 armor.region_id,
             )
@@ -163,7 +181,7 @@ def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
                 jewel.template_id,
                 jewel.display_name,
                 jewel.slot,
-                equipment_reference_price("Comum", jewel.slot, level) or 0,
+                shop_equipment_price(region_key, jewel.slot),
                 None,
                 jewel.region_id,
             )
@@ -181,7 +199,7 @@ class ShopConsumable:
 
 
 def shop_consumables(region_key: str) -> tuple[ShopConsumable, ...]:
-    """Poção de Cura, Antídoto e Purificação da Região (Poção de Vigor fica de fora)."""
+    """Cura, Antídoto e Purificação da Região e, nas duas primeiras, o Frasco Reforçado."""
     price = potion_price(region_key)
     found = [
         definition
@@ -190,10 +208,15 @@ def shop_consumables(region_key: str) -> tuple[ShopConsumable, ...]:
         and REGION_KEY_BY_DISPLAY.get(definition.region or "") == region_key
     ]
     found.sort(key=lambda d: (list(DAILY_PURCHASE_LIMITS).index(d.family), d.id))
-    return tuple(
+    entries = [
         ShopConsumable(d.id, d.name, d.family, price, DAILY_PURCHASE_LIMITS[d.family])
         for d in found
-    )
+    ]
+    if region_key in SHOP_BELT_UPGRADES:
+        item_id, crowns = SHOP_BELT_UPGRADES[region_key]
+        upgrade = CONSUMABLE_CATALOG[item_id]
+        entries.append(ShopConsumable(upgrade.id, upgrade.name, upgrade.family, crowns, 1))
+    return tuple(entries)
 
 
 def shop_consumable(consumable_id: str) -> tuple[str, ShopConsumable] | None:
@@ -251,7 +274,7 @@ def consumable_buyback_price(consumable_id: str) -> int | None:
 
 # Tabela aprovada pelo autor em 2026-12-22: 25% de ``ceil(1,5 × (materiais × P + taxa))``.
 _ROMAN = ("i", "ii", "iii", "iv", "v", "vi")
-_RARITY_KEY = {"Rara": "Raro", "Raro": "Raro", "Épica": "Épico", "Épico": "Épico"}
+_RARITY_KEY = {"Comum": "Comum", "Rara": "Raro", "Raro": "Raro", "Épica": "Épico", "Épico": "Épico"}
 
 
 def material_buyback_price(material_id: str) -> int | None:
@@ -298,6 +321,40 @@ def _crafted_buyback_price(recipe) -> int | None:
             region_key, factor = parts[1], 1
         total += requirement.quantity * factor * material_price(region_key)
     return buyback_price(ceil_int(EQUIPMENT_MARKUP * D(total)))
+
+
+def recipe_fee(recipe: RecipeDefinition, item_level: int, discount: int = 0) -> int:
+    """Taxa em Coroas da Receita com o desconto do Arquivo do Véu (``discount`` em %).
+
+    O desconto para no valor em que fabricar e vender na loja daria lucro: a taxa nunca fica
+    abaixo do que a loja paga pelo item menos o que ela pagaria pelos Materiais usados.
+    """
+    full = recipe_crown_cost(recipe, item_level)
+    reduced = discounted(full, discount)
+    if reduced == full:
+        return full
+    sale = recipe_sale_price(recipe, item_level)
+    if sale is None:
+        return reduced
+    materials = sum(
+        item.quantity * (material_buyback_price(item.material_id) or 0)
+        for item in recipe_materials(recipe, item_level)
+    )
+    return min(full, max(reduced, sale - materials))
+
+
+def recipe_sale_price(recipe: RecipeDefinition, item_level: int) -> int | None:
+    """Quanto a loja paga pelo que a Receita fabrica; ``None`` se ela não compra."""
+    if recipe.output_kind == "equipment":
+        if recipe.rarity is None or recipe.output_slot is None:
+            return None
+        reference = equipment_reference_price(recipe.rarity, recipe.output_slot, item_level)
+        return None if reference is None else buyback_price(reference)
+    if recipe.output_kind == "consumable":
+        return consumable_buyback_price(recipe.output_id)
+    if recipe.output_kind == "material":
+        return None  # componente de Ofício: só entre jogadores
+    return _crafted_buyback_price(recipe)
 
 
 def stack_buyback_price(family: str, rarity: str, grade: int) -> int | None:

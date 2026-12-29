@@ -18,6 +18,7 @@ from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from asterion.application.belt import FLASK_ACTION
 from asterion.application.guild_battle import (
     GuildBattleFightOverView,
     GuildBattleFightView,
@@ -42,6 +43,7 @@ from asterion.bot.combat_ui import (
 )
 from asterion.bot.creation_ui import Screen
 from asterion.bot.prologue_ui import art_label, class_emoji
+from asterion.bot.pvp_flask_ui import FLASK_LABEL, render_flasks
 from asterion.bot.ui_format import back_home, home, points_text
 from asterion.domain.combat import Combat, player_actions_for
 from asterion.domain.guild_battle import (
@@ -576,6 +578,7 @@ def _action_rows(view: GuildBattleFightView) -> list[list[InlineKeyboardButton]]
         )
         if remaining > 0:
             rows.append([_button(f"⏳{label} ({remaining})", data(0, "b"))])
+    rows.append([_button(FLASK_LABEL, data(FLASK_ACTION, "s"))])
     return rows
 
 
@@ -634,6 +637,21 @@ def _render_fight(view: GuildBattleFightView) -> Screen:
         "HTML",
         media_seed=f"encounter:{view.fight_id}",
         timer=f"{LIVE_TIMER}:{view.fight_id.hex}",
+    )
+
+
+def render_fight_flasks(view: GuildBattleFightView, options, quantities) -> Screen:
+    battle = view.battle
+    return render_flasks(
+        battle.combat,
+        options,
+        quantities,
+        lambda index, target: GuildBattleCombatCallback.for_intent(
+            battle.activity_id, battle.combat.version, index, target
+        ).pack(),
+        image_key="guild_battle",
+        media_seed=f"encounter:{view.fight_id}",
+        timer=f"{PICK_TIMER}:{view.fight_id.hex}",
     )
 
 

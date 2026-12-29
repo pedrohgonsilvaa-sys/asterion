@@ -410,6 +410,8 @@ async def test_defeat_costs_nothing_and_the_retry_keeps_the_frozen_level(databas
         character.level = 9
         # Tombou com 0 HP (v1.93): precisa recuperar antes de tentar de novo.
         character.hp = character.max_hp
+        # A queda levou ao Braseiro (2026-12-28): volta ao lugar do encontro.
+        (await session.get(WorldState, character_id)).location = ROAD
     retry = await service.start(ANA, 1, 4, now=WEEK1)
     assert retry.combat.fighters["enemy"].level == 5
     assert retry.combat.flavor == view.combat.flavor

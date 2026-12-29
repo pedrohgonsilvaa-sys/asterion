@@ -32,6 +32,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import refill_belts
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
 from asterion.application.combat_names import guild_tags_of, tagged_label
@@ -48,7 +49,6 @@ from asterion.domain.combat import (
     Combat,
     combat_consumable_options,
 )
-from asterion.domain.consumables import ConsumableFamily, consumable_limit
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.engagement import material_name
 from asterion.domain.equipment_stats import equipment_configuration_from_data
@@ -1037,10 +1037,17 @@ class OathService:
                 consumable_screen="items",
                 consumable_notice="⚠️ Consumível · Não está disponível.",
             )
+        if screen in {"choose_item", "targets"} and item.targets_enemy:
+            targets = tuple(dict.fromkeys(option.target_id for option in options))
+            if len(targets) > 1:
+                return replace(
+                    current, consumable_screen="targets", selected_consumable_id=item.id
+                )
+            screen, target_id = "choose_target", targets[0]
         if screen in {"choose_item", "choose_target"}:
             chosen = (
                 target_id
-                if item.family == ConsumableFamily.DISPELLER and target_id
+                if item.targets_enemy and target_id
                 else current.combat_actor_key
             )
             selected = tuple(option for option in options if option.target_id == chosen)
@@ -1097,7 +1104,7 @@ class OathService:
                     .values(status="failed")
                     .execution_options(synchronize_session=False)
                 )
-                await session.flush()
+                await refill_belts(session, (character.id,))
                 return await self._hub_view(session, character, now, None)
             if member.ordinal != 0:
                 raise OathError("not_opener")
@@ -1171,16 +1178,15 @@ class OathService:
         ):
             return False
         seen = viewer_combat(combat, member.actor_key, can_act=True)
-        budget = consumable_limit("oath_trial") - member.consumable_uses
         if consumable is not None:
             item_id, target_id, effect_id = consumable
             owned = await session.scalar(
-                select(ConsumableStack.quantity).where(
+                select(ConsumableStack.belt_quantity).where(
                     ConsumableStack.character_id == character.id,
                     ConsumableStack.consumable_id == item_id,
                 )
             )
-            if budget <= 0 or not owned:
+            if not owned:
                 return False
             intent = {"item": item_id, "target": target_id, "effect": effect_id}
         else:
@@ -1189,7 +1195,7 @@ class OathService:
                 return False
             intent = {"action": chosen[0], "target": chosen[1]}
         # Ensaio na cópia: uma escolha que o motor recusaria nem chega a ser registrada.
-        tried = apply_intent(seen, member.actor_key, intent, consumable_budget=budget)
+        tried = apply_intent(seen, member.actor_key, intent)
         if tried.version == seen.version:
             return False
         member.pending_action = intent
@@ -1250,7 +1256,6 @@ class OathService:
         events_from = len(combat.events)
         mechanics_from = len(combat.mechanic_events)
         stage = attempt.stage
-        limit = consumable_limit("oath_trial")
         intents = {row.actor_key: row.pending_action for row in members if row.pending_action}
         stacks: dict[str, ConsumableStack] = {}
         for row in members:
@@ -1262,7 +1267,7 @@ class OathService:
                 .where(
                     ConsumableStack.character_id == row.character_id,
                     ConsumableStack.consumable_id == intent["item"],
-                    ConsumableStack.quantity > 0,
+                    ConsumableStack.belt_quantity > 0,
                 )
                 .with_for_update()
             )
@@ -1270,9 +1275,7 @@ class OathService:
                 intents.pop(row.actor_key)
             else:
                 stacks[row.actor_key] = stack
-        outcome = resolve_round(
-            combat, intents, {row.actor_key: limit - row.consumable_uses for row in members}
-        )
+        outcome = resolve_round(combat, intents)
         updated = outcome.combat
         downed = [
             row.actor_key
@@ -1281,7 +1284,7 @@ class OathService:
         ]
         for row in members:
             if row.actor_key in outcome.consumed:
-                stacks[row.actor_key].quantity -= 1
+                stacks[row.actor_key].belt_quantity -= 1
                 row.consumable_uses += 1
             self._mark_acted(row, updated, events_from, stage)
             intent = intents.get(row.actor_key)
@@ -1425,6 +1428,9 @@ class OathService:
             )
             .values(status="completed" if status == "completed" else "failed")
             .execution_options(synchronize_session=False)
+        )
+        await refill_belts(
+            session, [row.character_id for row in members if row.left_at is None]
         )
         if attempt.proposal_id is None:
             return
@@ -1826,21 +1832,20 @@ class OathService:
         acted = member.pending_action is not None
         down = combat.fighters[member.actor_key].hp <= 0
         can_act = not acted and not down
-        limit = consumable_limit("oath_trial")
         seen = viewer_combat(combat, member.actor_key, can_act=can_act)
-        # O motor conta os usos do grupo; a tela e o limite são de cada personagem.
+        # O motor conta os usos do grupo; a tela é de cada personagem.
         seen.consumable_uses = member.consumable_uses
         quantities: tuple[tuple[str, int], ...] = ()
         options = ()
         if can_act:
             quantities = tuple(
-                (row.consumable_id, row.quantity)
+                (row.consumable_id, row.belt_quantity)
                 for row in (
                     await session.scalars(
                         select(ConsumableStack)
                         .where(
                             ConsumableStack.character_id == character.id,
-                            ConsumableStack.quantity > 0,
+                            ConsumableStack.belt_quantity > 0,
                         )
                         .order_by(ConsumableStack.consumable_id)
                     )
@@ -1849,7 +1854,6 @@ class OathService:
             options = combat_consumable_options(
                 seen,
                 tuple(item for item, _ in quantities),
-                budget_limit=limit,
                 actor_key=member.actor_key,
             )
         guild = await session.get(Guild, attempt.guild_id)
@@ -1865,7 +1869,6 @@ class OathService:
             context=_OATH_CONTEXT,
             consumable_options=options,
             consumable_quantities=quantities,
-            consumable_budget_limit=limit,
             combat_actor_key=member.actor_key,
             round=OathRoundInfo(
                 attempt_id=attempt.id,

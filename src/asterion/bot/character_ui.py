@@ -9,6 +9,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from asterion.application.character_surfaces import AttributesView, IdentityView
+from asterion.application.side_missions import is_enabled as side_enabled
 from asterion.application.story import is_enabled as story_enabled
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import (
@@ -126,7 +127,7 @@ def render_character(
             button(label, callback)
             for label, callback in (
                 *CHARACTER_BUTTONS,
-                *((DIARY_BUTTON,) if story_enabled() else ()),
+                *((DIARY_BUTTON,) if story_enabled() or side_enabled() else ()),
             )
         ]
     )

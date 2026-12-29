@@ -1,5 +1,6 @@
 """O Despertar dos Flagelos — Bind dos 54 equipamentos regionais: Vinculado ao Adquirir
-(decisão do autor, 2026-11-25), pelo mecanismo global de Bind (``EquipmentItem.bound``)."""
+(decisão do autor, 2026-11-25), pelo mecanismo global de Bind (``EquipmentItem.bound``).
+O fabricado sai livre (decisão do autor, 2026-12-28)."""
 
 from __future__ import annotations
 
@@ -33,22 +34,6 @@ def test_the_252_recipes_pay_with_a_bound_only_flagelo_fragment_that_transmits_b
         lines = {material: bind for material, _, bind in cat.recipe_cost_lines(template, "Épico")}
         fragment = cat.FLAGELO_FRAGMENT_IDS[template.region]
         assert lines[fragment] is True  # o Fragmento do Flagelo transmite Bind ao resultado
-
-
-def test_crafting_marks_every_flagelo_recipe_bound_independent_of_the_ingredients():
-    from asterion.application.crafting import CraftingService
-
-    for template in cat.TEMPLATES:
-        recipe = RECIPE_BY_ID[template.recipe_id]
-        # Mesmo com ingredientes sem Bind, o resultado do Flagelo é Vinculado.
-        assert CraftingService._result_bound(recipe, False) is True
-    other = next(
-        r
-        for r in RECIPE_BY_ID.values()
-        if r.output_kind == "equipment" and r.recipe_id not in cat.TEMPLATES_BY_RECIPE
-    )
-    assert CraftingService._result_bound(other, False) is False  # regra global preservada
-    assert CraftingService._result_bound(other, True) is True
 
 
 async def _event_and_character(database, actor=781_900):
@@ -145,7 +130,7 @@ async def test_death_drop_through_pending_stays_bound_after_the_claim(database):
         "recipe.flagelo.confins.arco.protocolo_incompativel",  # Lendário
     ],
 )
-async def test_crafted_flagelo_equipment_is_bound_even_with_unbound_ingredients(
+async def test_crafted_flagelo_equipment_leaves_free_even_with_bound_ingredients(
     database, recipe_id
 ):
     from asterion.application.crafting import CraftingService
@@ -169,13 +154,13 @@ async def test_crafted_flagelo_equipment_is_bound_even_with_unbound_ingredients(
         character.crowns = 100_000
         session.add(Unlock(character_id=character_id, unlock_id=recipe_id))
     materials = {m.material_id: m.quantity for m in recipe_materials(recipe, 60)}
-    await _add_materials(database, character_id, materials)  # tudo SEM Bind
+    await _add_materials(database, character_id, materials, bound=True)
     service = CraftingService(database[1], "ocaso")
     preview = await service.preview(actor, recipe_id)
-    assert preview is not None and preview.result_bound is True
+    assert preview is not None and preview.result_bound is False
     crafted = await service.commit(actor, preview.receipt_id)
-    assert crafted.output_payload["equipment"]["bound"] is True
+    assert crafted.output_payload["equipment"]["bound"] is False
     async with database[1]() as session:
         item = await session.get(EquipmentItem, UUID(crafted.output_payload["equipment_item_id"]))
-        assert item is not None and item.bound is True
-        assert equipment_block_reason(item, equipped=False) == "item_bound"
+        assert item is not None and item.bound is False
+        assert equipment_block_reason(item, equipped=False) is None

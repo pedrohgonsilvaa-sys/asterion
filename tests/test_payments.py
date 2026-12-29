@@ -235,7 +235,7 @@ async def test_terms_and_availability_are_checked(database):
         await closed.create_order(ANA, PATRON, TERMS_VERSION, now=NOW)
     assert error.value.code == "payments_disabled"
     assert not (await closed.shop(ANA, now=NOW)).enabled
-    # Sem Crônica marcada a Trilha Premium já está à venda (autor, 2026-12-25).
+    # Sem Crônica marcada a Trilha da Crônica já está à venda (autor, 2026-12-25).
     shop = await service.shop(ANA, now=NOW)
     assert shop.pass_open and not shop.chronicle_started
     await _schedule(database)

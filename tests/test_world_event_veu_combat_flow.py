@@ -18,10 +18,12 @@ from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.infrastructure.db.models import (
     Character,
+    ConsumableStack,
     VeuEventNucleus,
     VeuEventOccurrence,
     VeuEventParticipant,
 )
+from tests.helpers.belt import belted
 from tests.test_world_event_veu_application import (  # noqa: F401  (fixture automática)
     SERVER,
     SLOT,
@@ -199,6 +201,10 @@ async def test_switch_does_not_block_and_acts_in_the_destination_round(svc, data
 async def test_defeat_removes_from_nucleus_and_allows_reentry_after_one_minute(database):
     svc = VeuEventService(database[1], SERVER, FakeSimulator(damage=1, player_hp=1))
     occurrence, (hero,) = await _start(svc, database, base=781000)
+    async with database[1].begin() as session:
+        flask = belted(hero, "consumable.heal", 2, 5)
+        flask.belt_quantity = 0  # os dois já foram usados
+        session.add(flask)
     now = SLOT + timedelta(seconds=2)
     await svc.enter_nucleus(occurrence, hero, "A", now=now)
     round_ = await svc.open_round(occurrence, "A", now=now)
@@ -207,6 +213,11 @@ async def test_defeat_removes_from_nucleus_and_allows_reentry_after_one_minute(d
     assert (await svc.get_round(round_.id)).state == "RESOLVED"
     (participant,) = await svc.list_participants(occurrence)
     assert participant.current_nucleus is None and not participant.voluntary_exit
+    async with database[1]() as session:
+        stack = await session.scalar(
+            select(ConsumableStack).where(ConsumableStack.character_id == hero)
+        )
+        assert (stack.belt_quantity, stack.quantity) == (3, 2)  # a derrota enche o cinto
     with pytest.raises(VeuEventError) as error:
         await svc.enter_nucleus(occurrence, hero, "A", now=done + timedelta(seconds=59))
     assert error.value.code == "reentry_pending"
@@ -264,7 +275,7 @@ async def test_engine_simulator_uses_the_real_combat_engine_for_attack_and_defen
 @pytest.mark.asyncio
 async def test_consumable_is_resolved_by_the_engine_and_does_not_count_as_contribution(database):
     from asterion.application.world_event_veu_combat import EngineRoundSimulator
-    from asterion.infrastructure.db.models import ConsumableStack, VeuEventAction
+    from asterion.infrastructure.db.models import VeuEventAction
 
     svc = VeuEventService(database[1], SERVER, EngineRoundSimulator())
     occurrence, (healer, other) = await _start(svc, database, players=2, base=785000, extra="C")
@@ -275,7 +286,7 @@ async def test_consumable_is_resolved_by_the_engine_and_does_not_count_as_contri
         participant = await session.get(VeuEventParticipant, (occurrence, healer))
         participant.hp = Decimal("100")
         session.add(
-            ConsumableStack(character_id=healer, consumable_id="consumable.heal", quantity=1)
+            belted(healer, "consumable.heal", 1)
         )
     round_ = await svc.open_round(occurrence, "C", now=now)
     await svc.register_action(

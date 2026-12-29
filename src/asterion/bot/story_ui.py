@@ -12,11 +12,11 @@ from asterion.application.contracts import ContractView
 from asterion.application.equipment_view import EquipmentDetailView
 from asterion.application.story import DiaryPage, StoryView
 from asterion.bot.asset_catalog import npc_key, story_art_key
-from asterion.bot.contracts_ui import mission_text
+from asterion.bot.contracts_ui import mission_text, progress_lines
 from asterion.bot.creation_ui import Screen
 from asterion.bot.dungeon_ui import family_key
 from asterion.bot.equipment_ui import render_equipment_detail
-from asterion.bot.item_lines import rarity_emoji, stat_parts
+from asterion.bot.item_lines import level_suffix, rarity_emoji
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
     back_home,
@@ -26,7 +26,6 @@ from asterion.bot.ui_format import (
     field,
     home,
     keyboard,
-    mono,
     number,
     page_nav,
     reward_line,
@@ -36,7 +35,8 @@ from asterion.domain.story_lair import LAIR_ACT
 
 CB_TALK = "story:talk"
 CB_NEXT = "story:next"
-CB_ALDA = "refuge:alda"  # líder do refúgio da Região do ato: Alda, Dara, Nera, Sera Morn
+# Líder do refúgio da Região do ato: Alda, Dara, Nera, Sera Morn, Maro Keln e Sera Nol.
+CB_ALDA = "refuge:alda"
 CB_HUB = "refuge:local"
 CONTINUE_LABEL = "👣 Continuar"
 FAR_AWAY = {
@@ -44,10 +44,16 @@ FAR_AWAY = {
     2: "Sua história continua nos Vales dos Enforcados.",
     3: "Sua história continua nas Planícies de Nareth.",
     4: "Sua história continua nas Várzeas Carmesins.",
+    5: "Sua história continua nos Altos Cinéreos.",
+    6: "Sua história continua nos Confins do Véu.",
 }
 STALE = "Esta tela é antiga. Toque em Desbravar para seguir a história."
+FINISHED = "Sua história já foi contada até o fim. Ela está no Diário, no menu Personagem."
 # Retrato de quem dá e paga as missões de cada ato.
-_NPC = {1: "alda veyr", 2: "dara venn", 3: "nera voss", 4: "sera morn"}
+_NPC = {
+    1: "alda veyr", 2: "dara venn", 3: "nera voss",
+    4: "sera morn", 5: "maro keln", 6: "sera nol",
+}
 # Telas do Ato 1 sem imagem marcada no documento (roteiro §12.3).
 _FALLBACK_IMAGE = {(1, "2.4"): "p5_a_porta_do_poente.v02.jpg",
                    (1, "3.9"): "p1_vozes_na_estrada.v04.jpg"}
@@ -97,24 +103,8 @@ def _body(screen: dict) -> list[str]:
     return [tags[kind].format(escape(text, quote=False)) for kind, text in screen["body"]]
 
 
-def _level_notice(act: int, item) -> str | None:
-    """Do Ato 2 em diante, avisa quem ainda não tem o Nível da peça."""
-    if act < 2 or item.eligible:
-        return None
-    return f"⚠️ <b>Equipa no Nv. {item.item_level}</b>"
-
-
 def _render_items(view: StoryView, title: str, narration: list[str]) -> Screen:
-    """Os 3 itens, cada um com os atributos que o Inventário mostra."""
-    parts = [title, *narration]
-    for item in view.items:
-        stats = [
-            field(emoji, label, value)
-            for emoji, label, value in stat_parts(item.contribution, attack_icon="🗡️")
-        ]
-        head = f"{rarity_emoji(item.rarity)} <b>{escape(item.name, quote=False)}</b>"
-        notice = _level_notice(view.act, item)
-        parts.append("\n".join((head, *stats, *([notice] if notice else []))))
+    """Os 3 itens só nos botões: atributos e efeito ficam no detalhe de cada um."""
     # A joia é acessório nos atos ímpares e artefato nos pares.
     emojis = ("⚔️", "🛡️", "💍" if view.act % 2 else "🔮")
     rows = [
@@ -122,7 +112,7 @@ def _render_items(view: StoryView, title: str, narration: list[str]) -> Screen:
         for index, (emoji, item) in enumerate(zip(emojis, view.items, strict=True))
     ]
     image = _image(view.act, story.ITEM_SCREEN)
-    return Screen(blocks(*parts), image, keyboard(*rows, home()), "HTML")
+    return Screen(blocks(title, *narration), image, keyboard(*rows, home()), "HTML")
 
 
 def render_story_item(view: StoryView, index: int) -> Screen:
@@ -131,10 +121,8 @@ def render_story_item(view: StoryView, index: int) -> Screen:
         EquipmentDetailView(view.character_id, 0, 0, view.items[0]), context="s"
     )
     take = button("✅ Escolher Item", f"story:take:{view.version}:{index}")
-    notice = _level_notice(view.act, view.items[0])
     return replace(
         detail,
-        text=f"{detail.text}\n\n{notice}" if notice else detail.text,
         image_key=story_art_key(view.act, "item") or _image(view.act, story.ITEM_SCREEN),
         keyboard=keyboard([take], *back_home(CB_TALK)),
     )
@@ -144,15 +132,19 @@ def _diary_screen(parts: list, rows: list) -> Screen:
     return Screen(blocks(*parts), CHARACTER_SKIN, keyboard(*rows), "HTML")
 
 
-def render_diary_menu(*, contracts: bool = True) -> Screen:
+def render_diary_menu(
+    *, contracts: bool = True, finished: bool = False, main: bool = True
+) -> Screen:
     """Capa do Diário: o que ele guarda e uma entrada por tipo de missão."""
     rows = [
-        [button("🌟 Missões Principais", "story:diary:main")],
-        [button("🧭 Missões Secundárias", "story:diary:side")],
+        *([[button("🌟 Missões Principais", "story:diary:main")]] if main else []),
+        [button("🪶 Missões Secundárias", "story:diary:side")],
         *([[button("📜 Contratos", "story:diary:ctr")]] if contracts else []),
         *back_home("character:root"),
     ]
-    return _diary_screen([f"<b>{DIARY_LABEL}</b>", f"<i>{DIARY_MENU_TEXT}</i>"], rows)
+    # Com a história contada até o fim, o Diário já está nas mãos do jogador (tela 4.8).
+    intro = story.diary(6)["intro_done"]["act"] if finished else DIARY_MENU_TEXT
+    return _diary_screen([f"<b>{DIARY_LABEL}</b>", f"<i>{escape(intro, quote=False)}</i>"], rows)
 
 
 def _pages(page: int, total: int, kind: str) -> tuple[list, str | None]:
@@ -207,7 +199,7 @@ def render_diary_main(pages: tuple[DiaryPage, ...], page: int | None = None) -> 
 def render_diary_side() -> Screen:
     """O jogo ainda não tem missões secundárias."""
     return _diary_screen(
-        ["<b>🧭 Missões Secundárias</b>", f"<i>{DIARY_SIDE_EMPTY}</i>"], back_home("story:diary")
+        ["<b>🪶 Missões Secundárias</b>", f"<i>{DIARY_SIDE_EMPTY}</i>"], back_home("story:diary")
     )
 
 
@@ -226,7 +218,7 @@ def render_diary_contracts(views: tuple[ContractView, ...], page: int = 0) -> Sc
         f"{done}<b>{escape(view.definition.name)}</b>",
         f"<i>{escape(view.definition.description, quote=False)}</i>",
         f"<i>{mission_text(view.definition)}</i>",
-        f"🎯 {escape(view.definition.creature_name)} · {mono(f'{view.progress}/{view.target}')}",
+        progress_lines(view),
     ]
     return _diary_screen(parts, rows)
 
@@ -244,7 +236,11 @@ def render_story(view: StoryView) -> Screen:
         lines = [
             reward_line("✨", f"{number(xp)} XP"),
             reward_line("🪙", f"{number(crowns)} Coroas"),
-            *(reward_line(rarity_emoji(item.rarity), item.name) for item in view.items),
+            *(
+                reward_line(rarity_emoji(item.rarity), item.name)
+                + level_suffix(item.name, item.item_level)
+                for item in view.items
+            ),
         ]
         parts.append("\n".join(lines))
     if view.screen == story.LAIR_SCREEN:
@@ -260,7 +256,7 @@ def render_story(view: StoryView) -> Screen:
         ]
     elif view.enter is not None:
         rows = [[button(CONTINUE_LABEL, _lair_fight(act, view.enter))]]
-    elif view.screen == story.INTRO_SCREEN:
+    elif view.screen[:3] == story.INTRO_SCREEN:
         rows = back_home(CB_HUB)
     elif view.screen in story.accept_screens(act):
         action = button("✍️ Aceitar Missão", f"story:accept:{view.version}")
@@ -268,9 +264,12 @@ def render_story(view: StoryView) -> Screen:
     elif view.screen in story.report_screens(act):
         action = button("✅ Concluir Missão", f"story:deliver:{view.version}")
         rows = [[action], *back_home(CB_ALDA)]
+    elif view.screen == story.FINAL_SCREEN and story.ACTS[act].epilogue:
+        # A recompensa final abre o epílogo, que já está gravado.
+        rows = [[button(CONTINUE_LABEL, CB_NEXT)], *back_home(CB_ALDA)]
     elif view.screen in story.paid_screens(act):
         rows = back_home(CB_ALDA)
-    elif view.screen == story.MEET_SCREEN:
+    elif view.screen[:3] == story.MEET_SCREEN:
         rows = [[button("⚔️ Desbravar", "tdo:explore")], *back_home("adv:hub")]
     elif view.options:
         rows = column(

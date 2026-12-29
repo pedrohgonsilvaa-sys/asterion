@@ -106,6 +106,7 @@ class ListingView:
     # Apresentação (Fase C3): Loja de origem e snapshot em custódia (descrição do item).
     shop_id: UUID | None = None
     item_snapshot: dict | None = field(default=None, compare=False, hash=False)
+    viewer_level: int = field(default=0, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -323,7 +324,7 @@ class MarketService:
                 has_custom_name=shop.public_name is not None,
                 description=shop.description,
                 is_owner=is_owner,
-                listings=tuple(_listing_view(row) for row in rows),
+                listings=tuple(_listing_view(row, viewer.level) for row in rows),
                 promotion_available_at=available_at,
                 listing_slots=await listing_slots(session, shop.owner_character_id),
                 viewer_crowns=viewer.crowns,
@@ -459,11 +460,11 @@ class MarketService:
 
     async def listing(self, actor: int, listing_id: UUID) -> ListingView:
         async with self.sessions() as session:
-            await self._require_character(session, actor)
+            viewer = await self._require_character(session, actor)
             listing = await session.get(MarketListing, listing_id)
             if listing is None or listing.server_id != self.server_id or listing.status != "active":
                 raise MarketError("listing_unavailable")
-            return _listing_view(listing)
+            return _listing_view(listing, viewer.level)
 
     async def edit_price(
         self, actor: int, listing_id: UUID, new_price: int, *, now: datetime | None = None
@@ -878,7 +879,7 @@ def _listing_contribution(row: MarketListing) -> EquipmentStatContribution | Non
     )
 
 
-def _listing_view(row: MarketListing) -> ListingView:
+def _listing_view(row: MarketListing, viewer_level: int = 0) -> ListingView:
     return ListingView(
         listing_id=row.id,
         kind=row.item_kind,
@@ -892,6 +893,7 @@ def _listing_view(row: MarketListing) -> ListingView:
         contribution=_listing_contribution(row),
         shop_id=row.shop_id,
         item_snapshot=dict(row.item_snapshot or {}),
+        viewer_level=viewer_level,
     )
 
 

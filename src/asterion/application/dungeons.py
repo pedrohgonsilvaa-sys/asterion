@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from importlib import import_module
+from importlib.util import find_spec
 from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
@@ -15,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.belt import keep_belt, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.chronicle import record_repeatable
 from asterion.application.chronicle_activities import record_dungeon_run
@@ -24,11 +26,19 @@ from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
 )
+from asterion.application.fallen_xp import (
+    SCOPE_DUNGEON,
+    apply_pve_death,
+    fallen_from,
+    recover_fallen_xp,
+)
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import grant_recipe_item
 from asterion.application.road import (
+    ALTOS_ABRIGO,
     CHARNECA,
+    CONFINS_ULTIMO_REFUGIO,
     NARETH_POSTO,
     RUINS,
     VARZEAS_PORTO,
@@ -142,7 +152,8 @@ from asterion.domain.confins_contradictions_dungeon import (
     confins_contradicoes_enemy_rewards,
     create_confins_contradicoes_combat,
 )
-from asterion.domain.consumables import ConsumableFamily
+from asterion.domain.confins_regent import REGENT_ID, REGENT_LAIR_PHASE_II
+from asterion.domain.consumables import HEALING_POTION_BY_REGION, boss_mixture_drop
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.dungeons import (
     BASIC_MATERIALS,
@@ -165,7 +176,7 @@ from asterion.domain.dungeons import (
 from asterion.domain.equipment_stats import (
     equipment_configuration_from_data,
 )
-from asterion.domain.item_names import rune_names_by_family
+from asterion.domain.item_names import consumable_emoji, rune_names_by_family
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.leveling import boss_milestone_xp
 from asterion.domain.nareth_dungeons import (
@@ -205,7 +216,8 @@ from asterion.domain.nareth_dungeons import (
     nareth_dungeon_encounter_specs,
     nareth_dungeon_enemy_rewards,
 )
-from asterion.domain.professions import special_recipe_enabled
+from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
+from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.domain.road import (
     CONFINS_ESTRADAS_AUSENTES,
@@ -221,8 +233,10 @@ from asterion.domain.story_lair import (
     ARCONTE_LAIR_ID,
     BERCO_LAIR_ID,
     CAMARA_LAIR_ID,
+    COLOSSO_LAIR_ID,
     LAIR_ACT,
     MATRIZ_LAIR_ID,
+    REGENCIA_LAIR_ID,
     create_lair_combat,
     is_lair,
     lair_encounter_specs,
@@ -831,6 +845,50 @@ LAIR_FAMILIES = {
         region_display="Várzeas Carmesins",
         encounter_count=1,
     ),
+    COLOSSO_LAIR_ID: DungeonFamily(
+        COLOSSO_LAIR_ID,
+        "Coração do Colosso",
+        "",
+        ALTOS_ABRIGO,
+        "Abrigo do Peso",
+        "",
+        "",
+        "",
+        "story:lair:",
+        "dungeon_story_lair_encounter",
+        "story-1.0",
+        GALLERIES_RULESET_VERSION,
+        50,
+        "codex.location.coracao_do_colosso",
+        "material.special.altos.core.colosso_cinereo",
+        "Peito do Colosso",
+        "recipe.altos.colosso.continuidade",
+        "",
+        region_display="Altos Cinéreos",
+        encounter_count=1,
+    ),
+    REGENCIA_LAIR_ID: DungeonFamily(
+        REGENCIA_LAIR_ID,
+        "Câmara da Regência",
+        "",
+        CONFINS_ULTIMO_REFUGIO,
+        "Último Refúgio",
+        "",
+        "",
+        "",
+        "story:lair:",
+        "dungeon_story_lair_encounter",
+        "story-1.0",
+        GALLERIES_RULESET_VERSION,
+        60,
+        "codex.location.camara_da_regencia",
+        "material.special.confins.core.regente_fraturado",
+        "Registro Sobreposto",
+        "recipe.confins.regente.eco_encerramento",
+        "",
+        region_display="Confins do Véu",
+        encounter_count=1,
+    ),
 }
 # Prêmio do chefe de cada ato: criatura do marco de XP e nome da receita na tela.
 _LAIR_PRIZES = {
@@ -838,6 +896,8 @@ _LAIR_PRIZES = {
     2: ("matriarca_raizes", "Seiva da Matriarca"),
     3: ("arconte_invertido", "Calibração do Arconte"),
     4: ("matriz_rubra", "Regulação da Matriz"),
+    5: ("boss.altos.colosso_cinereo", "Continuidade do Colosso"),
+    6: ("boss.confins.regente_fraturado", "Eco do Encerramento"),
 }
 ALL_FAMILIES = DUNGEON_FAMILIES | LAIR_FAMILIES
 
@@ -1018,7 +1078,6 @@ class DungeonView:
     has_brazier: bool | None = None
     brazier_activated: bool = False
     consumable_uses: int = 0
-    consumable_limit: int = 0
     activity_id: UUID | None = None
     encounter_id: UUID | None = None
     combat: object | None = None
@@ -1027,7 +1086,6 @@ class DungeonView:
     xp: int = 0
     consumable_options: tuple[CombatConsumableOption, ...] = ()
     consumable_quantities: tuple[tuple[str, int], ...] = ()
-    consumable_budget_limit: int = 0
     consumable_screen: str | None = None
     selected_consumable_id: str | None = None
     selected_target_id: str | None = None
@@ -1062,6 +1120,8 @@ class DungeonView:
     group_size: int = 1
     # Derrotas com Braseiro da run (escolhe a variante 1-2-3 do texto de Derrota).
     brazier_defeats: int = 0
+    # Masmorra fracassada: XP que caiu e volta com uma vitória nela.
+    fallen_xp: int = 0
     # Lobby vindo da party: (nome, nível, motivo de bloqueio ou None, é líder) na ordem da
     # party; ``roster_mask`` marca quem o líder escolheu (bit i = i-ésimo integrante).
     roster: tuple[tuple[str, int, str | None, bool], ...] = ()
@@ -2329,24 +2389,12 @@ class DungeonService:
                 )
             stack = None
             if consumable_id is not None:
-                remaining = DUNGEON_RULES.consumable_limit - member.consumable_uses
-                if remaining <= 0:
-                    return await self._run_view(
-                        session,
-                        character,
-                        run,
-                        member,
-                        activity=activity,
-                        combat=state,
-                        record=record,
-                        encounter=encounter,
-                    )
                 stack = await session.scalar(
                     select(ConsumableStack)
                     .where(
                         ConsumableStack.character_id == character.id,
                         ConsumableStack.consumable_id == consumable_id,
-                        ConsumableStack.quantity > 0,
+                        ConsumableStack.belt_quantity > 0,
                     )
                     .with_for_update()
                 )
@@ -2366,7 +2414,6 @@ class DungeonService:
                     consumable_id,
                     target_id=target_id or actor_key,
                     effect_id=effect_id,
-                    budget_limit=remaining,
                     actor_key=actor_key,
                 )
             else:
@@ -2389,7 +2436,7 @@ class DungeonService:
                     encounter=encounter,
                 )
             if stack is not None:
-                stack.quantity -= 1
+                stack.belt_quantity -= 1
                 member.consumable_uses += 1
             record.snapshot = encode(updated)
             now = datetime.now(UTC)
@@ -2629,6 +2676,8 @@ class DungeonService:
                         heir_shell = await session.get(GameActivity, heir.foreground_activity_id)
                         if heir_shell is not None and heir_shell.status == "active":
                             heir_shell.status = "completed"
+                            # A luta continua: só troca de dono, então o cinto não é reposto.
+                            keep_belt(session, heir.character_id)
                         await session.flush()
                         canonical.character_id = heir.character_id
                         member.foreground_activity_id = None
@@ -2766,6 +2815,9 @@ class DungeonService:
             participant_character = character_by_id[participant.character_id]
             if self._participation_factor(participant, members) <= 0:
                 continue
+            if participant.status == "active":
+                # Consolida o nível só no fim da Masmorra: o HP Máximo não muda no meio dela.
+                recover_fallen_xp(participant_character, SCOPE_DUNGEON, run.dungeon_family_id)
             for spec in specs:
                 fighter = combat.fighters[spec.fighter_key]
                 if spec.required_for_victory and fighter.hp <= 0:
@@ -2887,6 +2939,7 @@ class DungeonService:
             progress["awaiting_brazier"] = True
             run.progress = progress
         await self._create_lobby_activity(session, character, run)
+        await refill_belts(session, [row.character_id for row in members])
 
     async def _encounter_defeat(
         self, session, character, run, members, character_by_id, encounter, activity, combat
@@ -2909,6 +2962,9 @@ class DungeonService:
             run.progress = progress
             run.state_version += 1
             for participant in members:
+                fallen = character_by_id[participant.character_id]
+                apply_pve_death(fallen, SCOPE_DUNGEON, run.dungeon_family_id, f"dungeon:{run.id}")
+                await consolidate_character_level(session, fallen)
                 shell = await session.get(GameActivity, participant.foreground_activity_id)
                 if shell is not None and shell.status == "active":
                     shell.status = "failed"
@@ -2928,6 +2984,7 @@ class DungeonService:
         run.state_version += 1
         run.last_activity_at = datetime.now(UTC)
         await self._create_lobby_activity(session, character, run)
+        await refill_belts(session, [row.character_id for row in members])
 
     @staticmethod
     def _participation_factor(member, members) -> Decimal:
@@ -2968,12 +3025,19 @@ class DungeonService:
                 session, character.id, LAIR_ACT[family.family_id]
             )
             await self._ensure_codex_entry(session, character.id, family.codex_entry)
+            if family.family_id == REGENCIA_LAIR_ID:
+                # A Missão P36 da fonte virou este covil: vencer aqui vale como ela concluída.
+                await self._add_bestiary_evidence(
+                    session, character.id, REGENT_ID, "p36_completed", "completion", 0
+                )
+                await self.bestiary.refresh_boss_mastery(session, character.id, REGENT_ID)
             source = f"{family.reward_prefix}{family.family_id}"
             if await session.scalar(
                 select(RewardEvent.id).where(
                     RewardEvent.character_id == character.id, RewardEvent.source_id == source
                 )
             ):
+                await self._reconcile_lair_feats(session, character, LAIR_ACT[family.family_id])
                 continue
             event = RewardEvent(character_id=character.id, source_id=source)
             session.add(event)
@@ -3026,10 +3090,7 @@ class DungeonService:
                 lines.append(f"📜 Receita · {recipe} · Revelada")
             reward_lines[str(character.id)] = lines
             await consolidate_character_level(session, character)
-            # Feitos da Região do ato: ``<região>_feats.reconcile_<região>_feats``.
-            region = story.ACTS[act].region
-            feats = import_module(f"asterion.application.{region}_feats")
-            await getattr(feats, f"reconcile_{region}_feats")(session, character)
+            await self._reconcile_lair_feats(session, character, act)
         progress.update(
             completed=True,
             reward_lines_by_character=reward_lines,
@@ -3039,6 +3100,15 @@ class DungeonService:
         run.status = "completed"
         run.completed_at = run.last_activity_at = datetime.now(UTC)
         run.state_version += 1
+
+    @staticmethod
+    async def _reconcile_lair_feats(session, character, act: int) -> None:
+        """Feitos da Região do ato: ``<região>_feats.reconcile_<região>_feats``."""
+        region = story.ACTS[act].region
+        # Os Altos ainda não têm módulo de Feitos regionais.
+        if find_spec(f"asterion.application.{region}_feats"):
+            feats = import_module(f"asterion.application.{region}_feats")
+            await getattr(feats, f"reconcile_{region}_feats")(session, character)
 
     async def _settle_run(self, session, character, run, members, character_by_id) -> None:
         family = _family(run.dungeon_family_id)
@@ -3261,24 +3331,25 @@ class DungeonService:
                     )
                 )
                 await self._deliver_rune(session, character.id, f"{source}:rune", rune_payload)
-            has_recipe = await self._has_unlock(session, character.id, family.recipe_unlock)
+            # Receita Lendária de uma peça da Região (itens v0.2.0 §4). A repetida se vende.
+            recipe_unlock = legendary_recipe_drop(
+                member_seed, REGION_KEY_BY_DISPLAY[family.region_display]
+            )
             recipe_revealed = (
-                not has_recipe
-                and special_recipe_enabled(family.recipe_unlock)
-                and stable_draw(member_seed, "recipe.discovery", 10_000)
+                stable_draw(member_seed, "recipe.discovery", 10_000)
                 < DUNGEON_RULES.recipe_chance * 100
                 and vigor_keep_drop(member_seed, "recipe", penalized)
             )
             if recipe_revealed:
                 # v1.4: a Receita especial vem como item na bolsa; usar o item a aprende.
                 await grant_recipe_item(
-                    session, character.id, family.recipe_unlock, f"{source}:recipe"
+                    session, character.id, recipe_unlock, f"{source}:recipe"
                 )
                 components.append(
                     RewardComponent(
                         reward_event_id=event.id,
                         kind="unlock",
-                        item_id=family.recipe_unlock,
+                        item_id=recipe_unlock,
                         quantity=1,
                         payload={"revealed": True},
                     )
@@ -3375,14 +3446,44 @@ class DungeonService:
                         session, character.id, CONFINS_CONTRADICOES_BOSS
                     )
             session.add_all(components)
+            # Chefe: 20% de mistura Rara ou Épica da Região (itens v0.2.0 §7).
+            mixture_id = boss_mixture_drop(
+                consumable_definition(
+                    HEALING_POTION_BY_REGION[
+                        REGION_NAMES[REGION_KEY_BY_DISPLAY[family.region_display]]
+                    ]
+                ).grade,
+                stable_draw(member_seed, "flask.chance", 100),
+                stable_draw(member_seed, "flask.pick", 1000),
+            )
+            if mixture_id and not vigor_keep_drop(member_seed, "flask", penalized):
+                mixture_id = None
+            if mixture_id:
+                payload = {"consumable_id": mixture_id}
+                if await self.road._deliver_consumable_to_inventory(
+                    session, character, mixture_id, 1
+                ):
+                    await self.road._pending(
+                        session, character.id, f"{source}:flask", "consumable", payload
+                    )
+                session.add(
+                    RewardComponent(
+                        reward_event_id=event.id,
+                        kind="consumable",
+                        item_id=mixture_id,
+                        quantity=1,
+                        payload=payload,
+                    )
+                )
             reward_lines_by_character[str(character.id)] = self._reward_lines(
                 total_xp,
                 crown_reward,
                 delivered_materials,
                 equipment_payload,
                 rune_payload,
-                recipe_revealed,
+                RECIPE_BY_ID[recipe_unlock].name if recipe_revealed else None,
                 family=family,
+                mixture=consumable_definition(mixture_id).name if mixture_id else None,
             )
             await consolidate_character_level(session, character)
             from asterion.application.nareth_feats import reconcile_nareth_feats
@@ -3429,7 +3530,7 @@ class DungeonService:
         }
 
     def _reward_lines(
-        self, xp, crowns, materials, equipment, rune, recipe, *, family=None
+        self, xp, crowns, materials, equipment, rune, recipe, *, family=None, mixture=None
     ) -> tuple[str, ...]:
         family = family or DUNGEON_FAMILIES[CRYPT_FAMILY_ID]
         lines = [f"✨ XP · {xp:,}".replace(",", "."), f"🪙 Coroas · {crowns:,}".replace(",", ".")]
@@ -3482,12 +3583,9 @@ class DungeonService:
         if rune:
             lines.append(f"🔷 Runa · {rune['family']} · {rune['rarity']} · Grau {rune['grade']}")
         if recipe:
-            label = family.recipe_name or (
-                "Guarda do Primeiro Selo"
-                if family.family_id == GALLERIES_FAMILY_ID
-                else "Relicário dos Sem-Nome"
-            )
-            lines.append(f"📜 Receita · {label} · Revelada")
+            lines.append(f"📜 Receita · {recipe} · Revelada")
+        if mixture:
+            lines.append(f"{consumable_emoji(mixture)} {mixture} · 1")
         return tuple(lines)
 
     async def _deliver_equipment(self, session, character_id, source_key, payload):
@@ -4003,6 +4101,17 @@ class DungeonService:
                 await self._ensure_codex_entry(
                     session, character.id, ALTOS_BASTILHA_PROTOCOLS_CODEX_ENTRY
                 )
+            elif event.action == f"phase:{REGENT_LAIR_PHASE_II}":
+                # Virada única: a Fase II do covil junta as Fases II e III da fonte.
+                for evidence_id, category in (
+                    ("phase:manter", "phase"),
+                    ("phase:referencias_incompativeis", "phase"),
+                    ("phase:protocolo_que_nao_pode_concluir", "phase"),
+                    ("mechanic:anchor_registry_observed", "mechanic"),
+                ):
+                    await self._add_bestiary_evidence(
+                        session, character.id, REGENT_ID, evidence_id, category, 5
+                    )
             elif event.action == f"phase:{NARETH_GALLERIES_RETURN_RESOLVED}":
                 await self._add_bestiary_evidence(
                     session,
@@ -4888,20 +4997,17 @@ class DungeonService:
             )
         if combat is not None and activity is not None:
             quantities = tuple(
-                (row.consumable_id, row.quantity)
+                (row.consumable_id, row.belt_quantity)
                 for row in (
                     await session.scalars(
                         select(ConsumableStack)
                         .where(
                             ConsumableStack.character_id == character.id,
-                            ConsumableStack.quantity > 0,
+                            ConsumableStack.belt_quantity > 0,
                         )
                         .order_by(ConsumableStack.consumable_id)
                     )
                 ).all()
-            )
-            remaining = max(
-                0, DUNGEON_RULES.consumable_limit - member.consumable_uses
             )
             actor_key = (
                 f"member_{member.position}"
@@ -4913,7 +5019,6 @@ class DungeonService:
             options = combat_consumable_options(
                 combat,
                 tuple(item for item, _ in quantities),
-                budget_limit=remaining,
                 actor_key=actor_key,
             )
             return self._view(
@@ -4926,7 +5031,6 @@ class DungeonService:
                 combat=combat,
                 consumable_options=options,
                 consumable_quantities=quantities,
-                consumable_budget_limit=remaining,
                 family_id=run.dungeon_family_id,
                 combat_actor_key=actor_key,
                 member_status=member.status if member is not None else None,
@@ -5003,7 +5107,6 @@ class DungeonService:
         combat=None,
         consumable_options=(),
         consumable_quantities=(),
-        consumable_budget_limit=0,
         family_id=CRYPT_FAMILY_ID,
         known_dungeons=(),
         lobby_id=None,
@@ -5050,9 +5153,6 @@ class DungeonService:
             has_brazier=run.has_brazier if run is not None and ordinal >= 4 else None,
             brazier_activated=run.brazier_activated if run is not None else False,
             consumable_uses=member.consumable_uses if member is not None else 0,
-            consumable_limit=DUNGEON_RULES.consumable_limit
-            if run is not None
-            else 0,
             activity_id=activity_id,
             encounter_id=encounter_id,
             combat=combat,
@@ -5061,9 +5161,9 @@ class DungeonService:
             xp=character.xp,
             consumable_options=tuple(consumable_options),
             consumable_quantities=tuple(consumable_quantities),
-            consumable_budget_limit=consumable_budget_limit,
             reward_lines=tuple(member_reward_lines),
             first_clear=bool(member_first_clear),
+            fallen_xp=fallen_from(character, f"dungeon:{run.id}") if run is not None else 0,
             reason=reason,
             family_id=family.family_id,
             dungeon_name=family.name,
@@ -5353,7 +5453,7 @@ class DungeonService:
                     consumable_notice="⚠️ Consumível · Não está disponível.",
                 )
             if screen == "choose_item":
-                if item.family == ConsumableFamily.DISPELLER:
+                if item.targets_enemy:
                     target_ids = tuple(dict.fromkeys(option.target_id for option in options))
                     if len(target_ids) > 1:
                         return replace(
@@ -5368,12 +5468,12 @@ class DungeonService:
                 return self._selection_after_target(
                     current, item, target_id, selected, parent=parent
                 )
-            if screen == "choose_target" and item.family == ConsumableFamily.DISPELLER:
+            if screen == "choose_target" and item.targets_enemy:
                 selected = tuple(option for option in options if option.target_id == target_id)
                 return self._selection_after_target(
                     current, item, target_id, selected, parent="targets"
                 )
-            if screen == "targets" and item.family == ConsumableFamily.DISPELLER:
+            if screen == "targets" and item.targets_enemy:
                 target_ids = tuple(dict.fromkeys(option.target_id for option in options))
                 return (
                     replace(current, consumable_screen="targets", selected_consumable_id=item.id)

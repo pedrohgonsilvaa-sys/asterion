@@ -153,7 +153,7 @@ def _guardian_reference(size, group_hp, group_attack):
             D(1),
             D(1),
         ),
-        dungeon_scale(size, boss=True),
+        dungeon_scale(size, boss=True, level=20),
     )
 
 
@@ -306,7 +306,7 @@ def test_sanctuary_family_codex_and_recipe_are_canonical():
     recipe = RECIPE_BY_ID[family.recipe_unlock]
     assert (recipe.profession_id, recipe.required_level, recipe.output_slot) == (
         "blacksmith",
-        10,
+        12,
         "Secundária",
     )
     assert (recipe.grade, recipe.rarity, recipe.sw, recipe.fixed_crown_cost) == (

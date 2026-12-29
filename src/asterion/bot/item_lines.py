@@ -11,15 +11,22 @@ from html import escape
 from typing import Any
 
 from asterion.bot.ui_format import mono, roman
+from asterion.domain.consumables import CONSUMABLE_CATALOG, percent
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
-from asterion.domain.equipment_modifications import displayed_potency
 from asterion.domain.equipment_stats import (
     EquipmentStatContribution,
     equipment_stat_contribution,
     item_snapshot_from_persisted,
 )
-from asterion.domain.item_names import consumable_emoji, material_emoji, rune_emoji
+from asterion.domain.item_descriptions import DOT_NAMES
+from asterion.domain.item_names import (
+    consumable_emoji,
+    display_name,
+    material_emoji,
+    rune_emoji,
+)
+from asterion.domain.item_passives import passive_line, passive_of, set_line, set_of
 from asterion.domain.regional_equipment import armor_class_of
 from asterion.domain.weapon_metadata import resolve_weapon_metadata, weapon_definition
 
@@ -62,16 +69,29 @@ COMPONENT_STATS = {
     "Esquiva": ("⚡️", "Esquiva"),
     "Bloqueio": ("💢", "Bloqueio"),
 }
-# Resumo de uma linha dos Consumíveis (valores já definidos em CONSUMABLE_DETAILS).
+# Resumo de uma linha dos Consumíveis; os valores entram pelo Grau de cada item.
 CONSUMABLE_SUMMARY = {
-    "healing": ("❤️", "Cura 22% HP"),
-    "purification": ("✨", "Purifica 1 Efeito Negativo e cura 10%"),
-    "antidote": ("☣️", "Remove 1 DoT e cura 10%"),
+    "healing": ("❤️", "Cura {heal} HP"),
+    "purification": ("✨", "Purifica 1 Efeito Negativo e cura {heal}"),
+    "antidote": ("☣️", "Remove 1 DoT e cura {heal}"),
     "vigor": ("⚡", "Vigor +25%"),
-    "protection": ("🔰", "Barreira 20% HP"),
-    "dispeller": ("✨", "Dissipa 1 Efeito Positivo"),
-    "warding": ("🛡️", "Resguardo 2T"),
+    "protection": ("🔰", "Barreira {barrier} HP"),
+    "dispeller": ("✨", "Dissipa Efeito Positivo · {dispels}"),
+    "warding": ("🛡️", "Resguardo {wards} · 2T"),
+    "blood_stone": ("❤️", "Cura {heal} HP e Barreira {barrier} · 2T"),
+    "dew": ("💧", "Cura {regeneration} HP por turno · 3T"),
+    "war": ("⚔️", "+{attack} ATQ e DEF · 3T"),
+    "purity": ("✨", "Remove 1 Efeito Negativo e impede o tipo · {turns}T"),
+    "fury": ("⚔️", "+{attack} ATQ e -{defense} DEF · 3T"),
+    "last_breath": ("❤️", "Cura {heal} HP, só abaixo de 30%"),
+    "oil": ("{dot_emoji}", "{dot} nos próximos 3 golpes"),
+    "bomb": ("{dot_emoji}", "50% do ATQ e 2 de {dot} no inimigo"),
+    "guard_break": ("🛡️", "-15% DEF do inimigo · 3T (Chefe: metade)"),
+    "blinding_ash": ("⚔️", "-12% ATQ do inimigo · 3T (Chefe: metade)"),
+    "belt_upgrade": ("🎒", "Abre o {step}º espaço do Cinto"),
+    "vigor_upgrade": ("⚡", "{step} Poções de Vigor por dia"),
 }
+DOT_EMOJI = {"poison": "☣️", "bleed": "🩸", "burn": "🔥"}
 MATERIAL_ICONS = {
     "Metal": "⛏️",
     "Couro": "🐾",
@@ -168,13 +188,23 @@ def contribution_from_payload(
         return None
 
 
+def passive_text(
+    *, item_id: str, slot: str | None, rarity: str | None, payload: dict[str, Any] | None
+) -> str | None:
+    """A passiva e o set da peça; ``None`` se ela não tem nenhum."""
+    label, payload = rarity_name(rarity), payload or {}
+    if label is None:
+        return None
+    passive_id = passive_of(payload, item_instance_id=item_id, item_slot=slot or "", rarity=label)
+    lines = [f"🌟 {escape(passive_line(passive_id, label))}"] if passive_id else []
+    if set_key := set_of(payload.get("template_id")):
+        lines.append(f"🧩 {escape(set_line(set_key))}")
+    return "\n".join(lines) or None
+
+
 def component_stat(attribute: str, potency: str) -> str:
     """``("PER", "2.00 p.p.")`` → ``🎯 `+2% Precisão` ``."""
     icon, label = COMPONENT_STATS.get(attribute, ("✨", attribute))
-    try:
-        potency = displayed_potency(attribute, potency)
-    except ArithmeticError:
-        return ""
     amount = potency.replace("p.p.", "").replace("%", "").strip()
     try:
         amount = decimal_text(Decimal(amount))
@@ -183,13 +213,67 @@ def component_stat(attribute: str, potency: str) -> str:
     return f"{icon} {mono(f'+{amount}% {label}')}"
 
 
-def _consumable_line(entry: Any) -> str:
-    payload = entry.payload or {}
-    definition = consumable_definition(payload.get("consumable_id") or getattr(entry, "key", ""))
-    if definition is None:
-        return ""
+def _consumable_id(entry: Any) -> str:
+    return (entry.payload or {}).get("consumable_id") or getattr(entry, "key", "")
+
+
+def consumable_effect(item_id: str) -> tuple[str, str]:
+    """``(emoji, efeito em uma linha)`` do Consumível, com os números do próprio item."""
+    definition = consumable_definition(item_id)
+    return ("", "") if definition is None else _definition_effect(definition)
+
+
+def _definition_effect(definition) -> tuple[str, str]:
+    if definition.parts:
+        return "🌟", " · ".join(_definition_effect(part)[1] for part in definition.parts)
     emoji, text = CONSUMABLE_SUMMARY.get(definition.family.value, ("🧪", "Consumível"))
-    return f"{emoji} {mono(text)}"
+    text = text.format(
+        heal=percent(definition.heal_fraction),
+        barrier=percent(definition.barrier_fraction),
+        dispels=definition.dispel_count,
+        wards=definition.ward_charges,
+        regeneration=percent(definition.regeneration_fraction),
+        attack=percent(definition.attack_bonus),
+        defense=percent(-definition.defense_change),
+        turns=definition.mixture_turns,
+        dot=DOT_NAMES.get(definition.dot_kind or "", ""),
+        step=definition.step,
+    )
+    return emoji.format(dot_emoji=DOT_EMOJI.get(definition.dot_kind or "", "")), text
+
+
+def _consumable_line(entry: Any) -> str:
+    emoji, text = consumable_effect(_consumable_id(entry))
+    return f"{emoji} {mono(text)}" if text else ""
+
+
+def level_line(required: int | None, character_level: int | None = None) -> str | None:
+    """``📈 Nível · 21`` de todo item que exige nível; quem está abaixo lê ``Requer nível 21``.
+
+    Regra única das telas de item (decisão do autor, 2026-12-28). ``character_level`` vazio
+    significa que a tela não sabe quem olha: só mostra o Nível.
+    """
+    if not required:
+        return None
+    if character_level and character_level < required:
+        return f"🔒 <b>Requer nível {required}</b>"
+    return f"📈 <b>Nível</b> · {mono(str(required))}"
+
+
+def consumable_level(consumable_id: str | None) -> int | None:
+    item = consumable_definition(consumable_id or "")
+    return item.required_level if item is not None else None
+
+
+def level_suffix(name: str, item_level: int | None = None) -> str:
+    """`` · Nv.21`` no fim de uma linha de recompensa; vazio se o item não exige nível."""
+    if item_level is None:
+        shown = display_name(name)
+        item_level = next(
+            (item.required_level for item in CONSUMABLE_CATALOG.values() if item.name == shown),
+            None,
+        )
+    return f" · Nv.{item_level}" if item_level else ""
 
 
 def _material_line(entry: Any) -> str:
@@ -238,12 +322,16 @@ def list_item(position: int, entry: Any, item_id: str, *, blocked: bool = False)
         )  # fmt: skip
         if attributes:
             lines.append(attributes)
+        if level := level_line(entry.item_level):
+            lines.append(level)
         return "\n".join(lines)
     if kind == "consumable":
         icon = consumable_emoji(entry.title)
         lines = [f"#{position} {warning}{icon} <b>{escape(entry.title)}</b>{quantity}"]
         if line := _consumable_line(entry):
             lines.append(line)
+        if level := level_line(consumable_level(_consumable_id(entry))):
+            lines.append(level)
         return "\n".join(lines)
     if kind == "material":
         lines = [f"#{position} {warning}{item_icon(entry)} <b>{escape(entry.title)}</b>{quantity}"]

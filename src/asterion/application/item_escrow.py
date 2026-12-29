@@ -17,6 +17,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from asterion.application.belt import emptied
 from asterion.application.combat_configuration_guard import (
     CombatConfigurationLocked,
     lock_for_combat_configuration_mutation,
@@ -324,7 +325,7 @@ async def take_from_inventory(
         quantity=quantity,
     )
     row.quantity -= quantity
-    if row.quantity == 0:
+    if row.quantity == 0 and emptied(row):
         await session.delete(row)
     await session.flush()
     return taken
@@ -350,7 +351,6 @@ async def stack_id_for_snapshot(
             model.family == snapshot.get("family"),
             model.rarity == snapshot.get("rarity"),
             model.grade == snapshot.get("grade"),
-            model.potency == snapshot.get("potency"),
             model.bound.is_(bool(snapshot.get("bound", False))),
         ]
     return await session.scalar(select(model.id).where(*conditions).order_by(model.id).limit(1))
@@ -361,7 +361,7 @@ async def _free_slots(session: AsyncSession, character_id: UUID) -> int:
     return max(0, capacity - await inventory_slots(session, character_id))
 
 
-async def _deliver_material(session, character_id, snapshot, quantity) -> int:
+async def deliver_material(session, character_id, snapshot, quantity) -> int:
     bound = bool(snapshot.get("bound", False))
     rows = (
         await session.scalars(
@@ -436,8 +436,6 @@ async def _deliver_rune(session, character_id, snapshot, quantity) -> int:
         )
         .with_for_update()
     )
-    if row is not None and row.potency != snapshot["potency"]:
-        return quantity
     if (row is None or row.quantity == 0) and await _free_slots(session, character_id) == 0:
         return quantity
     if row is None:
@@ -492,7 +490,7 @@ async def deliver_to_inventory(
     if kind == "equipment":
         remaining = await _deliver_equipment(session, character_id, snapshot, new_owner=new_owner)
     elif kind == "material":
-        remaining = await _deliver_material(session, character_id, snapshot, quantity)
+        remaining = await deliver_material(session, character_id, snapshot, quantity)
     elif kind == "consumable":
         remaining = await _deliver_consumable(session, character_id, snapshot, quantity)
     elif kind == "rune":

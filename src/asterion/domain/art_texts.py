@@ -118,7 +118,7 @@ ART_DESCRIPTIONS: dict[str, str] = {
     'path_art.errante.carrasco.marca_da_morte': (
         'Você risca o inimigo com a ponta da lâmina, quase com cuidado. O corte é fundo, '
         'e a marca fica, e a sua próxima Arte de Carrasco contra ele bate mais forte. '
-        'Causa 120% do ATQ e deixa a Marca da Morte, e a sua próxima Arte direta de Carrasco, '
+        'Causa 145% do ATQ e deixa a Marca da Morte, e a sua próxima Arte direta de Carrasco, '
         'em até 2 turnos, causa +12%.'
     ),
     'path_art.errante.carrasco.ceifa': (
@@ -171,8 +171,8 @@ ART_DESCRIPTIONS: dict[str, str] = {
     ),
     'class_art.vigia.voleio': (
         'Você aponta para o alto e solta uma chuva de flechas sobre o grupo inimigo. '
-        'Ninguém escapa inteiro. Causa 75% do ATQ em todos os inimigos, ou 120% se '
-        'houver um só.'
+        'Ninguém escapa inteiro. Causa 80% do ATQ em todos os inimigos, ou 130% se '
+        'houver um só. No Caminho do Atirador, contra um só monstro, causa 160%.'
     ),
     'path_art.vigia.atirador.tiro_perfurante': (
         'Você solta uma flecha de ponta pesada, feita para atravessar couro e placa. Ela '
@@ -181,7 +181,7 @@ ART_DESCRIPTIONS: dict[str, str] = {
     ),
     'path_art.vigia.atirador.fixar_alvo': (
         'Você escolhe um inimigo e não tira mais os olhos dele. O disparo acerta firme e o '
-        'deixa preso na sua Mira. Causa 115% do ATQ e gera 1 Mira a mais.'
+        'deixa preso na sua Mira. Causa 130% do ATQ e gera 1 Mira a mais.'
     ),
     'path_art.vigia.atirador.rajada_controlada': (
         'Você dispara três vezes no mesmo ritmo, sem perder a linha. Cada flecha cai perto '

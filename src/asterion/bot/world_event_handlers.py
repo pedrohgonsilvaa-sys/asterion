@@ -107,6 +107,15 @@ def world_event_router(service: WorldEventService, images: dict[str, str]) -> Ro
     async def withdraw(query: CallbackQuery) -> None:
         await by_token(query, service.withdraw)
 
+    @router.callback_query(F.data.startswith("wev:flee:"))
+    async def flee(query: CallbackQuery) -> None:
+        try:
+            view = await service.flee(query.from_user.id, UUID((query.data or "")[9:]))
+        except (WorldEventError, ValueError):
+            await query.answer(error_text("not_found"), show_alert=True)
+            return
+        await finish(query, view)
+
     @router.callback_query(WorldEventCombatCallback.filter())
     async def combat(query: CallbackQuery, callback_data: WorldEventCombatCallback) -> None:
         try:

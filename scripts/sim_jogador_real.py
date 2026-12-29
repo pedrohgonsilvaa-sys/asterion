@@ -7,14 +7,23 @@
   trocam (e ai as pecas sao do nivel exato).
 Joga nos estilos "normal" e "bom" de ``sim_desbravar.py``, contra os inimigos reais do sorteio.
 
+``SIM_RUNAS`` (``Raro``, ``Épico``, ``Lendário``, ``Mítico``) poe em cada peca uma Runa e um
+Encantamento dessa raridade, no Grau da peca, alternando ATQ, HP e DEF. Vazio: nenhum.
+``SIM_PASSIVAS`` (``Lendário`` ou ``Mítico``) poe uma passiva dessa raridade em cada peca, sem mudar
+os atributos dela. ``SIM_ESTILO`` escolhe quais: ``vida`` (padrao), ``dano`` ou ``alquimia``.
+``SIM_SET`` marca pecas como de um set especial, sem mudar atributos: ``vigilia:4`` ou
+``veu:4,estandarte:2``.
+
 Uso: python scripts/sim_jogador_real.py LUTAS [--niveis 12,16,...] [--raridade Épico] [--grau 6]
 """
 
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
+import os
+from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from functools import cache
 from itertools import combinations
 from uuid import NAMESPACE_URL, uuid5
@@ -22,9 +31,18 @@ from uuid import NAMESPACE_URL, uuid5
 from sim_criaturas_morte import _snapshot
 from sim_desbravar import RACE, damage_arts, play, potions_for, region_of, road
 
+from asterion.domain import item_passives as ip
 from asterion.domain.arts import ACTIVE_ART_DEFINITIONS
 from asterion.domain.combat_math import resolve_combat_stats
-from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
+from asterion.domain.equipment_modifications import (
+    ENCHANTMENT_FAMILIES,
+    RUNE_FAMILIES,
+    enchantment_potency_for,
+    equipment_grade,
+    rune_family_attribute,
+    rune_potency_for,
+)
+from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot, InstalledComponent
 from asterion.domain.paths import PATH_CLASS
 from asterion.domain.road import materialize_equipment
 from asterion.domain.talents import TALENT_POINT_LEVELS, TALENTS_BY_CLASS, talent_points_at_level
@@ -44,8 +62,12 @@ def typical(level: int) -> tuple[str, int, int, int]:
     return "Raro", 3, 3, 2
 
 
-def gear(cls: str, level: int, rarity: str, grade: int, jewels: int = 2):
-    """As mesmas pecas de ``kit``, na raridade e no grau pedidos, mais as joias."""
+def gear(cls: str, level: int, rarity: str, grade: int, jewels: int = 2, roll: int = 0):
+    """As mesmas pecas de ``kit``, na raridade e no grau pedidos, mais as joias.
+
+    ``roll`` troca o sorteio dos atributos secundarios.
+    """
+    draw = f":{roll}" if roll else ""
     items = []
     seeds = [("weapon", {"weapon_type_id": STARTING_WEAPON_TYPE_IDS[cls]})]
     seeds += [(slot, {"forced_slot": slot}) for slot in ("Cabeça", "Torso", "Mãos", "Pés")]
@@ -61,13 +83,81 @@ def gear(cls: str, level: int, rarity: str, grade: int, jewels: int = 2):
         if tag in armor:
             extra = {**extra, "forced_name": armor[tag].display_name}
         payload = materialize_equipment(
-            f"real:{cls}:{level}:{tag}", rarity, level, bound=True, **extra
+            f"real:{cls}:{level}:{tag}{draw}", rarity, level, bound=True, **extra
         )
         if tag in armor:
             payload["template_id"] = armor[tag].template_id
         payload["enhancement"] = grade
         items.append(_snapshot(payload))
     return tuple(items)
+
+
+PARTS = os.environ.get("SIM_RUNAS", "")
+PASSIVES = os.environ.get("SIM_PASSIVAS", "")
+SETS = tuple(
+    key
+    for part in os.environ.get("SIM_SET", "").split(",") if part
+    for key, pieces in [part.split(":")]
+    for _ in range(int(pieces))
+)
+_ARMOR = (ip.MURALHA, ip.VIGOR_DA_CARNE, ip.COURO_GROSSO, ip.PASSO_LEVE, ip.GUARDA_ALTA)
+STYLES = {
+    "vida": {
+        ip.WEAPON: (ip.SEDE, ip.ALGOZ), ip.ARMOR: _ARMOR,
+        ip.ACCESSORY: (ip.PRIMEIRO_SANGUE,), ip.ARTIFACT: (ip.ULTIMO_SUSPIRO,),
+    },
+    "dano": {
+        ip.WEAPON: (ip.SANGRIA, ip.ALGOZ), ip.ARMOR: (ip.ESPINHOS, *_ARMOR),
+        ip.ACCESSORY: (ip.CARNICEIRO,), ip.ARTIFACT: (ip.ECO,),
+    },
+    # Passiva, mistura e oleo juntos: usar com SIM_MISTURAS=ataque ou vida.
+    "alquimia": {
+        ip.WEAPON: (ip.ALGOZ, ip.BRASA), ip.ARMOR: _ARMOR,
+        ip.ACCESSORY: (ip.MAO_DO_ALQUIMISTA,), ip.ARTIFACT: (ip.CALICE,),
+    },
+}
+STYLE = STYLES[os.environ.get("SIM_ESTILO", "vida")]
+RUNE_RARITY = {"Raro": "Rara", "Épico": "Épica", "Lendário": "Lendária", "Mítico": "Mítica"}
+
+
+def with_parts(items, rarity: str):
+    """As pecas com uma Runa (duas na arma de duas maos) e um Encantamento cada."""
+    out = []
+    for index, item in enumerate(items):
+        attribute = ("ATQ", "HP", "DEF")[index % 3]
+        grade = equipment_grade(item.item_level)
+        family = next(f for f in RUNE_FAMILIES if rune_family_attribute(f, grade) == attribute)
+        name = RUNE_RARITY[rarity]
+        rune = InstalledComponent(
+            family, attribute, name, grade, rune_potency_for(family, name, grade), True
+        )
+        family = next(f for f, stat in ENCHANTMENT_FAMILIES.items() if stat == attribute)
+        enchantment = InstalledComponent(
+            family, attribute, rarity, grade, enchantment_potency_for(family, rarity, grade), True
+        )
+        spot = {"runes": (("A", rune), ("B", rune))} if item.item_slot == "2H" else {"rune": rune}
+        out.append(replace(item, enchantment=enchantment, **spot))
+    return tuple(out)
+
+
+def with_passives(items, rarity: str):
+    """Uma passiva por peca, na ordem do estilo; os atributos continuam os da peca original."""
+    used: Counter = Counter()
+    out = []
+    for item in items:
+        kind = ip.passive_kind(item.item_slot, dict(item.core))
+        options = STYLE[kind]
+        out.append(replace(item, passive=options[used[kind] % len(options)], rarity=rarity))
+        used[kind] += 1
+    return tuple(out)
+
+
+def with_sets(items):
+    """As primeiras pecas viram as do(s) set(s) de ``SIM_SET``."""
+    marked = tuple(
+        replace(item, set_key=key) for item, key in zip(items, SETS, strict=False)
+    )
+    return (*marked, *items[len(marked):])
 
 
 def talents(cls: str, level: int, style: int):
@@ -83,14 +173,22 @@ def talents(cls: str, level: int, style: int):
 
 
 @cache
-def loadout(path: str, level: int, rarity: str | None = None, grade: int = 0, style: int = 0):
+def loadout(path: str, level: int, rarity: str | None = None, grade: int = 0, style: int = 0,
+            roll: int = 0):
     """Sem ``rarity``, o personagem tipico do nivel."""
     cls = PATH_CLASS[path]
     lag, jewels = 0, 2
     if rarity is None:
         rarity, grade, lag, jewels = typical(level)
+    items = gear(cls, level - lag, rarity, grade, jewels, roll)
+    if PARTS:
+        items = with_parts(items, PARTS)
+    if PASSIVES:
+        items = with_passives(items, PASSIVES)
+    if SETS:
+        items = with_sets(items)
     return EquipmentConfigurationSnapshot(
-        1, gear(cls, level - lag, rarity, grade, jewels), path if level >= 10 else None,
+        1, items, path if level >= 10 else None,
         talents(cls, level, style),
     )
 
@@ -119,6 +217,11 @@ def start(path: str, level: int, equipment, arts, seed: str):
 
 def pick_arts(path: str, level: int, equipment, policy: str):
     """Tres Artes: as mais fortes no papel (normal) ou as que mais rendem lutando (bom)."""
+    return best_arts(path, level, equipment, policy)[0]
+
+
+def best_arts(path: str, level: int, equipment, policy: str):
+    """Todos os trios possiveis, do que mais rende ao que menos rende."""
     cls = PATH_CLASS[path]
     prefix = f"path_art.{cls}.{path}."
     own = [
@@ -137,7 +240,7 @@ def pick_arts(path: str, level: int, equipment, policy: str):
             total += float(me.hp / me.stats.hp - foe.hp / foe.stats.hp)
         return total
 
-    return max(sets, key=margin)
+    return sorted(sets, key=margin, reverse=True)
 
 
 def job(args):

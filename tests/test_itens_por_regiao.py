@@ -26,6 +26,7 @@ from asterion.domain.professions import (
     RECIPE_BY_ID,
     RECIPE_DEFINITIONS,
     equipment_profession,
+    is_mastery,
     recipe_materials,
 )
 from asterion.domain.region_passage import REGION_NAMES
@@ -74,13 +75,16 @@ def test_every_regional_item_has_one_recipe_per_rarity_in_the_right_profession()
         by_item[(recipe.output_id, recipe.rarity)] += 1
         assert recipe.output_name == recipe.name == template.display_name
         assert recipe.profession_id == equipment_profession(None, template.template_id)
-        assert recipe.required_level == max(
-            GRADE_REQUIREMENTS[recipe.grade], RARITY_REQUIREMENTS[recipe.rarity]
-        )
+        if recipe.rarity == "Lendário":  # Itens v0.2.0 §4: Ofício 22, só com a Receita da Região
+            assert (recipe.required_level, recipe.unlock_id) == (22, recipe.recipe_id)
+        else:
+            assert recipe.required_level == max(
+                GRADE_REQUIREMENTS[recipe.grade], RARITY_REQUIREMENTS[recipe.rarity]
+            )
         assert recipe.grade == REGIONS.index(template.region_key) + 1
         assert all(row.quantity > 0 for row in recipe_materials(recipe, recipe.grade * 10))
         assert len(recipe.recipe_id) <= 100
-    assert len(by_item) == 756
+    assert len(by_item) == 1008  # 252 itens × 4 raridades
     assert set(by_item.values()) == {1}
 
 
@@ -112,9 +116,13 @@ def test_old_recipe_ids_still_exist_and_keep_their_button_position():
 @pytest.mark.parametrize("grade", range(1, 7))
 def test_every_region_has_eight_runes_enchantments_and_healing_potion(grade):
     families = rune_names_by_family(grade)
-    runes = [r for r in ACTIVE if r.output_kind == "rune" and r.grade == grade]
+    runes = [
+        r
+        for r in ACTIVE
+        if r.output_kind == "rune" and r.grade == grade and not is_mastery(r)
+    ]
     assert {r.output_family for r in runes} == set(families)
-    assert len(runes) == 16
+    assert len(runes) == 8 * 5  # do Comum ao Mítico
     for family, (attribute, _name) in families.items():
         assert rune_family_attribute(family, grade) == attribute
         assert rune_potency_for(family, "Épica", grade)
@@ -156,7 +164,7 @@ def test_recipe_filter_keeps_old_buttons_and_adds_region_and_rarity():
     assert parse_recipe_filter("0") == RecipeFilter("0")
     assert str(parse_recipe_filter("0g3r1")) == "0g3r1"
     assert filter_label("0g3r1") == "Ferreiro · Planícies de Nareth · Raro"
-    for broken in ("", "9", "0g7", "0r3", "abc", "0g3r1x"):
+    for broken in ("", "9", "0g7", "0r5", "abc", "0g3r1x"):
         assert parse_recipe_filter(broken) is None
     chosen = parse_recipe_filter("0g3r1")
     assert sum(chosen.accepts(r) for r in ACTIVE if regional_template(r.output_id)) == 28
@@ -241,7 +249,9 @@ async def test_desbravar_combat_drops_the_items_of_its_own_region(
             )
         ).all()
         kinds = Counter(row.kind for row in rows)
-        assert kinds["equipment"] == kinds["rune"] == kinds["consumable"] == 1
+        assert kinds["equipment"] == kinds["rune"] == 1
+        # Elite dá também um óleo ou arremessável (itens v0.2.0 §7).
+        assert kinds["consumable"] == 1 + int(category == "elite")
         assert kinds["fragment"] == 1
         assert kinds["catalyst"] == int(category == "elite")
         assert kinds["material"] >= basics
@@ -257,5 +267,5 @@ async def test_desbravar_combat_drops_the_items_of_its_own_region(
         ).one()
         grade = REGIONS.index(region_key) + 1
         assert rune.grade == grade and rune.family in rune_names_by_family(grade)
-        potion = next(row for row in rows if row.kind == "consumable")
-        assert potion.item_id == HEALING_POTION_BY_REGION[REGION_NAMES[region_key]]
+        flasks = {row.item_id for row in rows if row.kind == "consumable"}
+        assert HEALING_POTION_BY_REGION[REGION_NAMES[region_key]] in flasks

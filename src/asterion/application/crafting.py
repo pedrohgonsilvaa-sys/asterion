@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.belt import emptied
 from asterion.application.combat_configuration_guard import (
     CombatConfigurationLocked,
     find_combat_configuration_blocker,
@@ -23,6 +24,7 @@ from asterion.application.inventory_capacity import (
     inventory_slots,
     pending_capacity,
 )
+from asterion.application.item_escrow import MATERIAL_STACK_LIMIT, deliver_material
 from asterion.application.professions import (
     ProfessionService,
 )
@@ -32,16 +34,28 @@ from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
     enchantment_potency_for,
 )
-from asterion.domain.flagelo_catalog import TEMPLATES_BY_RECIPE
-from asterion.domain.guild_works import discounted
+from asterion.domain.item_passives import (
+    CHOOSER_KEY,
+    OPTIONS_KEY,
+    has_passive,
+    mastery_options,
+    passive_kind,
+)
+from asterion.domain.npc_shop import recipe_fee
 from asterion.domain.professions import (
-    MATERIAL_NAMES,
+    BASIC_MATERIALS,
+    MASTERY_LEVEL,
+    SIGNATURE_LEVEL,
     ProfessionSlot,
     RecipeDefinition,
+    basics_saved,
     canonical_recipe,
-    recipe_crown_cost,
+    fee_discount,
+    ingredient_name,
+    is_mastery,
     recipe_item_level,
     recipe_materials,
+    rune_ingredient,
 )
 from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.regional_equipment import regional_template
@@ -70,6 +84,12 @@ from asterion.infrastructure.db.models import (
 )
 
 SAFE_CRAFTING_LOCATIONS = HUB_LABELS
+DELIVERED_KINDS = frozenset({"equipment", "consumable", "rune", "enchantment", "material"})
+
+
+def signature(artisan_name: str, profession_level: int) -> str | None:
+    """Ofício 25: o equipamento leva o nome de quem fez."""
+    return artisan_name if profession_level >= SIGNATURE_LEVEL else None
 
 
 def is_crafting_location(location: str | None) -> bool:
@@ -119,7 +139,7 @@ class CraftingMaterialSource:
     quantity: int
     bound: bool
     source: str
-    row: MaterialStack | WarehouseMaterialStack
+    row: MaterialStack | WarehouseMaterialStack | RuneStack | ConsumableStack
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +154,7 @@ class RecipeView:
     reason: str | None
     result_bound: bool
     delivery: str = "Indisponível"
+    character_level: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,6 +183,8 @@ class CraftPreviewView:
     output_payload: dict | None = None
     pxp_gained: int = 0
     new_profession_level: int | None = None
+    # Ofício 18: esta fabricação não gastou os materiais básicos.
+    basics_saved: bool = False
 
 
 class CraftingService:
@@ -240,7 +263,22 @@ class CraftingService:
                 if definition.creation_enabled
                 and (not definition.unlock_id or definition.unlock_id in known_special)
             )
-            return active, recipes
+            if any(row.level >= MASTERY_LEVEL for row in rows):
+                owned = {
+                    item.material_id for item in await self._finished_items(session, character.id)
+                }
+            else:
+                owned = set()
+            # As Receitas de Mestria são centenas de combinações: só aparece a que tem na bolsa
+            # as Runas ou as misturas que ela gasta.
+            return active, tuple(
+                recipe
+                for recipe in recipes
+                if not is_mastery(recipe)
+                or owned.issuperset(
+                    item.material_id for item in recipe.fixed_materials if item.transmits_bind
+                )
+            )
 
     async def recipe(self, actor: int, recipe_id: str) -> RecipeView | None:
         definition = canonical_recipe(recipe_id)
@@ -394,9 +432,18 @@ class CraftingService:
                 raise CraftingRejected(CraftingErrorCode.PROFESSION_INACTIVE)
 
             character.crowns -= recipe_view.crown_cost
-            await self._consume_materials(session, material_rows, recipe_view.ingredients)
+            saved = basics_saved(active_row.level, receipt.seed)
+            await self._consume_materials(
+                session, material_rows, recipe_view.ingredients, basics_saved=saved
+            )
             output = await self._materialize_and_deliver(
-                session, character, definition, receipt, recipe_view
+                session,
+                character,
+                definition,
+                receipt,
+                recipe_view,
+                crafted_by=signature(character.name, active_row.level),
+                mastery=active_row.level >= MASTERY_LEVEL,
             )
             old_profession_level = active_row.level
             old_profession_pxp = active_row.pxp
@@ -417,6 +464,7 @@ class CraftingService:
                 "profession_pxp": old_profession_pxp,
                 "pxp_gained": pxp_gained,
                 "new_profession_level": new_level,
+                "basics_saved": saved,
                 "ingredients": [
                     {
                         "material_id": ingredient.material_id,
@@ -448,6 +496,7 @@ class CraftingService:
                 output_payload=output,
                 pxp_gained=pxp_gained,
                 new_profession_level=new_level,
+                basics_saved=saved,
             )
 
     @staticmethod
@@ -499,6 +548,7 @@ class CraftingService:
             payload,
             int(details.get("pxp_gained", 0)),
             details.get("new_profession_level"),
+            bool(details.get("basics_saved", False)),
         )
 
     def _recipe_view(
@@ -519,9 +569,12 @@ class CraftingService:
             except ValueError:
                 reason = CraftingErrorCode.CHARACTER_LEVEL
         required = recipe_materials(recipe, item_level or character.level)
-        ingredients, bound = self._plan_ingredients(required, material_rows)
-        # Arquivo do Véu of the character's current Guilda (domain/guild_works.py).
-        cost = discounted(recipe_crown_cost(recipe, item_level or character.level), recipe_discount)
+        ingredients = self._plan_ingredients(required, material_rows)
+        # Arquivo do Véu of the character's current Guilda (domain/guild_works.py), somado ao
+        # desconto do Ofício de quem fabrica.
+        if active_row is not None:
+            recipe_discount += fee_discount(active_row.level)
+        cost = recipe_fee(recipe, item_level or character.level, recipe_discount)
         if not recipe.creation_enabled:
             # Família antiga, trocada pelos itens do catálogo regional (spec Receitas §7).
             reason = CraftingErrorCode.UNKNOWN_RECIPE
@@ -548,17 +601,11 @@ class CraftingService:
             True,
             reason is None,
             reason,
-            self._result_bound(recipe, bound),
+            # O que se fabrica sai livre para venda, mesmo com material vinculado (autor,
+            # 2026-12-28). O campo continua: recibos antigos podem ter saído vinculados.
+            False,
+            character_level=character.level,
         )
-
-    @staticmethod
-    def _result_bound(recipe, ingredients_bound: bool) -> bool:
-        """Bind do resultado: o do Crafting global (ingredientes vinculados) e, para os
-        equipamentos dos Flagelos, sempre Vinculado ao Adquirir (decisão do autor,
-        2026-11-25), sem depender do estado dos ingredientes."""
-        if recipe.output_kind == "equipment" and recipe.recipe_id in TEMPLATES_BY_RECIPE:
-            return True
-        return recipe.output_kind in {"equipment", "rune", "enchantment"} and ingredients_bound
 
     async def _recipe_view_for_session(
         self,
@@ -577,7 +624,7 @@ class CraftingService:
         delivery = await self._delivery_destination(session, character, recipe, view.result_bound)
         if (
             view.reason is None
-            and recipe.output_kind in {"equipment", "consumable", "rune", "enchantment"}
+            and recipe.output_kind in DELIVERED_KINDS
             and delivery != "Inventário"
         ):
             view = replace(
@@ -588,8 +635,20 @@ class CraftingService:
         return replace(view, delivery=delivery)
 
     async def _delivery_destination(self, session, character, recipe, result_bound: bool) -> str:
-        if recipe.output_kind not in {"equipment", "consumable", "rune", "enchantment"}:
+        if recipe.output_kind not in DELIVERED_KINDS:
             return "Indisponível em C1"
+        if recipe.output_kind == "material" and await session.scalar(
+            select(MaterialStack.id)
+            .where(
+                MaterialStack.character_id == character.id,
+                MaterialStack.material_id == recipe.output_id,
+                MaterialStack.bound.is_(result_bound),
+                MaterialStack.quantity > 0,
+                MaterialStack.quantity < MATERIAL_STACK_LIMIT,
+            )
+            .limit(1)
+        ):
+            return "Inventário"
         if recipe.output_kind == "consumable":
             stack = await session.scalar(
                 select(ConsumableStack).where(
@@ -643,13 +702,12 @@ class CraftingService:
         return "Pending" if pending_count < capacity else "BlockedDelivery"
 
     @staticmethod
-    def _plan_ingredients(required, material_rows) -> tuple[tuple[IngredientPreview, ...], bool]:
+    def _plan_ingredients(required, material_rows) -> tuple[IngredientPreview, ...]:
         by_material = {}
         for row in material_rows:
             if row.quantity > 0:
                 by_material.setdefault(row.material_id, []).append(row)
         previews = []
-        result_bound = False
         for requirement in required:
             rows = sorted(
                 by_material.get(requirement.material_id, ()),
@@ -665,20 +723,18 @@ class CraftingService:
                 quantity = min(remaining, row.quantity)
                 key = f"warehouse:{row.id}" if row.source == "warehouse" else str(row.id)
                 consumed.append((key, quantity, bool(row.bound)))
-                if requirement.transmits_bind and row.bound:
-                    result_bound = True
                 remaining -= quantity
             previews.append(
                 IngredientPreview(
                     requirement.material_id,
-                    MATERIAL_NAMES.get(requirement.material_id, requirement.material_id),
+                    ingredient_name(requirement.material_id),
                     requirement.quantity,
                     owned,
                     unbound_owned,
                     tuple(consumed),
                 )
             )
-        return tuple(previews), result_bound
+        return tuple(previews)
 
     @staticmethod
     def _require_available(view: RecipeView, known: bool) -> None:
@@ -722,12 +778,16 @@ class CraftingService:
         return sha256(dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
     @staticmethod
-    async def _consume_materials(session, material_rows, ingredients) -> None:
+    async def _consume_materials(
+        session, material_rows, ingredients, *, basics_saved: bool = False
+    ) -> None:
         rows_by_id = {
             (f"warehouse:{row.id}" if row.source == "warehouse" else str(row.id)): row
             for row in material_rows
         }
         for ingredient in ingredients:
+            if basics_saved and ingredient.material_id in BASIC_MATERIALS:
+                continue
             remaining = ingredient.required
             for stack_id, quantity, bound in ingredient.consumed_stacks:
                 row = rows_by_id.get(stack_id)
@@ -738,12 +798,15 @@ class CraftingService:
                     raise CraftingRejected(CraftingErrorCode.STALE_PREVIEW)
                 source_row.quantity -= quantity
                 remaining -= quantity
-                if source_row.quantity == 0:
+                if source_row.quantity == 0 and emptied(source_row):
                     await session.delete(source_row)
             if remaining:
                 raise CraftingRejected(CraftingErrorCode.MATERIALS)
 
-    async def _materialize_and_deliver(self, session, character, recipe, receipt, view):
+    async def _materialize_and_deliver(
+        self, session, character, recipe, receipt, view, *, crafted_by: str | None = None,
+        mastery: bool = False,
+    ):
         output_payload: dict
         if recipe.output_kind == "equipment":
             if regional_template(recipe.output_id) is not None:
@@ -766,6 +829,10 @@ class CraftingService:
                 )
                 if recipe.output_id is not None:
                     output_payload["template_id"] = recipe.output_id
+            if crafted_by is not None:
+                output_payload["crafted_by"] = crafted_by
+            if mastery:
+                self._offer_passives(output_payload, receipt.seed, character)
             item_id, item_payload = equipment_instance_payload(output_payload)
             source_key = f"{receipt.source_key}:equipment"
             delivery = await self._deliver_equipment(
@@ -786,6 +853,17 @@ class CraftingService:
                 1,
             )
             result = output_payload
+        elif recipe.output_kind == "material":
+            result = {
+                "material_id": recipe.output_id, "quantity": 1, "bound": view.result_bound,
+            }
+            if await deliver_material(session, character.id, result, 1):
+                delivery = await self._store_pending(
+                    session, character, f"{receipt.source_key}:material", "material",
+                    {"material_id": recipe.output_id, "bound": view.result_bound}, 1,
+                )
+            else:
+                delivery = "Inventário"
         elif recipe.output_kind in {"rune", "enchantment"}:
             family = recipe.output_family
             if recipe.output_kind == "enchantment" and recipe.name in ENCHANTMENT_FAMILIES:
@@ -814,6 +892,14 @@ class CraftingService:
             raise CraftingRejected(CraftingErrorCode.REQUIRES_EQUIPMENT)
 
         return {**result, "delivery": delivery}
+
+    @staticmethod
+    def _offer_passives(payload: dict, seed: str, character) -> None:
+        """Mestria do Ferreiro, do Curteiro e do Joalheiro: 3 passivas para o artesão escolher."""
+        kind = passive_kind(payload["slot"], payload.get("core") or ())
+        if has_passive(kind, payload["rarity"]):
+            payload[OPTIONS_KEY] = list(mastery_options(seed, kind))
+            payload[CHOOSER_KEY] = str(character.id)
 
     async def _deliver_equipment(self, session, character, source_key, item_id, payload) -> str:
         if await self._delivery_exists(session, character.id, source_key):
@@ -1047,6 +1133,7 @@ class CraftingService:
         if lock:
             statement = statement.with_for_update()
         inventory_rows = list((await session.scalars(statement)).all())
+        finished = await CraftingService._finished_items(session, character_id, lock=lock)
         safe = await current_permanent_brazier(session, character_id)
         if safe is None or not is_crafting_location(safe[1]):
             return [
@@ -1059,7 +1146,7 @@ class CraftingService:
                     row=row,
                 )
                 for row in inventory_rows
-            ]
+            ] + finished
         warehouse_statement = (
             select(WarehouseMaterialStack)
             .where(
@@ -1095,6 +1182,30 @@ class CraftingService:
                 row=row,
             )
             for row in warehouse_rows
+        ] + finished
+
+    @staticmethod
+    async def _finished_items(session, character_id, *, lock=False):
+        """Runas e misturas da bolsa, que as Receitas de Mestria gastam como ingrediente."""
+        runes = select(RuneStack).where(
+            RuneStack.character_id == character_id, RuneStack.quantity > 0
+        ).order_by(RuneStack.id)
+        flasks = select(ConsumableStack).where(
+            ConsumableStack.character_id == character_id, ConsumableStack.quantity > 0
+        ).order_by(ConsumableStack.id)
+        if lock:
+            runes, flasks = runes.with_for_update(), flasks.with_for_update()
+        return [
+            CraftingMaterialSource(
+                row.id, rune_ingredient(row.family, row.rarity, row.grade), row.quantity,
+                row.bound, "rune", row,
+            )
+            for row in (await session.scalars(runes)).all()
+        ] + [
+            CraftingMaterialSource(
+                row.id, row.consumable_id, row.quantity, False, "consumable", row
+            )
+            for row in (await session.scalars(flasks)).all()
         ]
 
     @staticmethod

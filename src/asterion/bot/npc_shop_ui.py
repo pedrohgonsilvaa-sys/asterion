@@ -34,10 +34,12 @@ from asterion.application.npc_shop import (
 )
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
-from asterion.bot.inventory_ui import CONSUMABLE_DESCRIPTIONS_MARKED, marked_html
+from asterion.bot.inventory_ui import marked_html
 from asterion.bot.item_lines import (
+    consumable_level,
     contribution_from_payload,
     equipment_type_label,
+    level_line,
     rarity_emoji,
     stat_parts,
 )
@@ -61,8 +63,10 @@ from asterion.domain.chronicle import daily_cycle
 from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.equipment import EquipmentSlot, parse_equipment_slot
 from asterion.domain.equipment_modifications import equipment_grade
+from asterion.domain.item_descriptions import consumable_text
 from asterion.domain.item_names import is_enchantment_name, material_emoji, rune_emoji
 from asterion.domain.npc_shop import (
+    REGION_MAX_LEVEL,
     ShopConsumable,
     consumable_buyback_price,
     shop_consumables,
@@ -148,6 +152,7 @@ CONSUMABLE_EMOJI = {
     ConsumableFamily.HEALING: "❤️‍🩹",
     ConsumableFamily.ANTIDOTE: "🧪",
     ConsumableFamily.PURIFICATION: "🧪",
+    ConsumableFamily.BELT_UPGRADE: "🎗️",
 }
 # Filtros do Equipamento (índice = filtro gravado no botão). Tipo exato aparece em cada item.
 EQUIPMENT_FILTERS = ("📋 Todos", "🗡️ Armas", "🛡️ Armaduras", "💍 Acessórios", "🧿 Artefatos")
@@ -329,6 +334,7 @@ def render_shop_consumables(
             "\n".join(
                 [
                     f"{emoji} <b>{escape(entry.name)}</b>",
+                    level_line(consumable_level(entry.consumable_id), view.character_level) or "",
                     f"📦 <b>Quantidade</b> · {mono(str(in_stock))}",
                     f"🪙 <b>Valor</b> · {mono(f'{number(entry.price)} Coroas')}",
                 ]
@@ -355,7 +361,7 @@ def render_shop_buy_quantity(
     if entry is None:
         return render_shop_consumables(view, notice)
     healing = entry.family is ConsumableFamily.HEALING
-    description = CONSUMABLE_DESCRIPTIONS_MARKED.get(entry.family.value)
+    description = consumable_text(consumable_id, marked=True)
     in_stock = view.stock.get(consumable_id, 0)
     text = blocks(
         _notice(notice),
@@ -364,6 +370,7 @@ def render_shop_buy_quantity(
         f"— {escape(HEALING_BUY_LINE)}" if healing else None,
         "\n".join(
             [
+                level_line(consumable_level(consumable_id), view.character_level) or "",
                 f"📦 <b>Quantidade</b> · {mono(str(in_stock))}",
                 f"🪙 <b>Preço</b> · {mono(f'{number(entry.price)} Coroas')}",
             ]
@@ -388,6 +395,7 @@ def render_shop_equipment(
                 [
                     f"{rarity} <b>{escape(entry.display_name)}</b>",
                     f"🏷️ <b>Tipo</b> · {mono(_equipment_kind(entry))}",
+                    level_line(REGION_MAX_LEVEL[view.region_key], view.character_level) or "",
                     f"📦 <b>Quantidade</b> · {mono(str(view.stock.get(entry.template_id, 0)))}",
                     f"🪙 <b>Valor</b> · {mono(f'{number(entry.price)} Coroas')}",
                 ]
@@ -445,7 +453,7 @@ def render_shop_equipment_detail(
     info = "\n".join(
         [
             f"🏷️ <b>Tipo</b> · {mono(_equipment_kind(entry))}",
-            f"📈 <b>Nível</b> · {mono(str(payload['item_level']))}",
+            level_line(payload["item_level"], view.character_level),
             f"✨ <b>Grau</b> · {mono(roman(equipment_grade(payload['item_level'])))}",
             f"{rarity} <b>Raridade</b> · Comum",
         ]
@@ -533,6 +541,7 @@ def render_shop_sell(
             [
                 f"{emoji} <b>{escape(entry.name)}</b>",
                 f"🏷️ <b>Tipo</b> · {mono('Consumível')}",
+                level_line(consumable_level(entry.id), view.character_level) or "",
                 f"📦 <b>Quantidade</b> · {mono(str(owned))}",
                 f"🪙 <b>Valor</b> · {mono(f'{number(unit)} Coroas')}",
             ]
@@ -544,6 +553,7 @@ def render_shop_sell(
             [
                 f"{rarity} <b>{escape(item.name)}</b>",
                 f"🏷️ <b>Tipo</b> · {mono(_sellable_kind(item))}",
+                level_line(item.level, view.character_level) or "",
                 f"📦 <b>Quantidade</b> · {mono('1')}",
                 f"🪙 <b>Valor</b> · {mono(f'{number(item.price)} Coroas')}",
             ]
@@ -640,6 +650,7 @@ def render_shop_sell_equipment(
         "\n".join(
             [
                 f"🏷️ <b>Tipo</b> · {mono(_sellable_kind(item))}",
+                level_line(item.level, view.character_level) or "",
                 f"📦 <b>Quantidade</b> · {mono('1')}",
                 f"🪙 <b>Valor</b> · {mono(f'{number(item.price)} Coroas')}",
             ]
@@ -658,7 +669,7 @@ def render_shop_sell_quantity(
     owned = view.owned_consumables.get(consumable_id, 0)
     if entry is None or unit is None or owned <= 0:
         return render_shop_sell(view, 0, notice)
-    description = CONSUMABLE_DESCRIPTIONS_MARKED.get(entry.family.value)
+    description = consumable_text(consumable_id, marked=True)
     text = blocks(
         _notice(notice),
         f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
@@ -666,6 +677,7 @@ def render_shop_sell_quantity(
         f"— {escape(SELL_QUESTION)}",
         "\n".join(
             [
+                level_line(consumable_level(consumable_id), view.character_level) or "",
                 f"📦 <b>Quantidade</b> · {mono(str(owned))}",
                 f"🪙 <b>Valor</b> · {mono(f'{number(unit)} Coroas')}",
             ]

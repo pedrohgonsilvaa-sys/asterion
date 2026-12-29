@@ -80,7 +80,7 @@ def test_everyone_acts_exactly_once_per_round_for_many_rounds():
         start = len(combat.events)
         living = {k for k, f in combat.fighters.items() if k != "enemy" and f.hp > 0}
         combat = resolve_round(
-            combat, dict.fromkeys(living, {"action": "attack", "target": "enemy"}), {}
+            combat, dict.fromkeys(living, {"action": "attack", "target": "enemy"})
         ).combat
         if combat.result:
             break
@@ -93,7 +93,7 @@ def test_everyone_acts_exactly_once_per_round_for_many_rounds():
 
 def test_missing_choice_is_a_lost_turn_and_an_invalid_one_too():
     combat = _combat()
-    combat = resolve_round(combat, {"p1": {"action": "inexistente", "target": None}}, {}).combat
+    combat = resolve_round(combat, {"p1": {"action": "inexistente", "target": None}}).combat
     actions = {e.actor: e.action for e in combat.events if e.actor.startswith("p")}
     assert set(actions.values()) == {"hold"} and len(actions) == 4
 
@@ -130,7 +130,7 @@ def test_screen_fits_the_photo_caption_with_four_players():
     combat = _combat()
     start = len(combat.events), len(combat.mechanic_events)
     choice = {"action": "attack", "target": "enemy"}
-    combat = resolve_round(combat, dict.fromkeys(("p1", "p2", "p3", "p4"), choice), {}).combat
+    combat = resolve_round(combat, dict.fromkeys(("p1", "p2", "p3", "p4"), choice)).combat
     screen = render_oath(_view(combat, events_from=start[0], mechanics_from=start[1]))
     assert len(re.sub("<[^>]+>", "", screen.text)) <= 1024
     assert screen.text.count("🟩") >= 4 and "🐺" not in screen.text
