@@ -904,6 +904,9 @@ class RoadView:
     pvpve_step: int = 0
     # Lutadores que já escolheram nesta rodada.
     pvpve_ready: tuple[str, ...] = ()
+    # Escolha de quem olha, ``(ação, alvo, ...)``, e o Telegram dos adversários.
+    pvpve_choice: tuple[str | None, ...] = ()
+    pvpve_rival_ids: tuple[int, ...] = ()
     rival_name: str | None = None
     # v1.0.18 (33.3): a tela da Câmara lê a P6 de quem vê (progresso individual).
     camara_p6_completed: bool = False

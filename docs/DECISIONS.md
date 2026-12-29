@@ -328,3 +328,10 @@ Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida
 - PvP: fatores de Classe (`PVP_CLASS_DAMAGE`) recalibrados nos níveis 10 a 60 com todos os frascos. Quem já escolheu Caminho usa `PVP_PATH_DAMAGE`, que não mudou.
 - Medido (24 lutas por caso no Juramento e Covil, 16 no resto): veterano bom 82% Juramento, 86% Covil, 89% Expedição, 87% Masmorra; iniciante bom 74%, 78%, 85%, 100%. PvP: Classes entre 38 e 56%; um confronto em 78%.
 - Ficou fora da meta: iniciante comum abaixo de 35% em parte do Covil e do Juramento no nível 58 (21 a 50%); Covil de 4 no nível 58 com veterano bom em 21% (o jogador simulado "bom" vai pior que o "comum" nessa luta).
+
+**PvP do Desbravar, 2026-12-29:**
+
+- A busca por rival dura 20 s (antes 10 s). Substitui a decisão de 2026-12-23.
+- A busca abre se outro jogador desbravou a Região nos últimos 5 minutos (antes 2).
+- A tela da luta mostra a aparência e a moldura do adversário. Em grupo, um adversário por turno, em rodízio.
+- O botão da ação escolhida na rodada recebe ✅.
