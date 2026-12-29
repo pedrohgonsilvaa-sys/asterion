@@ -39,7 +39,7 @@ from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.combat_names import combat_display_name
 from asterion.application.conquest_shop import earn_guild_contribution
 from asterion.application.guild_battle_locks import character_roster_locked
-from asterion.application.guild_honor import honor_total, weekly_honor
+from asterion.application.guild_honor import honor_total, sync_cosmetics, weekly_honor
 from asterion.application.guild_upkeep import (
     ACTIVE_PROJECT_STATES,
     audit,
@@ -52,6 +52,7 @@ from asterion.application.guild_upkeep import (
     settle,
     start_cooldown,
 )
+from asterion.domain.guild_honor import rename_cost
 from asterion.domain.guild_works import WORK_MATERIALS, work_material_quantity
 from asterion.domain.guilds import (
     DEFAULT_GUILD_SYMBOL,
@@ -958,6 +959,7 @@ class GuildService:
             if await character_roster_locked(session, target_character_id):
                 raise GuildError("guild_battle_roster_locked")
             await session.delete(target)
+            await sync_cosmetics(session, target.character_id)
             if target_character is not None:
                 await start_cooldown(
                     session, target_character.telegram_id, target_character.server_id, now
@@ -980,6 +982,7 @@ class GuildService:
             if await character_roster_locked(session, character.id):
                 raise GuildError("guild_battle_roster_locked")
             await session.delete(membership)
+            await sync_cosmetics(session, character.id)
             await start_cooldown(session, character.telegram_id, character.server_id, now)
             guild.revision += 1
             audit(session, guild.id, "member_left", character.id, None, now)
@@ -1354,7 +1357,8 @@ class GuildService:
                     and now < guild.last_renamed_at + RENAME_COOLDOWN
                 ):
                     raise GuildError("rename_cooldown")
-                if guild.treasury_crowns < RENAME_COST:
+                cost = rename_cost(await honor_total(session, guild.id), RENAME_COST)
+                if guild.treasury_crowns < cost:
                     raise GuildError("treasury_insufficient")
                 await self._check_name_free(
                     session, final_name, final_tag, now, own_guild_id=guild.id
@@ -1373,7 +1377,7 @@ class GuildService:
                     )
                 )
                 record_treasury(
-                    session, guild, "rename", -RENAME_COST, now, character_id=character.id
+                    session, guild, "rename", -cost, now, character_id=character.id
                 )
                 audit(
                     session, guild.id, "guild_renamed", character.id, None, now,

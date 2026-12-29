@@ -31,6 +31,18 @@ OATH_HONOR_BY_TIER = (20, 30, 40, 50)
 # Honra total para cada nível, do 1 ao 10.
 LEVEL_THRESHOLDS = (0, 300, 900, 1800, 3000, 4500, 6300, 8500, 11200, 14500)
 
+# Cosméticos da Honra: (id, tipo, nome, nível mínimo). Quem sai da Guilda perde.
+GUILD_HONOR_COSMETICS: tuple[tuple[str, str, str, int], ...] = (
+    ("cosmetic.title.honra.portador_do_estandarte", "title", "Portador do Estandarte", 2),
+    ("cosmetic.frame.honra.juramento_de_ferro", "frame", "Juramento de Ferro", 5),
+    ("cosmetic.title.honra.lenda_da_bandeira", "title", "Lenda da Bandeira", 10),
+    ("cosmetic.frame.honra.coroa_das_cinzas", "frame", "Coroa das Cinzas", 10),
+)
+RENAME_DISCOUNT_LEVEL = 6
+DISCOUNTED_RENAME_COST = 250
+DUNGEON_CROWN_BONUS_LEVEL = 7
+DUNGEON_CROWN_BONUS_PERCENT = 2
+
 BENEFITS = (
     "Nível na Classificação",
     'Título "Portador do Estandarte"',
@@ -47,6 +59,14 @@ BENEFITS = (
 
 def level_for(honor: int) -> int:
     return sum(1 for needed in LEVEL_THRESHOLDS if honor >= needed)
+
+
+def rename_cost(honor: int, full_cost: int) -> int:
+    return DISCOUNTED_RENAME_COST if level_for(honor) >= RENAME_DISCOUNT_LEVEL else full_cost
+
+
+def dungeon_crown_percent(honor: int) -> int:
+    return DUNGEON_CROWN_BONUS_PERCENT if level_for(honor) >= DUNGEON_CROWN_BONUS_LEVEL else 0
 
 
 def next_threshold(honor: int) -> int | None:
