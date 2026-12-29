@@ -5,12 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from test_guilds import _character_id, _seed, _service
 
 from asterion.application.guild_honor import grant_to_guild, grant_to_members, honor_total
 from asterion.application.ranking import RankingService
 from asterion.bot.guilds_ui import render_honor
 from asterion.domain.guild_honor import HonorSource, dungeon_counts, level_for, next_threshold
+from tests.test_guilds import _character_id, _seed, _service
 
 NOW = datetime(2026, 12, 30, 15, 0, tzinfo=UTC)  # quarta
 NEXT_WEEK = NOW + timedelta(days=7)
