@@ -234,13 +234,19 @@ FILTER_BUTTONS = (
 
 
 def filter_rows(active: str) -> list[list[InlineKeyboardButton]]:
-    """Botões dos filtros que não estão ativos, reorganizados em duas colunas."""
-    buttons = [
+    """Filtros ativos ficam de fora, em duas colunas; Cinto sozinho; Entregas e Armazém juntos."""
+    filters = [
         InlineKeyboardButton(text=text, callback_data=data)
         for category, text, data in FILTER_BUTTONS
-        if category != active
+        if category is not None and category != active
     ]
-    return [buttons[start : start + 2] for start in range(0, len(buttons), 2)]
+    belt, *accesses = [
+        InlineKeyboardButton(text=text, callback_data=data)
+        for category, text, data in FILTER_BUTTONS
+        if category is None
+    ]
+    rows = [filters[start : start + 2] for start in range(0, len(filters), 2)]
+    return [*rows, [belt], accesses]
 
 
 def _entry_icon(entry: InventoryEntry) -> str:
