@@ -262,3 +262,33 @@ Escolhas de implementação da etapa 3:
 - Ofício 30 para um jogador ativo (40 lutas por dia, 6 dias por semana): de 54 a 101 dias usando metade dos materiais e das Coroas do dia, e de 74 a 167 dias usando um quarto (`scripts/sim_oficios.py`). O Joalheiro é o mais lento e o Artífice, o mais rápido.
 
 **Substitui:** os níveis de Ofício 10, 16 e 26 (GDD §49), que viram 12, 22 e 28; "item feito com material vinculado sai vinculado" e o vínculo dos equipamentos de Flagelo fabricados (decisão de 2026-11-25), porque tudo o que é fabricado sai livre para venda; e o arredondamento de 0,25 com a dobra de Crítico e Penetração nas Runas e nos Encantamentos.
+
+**Etapa 4, programada em 2026-12-28:** passivas, elevar raridade, Receita Lendária da Região e as Mestrias do Ferreiro, do Curteiro e do Joalheiro. Decisões do autor, que a proposta não trazia:
+
+- A Barreira de Muralha, Último Suspiro e Véu Partido dura 2 turnos.
+- O item exclusivo de Missão Principal não recebe passiva: o efeito dele já é a passiva.
+- Vínculo: a parte do aliado é extra, não sai da cura de quem usa.
+- Elevar raridade dá o mesmo PXP de fabricar a peça na raridade de destino.
+
+Escolhas de implementação da etapa 4:
+
+- Não há migração. A passiva sai do ID da peça, que nunca muda. As peças que os jogadores já têm recebem a sua, e elevar a raridade mantém a mesma passiva.
+- Entre jogadores, a passiva vale metade. A cura de Sede e de Vínculo e as Barreiras já são cortadas pela metade pela regra geral de PvP, e não são cortadas duas vezes. Último Suspiro não vale.
+- No Flagelo e na Ruptura não existe Bloqueio, então Guarda Alta e Revide não agem lá. Esquiva só existe no Flagelo, então Contragolpe e Passo Leve não agem na Ruptura. Nela, o acúmulo de Sangria, Peçonha e Brasa vira dano na hora, como o do óleo.
+- Elevar fica na Forja, em lugar seguro, e aceita peça equipada. O Ofício pedido é 12 para Épico e 22 para Lendário em qualquer Região. Os 10% de chance de poupar materiais valem só para fabricar; o desconto na taxa em Coroas vale para os dois.
+- Peça sem receita própria (Troféu, item de missão, item antigo) usa o custo de uma peça do mesmo espaço e Grau.
+- A Receita Lendária cai entre as 42 peças da Região com a mesma chance. A repetida cai também e pode ser vendida.
+- Mestria: só quem fabricou escolhe a passiva, uma vez, na tela da peça. Até lá, ou se a peça for vendida antes, vale a primeira das 3. Peça feita por Serviço de fabricação não abre a escolha.
+
+Medição da etapa 4 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida e Runas Míticas nos dois lados; o "depois" soma uma passiva Lendária em cada peça, sem mudar os atributos, com `SIM_PASSIVAS`):
+
+| Conteúdo | Vitória antes | Vitória depois | Duração da luta |
+|---|---:|---:|---:|
+| Covis, 1 a 4 jogadores | 97 a 100% | 100% | 3 a 9% menor |
+| Juramento, 1 a 4 jogadores | 94 a 100% | 100% | 6 a 11% menor |
+| Expedição, 1 e 4 jogadores | 96 a 100% | 100% | 2 a 10% menor |
+| Masmorras, 1 e 4 jogadores | 100% | 100% | 0 a 19% menor |
+
+- Nenhum Chefe foi ajustado: a vitória já estava perto de 100% antes das passivas, por causa das Runas e do cinto cheio. Isso fica para o balanceamento geral (etapa 6).
+- Soma de passiva Mítica, mistura e óleo no mesmo personagem (Juramento sozinho, `SIM_MISTURAS=ataque`): de 42% para 83% de vitória no jogador comum, e de 67% para 94% (Alquimia) ou 100% (dano) no jogador bom. A luta não encurta mais que 4%: o ganho vem de sobreviver, não de matar mais rápido.
+- PvP (`scripts/sim_pvp.py`, `SIM_FRASCOS=2`, 180 lutas por nível): a luta fica 5 a 8% mais longa. O Vigia no nível 60 caiu de 43% para 28%, mas são só 60 lutas por classe, então pode ser sorteio: medir de novo na etapa 6. Já existia antes, e continua, o Errante forte (75 a 87%) e o Oráculo fraco no nível 30 (3 a 8%). Também fica para a etapa 6.

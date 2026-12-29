@@ -24,6 +24,7 @@ from asterion.application.equipment_configuration import (
 from asterion.application.equipment_view import EquipmentItemView, EquipmentViewService
 from asterion.application.guild_works import character_work_levels
 from asterion.application.inventory_capacity import inventory_capacity, inventory_slots
+from asterion.application.professions import ProfessionService
 from asterion.domain.dungeons import (
     catalyst_material_id,
     fragment_material_id,
@@ -33,6 +34,7 @@ from asterion.domain.engagement import supply_for
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
+    added_secondary,
     component_potency,
     dismantle_quantities,
     effective_enchantment_potency,
@@ -51,18 +53,30 @@ from asterion.domain.equipment_stats import (
     item_snapshot_from_persisted,
 )
 from asterion.domain.guild_works import discounted
-from asterion.domain.npc_shop import region_name_of_level
+from asterion.domain.item_passives import (
+    CHOOSER_KEY,
+    OPTIONS_KEY,
+    PASSIVE_BY_ID,
+)
+from asterion.domain.npc_shop import recipe_fee, region_name_of_level
 from asterion.domain.professions import (
+    ELEVATION_TARGET,
+    HIGH_REQUIREMENTS,
     MATERIAL_NAMES,
+    RARITY_REQUIREMENTS,
     RECIPE_BY_ID,
     MaterialRequirement,
+    elevation_materials,
+    elevation_recipe,
     equipment_profession,
+    fee_discount,
 )
 from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.infrastructure.db.models import (
     Character,
     CharacterEquipmentSlot,
+    CharacterProfession,
     DungeonRun,
     DungeonRunMember,
     EquipmentItem,
@@ -387,6 +401,148 @@ class EquipmentModificationService:
                     "crown_cost": cost,
                 },
             )
+
+    async def _elevation(
+        self, session, character, item, *, lock: bool = False
+    ) -> tuple[str | None, dict[str, Any]]:
+        """Motivo que impede elevar (ou ``None``) e o que a tela mostra."""
+        rarity = item.rarity
+        target = ELEVATION_TARGET.get(rarity)
+        payload = item.payload or {}
+        if target is None:
+            return "ELEVATION_LIMIT", {}
+        recipe = elevation_recipe(
+            item.item_name, payload.get("template_id"), item.slot, item.item_level, target
+        )
+        if recipe is None:
+            return "ELEVATION_LIMIT", {}
+        required_level = HIGH_REQUIREMENTS.get(target) or RARITY_REQUIREMENTS[target]
+        statement = select(CharacterProfession).where(
+            CharacterProfession.character_id == character.id,
+            CharacterProfession.profession_id == recipe.profession_id,
+        )
+        profession = await session.scalar(statement.with_for_update() if lock else statement)
+        ingredients, _bound = await self._ingredient_preview(
+            session, character.id, elevation_materials(recipe, item.item_level), lock=lock
+        )
+        discount = (await character_work_levels(session, character.id)).recipe_discount
+        if profession is not None:
+            discount += fee_discount(profession.level)
+        cost = recipe_fee(recipe, item.item_level, discount)
+        extra = added_secondary(
+            str(item.id), item.slot, target, item.item_level, payload.get("secondaries", [])
+        )
+        details = {
+            "target_rarity": target,
+            "recipe": recipe,
+            "profession_id": recipe.profession_id,
+            "required_level": required_level,
+            "ingredients": ingredients,
+            "crown_cost": cost,
+            "new_secondary": extra,
+            "token": self._ingredient_token(
+                ingredients, f"elevate:{target}:{cost}", item, character
+            ),
+        }
+        reason = None
+        if profession is None or profession.level < required_level:
+            reason = "PROFESSION_LEVEL"
+        elif any(row["owned"] < row["required"] for row in ingredients):
+            reason = "MATERIALS"
+        elif character.crowns < cost:
+            reason = "CROWNS"
+        return reason, details
+
+    async def elevation_preview(self, actor: int, item_id: UUID) -> OperationPreview | None:
+        """Elevar raridade: Raro para Épico e Épico para Lendário."""
+        async with self.sessions() as session:
+            context = await self._read_context(session, actor, item_id)
+            if context is None:
+                return None
+            character, item, equipped = context
+            reason, details = await self._elevation(session, character, item)
+            if await self._mutation_blocked(session, character.id):
+                reason = "FOREGROUND"
+            elif reason is None and not await self._safe_location(session, character.id):
+                reason = "LOCATION"
+            return await self._preview(
+                session, character, item, equipped, reason is None, reason, details
+            )
+
+    async def elevate(
+        self,
+        actor: int,
+        item_id: UUID,
+        *,
+        expected_item_version: int,
+        expected_configuration_version: int,
+        expected_preview_token: str,
+    ) -> int | None:
+        """Sobe a raridade na própria peça e devolve o PXP ganho. Nunca falha por sorte.
+
+        Aprimoramento, Runas, Encantamento, atributos, passiva e vínculo continuam.
+        """
+        async with self.sessions.begin() as session:
+            context = await self._locked_context(
+                session, actor, item_id, expected_item_version, expected_configuration_version
+            )
+            if context is None:
+                return None
+            character, item, equipped = context
+            await self._require_safe_location(session, character.id)
+            reason, details = await self._elevation(session, character, item, lock=True)
+            if reason is not None:
+                raise EquipmentModificationRejected(reason)
+            if details["token"] != expected_preview_token:
+                raise EquipmentModificationRejected("STALE")
+            old_configuration = await self._old_configuration(session, character, equipped)
+            for ingredient in details["ingredients"]:
+                await self._consume_exact_stacks(session, ingredient["stacks"])
+            character.crowns -= details["crown_cost"]
+            payload = dict(item.payload or {})
+            if details["new_secondary"] is not None:
+                payload["secondaries"] = [
+                    *payload.get("secondaries", []), details["new_secondary"]
+                ]
+            item.rarity = payload["rarity"] = details["target_rarity"]
+            self._save_payload(item, payload)
+            recipe = details["recipe"]
+            progress = await ProfessionService(
+                self.sessions, self.server_id
+            ).progress_after_craft(
+                session, character, recipe.profession_id, recipe.required_level, recipe.grade
+            )
+            await self._update_active_configuration(session, character, equipped, old_configuration)
+            return progress[2] if progress is not None else 0
+
+    async def choose_passive(
+        self,
+        actor: int,
+        item_id: UUID,
+        index: int,
+        *,
+        expected_item_version: int,
+        expected_configuration_version: int,
+    ) -> str | None:
+        """Mestria (Ofício 30): quem fabricou escolhe 1 das 3 passivas, uma única vez."""
+        async with self.sessions.begin() as session:
+            context = await self._locked_context(
+                session, actor, item_id, expected_item_version, expected_configuration_version
+            )
+            if context is None:
+                return None
+            character, item, equipped = context
+            payload = dict(item.payload or {})
+            options = payload.get(OPTIONS_KEY) or ()
+            if payload.get(CHOOSER_KEY) != str(character.id) or not 0 <= index < len(options):
+                raise EquipmentModificationRejected("PASSIVE_CLOSED")
+            old_configuration = await self._old_configuration(session, character, equipped)
+            payload["passive_id"] = options[index]
+            payload.pop(OPTIONS_KEY)
+            payload.pop(CHOOSER_KEY)
+            self._save_payload(item, payload)
+            await self._update_active_configuration(session, character, equipped, old_configuration)
+            return PASSIVE_BY_ID[options[index]].name
 
     async def dismantle_preview(self, actor: int, item_id: UUID) -> OperationPreview | None:
         async with self.sessions() as session:

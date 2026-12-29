@@ -50,6 +50,7 @@ from asterion.application.inventory_capacity import (
 )
 from asterion.application.knowledge_catalog import CREATURE_PRESENTATION
 from asterion.application.progression import consolidate_character_level, level_xp
+from asterion.application.recipe_items import grant_recipe_item
 from asterion.application.scene_fights import SceneFight
 from asterion.application.ttk_telemetry import (
     SOURCE_HUNT_MANUAL,
@@ -99,6 +100,7 @@ from asterion.domain.item_names import (
 )
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.npc_shop import REGION_MAX_LEVEL
+from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
 from asterion.domain.region_passage import (
     NEXT_REGION,
     PASSAGE_BRAZIER,
@@ -3421,6 +3423,19 @@ class RoadService:
                     s, c.id, f"activity:{context.game_activity_id}:equipment", "equipment", item
                 )
             components.append(("equipment", item["item_name"], 1, dict(item)))
+        if (
+            context.category == "boss"
+            and _draw_int(context.seed, "recipe.legendary.chance", 100)
+            < BOSS_LEGENDARY_RECIPE_CHANCE
+            and vigor_keep_drop(context.seed, "recipe", penalized)
+        ):
+            unlock_id = legendary_recipe_drop(
+                context.seed, self._travel_region(_location_label(context.local_id))
+            )
+            await grant_recipe_item(
+                s, c.id, unlock_id, f"activity:{context.game_activity_id}:recipe"
+            )
+            components.append(("unlock", unlock_id, 1, {"revealed": True}))
         if _draw_int(
             context.seed, "rune", 1000
         ) < rune_chance and vigor_keep_drop(context.seed, "rune", penalized):
@@ -8529,6 +8544,9 @@ class RoadService:
                     f"{html_escape(pluralize_item(consumable_name, int(row.quantity)))}</code>"
                     f" · Nv.{consumable_definition(row.item_id).required_level}"
                 )
+            elif row.kind == "unlock" and payload.get("revealed") and row.item_id in RECIPE_BY_ID:
+                recipe_name = html_escape(RECIPE_BY_ID[row.item_id].name)
+                reward_lines.append(f"📜 <code>1 Receita · {recipe_name}</code>")
             elif row.kind == "bestiary":
                 reward_lines.append("📖 <code>Códice Atualizado</code>")
             else:
@@ -8663,6 +8681,10 @@ def _explore_result(
 EXPLORATION_COMBAT_CROWNS = Decimal("0.10")
 
 
+# Itens v0.2.0 §7: Receita Lendária da Região nos Chefes de Região, em %.
+BOSS_LEGENDARY_RECIPE_CHANCE = 2
+
+
 def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
     """Catalisador (Elite) e Pó de Têmpera (Elite 40%, Incomum 5%): Caçada e Desbravar."""
     loot: list[tuple] = []
@@ -8682,6 +8704,8 @@ def _loot_line(kind: str, item_id: str | None, quantity: int, payload: dict) -> 
     if kind == "equipment":
         level = f" · Nv.{payload['item_level']}" if payload.get("item_level") else ""
         return f"🛡️ {html_escape(str(payload['item_name']))} · {payload['rarity']}{level}"
+    if kind == "unlock" and payload.get("revealed"):
+        return f"📜 Receita · {html_escape(RECIPE_BY_ID[item_id].name)}"
     if kind == "rune":
         name = rune_title(payload["family"], payload.get("grade"))
         return f"{rune_emoji(name)} {html_escape(name)} · {payload['rarity']}"

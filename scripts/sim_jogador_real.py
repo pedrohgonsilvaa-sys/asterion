@@ -9,6 +9,8 @@ Joga nos estilos "normal" e "bom" de ``sim_desbravar.py``, contra os inimigos re
 
 ``SIM_RUNAS`` (``Raro``, ``Épico``, ``Lendário``, ``Mítico``) poe em cada peca uma Runa e um
 Encantamento dessa raridade, no Grau da peca, alternando ATQ, HP e DEF. Vazio: nenhum.
+``SIM_PASSIVAS`` (``Lendário`` ou ``Mítico``) poe uma passiva dessa raridade em cada peca, sem mudar
+os atributos dela. ``SIM_ESTILO`` escolhe quais: ``vida`` (padrao), ``dano`` ou ``alquimia``.
 
 Uso: python scripts/sim_jogador_real.py LUTAS [--niveis 12,16,...] [--raridade Épico] [--grau 6]
 """
@@ -17,7 +19,7 @@ from __future__ import annotations
 
 import argparse
 import os
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from functools import cache
@@ -27,6 +29,7 @@ from uuid import NAMESPACE_URL, uuid5
 from sim_criaturas_morte import _snapshot
 from sim_desbravar import RACE, damage_arts, play, potions_for, region_of, road
 
+from asterion.domain import item_passives as ip
 from asterion.domain.arts import ACTIVE_ART_DEFINITIONS
 from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.equipment_modifications import (
@@ -88,6 +91,24 @@ def gear(cls: str, level: int, rarity: str, grade: int, jewels: int = 2, roll: i
 
 
 PARTS = os.environ.get("SIM_RUNAS", "")
+PASSIVES = os.environ.get("SIM_PASSIVAS", "")
+_ARMOR = (ip.MURALHA, ip.VIGOR_DA_CARNE, ip.COURO_GROSSO, ip.PASSO_LEVE, ip.GUARDA_ALTA)
+STYLES = {
+    "vida": {
+        ip.WEAPON: (ip.SEDE, ip.ALGOZ), ip.ARMOR: _ARMOR,
+        ip.ACCESSORY: (ip.PRIMEIRO_SANGUE,), ip.ARTIFACT: (ip.ULTIMO_SUSPIRO,),
+    },
+    "dano": {
+        ip.WEAPON: (ip.SANGRIA, ip.ALGOZ), ip.ARMOR: (ip.ESPINHOS, *_ARMOR),
+        ip.ACCESSORY: (ip.CARNICEIRO,), ip.ARTIFACT: (ip.ECO,),
+    },
+    # Passiva, mistura e oleo juntos: usar com SIM_MISTURAS=ataque ou vida.
+    "alquimia": {
+        ip.WEAPON: (ip.ALGOZ, ip.BRASA), ip.ARMOR: _ARMOR,
+        ip.ACCESSORY: (ip.MAO_DO_ALQUIMISTA,), ip.ARTIFACT: (ip.CALICE,),
+    },
+}
+STYLE = STYLES[os.environ.get("SIM_ESTILO", "vida")]
 RUNE_RARITY = {"Raro": "Rara", "Épico": "Épica", "Lendário": "Lendária", "Mítico": "Mítica"}
 
 
@@ -108,6 +129,18 @@ def with_parts(items, rarity: str):
         )
         spot = {"runes": (("A", rune), ("B", rune))} if item.item_slot == "2H" else {"rune": rune}
         out.append(replace(item, enchantment=enchantment, **spot))
+    return tuple(out)
+
+
+def with_passives(items, rarity: str):
+    """Uma passiva por peca, na ordem do estilo; os atributos continuam os da peca original."""
+    used: Counter = Counter()
+    out = []
+    for item in items:
+        kind = ip.passive_kind(item.item_slot, dict(item.core))
+        options = STYLE[kind]
+        out.append(replace(item, passive=options[used[kind] % len(options)], rarity=rarity))
+        used[kind] += 1
     return tuple(out)
 
 
@@ -132,8 +165,12 @@ def loadout(path: str, level: int, rarity: str | None = None, grade: int = 0, st
     if rarity is None:
         rarity, grade, lag, jewels = typical(level)
     items = gear(cls, level - lag, rarity, grade, jewels, roll)
+    if PARTS:
+        items = with_parts(items, PARTS)
+    if PASSIVES:
+        items = with_passives(items, PASSIVES)
     return EquipmentConfigurationSnapshot(
-        1, with_parts(items, PARTS) if PARTS else items, path if level >= 10 else None,
+        1, items, path if level >= 10 else None,
         talents(cls, level, style),
     )
 

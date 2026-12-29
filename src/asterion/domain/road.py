@@ -4502,6 +4502,7 @@ def create_player_versus_player_combat(
                 selected_path=equipment.selected_path,
                 talent_ids=talent_ids,
                 mission_effects=equipment.mission_effects,
+                passives=equipment.passives,
                 side=side,
                 takes_turn=member.active,
                 defeat_on_zero=False,
@@ -4759,6 +4760,7 @@ def create_creature_party_combat(
                 selected_path=member_equipment.selected_path,
                 talent_ids=tuple(talent_id for _, talent_id in member_equipment.talent_choices),
                 mission_effects=member_equipment.mission_effects,
+                passives=member_equipment.passives,
                 side="player",
                 takes_turn=member.active,
                 defeat_on_zero=False,
@@ -4770,6 +4772,7 @@ def create_creature_party_combat(
             selected_path=(equipment.selected_path if equipment is not None else None),
             talent_ids=talent_ids,
             mission_effects=equipment.mission_effects if equipment is not None else (),
+            passives=equipment.passives if equipment is not None else {},
         )
     ai_cycles: dict[str, tuple[str, ...]] = {}
     ai_positions: dict[str, int] = {}

@@ -8,6 +8,7 @@ from asterion.domain.professions import (
     CATALYST_I,
     FRAGMENT_I,
     IRON,
+    LEGENDARY_RECIPES_BY_REGION,
     MATERIAL_NAMES,
     PROFESSION_IDS,
     RECIPE_DEFINITIONS,
@@ -63,7 +64,9 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
         [
             recipe
             for recipe in RECIPE_DEFINITIONS
-            if recipe.unlock_id and recipe.recipe_id.startswith("recipe.tdo.")
+            if recipe.unlock_id
+            and recipe.recipe_id.startswith("recipe.tdo.")
+            and recipe.unlock_id not in LEGENDARY_RECIPES_BY_REGION["tdo"]
         ]
     ) == 3
     echo = next(

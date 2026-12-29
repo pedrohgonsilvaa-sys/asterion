@@ -8,10 +8,12 @@ gravado: a recarga sai das ações já registradas, que cada serviço busca na p
 from __future__ import annotations
 
 from collections.abc import Iterable
+from uuid import UUID
 
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.domain.arts import active_art_definition
 from asterion.domain.class_trials import class_player_actions
+from asterion.domain.item_passives import ECO
 
 
 def art_action(character, art_id: str):
@@ -44,6 +46,12 @@ async def blocked_turns(session, character) -> dict[str, int]:
         for entry in arts.to_data().get("active_arts", ())
         if isinstance(entry, dict) and entry.get("slot")
     }
+
+
+def echoed_actions(participant) -> list[UUID]:
+    """Passiva Eco: as ações que não gastaram a recarga."""
+    flags = (participant.combat_state or {}).get("passives", {})
+    return [UUID(action_id) for action_id in flags.get(ECO, ())]
 
 
 def remaining_turns(

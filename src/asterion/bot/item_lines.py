@@ -26,6 +26,7 @@ from asterion.domain.item_names import (
     material_emoji,
     rune_emoji,
 )
+from asterion.domain.item_passives import passive_line, passive_of
 from asterion.domain.regional_equipment import armor_class_of
 from asterion.domain.weapon_metadata import resolve_weapon_metadata, weapon_definition
 
@@ -185,6 +186,17 @@ def contribution_from_payload(
         return equipment_stat_contribution(snapshot)
     except Exception:  # noqa: BLE001 - registro ilegível só perde a linha de atributos
         return None
+
+
+def passive_text(
+    *, item_id: str, slot: str | None, rarity: str | None, payload: dict[str, Any] | None
+) -> str | None:
+    """``🌟 Sede: Você recupera...``; ``None`` se a peça não tem passiva."""
+    label, payload = rarity_name(rarity), payload or {}
+    if label is None:
+        return None
+    passive_id = passive_of(payload, item_instance_id=item_id, item_slot=slot or "", rarity=label)
+    return f"🌟 {escape(passive_line(passive_id, label))}" if passive_id else None
 
 
 def component_stat(attribute: str, potency: str) -> str:

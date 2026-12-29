@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy import select
@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.world_event_veu import RoundInputs
+from asterion.domain import item_passives as passives
 from asterion.domain import veu_combat as vc
 from asterion.domain.balance import veu_level_aid
 from asterion.domain.combat import (
@@ -35,6 +36,7 @@ from asterion.domain.combat import (
     DOT_DURATIONS,
     DOT_TICK_COEFFICIENTS,
     OIL_KEY,
+    PASSIVE_STATE_KEY,
     REGENERATION_STAT,
     DotState,
     Effect,
@@ -42,6 +44,8 @@ from asterion.domain.combat import (
     allowed_actions,
     coated_oil,
     consumable_effect_options,
+    flask_damage_power,
+    flask_heal_power,
     player_actions_for,
     pure_against,
     use_combat_consumable,
@@ -131,6 +135,8 @@ class EngineRoundSimulator:
                 Decimal(stats.stat("defense")),
             )
             ctx.unit.load_state(ctx.participant.combat_state or {})
+            ctx.unit.passives = dict(ctx.equipment.passives)
+            ctx.unit.passive_barrier(passives.MURALHA)
             self._apply_effects(combat.fighters[_ACTOR], ctx.unit)
             ctx.unit.defense = Decimal(combat.fighters[_ACTOR].stat("defense"))
             # Esquiva efetiva do motor (equipamento, Talentos e efeitos carregados). O lote só
@@ -157,6 +163,7 @@ class EngineRoundSimulator:
                     continue
                 results = self._consumable(ctx, action.target_ref or "", enemies, key)
                 if results:
+                    results += self._bond(ctx, contexts, results)
                     intents.append(
                         vc.PlayerIntent(
                             ctx.character.id,
@@ -175,6 +182,7 @@ class EngineRoundSimulator:
             art_name = definition.name if definition is not None else ""
             if action.action_type == "art" and mode in {"ally", "all_allies", "self"}:
                 results = self._support(ctx, action, art_id, mode, contexts, enemies, key)
+                results += self._bond(ctx, contexts, results)
                 intents.append(
                     vc.PlayerIntent(
                         ctx.character.id, "art", None, 0, tuple(results), label=art_name
@@ -188,11 +196,16 @@ class EngineRoundSimulator:
             if updated is not None:
                 oil = coated_oil(updated.fighters[_ACTOR])
                 ctx.unit.oil_kind, ctx.unit.oil_hits = oil or ("", 0)
+                ctx.unit.passive_flags |= self._strike_flags(updated)
             intent = self._attack_intent(
                 ctx, action.action_type, target, damage, solo, updated
             )
+            intent = replace(
+                intent, support=(*intent.support, *self._after_strike(ctx, intent, updated))
+            )
             if action.action_type == "art":
                 intent = replace(intent, label=art_name)
+                intent = self._echo(ctx, action, updated, intent)
             intents.append(intent)
         return RoundInputs(intents, players)
 
@@ -211,6 +224,92 @@ class EngineRoundSimulator:
         return vc.PlayerIntent(
             ctx.character.id, action_type, target, damage, critical=critical
         )
+
+    @staticmethod
+    def _strike_flags(updated) -> dict[str, bool]:
+        """Primeiro Sangue, Contragolpe e Revide depois do golpe, para a próxima rodada."""
+        flags = updated.fighters[_ACTOR].path_state.get(PASSIVE_STATE_KEY, {})
+        return {
+            passive_id: bool(flags.get(passive_id))
+            for passive_id in (passives.PRIMEIRO_SANGUE, passives.CONTRAGOLPE, passives.REVIDE)
+            if passive_id in updated.fighters[_ACTOR].passives
+        }
+
+    @staticmethod
+    def _after_strike(ctx, intent, updated) -> tuple[vc.SupportResult, ...]:
+        """Sede e Ímpeto, que saem do golpe já medido."""
+        who, unit = ctx.character.id, ctx.unit
+        results = []
+        if thirst := unit.passive(passives.SEDE):
+            heal = intent.damage * thirst * (1 + unit.passive(passives.VIGOR_DA_CARNE))
+            if (amount := int(heal.quantize(Decimal(1), ROUND_HALF_UP))) > 0:
+                results.append(
+                    vc.SupportResult(
+                        who, who, "passive", amount, credited=False, removed=passives.SEDE
+                    )
+                )
+        if updated is not None and intent.critical and (power := unit.passive(passives.IMPETO)):
+            effect = vc.PlayerEffect(
+                passives.IMPETO_EFFECT, "attack", power, passives.IMPETO_TURNS, "buff"
+            )
+            results.append(
+                vc.SupportResult(
+                    who, who, "passive", effects=(effect,), credited=False,
+                    removed=passives.IMPETO,
+                )
+            )
+        return tuple(results)
+
+    @staticmethod
+    def _echo(ctx, action, updated, intent):
+        """Eco: a Arte não entra em recarga (``battle_recharge`` pula a ação anotada)."""
+        if updated is None or not any(
+            event.action == f"passive:{passives.ECO}" for event in updated.mechanic_events
+        ):
+            return intent
+        ctx.unit.passive_flags[passives.ECO] = [
+            *ctx.unit.passive_flags.get(passives.ECO, ())[-9:], str(action.id)
+        ]
+        who = ctx.character.id
+        row = vc.SupportResult(who, who, "passive", credited=False, removed=passives.ECO)
+        return replace(intent, support=(*intent.support, row))
+
+    @staticmethod
+    def _bond(ctx, contexts, results) -> list[vc.SupportResult]:
+        """Vínculo: cura extra para o aliado de menor fração de vida."""
+        value = ctx.unit.passive(passives.VINCULO)
+        healed = sum(result.amount for result in results if result.kind == "heal")
+        hurt = [
+            (c.unit.hp / c.unit.max_hp, str(c.character.id), c)
+            for c in contexts.values()
+            if c is not ctx and c.unit is not None and 0 < c.unit.hp < c.unit.max_hp
+        ]
+        if not value or healed <= 0 or not hurt:
+            return []
+        ally = min(hurt, key=lambda row: row[:2])[2]
+        amount = healed * value * (1 + ally.unit.passive(passives.VIGOR_DA_CARNE))
+        return [
+            vc.SupportResult(
+                ctx.character.id, ally.character.id, "passive",
+                int(amount.quantize(Decimal(1), ROUND_HALF_UP)), credited=False,
+                removed=passives.VINCULO,
+            )
+        ]
+
+    @staticmethod
+    def _load_passives(fighter, unit: vc.PlayerUnit) -> None:
+        """A instância mede uma ação só: a Muralha e o Vínculo ficam com o lote."""
+        fighter.path_state[PASSIVE_STATE_KEY] = dict(unit.passive_flags)
+        fighter.barrier_layers = [
+            layer
+            for layer in fighter.barrier_layers
+            if layer.source_label != f"passive.{passives.MURALHA}"
+        ]
+        fighter.passives = {
+            passive_id: value
+            for passive_id, value in fighter.passives.items()
+            if passive_id not in {passives.MURALHA, passives.VINCULO}
+        }
 
     @staticmethod
     def _status_damage(target, before, updated) -> int:
@@ -232,20 +331,29 @@ class EngineRoundSimulator:
             ),
             None,
         )
+        power = flask_damage_power(updated, player)
+        applied: list[tuple[str, int, Decimal]] = []
         if used is not None and used.family is ConsumableFamily.BOMB:
-            kind, stacks = used.dot_kind, BOMB_STACKS
+            applied.append((used.dot_kind, BOMB_STACKS, power))
         elif oil is not None and coated_oil(player) != oil:
-            kind, stacks = oil[0], 1
-        else:
-            return 0
-        tick = dot_damage(
-            [player.stat("attack")] * stacks,
-            DOT_TICK_COEFFICIENTS.get(kind, DOT_DEFAULT_TICK_COEFFICIENT),
-            updated.fighters[target].stat("defense"),
-            player.level,
-            penetration=player.stat("per"),
+            applied.append((oil[0], 1, power))
+        # Sangria, Peçonha e Brasa: o acúmulo da passiva segue a mesma conta.
+        applied.extend(
+            (event.dot_kind, 1, Decimal(1))
+            for event in updated.mechanic_events[len(before.mechanic_events) :]
+            if event.dot_kind and event.action.startswith("passive:")
         )
-        return tick * DOT_DURATIONS[kind]
+        return sum(
+            dot_damage(
+                [player.stat("attack") * strength] * stacks,
+                DOT_TICK_COEFFICIENTS.get(kind, DOT_DEFAULT_TICK_COEFFICIENT),
+                updated.fighters[target].stat("defense"),
+                player.level,
+                penetration=player.stat("per"),
+            )
+            * DOT_DURATIONS[kind]
+            for kind, stacks, strength in applied
+        )
 
     def _thrown(self, ctx, action, enemies, key: str) -> vc.PlayerIntent | None:
         """Frasco jogado no inimigo (menos o Dissipador): conta como a ação do jogador."""
@@ -360,6 +468,7 @@ class EngineRoundSimulator:
         if ctx.unit is not None:
             fighter.hp = ctx.unit.hp
             self._apply_effects(fighter, ctx.unit)
+            self._load_passives(fighter, ctx.unit)
             if ctx.unit.oil_hits > 0:
                 fighter.path_state[OIL_KEY] = {
                     "kind": ctx.unit.oil_kind,
@@ -475,6 +584,7 @@ class EngineRoundSimulator:
                 )
             )
         healed = int(event.healed)
+        cup = flask_heal_power(updated, updated.fighters[_ACTOR])
         for part in item.effects:
             if part.family not in {
                 ConsumableFamily.WAR, ConsumableFamily.FURY, ConsumableFamily.DEW
@@ -482,7 +592,11 @@ class EngineRoundSimulator:
                 continue
             carried = tuple(
                 vc.PlayerEffect(
-                    effect.id, effect.stat, effect.magnitude, effect.remaining, effect.kind
+                    effect.id,
+                    effect.stat,
+                    effect.magnitude * (cup if effect.stat == REGENERATION_STAT else 1),
+                    effect.remaining,
+                    effect.kind,
                 )
                 for effect in updated.fighters[_ACTOR].effects
                 if effect.id.startswith("consumable.")
@@ -493,7 +607,12 @@ class EngineRoundSimulator:
             )
             if part.family is ConsumableFamily.DEW:
                 # O primeiro gole cura já nesta rodada; o teto fica com ``resolve_batch``.
-                healed += int(ctx.unit.max_hp * part.regeneration_fraction)
+                healed += int(
+                    ctx.unit.max_hp
+                    * part.regeneration_fraction
+                    * cup
+                    * (1 + ctx.unit.passive(passives.VIGOR_DA_CARNE))
+                )
         if healed > 0:
             results.append(vc.SupportResult(who, who, "heal", healed, credited=False))
         if event.barrier_value > 0:
@@ -609,6 +728,7 @@ class EngineRoundSimulator:
             for fighter_key, member in keys.items():
                 combat.fighters[fighter_key].hp = member.unit.hp
                 self._apply_effects(combat.fighters[fighter_key], member.unit)
+                self._load_passives(combat.fighters[fighter_key], member.unit)
             actor_key = "p1"
             target_key = "p2" if mode == "ally" else None
             # Com atributos inteiros a iniciativa empata e o aliado podia abrir o turno,
