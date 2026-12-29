@@ -106,7 +106,13 @@ def _screen(
 ) -> Screen:
     if sum(len(row) for row in rows) > MAX_BUTTONS:
         raise ValueError("contract screen exceeds the button limit")
-    return Screen(text, _image(region), InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    return Screen(
+        text,
+        f"menu.contratos.{region}",
+        InlineKeyboardMarkup(inline_keyboard=rows),
+        "HTML",
+        fallback_image_key=_image(region),
+    )
 
 
 def _ref(view: ContractView) -> str:

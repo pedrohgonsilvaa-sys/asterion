@@ -5,7 +5,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from asterion.infrastructure.db.models import Guild, GuildMember
+from asterion.infrastructure.db.models import Character, Guild, GuildMember
 
 
 async def guild_tag_of(session, character_id: UUID) -> str | None:
@@ -26,6 +26,17 @@ async def guild_tags_of(session, character_ids: Iterable[UUID]) -> dict[UUID, st
         select(GuildMember.character_id, Guild.tag)
         .join(Guild, Guild.id == GuildMember.guild_id)
         .where(GuildMember.character_id.in_(ids), Guild.status == "active")
+    )
+    return dict(rows.all())
+
+
+async def character_classes_of(session, character_ids: Iterable[UUID]) -> dict[UUID, str]:
+    """Classe de vários personagens, de uma vez só (emoji da linha de ranking)."""
+    ids = list(character_ids)
+    if not ids:
+        return {}
+    rows = await session.execute(
+        select(Character.id, Character.character_class).where(Character.id.in_(ids))
     )
     return dict(rows.all())
 

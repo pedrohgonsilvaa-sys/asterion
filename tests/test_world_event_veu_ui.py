@@ -276,11 +276,11 @@ def test_final_screens_use_victory_and_failure_texts():
         victory=True,
         reward={"crowns": 1200, "xp": 300, "items": []},
         eligible=True,
-        rankings=(RankingLine("offensive", 1, "Bruno", 1150, "LUA"),),
+        rankings=(RankingLine("offensive", 1, "Bruno", 1150, "LUA", "vigia"),),
     )
     screen = ui.render_panel(won)
     assert "O Véu permanece. Por enquanto." in screen.text and "1.200 Coroas" in screen.text
-    assert "🥇 <b>[LUA] Bruno</b> · <code>1.150</code>" in screen.text
+    assert "🥇🏹 <b>[LUA] Bruno</b> · <code>1.150</code>" in screen.text
     empty = ui.render_panel(PanelView("final", victory=True, reward={}, eligible=False))
     assert lore.NO_REWARD_TEXT in empty.text and "Recompensas" not in empty.text
     lost = ui.render_panel(PanelView("final", victory=False))

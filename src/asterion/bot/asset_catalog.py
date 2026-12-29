@@ -39,7 +39,7 @@ from asterion.domain.visuals import VISUALS, visual_art_key
 
 # Creation step -> file stem in assets/creation.
 _CREATION = {
-    "intro": "cc.asterion",
+    "intro": "tela_inicio_asterion",
     "name": "cc.nome",
     "gender": "cc.genero",
     "race": "cc.raca",
@@ -84,6 +84,22 @@ _ALIASES = {"brazier_estrada": "tdo.brazier.estrada"}
 
 # Main-menu button art in assets/menu: image key of the screen it opens -> file stem.
 _MENU_ART = {
+    # Um mural por Região (R1..R6), com o NPC que entrega os contratos.
+    **{
+        f"menu.contratos.R{number}": f"menu_contratos_{slug}"
+        for number, slug in enumerate(
+            ("ocaso", "vales", "nareth", "varzeas", "altos", "confins"), start=1
+        )
+    },
+    "menu.oficios": "menu_oficios",
+    "menu.aventura": "menu_aventura",
+    "menu.batalha_guildas": "menu_batalha_guildas",
+    "menu.juramento": "menu_juramento",
+    "menu.grupo": "menu_grupo",
+    "menu.pvp": "menu_pvp",
+    "menu.cronica": "menu_cronica",
+    "menu.armazem": "menu_armazem",
+    "menu.eventos_mundiais": "menu_eventos_mundiais",
     "menu.eventos": "menu_eventos",
     "menu.masmorras": "menu_masmorras",
     "menu.despertar": "menu_despertar_dos_flagelos",
@@ -361,13 +377,52 @@ _STORY_NEW_ART: dict[tuple[int, str], tuple[str, str]] = {
 }
 
 
+# Tela com arte própria ainda sem arquivo: usa a imagem que a tela já usava.
+PREVIOUS_IMAGE_KEY = {
+    "menu.oficios": "menu.loja_pessoal",
+    "menu.aventura": "adventure",
+    "menu.batalha_guildas": "links",
+    "menu.juramento": "links",
+    "menu.grupo": "links",
+    "menu.pvp": "pvp",
+    "menu.cronica": "menu",
+    "menu.armazem": "warehouse",
+    "menu.eventos_mundiais": "world_events",
+}
+
+
+def story_screen_file(act: int, screen: str) -> str:
+    """Nome (sem versão) da arte opcional de uma tela da História: ``a1_t2_3a``."""
+    return f"a{act}_t{screen.lower().replace('.', '_')}"
+
+
+def _own_story_art(base: Path, act: int, screen: str) -> str | None:
+    """Arte própria da tela: na pasta do ato ou, no epílogo, na de outra Região."""
+    stem = story_screen_file(act, screen)
+    for folder in (_STORY_FOLDERS.get(act), *_STORY_FOLDERS.values()):
+        if folder and (ref := _pattern(base, f"missions/{folder}", stem)):
+            return ref
+    return None
+
+
 def story_art_key(act: int, screen: str) -> str | None:
     """Chave da imagem de uma tela que ainda pode ganhar arte própria."""
-    return f"story:{act}:{screen}" if (act, screen) in _STORY_NEW_ART else None
+    if (act, screen) in _STORY_NEW_ART:
+        return f"story:{act}:{screen}"
+    return f"story:{act}:{screen}" if _own_story_art(assets_root(), act, screen) else None
 
 
 def _story_art(base: Path, images: dict[str, str], act: int, name: str, fallback: str):
     stem = name.rsplit(".", 1)[0]
+    if stem.endswith(".v01"):
+        # Arte compartilhada: sorteia entre as versões (.v01, .v02...).
+        for folder in (*(f"missions/{f}" for f in _STORY_FOLDERS.values()),
+                       *sorted(f"npcs/{d.name}" for d in (base / "npcs").glob("*"))):
+            one = stem.removesuffix(".v01")
+            if ref := _pattern(base, folder, one):
+                many = len(list((base / folder).glob(f"{one}.v[0-9][0-9].*"))) > 1
+                if many:
+                    return ref
     for extension in _IMAGE_EXTENSIONS:
         for kind in ("missions", "npcs"):
             found = sorted((base / kind).glob(f"*/{stem}.{extension}"))
@@ -1018,8 +1073,15 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
                 if (base / "missions" / found / name).is_file():
                     images[f"story:{name}"] = f"file:missions/{found}/{name}"
                     break
+    for act in _STORY_FOLDERS:
+        # Arte opcional de qualquer tela (ex.: o resultado de cada escolha).
+        for screen_id in story.screens(act):
+            if ref := _own_story_art(base, act, screen_id):
+                images[f"story:{act}:{screen_id}"] = ref
     for (act, screen_id), (name, fallback) in _STORY_NEW_ART.items():
-        if ref := _story_art(base, images, act, name, fallback):
+        # Arte própria da tela (a5_t3_5a) vale mais que a arte compartilhada pelo grupo.
+        own = _own_story_art(base, act, screen_id)
+        if ref := own or _story_art(base, images, act, name, fallback):
             images[story_art_key(act, screen_id)] = ref
     for region in ENCOUNTER_REGIONS:
         # assets/encontros/<regiao>_<tipo>_<numero>.v01.jpg

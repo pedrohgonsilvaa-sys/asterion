@@ -204,6 +204,7 @@ def _screen(view: EncounterView, text: str, *rows) -> Screen:
         keyboard(*rows),
         "HTML",
         fallback_image_key=location_key(view.location),
+        media_seed=view.seed,
     )
 
 
