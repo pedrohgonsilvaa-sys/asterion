@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from asterion.application.road import BRAZIER_DETAILS
@@ -143,3 +144,30 @@ def test_main_menu_button_art_links_each_screen_key():
         ref = images.get(key)
         assert ref, key
         assert ref.startswith("file:menu/") and stem in ref, (key, ref)
+
+
+def test_every_encounter_scene_has_its_own_art():
+    import pytest
+    from PIL import Image
+
+    from asterion.bot.asset_catalog import encounter_key
+    from asterion.bot.media import assets_root
+
+    folder = assets_root() / "encontros"
+    if not folder.is_dir():
+        pytest.skip("assets/ not present")
+    prompts = Path(__file__).parents[1] / "docs/specs/encontros/PROMPTS_MIDJOURNEY_V9.md"
+    scenes = re.findall(r"Arquivo: `(\w+)\.v01\.jpg`", prompts.read_text(encoding="utf-8"))
+    assert len(set(scenes)) == 36
+    images = build_asset_images(())
+    used = set()
+    for scene in scenes:
+        region, kind, number = scene.split("_")
+        ref = images[encounter_key(f"{region}.{kind}.{number}")]
+        assert ref == f"file:encontros/{scene}.v*.jpg"
+        used |= set(folder.glob(f"{scene}.v[0-9][0-9].jpg"))
+    assert used == set(folder.iterdir())
+    for path in used:
+        with Image.open(path) as art:
+            art.load()
+            assert (art.size, art.mode) == ((1232, 928), "RGB"), path.name
