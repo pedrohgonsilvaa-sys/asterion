@@ -58,10 +58,11 @@ async def _finish(sessions, road, *, win=True):
             for key, fighter in state.fighters.items():
                 if (key == "player") != win:
                     fighter.hp = Decimal(1)
+                elif not win:
+                    # Um golpe forte não pode matar o inimigo antes da derrota.
+                    fighter.max_hp = fighter.hp = Decimal(100_000)
             record.snapshot = encode(state)
-        # Para perder, só defende: um golpe poderia matar o inimigo antes da derrota.
-        action = "attack" if win else "defend"
-        view = await road.action(ACTOR, view.activity_id, view.combat.version, action)
+        view = await road.action(ACTOR, view.activity_id, view.combat.version, "attack")
         if view is not None and view.kind != "combat":
             return view
     raise AssertionError("a luta não terminou")
