@@ -3,6 +3,8 @@
 Rodar na raiz do projeto: ``python scripts/gerar_prompts_artes.py``.
 """
 
+# ruff: noqa: E501  (textos de prompt ficam em uma linha)
+
 REGIONS = {
     "tdo": (
         "Terras do Ocaso",
