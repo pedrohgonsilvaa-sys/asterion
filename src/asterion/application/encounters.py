@@ -76,6 +76,7 @@ class EncounterView:
     goods: tuple[tuple[str, str, int], ...] = ()  # mercador: o que a compra à vista entrega
     crowns: int = 0
     level: int | None = None  # do personagem, para o Nível exigido pela mercadoria
+    seed: str = ""  # desta cena sorteada: fixa a versão da arte
 
 
 def _result(open_: dict) -> dict:
@@ -93,6 +94,7 @@ def _view(character: Character, row: EncounterProgress, location: str) -> Encoun
             location,
             open_["choice"],
             SceneFight("encounter", open_["seed"]),
+            seed=open_["seed"],
         )
     return EncounterView(
         open_["id"],
@@ -103,6 +105,7 @@ def _view(character: Character, row: EncounterProgress, location: str) -> Encoun
         goods=_goods(open_),
         crowns=character.crowns,
         level=character.level,
+        seed=open_["seed"],
     )
 
 
@@ -287,7 +290,8 @@ class EncounterService:
                 return _view(character, row, location)
             row.open = None
             return EncounterView(
-                open_["id"], open_["truth"], row.state_version, location, index, gains=gains
+                open_["id"], open_["truth"], row.state_version, location, index, gains=gains,
+                seed=open_["seed"],
             )
 
     async def fight(self, actor: int, version: int) -> SceneFight:
