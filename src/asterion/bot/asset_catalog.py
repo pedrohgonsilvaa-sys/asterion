@@ -80,6 +80,22 @@ _ALIASES = {"brazier_estrada": "tdo.brazier.estrada"}
 
 # Main-menu button art in assets/menu: image key of the screen it opens -> file stem.
 _MENU_ART = {
+    # Um mural por Região (R1..R6), com o NPC que entrega os contratos.
+    **{
+        f"menu.contratos.R{number}": f"menu_contratos_{slug}"
+        for number, slug in enumerate(
+            ("ocaso", "vales", "nareth", "varzeas", "altos", "confins"), start=1
+        )
+    },
+    "menu.oficios": "menu_oficios",
+    "menu.aventura": "menu_aventura",
+    "menu.batalha_guildas": "menu_batalha_guildas",
+    "menu.juramento": "menu_juramento",
+    "menu.grupo": "menu_grupo",
+    "menu.pvp": "menu_pvp",
+    "menu.cronica": "menu_cronica",
+    "menu.armazem": "menu_armazem",
+    "menu.eventos_mundiais": "menu_eventos_mundiais",
     "menu.eventos": "menu_eventos",
     "menu.masmorras": "menu_masmorras",
     "menu.despertar": "menu_despertar_dos_flagelos",
@@ -329,9 +345,34 @@ _STORY_NEW_ART: dict[tuple[int, str], tuple[str, str]] = {
 }
 
 
+# Tela com arte própria ainda sem arquivo: usa a imagem que a tela já usava.
+PREVIOUS_IMAGE_KEY = {
+    "menu.oficios": "menu.loja_pessoal",
+    "menu.aventura": "adventure",
+    "menu.batalha_guildas": "links",
+    "menu.juramento": "links",
+    "menu.grupo": "links",
+    "menu.pvp": "pvp",
+    "menu.cronica": "menu",
+    "menu.armazem": "warehouse",
+    "menu.eventos_mundiais": "world_events",
+}
+
+
+def story_screen_file(act: int, screen: str) -> str:
+    """Nome (sem versão) da arte opcional de uma tela da História: ``a1_t2_3a``."""
+    return f"a{act}_t{screen.lower().replace('.', '_')}"
+
+
 def story_art_key(act: int, screen: str) -> str | None:
     """Chave da imagem de uma tela que ainda pode ganhar arte própria."""
-    return f"story:{act}:{screen}" if (act, screen) in _STORY_NEW_ART else None
+    if (act, screen) in _STORY_NEW_ART:
+        return f"story:{act}:{screen}"
+    folder = _STORY_FOLDERS.get(act)
+    own = folder and _pattern(
+        assets_root(), f"missions/{folder}", story_screen_file(act, screen)
+    )
+    return f"story:{act}:{screen}" if own else None
 
 
 def _story_art(base: Path, images: dict[str, str], act: int, name: str, fallback: str):
@@ -963,8 +1004,17 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
             name = screen["image"]
             if name and (base / "missions" / folder / name).is_file():
                 images[f"story:{name}"] = f"file:missions/{folder}/{name}"
+    for act, folder in _STORY_FOLDERS.items():
+        # Arte opcional de qualquer tela (ex.: o resultado de cada escolha).
+        for screen_id in story.screens(act):
+            stem = story_screen_file(act, screen_id)
+            if ref := _pattern(base, f"missions/{folder}", stem):
+                images[f"story:{act}:{screen_id}"] = ref
     for (act, screen_id), (name, fallback) in _STORY_NEW_ART.items():
-        if ref := _story_art(base, images, act, name, fallback):
+        # Arte própria da tela (a5_t3_5a) vale mais que a arte compartilhada pelo grupo.
+        own = _pattern(base, f"missions/{_STORY_FOLDERS[act]}",
+                       story_screen_file(act, screen_id))
+        if ref := own or _story_art(base, images, act, name, fallback):
             images[story_art_key(act, screen_id)] = ref
     for key, stem in _MENU_ART.items():
         ref = _pattern(base, "menu", stem)

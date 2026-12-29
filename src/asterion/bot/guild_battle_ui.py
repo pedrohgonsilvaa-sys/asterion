@@ -56,7 +56,7 @@ from asterion.domain.guild_battle import (
 )
 from asterion.domain.pvp_flavor import pvp_flavor
 
-_IMAGE = "links"
+_IMAGE = "menu.batalha_guildas"
 # ``Screen.timer`` contexts: the open fight, and its sub-screens (target, Render).
 LIVE_TIMER = "guild_battle"
 PICK_TIMER = "guild_battle_pick"

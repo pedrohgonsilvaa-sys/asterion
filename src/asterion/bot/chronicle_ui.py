@@ -49,7 +49,7 @@ from asterion.domain.chronicle import (
 from asterion.domain.engagement import Bundle
 from asterion.domain.world_events import ENTRY_WINDOW, EVENT_TIMEZONE
 
-_IMAGE = "menu"
+_IMAGE = "menu.cronica"
 
 _ERRORS = {
     "no_character": "Crie um personagem para acompanhar a Crônica.",

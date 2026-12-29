@@ -20,7 +20,11 @@ from asterion.application.prologue import PrologueService
 from asterion.application.road import RoadService
 from asterion.application.tdo_explore import TdoExploreService
 from asterion.application.world import WorldService
-from asterion.bot.asset_catalog import character_key, npc_key_from_text
+from asterion.bot.asset_catalog import (
+    PREVIOUS_IMAGE_KEY,
+    character_key,
+    npc_key_from_text,
+)
 from asterion.bot.class_trial_ui import render_class_trial_view
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import CreationCallback, Screen, render
@@ -268,6 +272,7 @@ async def _screen_media(screen: Screen, images: dict[str, str], chat: Chat):
     image = (
         (npc and images.get(npc))
         or images.get(screen.image_key)
+        or images.get(PREVIOUS_IMAGE_KEY.get(screen.image_key, ""))
         or (screen.fallback_image_key and images.get(screen.fallback_image_key))
     )
     framed: Path | None = None

@@ -42,7 +42,7 @@ from asterion.domain.oaths import (
     PROVACOES_PER_CYCLE,
 )
 
-_IMAGE = "links"
+_IMAGE = "menu.juramento"
 _WEEKDAYS = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 _TIERS = ("", "I", "II", "III", "IV")
 _TIER_EMOJI = ("⚪", "🥉", "🥈", "🥇", "👑")

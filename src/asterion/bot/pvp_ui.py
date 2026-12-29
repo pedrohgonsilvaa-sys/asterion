@@ -47,7 +47,7 @@ from asterion.domain.combat import (
 from asterion.domain.conquest_shop import ARENA, shop_open
 
 ROOM_PROMPT_REF = "pvp:room"
-_IMAGE = "pvp"
+_IMAGE = "menu.pvp"
 _OUTCOME = {"win": ("🏆", "Vitória"), "loss": ("💀", "Derrota"), "draw": ("⚖️", "Empate")}
 _ERRORS = {
     "no_character": "Crie um personagem antes de entrar no PvP.",

@@ -41,7 +41,7 @@ STORE_TEXT = (
 )
 # Armazém aberto pelo Mercado fica sem a skin; aberto pelo Personagem, com a skin
 # (decisão do autor 2026-11-28).
-MARKET_IMAGE = "warehouse"
+MARKET_IMAGE = "menu.armazem"
 UNAVAILABLE_REASON = {"EQUIPPED": "Equipado"}
 SOURCE_TITLE = {
     "equipment": "Equipamentos disponíveis para guardar",

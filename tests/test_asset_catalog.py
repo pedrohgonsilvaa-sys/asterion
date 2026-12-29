@@ -134,6 +134,37 @@ async def test_character_screens_use_the_players_own_art(tmp_path):
         creation_handlers.set_character_art_lookup(None)
 
 
+# Telas já ligadas cuja arte o autor ainda vai gerar (docs/PROMPTS_ARTES_MIDJOURNEY.md).
+_PENDING_MENU_ART = {
+    f"menu.{name}"
+    for name in (
+        "oficios aventura batalha_guildas juramento grupo pvp cronica armazem "
+        "eventos_mundiais contratos.R1 contratos.R2 contratos.R3 contratos.R4 contratos.R5 "
+        "contratos.R6"
+    ).split()
+}
+
+
+def test_optional_art_is_linked_when_the_file_exists(tmp_path, monkeypatch):
+    from asterion.bot.asset_catalog import build_asset_images, story_art_key
+
+    monkeypatch.setenv("ASTERION_ASSETS_DIR", str(tmp_path))
+    assert story_art_key(1, "2.3A") is None
+    for name in ("missions/terras do ocaso/a1_t2_3a.v01.jpg", "menu/menu_pvp.v01.jpg",
+                 "missions/terras do ocaso/a1_t1_4a.v01.jpg",
+                 "missions/varzeas carmesins/a4_t1_3a.v01.jpg"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(b"x")
+
+    images = build_asset_images((), tmp_path)
+
+    assert story_art_key(1, "2.3A") == "story:1:2.3A"
+    assert images["story:1:2.3A"] == "file:missions/terras do ocaso/a1_t2_3a.v*.jpg"
+    assert images["menu.pvp"] == "file:menu/menu_pvp.v*.jpg"
+    # Tela que já tem arte compartilhada pelo grupo também aceita a própria.
+    assert images["story:4:1.3A"] == "file:missions/varzeas carmesins/a4_t1_3a.v*.jpg"
+
+
 def test_main_menu_button_art_links_each_screen_key():
     """Arte dos botões em assets/menu liga cada chave de tela ao seu arquivo otimizado."""
     from asterion.bot.asset_catalog import _MENU_ART, build_asset_images
@@ -141,5 +172,7 @@ def test_main_menu_button_art_links_each_screen_key():
     images = build_asset_images(())
     for key, stem in _MENU_ART.items():
         ref = images.get(key)
+        if ref is None and key in _PENDING_MENU_ART:
+            continue
         assert ref, key
         assert ref.startswith("file:menu/") and stem in ref, (key, ref)

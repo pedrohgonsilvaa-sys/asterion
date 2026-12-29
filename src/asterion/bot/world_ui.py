@@ -59,7 +59,7 @@ def render_campaign(location: str | None = None) -> Screen:
         ],
         [InlineKeyboardButton(text="← Menu", callback_data="menu:back")],
     ]
-    return Screen(text, "adventure", InlineKeyboardMarkup(inline_keyboard=keyboard))
+    return Screen(text, "menu.aventura", InlineKeyboardMarkup(inline_keyboard=keyboard))
 
 
 ADVENTURE_ENTRY = "adv:hub"
