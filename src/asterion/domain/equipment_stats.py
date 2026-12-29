@@ -22,7 +22,7 @@ from asterion.domain.equipment_modifications import (
     rune_potency_for,
     second_rune_attribute,
 )
-from asterion.domain.item_passives import active_passives, passive_of
+from asterion.domain.item_passives import active_passives, passive_of, set_of
 from asterion.domain.mission_effects import active_mission_effects, mission_effect_of
 from asterion.domain.regional_equipment import (
     ARMOR_CLASS_BONUS,
@@ -173,6 +173,7 @@ class EquippedItemSnapshot:
     armor_class: str | None = None
     mission_effect: str | None = None
     passive: str | None = None
+    set_key: str | None = None
 
     def to_data(self) -> dict[str, Any]:
         data = {
@@ -199,6 +200,8 @@ class EquippedItemSnapshot:
             data["special_effect_id"] = self.mission_effect
         if self.passive is not None:
             data["passive_id"] = self.passive
+        if self.set_key is not None:
+            data["set_key"] = self.set_key
         return data
 
 
@@ -390,6 +393,7 @@ def item_snapshot_from_persisted(
         passive=passive_of(
             payload, item_instance_id=item_instance_id, item_slot=item_slot, rarity=rarity
         ),
+        set_key=payload.get("set_key") or set_of(payload.get("template_id")),
     )
 
 
@@ -478,6 +482,7 @@ def equipment_configuration_from_data(data: Mapping[str, Any]) -> EquipmentConfi
             "armor_class": raw.get("armor_class"),
             "special_effect_id": raw.get("special_effect_id"),
             "passive_id": raw.get("passive_id"),
+            "set_key": raw.get("set_key"),
         }
         items.append(
             item_snapshot_from_persisted(

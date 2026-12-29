@@ -152,7 +152,58 @@ PASSIVES: tuple[Passive, ...] = (
             "{v}% do HP máximo por 2 turnos.",
             _jewel("0.05", "0.08", "0.12")),
 )
-PASSIVE_BY_ID = {passive.id: passive for passive in PASSIVES}
+# Sets especiais (§5): bônus por 2 e 4 peças. Entram junto das passivas na ficha da luta, então
+# usam os mesmos caminhos: metade entre jogadores, Histórico, Flagelo e Ruptura.
+SET = "conjunto"
+SET_ESTANDARTE_2, SET_ESTANDARTE_4 = "conjunto_estandarte_2", "conjunto_estandarte_4"
+SET_VIGILIA_2, SET_VIGILIA_4 = "conjunto_vigilia_2", "conjunto_vigilia_4"
+SET_VEU_2, SET_VEU_4 = "conjunto_veu_2", "conjunto_veu_4"
+SET_NAMES = {
+    "estandarte": "Conjunto do Estandarte",
+    "vigilia": "Conjunto da Vigília",
+    "veu": "Conjunto do Véu",
+}
+
+
+def _set(passive_id: str, set_key: str, text: str, value: str, pvp: bool = True) -> Passive:
+    return Passive(passive_id, SET_NAMES[set_key], SET, text, {SET: D(value)}, works_in_pvp=pvp)
+
+
+SET_BONUSES: dict[str, tuple[tuple[int, Passive], ...]] = {
+    "estandarte": (
+        (2, _set(SET_ESTANDARTE_2, "estandarte", "+5% de cura e Barreira recebidas", "0.05")),
+        (4, _set(SET_ESTANDARTE_4, "estandarte",
+                 "o grupo começa a luta com Barreira de 6% do HP por 2 turnos", "0.06")),
+    ),
+    "vigilia": (
+        (2, _set(SET_VIGILIA_2, "vigilia",
+                 "10% de chance de aplicar Sangramento por golpe", "0.10")),
+        (4, _set(SET_VIGILIA_4, "vigilia",
+                 "depois de esquivar ou bloquear, o próximo golpe causa +15%", "0.15")),
+    ),
+    "veu": (
+        (2, _set(SET_VEU_2, "veu", "+5% de dano em alvo com efeito negativo", "0.05")),
+        (4, _set(SET_VEU_4, "veu",
+                 "ignora o primeiro efeito negativo da luta (não vale contra jogadores)", "1",
+                 pvp=False)),
+    ),
+}
+DOT_OF[SET_VIGILIA_2] = "bleed"
+PASSIVE_BY_ID = {
+    passive.id: passive
+    for passive in (*PASSIVES, *(bonus for rows in SET_BONUSES.values() for _, bonus in rows))
+}
+
+
+def set_of(template_id: str | None) -> str | None:
+    """O set especial da peça: ``equipment.<set>.…``."""
+    parts = str(template_id or "").split(".")
+    return parts[1] if len(parts) > 2 and parts[1] in SET_BONUSES else None
+
+
+def set_line(set_key: str) -> str:
+    bonuses = " · ".join(f"{pieces} peças: {bonus.text}" for pieces, bonus in SET_BONUSES[set_key])
+    return f"{SET_NAMES[set_key]} · {bonuses}"
 PASSIVES_BY_KIND = {
     kind: tuple(passive.id for passive in PASSIVES if passive.kind == kind)
     for kind in (WEAPON, ARMOR, ACCESSORY, ARTIFACT)
@@ -224,11 +275,18 @@ def passive_line(passive_id: str, rarity: str) -> str:
 
 
 def active_passives(items: Iterable[Any]) -> dict[str, Decimal]:
-    """As passivas das peças equipadas. A mesma em duas peças não soma: vale a maior."""
+    """Passivas das peças equipadas e bônus de set. A mesma em duas peças não soma."""
     result: dict[str, Decimal] = {}
+    pieces: dict[str, int] = {}
     for item in items:
+        if item.set_key is not None:
+            pieces[item.set_key] = pieces.get(item.set_key, 0) + 1  # 2H conta 1
         if item.passive is None:
             continue
         value = PASSIVE_BY_ID[item.passive].values[item.rarity]
         result[item.passive] = max(value, result.get(item.passive, value))
+    for set_key, count in pieces.items():
+        for needed, bonus in SET_BONUSES[set_key]:
+            if count >= needed:
+                result[bonus.id] = bonus.values[SET]
     return dict(sorted(result.items()))

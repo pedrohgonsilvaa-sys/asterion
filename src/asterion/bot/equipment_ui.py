@@ -245,6 +245,8 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
         parts.append(f"🌟 {escape(item.special_line)}")
     if item.passive_line:
         parts.append(f"🌟 {escape(item.passive_line)}")
+    if item.set_line:
+        parts.append(f"🧩 {escape(item.set_line)}")
     for rune in item.runes:
         family = str(rune.get("family") or "")
         attributes = rune_attributes(family, rune.get("grade"))

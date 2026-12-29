@@ -113,7 +113,7 @@ def test_mission_item_has_no_second_passive():
 def test_same_passive_twice_does_not_add_up():
     class Item:
         def __init__(self, rarity):
-            self.passive, self.rarity = ip.ALGOZ, rarity
+            self.passive, self.rarity, self.set_key = ip.ALGOZ, rarity, None
 
     assert ip.active_passives([Item("Lendário"), Item("Mítico")]) == {ip.ALGOZ: D("0.09")}
 

@@ -59,6 +59,8 @@ def passive_line(passive_id: str, who: str, amount, *, target: str = "") -> str:
         return f"💚 {target} recuperou <b>{amount} HP</b> pelo {passive.name} de {who}."
     if passive_id == passives.ECO:
         return f"🔁 {who} não gastou a recarga da Arte por {passive.name}."
+    if passive_id == passives.SET_VEU_4:
+        return f"🌫️ {who} ignorou um efeito negativo pelo {passive.name}."
     if passive_id == passives.ESPINHOS:
         return f"🌵 {target} sofreu <b>{amount}</b> pelos {passive.name} de {who}."
     if passive_id == passives.ULTIMO_SUSPIRO:

@@ -1205,6 +1205,40 @@ HEALING_POTION_BY_REGION = MappingProxyType(
 # Starting kit (SOURCE_AUTHORITY.md, 2026-12-01): granted once at creation, same for all Classes.
 STARTING_CONSUMABLES = MappingProxyType({"consumable.heal": 3})
 
+# Itens v0.2.0 §7. Chances em %. Óleo e arremessável são todos Raros; a mistura do Chefe é Rara
+# em 14% das vitórias e Épica em 6% (divisão escolhida na etapa 5).
+ELITE_FLASK_CHANCE = 10
+BOSS_MIXTURE_CHANCE = 20
+BOSS_EPIC_MIXTURE_CHANCE = 6
+_MIXTURE_FAMILIES = {
+    "Raro": (ConsumableFamily.BLOOD_STONE, ConsumableFamily.DEW),
+    "Épico": (ConsumableFamily.WAR, ConsumableFamily.PURITY),
+}
+
+
+def _region_drop(grade: int, families, draw: int) -> str:
+    options = [
+        item.id for item in CONSUMABLE_CATALOG.values()
+        if item.grade == grade and item.family in families
+    ]
+    return options[draw % len(options)]
+
+
+def elite_flask_drop(grade: int, chance: int, pick: int) -> str | None:
+    """Óleo ou arremessável da Região. ``chance`` em [0, 100); ``pick`` escolhe qual."""
+    if chance >= ELITE_FLASK_CHANCE:
+        return None
+    return _region_drop(grade, (ConsumableFamily.OIL, ConsumableFamily.BOMB), pick)
+
+
+def boss_mixture_drop(grade: int, chance: int, pick: int) -> str | None:
+    """Mistura Rara ou Épica da Região, com o mesmo par de sorteios."""
+    if chance >= BOSS_MIXTURE_CHANCE:
+        return None
+    rarity = "Épico" if chance < BOSS_EPIC_MIXTURE_CHANCE else "Raro"
+    return _region_drop(grade, _MIXTURE_FAMILIES[rarity], pick)
+
+
 def definition(item_id: str) -> ConsumableDefinition | None:
     return CONSUMABLE_CATALOG.get(item_id)
 
