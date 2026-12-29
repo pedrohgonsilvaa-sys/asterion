@@ -13,6 +13,7 @@ from asterion.application.cosmetic_catalog import (
     COSMETICS,
     COSMETICS_BY_ID,
 )
+from asterion.application.guild_honor import sync_cosmetics
 from asterion.application.mission_feats import reconcile_mission_feats
 from asterion.infrastructure.db.models import (
     Character,
@@ -71,6 +72,7 @@ class CosmeticService:
                 return None
             # Quem já tinha terminado as missões recebe aqui o que faltava.
             await reconcile_mission_feats(session, character)
+            await sync_cosmetics(session, character.id)
             return await self._view(session, character)
 
     async def select(
@@ -86,6 +88,7 @@ class CosmeticService:
             character = await self._character(session, actor, lock=True)
             if character is None:
                 return None
+            await sync_cosmetics(session, character.id)
             await self._drop_invalid_selections(session, character)
             owned = await session.scalar(
                 select(CharacterCosmetic.cosmetic_id).where(

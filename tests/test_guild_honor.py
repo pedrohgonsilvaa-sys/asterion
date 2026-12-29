@@ -1,4 +1,4 @@
-"""Honra da Guilda, etapa 1: níveis, limites semanais, ranking e telas."""
+"""Honra da Guilda: níveis, limites semanais, ranking, telas e benefícios."""
 
 from __future__ import annotations
 
@@ -6,11 +6,20 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from asterion.application.cosmetics import CosmeticService
 from asterion.application.guild_honor import grant_to_guild, grant_to_members, honor_total
 from asterion.application.ranking import RankingService
 from asterion.bot.guilds_ui import render_honor
-from asterion.domain.guild_honor import HonorSource, dungeon_counts, level_for, next_threshold
-from tests.test_guilds import _character_id, _seed, _service
+from asterion.domain.guild_honor import (
+    GUILD_HONOR_COSMETICS,
+    HonorSource,
+    dungeon_counts,
+    dungeon_crown_percent,
+    level_for,
+    next_threshold,
+    rename_cost,
+)
+from tests.test_guilds import _character_id, _invite_in, _seed, _service
 
 NOW = datetime(2026, 12, 30, 15, 0, tzinfo=UTC)  # quarta
 NEXT_WEEK = NOW + timedelta(days=7)
@@ -74,3 +83,36 @@ async def test_guild_weekly_cap_and_no_guild(database):
             session, [member, outsider], HonorSource.FLAGELO, "boss", 20, NOW
         )
     assert {key: value.amount for key, value in found.items()} == {member: 5}
+
+
+def test_level_benefits():
+    assert (rename_cost(4499, 500), rename_cost(4500, 500)) == (500, 250)
+    assert (dungeon_crown_percent(6299), dungeon_crown_percent(6300)) == (0, 2)
+
+
+@pytest.mark.asyncio
+async def test_cosmetics_follow_guild_level_and_membership(database):
+    a = await _seed(database)
+    service = _service(database)
+    guild = await service.create_guild(a["Alpha"], "Vigilia", "VGL", now=NOW)
+    await _invite_in(service, a["Alpha"], a["Bravo"], "Bravo", now=NOW)
+    cosmetics = CosmeticService(database[1], service.server_id)
+    ids = [cosmetic_id for cosmetic_id, *_ in GUILD_HONOR_COSMETICS]
+
+    async def owned():
+        view = await cosmetics.view(a["Bravo"])
+        found = {
+            item.cosmetic_id
+            for category in view.categories
+            for item in (*category.items, category.selected)
+            if item
+        }
+        return [cosmetic_id for cosmetic_id in ids if cosmetic_id in found]
+
+    assert await owned() == []
+    async with database[1].begin() as session:
+        await grant_to_guild(session, guild.guild_id, HonorSource.OATH, "seed", 3000, NOW)
+    assert await owned() == ids[:2]
+    await cosmetics.select(a["Bravo"], ids[0], None)
+    await service.leave(a["Bravo"], now=NOW)
+    assert await owned() == []
