@@ -16,13 +16,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application import scene_fights
+from asterion.application.armor_proficiency import owned_armor_classes
+from asterion.application.equipment import equipment_instance_payload
+from asterion.application.item_escrow import return_to_owner
+from asterion.application.mission_feats import reconcile_mission_feats
 from asterion.application.progression import consolidate_character_level
 from asterion.application.scene_fights import SceneFight
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
+from asterion.application.weapon_proficiency import owned_families
 from asterion.domain import side_missions as side
 from asterion.domain import story
 from asterion.domain.region_hubs import REGION_HUBS
 from asterion.domain.side_missions import SideError, SideState
+from asterion.domain.story_rewards import side_reward_item
 from asterion.infrastructure.db.models import (
     Character,
     GameActivity,
@@ -55,6 +61,8 @@ class SideView:
     options: tuple[tuple[int, str], ...] = ()  # (índice, rótulo), já embaralhadas
     fight: SceneFight | None = None  # o Continuar da resposta abre esta luta
     rewards: tuple[int, int] | None = None
+    item: tuple[str, str] | None = None  # (raridade, nome) da peça paga
+    potion: str | None = None  # nome da Poção de Cura paga
 
 
 @dataclass(frozen=True, slots=True)
@@ -275,11 +283,55 @@ class SideMissionService:
                 session.add(
                     RewardComponent(reward_event_id=event.id, kind=kind, quantity=quantity)
                 )
+            item, potion = await self._give_extra(session, character, mission, event.id)
             character.xp += xp
             character.crowns += crowns
             row = _store(session, character.id, row, following)
+            await reconcile_mission_feats(session, character)
             await consolidate_character_level(session, character)
-            return SideView(mission, "paid", row.state_version, "5", rewards=(xp, crowns))
+            return SideView(
+                mission,
+                "paid",
+                row.state_version,
+                "5",
+                rewards=(xp, crowns),
+                item=item,
+                potion=potion,
+            )
+
+    @staticmethod
+    async def _give_extra(session, character: Character, mission: str, event_id):
+        """A 3ª dá 1 Raro vinculado; as outras, 1 Poção de Cura da Região (autor, 2026-12-28)."""
+        source = f"side:{mission}"
+        if side.order(mission) == 3:
+            item_id, payload = equipment_instance_payload(
+                side_reward_item(
+                    f"{source}:{character.id}",
+                    side.region_number(mission),
+                    side.region_key(mission),
+                    character.character_class,
+                    await owned_families(session, character.id),
+                    await owned_armor_classes(session, character.id),
+                )
+            )
+            kind, snapshot = "equipment", {
+                "id": str(item_id),
+                "source_key": source,
+                **{key: payload[key] for key in ("item_name", "rarity", "slot", "item_level")},
+                "bound": True,
+                "payload": payload,
+            }
+            shown = (payload["rarity"], payload["item_name"]), None
+        else:
+            potion = side.potion(mission)
+            kind, payload = "consumable", {"consumable_id": potion.id}
+            snapshot = payload
+            shown = None, potion.name
+        await return_to_owner(session, character, kind, snapshot, 1, source)
+        session.add(
+            RewardComponent(reward_event_id=event_id, kind=kind, quantity=1, payload=payload)
+        )
+        return shown
 
     async def _scene_state(self, session, actor: int, mission: str, version: int):
         character, rows = await self._locked(session, actor)

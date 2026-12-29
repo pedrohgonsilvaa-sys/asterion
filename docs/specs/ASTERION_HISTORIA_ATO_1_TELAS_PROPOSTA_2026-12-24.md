@@ -793,17 +793,7 @@ _Ela sopra a tinta e espera secar. Depois fecha o livro, se levanta e destranca 
 
 _Três coisas esperam sobre a mesa, embrulhadas em pano grosso e amarradas com barbante. Uma fez a madeira ranger quando Alda a pousou; outra caberia no seu bolso. O pano cheira a óleo e a baú fechado. Só uma vai com você, e as outras voltam para a prateleira._
 
-🟣 **{arma}**\
-🗡️ **ATQ** · `+{valor}`\
-💥 **Crítico** · `+{valor}%`
-
-🟣 **{armadura}**\
-❤️ **HP** · `+{valor}`\
-🛡️ **DEF** · `+{valor}`
-
-🟣 **{acessório}**\
-💨 **AGI** · `+{valor}`\
-🎯 **Precisão** · `+{valor}%`
+— Abra os três, sem pressa. Só não escolha pelo brilho, que a estrada não repara nisso.
 
 [ ⚔️ {arma} ]\
 [ 🛡️ {armadura} ]\
