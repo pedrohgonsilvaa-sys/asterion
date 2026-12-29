@@ -145,7 +145,7 @@ def render_group_pick(friends, recents) -> Screen:
             ]
         )
     rows.extend(back_home("group:root"))
-    return Screen("\n".join(lines), "links", _keyboard(rows), "HTML")
+    return Screen("\n".join(lines), "menu.grupo", _keyboard(rows), "HTML")
 
 
 def render_group(group: GroupView | None, friend_ids: Collection | None = None) -> Screen:
@@ -155,7 +155,9 @@ def render_group(group: GroupView | None, friend_ids: Collection | None = None) 
     # Grupo só se forma com 2 ou mais pessoas: quem está sozinho ainda não tem grupo.
     if group is None or len(group.members) < 2:
         return Screen(
-            "\n".join(lines), "links", _keyboard([invite_row, *back_home("links:root")]), "HTML"
+            "\n".join(lines),
+            "menu.grupo",
+            _keyboard([invite_row, *back_home("links:root")]), "HTML"
         )
 
     lines.extend(["", f"👥 <b>Membros</b> · {mono(f'{len(group.members)}/4')}"])
@@ -187,7 +189,7 @@ def render_group(group: GroupView | None, friend_ids: Collection | None = None) 
             )
         rows.append(row)
     rows.extend([invite_row, *back_home("links:root")])
-    return Screen("\n".join(lines), "links", _keyboard(rows), "HTML")
+    return Screen("\n".join(lines), "menu.grupo", _keyboard(rows), "HTML")
 
 
 # ------------------------------------------------- chamada do Líder para uma atividade
@@ -210,7 +212,8 @@ def _call_image(proposal: ActivityProposalView) -> str:
 
         location = proposal.context_payload.get("location")
         return region_image_key(region_key_of(str(location)) if location else None)
-    return "menu" if proposal.activity_type.startswith("chronicle") else "links"
+    chronicle = proposal.activity_type.startswith("chronicle")
+    return "menu.cronica" if chronicle else "menu.grupo"
 
 
 def call_place(proposal: ActivityProposalView) -> str:
@@ -271,7 +274,7 @@ def render_call_empty(message: str, solo_callback: str | None, notes: Iterable[s
         lines.extend(["", *notes])
     rows = [[button("👤 Continuar Sozinho", solo_callback)]] if solo_callback else []
     rows.append(home())
-    return Screen("\n".join(lines), "links", _keyboard(rows), "HTML")
+    return Screen("\n".join(lines), "menu.grupo", _keyboard(rows), "HTML")
 
 
 # --------------------------------------------------------------------------- convites
@@ -307,14 +310,14 @@ def render_invites(invites: tuple[IncomingInviteView, ...]) -> Screen:
             ]
         )
     rows.extend(back_home("group:root"))
-    return Screen("\n".join(lines), "links", _keyboard(rows), "HTML")
+    return Screen("\n".join(lines), "menu.grupo", _keyboard(rows), "HTML")
 
 
 def render_expired_group_action() -> Screen:
     return Screen(
         "⏳ <b>Ação Expirada</b>\n\n<i>O grupo mudou desde que esta tela abriu. "
         "Volte ao grupo para continuar.</i>",
-        "links",
+        "menu.grupo",
         _keyboard(back_home("group:root")),
         "HTML",
     )

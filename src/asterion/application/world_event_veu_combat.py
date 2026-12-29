@@ -146,6 +146,13 @@ class EngineRoundSimulator:
             ctx.unit.level = combat.fighters[_ACTOR].level
             ctx.unit.aid = self._level_aid(ctx.unit.level)
         players = {cid: ctx.unit for cid, ctx in contexts.items() if ctx.unit is not None}
+        # Estandarte 4 peças: protege todos da rodada; dois donos não somam.
+        if banner := max(
+            (unit.passive(passives.SET_ESTANDARTE_4) for unit in players.values()),
+            default=Decimal(0),
+        ):
+            for unit in players.values():
+                unit.passive_barrier(passives.SET_ESTANDARTE_4, banner)
         intents: list[vc.PlayerIntent] = []
         for ctx in contexts.values():
             action = by_action.get(ctx.character.id)
@@ -231,7 +238,12 @@ class EngineRoundSimulator:
         flags = updated.fighters[_ACTOR].path_state.get(PASSIVE_STATE_KEY, {})
         return {
             passive_id: bool(flags.get(passive_id))
-            for passive_id in (passives.PRIMEIRO_SANGUE, passives.CONTRAGOLPE, passives.REVIDE)
+            for passive_id in (
+                passives.PRIMEIRO_SANGUE,
+                passives.CONTRAGOLPE,
+                passives.REVIDE,
+                passives.SET_VIGILIA_4,
+            )
             if passive_id in updated.fighters[_ACTOR].passives
         }
 
@@ -241,7 +253,7 @@ class EngineRoundSimulator:
         who, unit = ctx.character.id, ctx.unit
         results = []
         if thirst := unit.passive(passives.SEDE):
-            heal = intent.damage * thirst * (1 + unit.passive(passives.VIGOR_DA_CARNE))
+            heal = intent.damage * thirst * unit.heal_received()
             if (amount := int(heal.quantize(Decimal(1), ROUND_HALF_UP))) > 0:
                 results.append(
                     vc.SupportResult(
@@ -287,7 +299,7 @@ class EngineRoundSimulator:
         if not value or healed <= 0 or not hurt:
             return []
         ally = min(hurt, key=lambda row: row[:2])[2]
-        amount = healed * value * (1 + ally.unit.passive(passives.VIGOR_DA_CARNE))
+        amount = healed * value * ally.unit.heal_received()
         return [
             vc.SupportResult(
                 ctx.character.id, ally.character.id, "passive",
@@ -298,17 +310,24 @@ class EngineRoundSimulator:
 
     @staticmethod
     def _load_passives(fighter, unit: vc.PlayerUnit) -> None:
-        """A instância mede uma ação só: a Muralha e o Vínculo ficam com o lote."""
+        """A instância mede uma ação só: Barreiras de início, Véu e Vínculo ficam com o lote."""
         fighter.path_state[PASSIVE_STATE_KEY] = dict(unit.passive_flags)
         fighter.barrier_layers = [
             layer
             for layer in fighter.barrier_layers
-            if layer.source_label != f"passive.{passives.MURALHA}"
+            if layer.source_label
+            not in {f"passive.{passives.MURALHA}", f"passive.{passives.SET_ESTANDARTE_4}"}
         ]
         fighter.passives = {
             passive_id: value
             for passive_id, value in fighter.passives.items()
-            if passive_id not in {passives.MURALHA, passives.VINCULO}
+            if passive_id
+            not in {
+                passives.MURALHA,
+                passives.VINCULO,
+                passives.SET_ESTANDARTE_4,
+                passives.SET_VEU_4,
+            }
         }
 
     @staticmethod
@@ -611,7 +630,7 @@ class EngineRoundSimulator:
                     ctx.unit.max_hp
                     * part.regeneration_fraction
                     * cup
-                    * (1 + ctx.unit.passive(passives.VIGOR_DA_CARNE))
+                    * ctx.unit.heal_received()
                 )
         if healed > 0:
             results.append(vc.SupportResult(who, who, "heal", healed, credited=False))

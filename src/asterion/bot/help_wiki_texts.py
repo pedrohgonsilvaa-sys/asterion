@@ -443,6 +443,10 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Armas e armaduras Lendárias e Míticas têm 1 passiva; Acessórios e Artefatos, a "
              "partir do Épico. A mesma passiva em duas peças não soma, e contra jogadores ela "
              "vale metade. O item de Missão Principal já tem o próprio efeito."),
+            ("🧩 Sets Especiais",
+             "Peças do Estandarte (Guilda), da Vigília (Arena) e do Véu (Ruptura) dão bônus "
+             "com 2 e com 4 peças. Arma de duas mãos conta 1. Contra jogadores valem metade, "
+             "e o de 4 peças do Véu não vale lá."),
             ("🌟 Elevar Raridade",
              "Na Forja, uma peça Rara vira Épica, e uma Épica vira Lendária. Pede o Ofício "
              "que fabrica a peça (Nv. 12 e 22), os materiais de fabricar e Núcleos de "

@@ -153,6 +153,7 @@ from asterion.domain.confins_contradictions_dungeon import (
     create_confins_contradicoes_combat,
 )
 from asterion.domain.confins_regent import REGENT_ID, REGENT_LAIR_PHASE_II
+from asterion.domain.consumables import HEALING_POTION_BY_REGION, boss_mixture_drop
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.dungeons import (
     BASIC_MATERIALS,
@@ -175,7 +176,7 @@ from asterion.domain.dungeons import (
 from asterion.domain.equipment_stats import (
     equipment_configuration_from_data,
 )
-from asterion.domain.item_names import rune_names_by_family
+from asterion.domain.item_names import consumable_emoji, rune_names_by_family
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.leveling import boss_milestone_xp
 from asterion.domain.nareth_dungeons import (
@@ -216,6 +217,7 @@ from asterion.domain.nareth_dungeons import (
     nareth_dungeon_enemy_rewards,
 )
 from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
+from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.domain.road import (
     CONFINS_ESTRADAS_AUSENTES,
@@ -3444,6 +3446,35 @@ class DungeonService:
                         session, character.id, CONFINS_CONTRADICOES_BOSS
                     )
             session.add_all(components)
+            # Chefe: 20% de mistura Rara ou Épica da Região (itens v0.2.0 §7).
+            mixture_id = boss_mixture_drop(
+                consumable_definition(
+                    HEALING_POTION_BY_REGION[
+                        REGION_NAMES[REGION_KEY_BY_DISPLAY[family.region_display]]
+                    ]
+                ).grade,
+                stable_draw(member_seed, "flask.chance", 100),
+                stable_draw(member_seed, "flask.pick", 1000),
+            )
+            if mixture_id and not vigor_keep_drop(member_seed, "flask", penalized):
+                mixture_id = None
+            if mixture_id:
+                payload = {"consumable_id": mixture_id}
+                if await self.road._deliver_consumable_to_inventory(
+                    session, character, mixture_id, 1
+                ):
+                    await self.road._pending(
+                        session, character.id, f"{source}:flask", "consumable", payload
+                    )
+                session.add(
+                    RewardComponent(
+                        reward_event_id=event.id,
+                        kind="consumable",
+                        item_id=mixture_id,
+                        quantity=1,
+                        payload=payload,
+                    )
+                )
             reward_lines_by_character[str(character.id)] = self._reward_lines(
                 total_xp,
                 crown_reward,
@@ -3452,6 +3483,7 @@ class DungeonService:
                 rune_payload,
                 RECIPE_BY_ID[recipe_unlock].name if recipe_revealed else None,
                 family=family,
+                mixture=consumable_definition(mixture_id).name if mixture_id else None,
             )
             await consolidate_character_level(session, character)
             from asterion.application.nareth_feats import reconcile_nareth_feats
@@ -3498,7 +3530,7 @@ class DungeonService:
         }
 
     def _reward_lines(
-        self, xp, crowns, materials, equipment, rune, recipe, *, family=None
+        self, xp, crowns, materials, equipment, rune, recipe, *, family=None, mixture=None
     ) -> tuple[str, ...]:
         family = family or DUNGEON_FAMILIES[CRYPT_FAMILY_ID]
         lines = [f"✨ XP · {xp:,}".replace(",", "."), f"🪙 Coroas · {crowns:,}".replace(",", ".")]
@@ -3552,6 +3584,8 @@ class DungeonService:
             lines.append(f"🔷 Runa · {rune['family']} · {rune['rarity']} · Grau {rune['grade']}")
         if recipe:
             lines.append(f"📜 Receita · {recipe} · Revelada")
+        if mixture:
+            lines.append(f"{consumable_emoji(mixture)} {mixture} · 1")
         return tuple(lines)
 
     async def _deliver_equipment(self, session, character_id, source_key, payload):

@@ -254,12 +254,19 @@ class PlayerUnit:
     def passive(self, passive_id: str) -> Decimal:
         return self.passives.get(passive_id, D(0))
 
-    def passive_barrier(self, passive_id: str) -> int:
-        """Muralha, Último Suspiro e Véu Partido: uma vez por luta. Devolve a Barreira ganha."""
-        value = self.passive(passive_id)
+    def heal_received(self) -> Decimal:
+        """Vigor da Carne e Estandarte 2 peças."""
+        return (1 + self.passive(passives.VIGOR_DA_CARNE)) * (
+            1 + self.passive(passives.SET_ESTANDARTE_2)
+        )
+
+    def passive_barrier(self, passive_id: str, value: Decimal | None = None) -> int:
+        """Muralha, Último Suspiro, Véu Partido e Estandarte: uma vez por luta cada."""
+        value = self.passive(passive_id) if value is None else value
         if not value or self.passive_flags.get(passive_id):
             return 0
         self.passive_flags[passive_id] = True
+        value *= 1 + self.passive(passives.SET_ESTANDARTE_2)
         granted = int((self.max_hp * value).to_integral_value(ROUND_CEILING))
         if self.barrier <= 0:
             self.barrier_source = None
@@ -757,8 +764,9 @@ def resolve_batch(
                     )
                     if dodged:
                         player.evasion_streak += 1
-                        if player.passive(passives.CONTRAGOLPE):
-                            player.passive_flags[passives.CONTRAGOLPE] = True
+                        for passive_id in (passives.CONTRAGOLPE, passives.SET_VIGILIA_4):
+                            if player.passive(passive_id):
+                                player.passive_flags[passive_id] = True
                         outcome.dodged_by_character[target_id] = (
                             outcome.dodged_by_character.get(target_id, 0) + 1
                         )
@@ -895,7 +903,7 @@ def resolve_batch(
         if start_hp[character_id] <= 0 or not fraction:
             continue
         room = player.max_hp - max(unclamped[character_id], D(0))
-        fraction *= 1 + player.passive(passives.VIGOR_DA_CARNE)
+        fraction *= player.heal_received()
         healed = max(D(0), min(D(int(player.max_hp * fraction)), room))
         unclamped[character_id] += healed
         if healed > 0:
@@ -1024,6 +1032,20 @@ def resolve_batch(
             player.ward_remaining -= 1
             if player.ward_remaining == 0:
                 player.ward_charges = 0
+        if (
+            player.hp > 0
+            and player.passive(passives.SET_VEU_4)
+            and not player.passive_flags.get(passives.SET_VEU_4)
+        ):
+            # Véu 4 peças: só o primeiro efeito negativo da luta.
+            debuffs = [e for e in incoming_effects if resguardo_eligible(engine_effect(e))]
+            if incoming_dots or debuffs:
+                player.passive_flags[passives.SET_VEU_4] = True
+                if incoming_dots:
+                    incoming_dots = incoming_dots[1:]
+                else:
+                    incoming_effects.remove(debuffs[0])
+                outcome.history.append(_passive_row(player, passives.SET_VEU_4, 0))
         for _target, kind, stacks, snapshot, source in incoming_dots:
             if player.hp > 0:
                 _apply_player_dot(player, kind, stacks, snapshot, source)

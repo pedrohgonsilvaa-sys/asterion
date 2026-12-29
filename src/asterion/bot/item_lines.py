@@ -26,7 +26,12 @@ from asterion.domain.item_names import (
     material_emoji,
     rune_emoji,
 )
-from asterion.domain.item_passives import passive_line, passive_of
+from asterion.domain.item_passives import (
+    passive_line,
+    passive_of,
+    set_description,
+    set_of,
+)
 from asterion.domain.regional_equipment import armor_class_of
 from asterion.domain.weapon_metadata import resolve_weapon_metadata, weapon_definition
 
@@ -188,15 +193,22 @@ def contribution_from_payload(
         return None
 
 
+def set_block(set_key: str) -> str:
+    return f"🧩 {escape(set_description(set_key))}"
+
+
 def passive_text(
     *, item_id: str, slot: str | None, rarity: str | None, payload: dict[str, Any] | None
 ) -> str | None:
-    """``🌟 Sede: Você recupera...``; ``None`` se a peça não tem passiva."""
+    """A passiva e o set da peça; ``None`` se ela não tem nenhum."""
     label, payload = rarity_name(rarity), payload or {}
     if label is None:
         return None
     passive_id = passive_of(payload, item_instance_id=item_id, item_slot=slot or "", rarity=label)
-    return f"🌟 {escape(passive_line(passive_id, label))}" if passive_id else None
+    lines = [f"🌟 {escape(passive_line(passive_id, label))}"] if passive_id else []
+    if set_key := set_of(payload.get("template_id")):
+        lines.append(set_block(set_key))
+    return "\n".join(lines) or None
 
 
 def component_stat(attribute: str, potency: str) -> str:

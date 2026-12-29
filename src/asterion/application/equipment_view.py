@@ -89,6 +89,7 @@ class EquipmentItemView:
     passive_line: str | None = None
     # Mestria: as passivas que o dono ainda pode escolher (só quem fabricou a peça).
     passive_options: tuple[str, ...] = ()
+    set_key: str | None = None
 
     @property
     def equipped(self) -> bool:
@@ -419,6 +420,7 @@ class EquipmentViewService:
                 payload["crafted_by"] if isinstance(payload.get("crafted_by"), str) else None
             ),
             passive_line=(passive_line(snapshot.passive, rarity) if snapshot.passive else None),
+            set_key=snapshot.set_key,
             passive_options=(
                 tuple(payload[OPTIONS_KEY])
                 if payload.get(OPTIONS_KEY)
