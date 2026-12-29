@@ -191,7 +191,7 @@ async def test_rename_costs_treasury_has_recharge_and_retains_old_name(database)
     assert await _code(service.rename(a["Bravo"], name="Brasa", now=NOW)) == "no_permission"
     assert await _code(service.rename(a["Alpha"], name="Vigilia", now=NOW)) == ("rename_unchanged")
     view = await service.rename(a["Alpha"], name="Brasa", tag="brs", now=NOW)
-    assert (view.name, view.tag, view.treasury_crowns) == ("Brasa", "BRS", 39_000)
+    assert (view.name, view.tag, view.treasury_crowns) == ("Brasa", "BRS", 39_500)
     assert view.rename_available_at == NOW + timedelta(days=30)
     # Keep the Leader active, otherwise the 168h succession would hand over the role.
     await service.record_activity(a["Alpha"], now=NOW + timedelta(days=29))

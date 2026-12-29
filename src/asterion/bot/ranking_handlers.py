@@ -10,6 +10,7 @@ from asterion.application.ranking import RankingService
 from asterion.bot.creation_handlers import present
 from asterion.bot.ranking_ui import (
     render_class_picker,
+    render_dungeon_board,
     render_elo_board,
     render_empty_category,
     render_guild_board,
@@ -63,7 +64,11 @@ def ranking_router(
         elif kind == "g":
             page = _page(parts[1] if len(parts) > 1 else None)
             await show(query, render_guild_board(await service.guild_board(actor, page=page)))
-        elif kind in ("m", "f"):
+        elif kind == "m":
+            page = _page(parts[1] if len(parts) > 1 else None)
+            view = await service.dungeon_board(actor, page=page)
+            await show(query, render_dungeon_board(view))
+        elif kind == "f":
             await show(query, render_empty_category(kind))
         elif kind == "e":
             try:
