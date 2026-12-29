@@ -119,9 +119,10 @@ def _track(points=400, premium=False, claimed=(), claimable=()):
 def test_trail_screen_and_claim_result():
     view = _track(claimable=(("free", 2), ("free", 4)))
     screen = render_trail(view)
-    assert "⭐ <b>Pontos</b> · <code>400/4.000</code>\n🚩 <b>Marco</b>" in screen.text
-    assert "🔴 <b>Trilha Premium</b> · <code>Inativo</code>" in screen.text
-    assert "🖼️ <b>Marco 8</b>\n🔵 <code>Moldura do Marco Gasto</code>" in screen.text
+    assert "<code>400/4.000</code>\n🟦" + "⬜️" * 9 in screen.text
+    assert "Repetíveis</b>" not in screen.text
+    assert "🔴 <b>Trilha da Crônica</b> · <code>Inativo</code>" in screen.text
+    assert "🖼️ <b>Marco 8</b>\n🔵 <code>Marco Gasto</code>" in screen.text
     assert "👘 <b>Marco 40</b>\n🔴 <code>Manto da Última Leitura</code>" in screen.text
     assert _buttons(screen) == [
         "cr:trail:claim", "cr:trail:free:0", "cr:trail:premium:0", "pay:t:chronicle_pass",
@@ -135,7 +136,7 @@ def test_trail_screen_and_claim_result():
     assert "🪙 <code>250 Coroas</code>" in claimed.text
     assert "🎖️ <code>Contador de Pulsos</code>" in claimed.text
     active = render_trail(_track(premium=True))
-    assert "🟢 <b>Trilha Premium</b> · <code>Ativo</code>" in active.text
+    assert "🟢 <b>Trilha da Crônica</b> · <code>Ativo</code>" in active.text
     assert "pay:t:chronicle_pass" not in _buttons(active)
 
 

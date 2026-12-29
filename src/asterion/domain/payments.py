@@ -25,7 +25,7 @@ class Product:
 
 PRODUCTS: dict[str, Product] = {
     PATRON: Product(PATRON, "p", "Patrono de Asterion"),
-    CHRONICLE_PASS: Product(CHRONICLE_PASS, "c", "Trilha Premium"),
+    CHRONICLE_PASS: Product(CHRONICLE_PASS, "c", "Trilha da Crônica"),
 }
 _PRODUCT_BY_CODE = {product.code: product for product in PRODUCTS.values()}
 
