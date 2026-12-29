@@ -91,7 +91,7 @@ async def test_0071_converts_characters_items_and_crowns_once(database):
 
     # CA26 e CA27: descer e subir de novo não converte outra vez.
     async with engine.begin() as connection:
-        await connection.run_sync(_run_alembic, "downgrade", "-1")
+        await connection.run_sync(_run_alembic, "downgrade", "20261204_0070")
         await connection.run_sync(_run_alembic, "upgrade", "head")
         second = await _state(connection, actor)
     assert (second.hp, second.max_hp, second.xp, second.crowns) == (
