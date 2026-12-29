@@ -39,6 +39,7 @@ from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.combat_names import combat_display_name
 from asterion.application.conquest_shop import earn_guild_contribution
 from asterion.application.guild_battle_locks import character_roster_locked
+from asterion.application.guild_honor import honor_total, weekly_honor
 from asterion.application.guild_upkeep import (
     ACTIVE_PROJECT_STATES,
     audit,
@@ -159,6 +160,7 @@ class GuildView:
     symbol: str = DEFAULT_GUILD_SYMBOL
     leader_name: str | None = None
     viewer_crowns: int = 0
+    honor: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,6 +176,15 @@ class PublicGuildView:
     accepts_applications: bool
     symbol: str = DEFAULT_GUILD_SYMBOL
     leader_name: str | None = None
+    honor: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class GuildHonorView:
+    guild_id: UUID
+    total: int
+    guild_week: int
+    member_week: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -339,6 +350,19 @@ class GuildService:
                 return None
             return await self._public_view_with_leader(
                 session, guild, await self._member_count(session, guild.id)
+            )
+
+    async def honor(self, actor: int, *, now: datetime | None = None) -> GuildHonorView | None:
+        now = _utcnow(now)
+        guild = await self.my_guild(actor, now=now)
+        if guild is None:
+            return None
+        async with self.sessions() as session:
+            return GuildHonorView(
+                guild.guild_id,
+                guild.honor,
+                await weekly_honor(session, now, guild_id=guild.guild_id),
+                await weekly_honor(session, now, character_id=guild.viewer_character_id),
             )
 
     async def search(self, query: str) -> tuple[PublicGuildView, ...]:
@@ -1820,6 +1844,7 @@ class GuildService:
             viewer_crowns=next(
                 (character.crowns for member, character in rows if character.id == viewer_id), 0
             ),
+            honor=await honor_total(session, guild.id),
         )
 
     async def _leader_name(self, session: AsyncSession, guild_id: UUID) -> str | None:
@@ -1835,7 +1860,11 @@ class GuildService:
         self, session: AsyncSession, guild: Guild, member_count: int
     ) -> PublicGuildView:
         view = self._public_view(guild, member_count)
-        return replace(view, leader_name=await self._leader_name(session, guild.id))
+        return replace(
+            view,
+            leader_name=await self._leader_name(session, guild.id),
+            honor=await honor_total(session, guild.id),
+        )
 
     def _public_view(self, guild: Guild, member_count: int) -> PublicGuildView:
         capacity = _capacity(guild)

@@ -46,6 +46,7 @@ from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.engagement import grant_bundle
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.fallen_xp import SCOPE_EVENT, drop_event_xp, recover_fallen_xp
+from asterion.application.guild_honor import grant_to_members
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.vigor import reconcile_character_vigor
@@ -54,6 +55,7 @@ from asterion.domain import consumables as cons
 from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.combat_math import CombatStats
+from asterion.domain.guild_honor import RUPTURE_HONOR, HonorSource
 from asterion.domain.npc_shop import region_name_of_level
 from asterion.domain.regional_equipment import CONTENT_TEMPLATES
 from asterion.domain.road import materialize_regional_equipment
@@ -1322,6 +1324,14 @@ class VeuEventService:
                 if known is None:
                     session.add(CodexEntry(character_id=character.id, entry_id=ev.CODEX_KEY))
                 piece = await self._veu_equipment(session, character, reward_seed, penalized)
+                honor = await grant_to_members(
+                    session,
+                    [character.id],
+                    HonorSource.RUPTURE,
+                    occurrence.id.hex,
+                    RUPTURE_HONOR,
+                    now,
+                )
                 reward = {
                     "crowns": granted.crowns,
                     "xp": xp,
@@ -1331,6 +1341,8 @@ class VeuEventService:
                     ]
                     + ([{**piece, "quantity": 1}] if piece else []),
                 }
+                if character.id in honor:
+                    reward["honor"] = honor[character.id].amount
             participant.eligible = eligible
             participant.reward = reward
             participant.settled_at = now

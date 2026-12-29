@@ -46,6 +46,7 @@ from asterion.application.equipment_configuration import load_equipment_configur
 from asterion.application.guild_battle_locks import (
     OPEN_REGISTRATION as _OPEN_REGISTRATION,
 )
+from asterion.application.guild_honor import grant_to_guild
 from asterion.application.guild_works import guild_work_levels
 from asterion.application.prologue import CombatView
 from asterion.domain.arena import AFK_CONSECUTIVE_TIMEOUTS, AFK_TOTAL_TIMEOUTS
@@ -74,6 +75,7 @@ from asterion.domain.guild_battle import (
     schedule_for,
     trio_battles,
 )
+from asterion.domain.guild_honor import BATTLE_HONOR, BATTLES_PER_WEEK, HonorSource
 from asterion.domain.guilds import DEFAULT_GUILD_SYMBOL, GuildRole
 from asterion.domain.road import (
     RULESET,
@@ -1305,6 +1307,7 @@ class GuildBattleService:
         await session.flush()
         war_hall = await self._pay_war_hall(session, battle, [row.id for row in others])
         await self._pay_insignias(session, battle, others, now)
+        await self._grant_honor(session, battle, winner, now)
         guilds = {
             row.id: row
             for row in (
@@ -1710,6 +1713,33 @@ class GuildBattleService:
             trio=bool(others),
             previous=previous,
         )
+
+    async def _grant_honor(self, session, battle, winner, now) -> None:
+        """Honra para cada Guilda que lutou de verdade, até 2 Batalhas por semana."""
+        sides = set(
+            await session.scalars(
+                select(GuildBattleFightMember.side)
+                .join(GuildBattleFight, GuildBattleFight.id == GuildBattleFightMember.fight_id)
+                .where(GuildBattleFight.battle_id == battle.id)
+                .distinct()
+            )
+        )
+        by_guild = sorted(
+            ((battle.guild_a_id, "a"), (battle.guild_b_id, "b")), key=lambda item: item[0].hex
+        )
+        for guild_id, side in by_guild:
+            if side not in sides:
+                continue
+            result = "draw" if winner is None else "win" if side == winner else "loss"
+            await grant_to_guild(
+                session,
+                guild_id,
+                HonorSource.BATTLE,
+                battle.id.hex,
+                BATTLE_HONOR[result],
+                now,
+                per_week=BATTLES_PER_WEEK,
+            )
 
     @staticmethod
     async def _fighter_results(session, battle) -> dict[UUID, str]:

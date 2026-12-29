@@ -48,6 +48,7 @@ from asterion.bot.guilds_ui import (
     render_found_name,
     render_found_tag,
     render_guild_menu,
+    render_honor,
     render_inbox,
     render_invite,
     render_invite_candidates,
@@ -439,6 +440,15 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             await show_menu(query)
         else:
             await show(query, render_inbox(await service.incoming_invites(query.from_user.id)))
+
+    @router.callback_query(F.data.startswith("guild:honor:"))
+    async def guild_honor(query: CallbackQuery) -> None:
+        view = await service.honor(query.from_user.id)
+        if view is None or pack(view.guild_id) != _parts(query)[-1]:
+            await stale(query)
+            return
+        await query.answer()
+        await show(query, render_honor(view))
 
     # -------------------------------------------------- Gerenciar (§9.3)
 

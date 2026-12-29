@@ -42,6 +42,7 @@ from asterion.application.equipment_configuration import (
     resolve_character_combat_stats,
 )
 from asterion.application.groups import ActivityEligibility
+from asterion.application.guild_honor import grant_to_guild
 from asterion.application.guild_upkeep import record_treasury
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.prologue import CombatView
@@ -52,6 +53,7 @@ from asterion.domain.combat import (
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.engagement import material_name
 from asterion.domain.equipment_stats import equipment_configuration_from_data
+from asterion.domain.guild_honor import OATH_HONOR_BY_TIER, HonorSource
 from asterion.domain.oath_rounds import (
     ROUND_WINDOW,
     add_stats,
@@ -1577,6 +1579,14 @@ class OathService:
         if progress.tier and guild is not None and guild.status == "active":
             progress.treasury_crowns = treasury_reward(progress.tier)
             record_treasury(session, guild, "oath", progress.treasury_crowns, now)
+            await grant_to_guild(
+                session,
+                guild_id,
+                HonorSource.OATH,
+                cycle_id.hex,
+                OATH_HONOR_BY_TIER[progress.tier - 1],
+                now,
+            )
         progress.finalized_at = now
 
     async def _settle_one(self, cycle_id: UUID, character_id: UUID, now: datetime) -> None:

@@ -38,6 +38,7 @@ from asterion.application.expedition_views import (
     ExpeditionRosterEntry,
     ExpeditionView,
 )
+from asterion.application.guild_honor import grant_to_guild
 from asterion.application.guild_upkeep import record_treasury
 from asterion.application.oaths import OathCombatView, OathRoundInfo, OathService
 from asterion.domain.combat import Combat, combat_consumable_options
@@ -53,6 +54,11 @@ from asterion.domain.expeditions import (
     boss_stats,
     outcome_after_boss,
     treasury_reward,
+)
+from asterion.domain.guild_honor import (
+    EXPEDITION_FAILURE_HONOR,
+    EXPEDITION_SUCCESS_HONOR,
+    HonorSource,
 )
 from asterion.domain.oath_rounds import (
     ROUND_WINDOW,
@@ -710,16 +716,26 @@ class ExpeditionFights:
                 ).value
                 kind = "won" if expedition.boss_won else "lost" if fight else "absent"
                 await self._community_notice(session, kind, expedition_id)
-            self._complete(session, guild, expedition, now)
+            await self._complete(session, guild, expedition, now)
 
     @staticmethod
-    def _complete(session, guild, expedition, now) -> None:
+    async def _complete(session, guild, expedition, now) -> None:
         expedition.status = "completed"
         expedition.finalized_at = now
         crowns = treasury_reward(ExpeditionResult(expedition.result))
         if crowns and guild.status == "active":
             expedition.treasury_crowns = crowns
             record_treasury(session, guild, "expedition", crowns, now)
+        if guild.status == "active":
+            failed = expedition.result == ExpeditionResult.FAILED.value
+            await grant_to_guild(
+                session,
+                guild.id,
+                HonorSource.EXPEDITION,
+                expedition.id.hex,
+                EXPEDITION_FAILURE_HONOR if failed else EXPEDITION_SUCCESS_HONOR,
+                now,
+            )
 
     async def _lock_fight(self, session, expedition_id) -> ExpeditionFight | None:
         return await session.scalar(

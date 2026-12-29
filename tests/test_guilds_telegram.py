@@ -113,7 +113,8 @@ def test_public_page_has_the_base_description_and_recruitment():
         "recrutamento estiver aberto, sua solicitação chega ao Líder e aos Oficiais, "
         "que decidem se você será aceito.</i>\n\n"
         "👥 <b>Membros</b> · <code>2/5</code>\n"
-        "🚪 <b>Recrutamento</b> · <code>Aberto</code>"
+        "🚪 <b>Recrutamento</b> · <code>Aberto</code>\n"
+        "🎖️ <b>Honra</b> · <code>Nível 1</code>"
     )
     labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
     assert labels == ["📨 Solicitar Entrada", "↩️ Retornar", "🏠 Menu Principal"]
@@ -254,7 +255,7 @@ def test_menu_buttons_follow_the_closed_layout():
         ["👥 Gerenciar", "💰 Tesouraria"],
         ["🏗️ Obras", "⚔️ Batalha"],
         ["⚜️ Juramento", "🚩 Expedição"],
-        ["🏪 Loja"],
+        ["🎖️ Honra", "🏪 Loja"],
         ["🏠 Menu Principal"],
     ]
 

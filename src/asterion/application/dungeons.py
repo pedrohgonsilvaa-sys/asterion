@@ -33,6 +33,7 @@ from asterion.application.fallen_xp import (
     recover_fallen_xp,
 )
 from asterion.application.flagelo_contributions import record_contribution
+from asterion.application.guild_honor import grant_to_members
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import grant_recipe_item
 from asterion.application.road import (
@@ -175,6 +176,12 @@ from asterion.domain.dungeons import (
 )
 from asterion.domain.equipment_stats import (
     equipment_configuration_from_data,
+)
+from asterion.domain.guild_honor import (
+    DUNGEON_HONOR,
+    MEMBER_WEEKLY_CAP,
+    HonorSource,
+    dungeon_counts,
 )
 from asterion.domain.item_names import consumable_emoji, rune_names_by_family
 from asterion.domain.legacy import legacy_xp_factor
@@ -3130,6 +3137,7 @@ class DungeonService:
         raw_internal_rewards = tuple(progress.get("internal_rewards", ()))
         # PowerlevelFactor individual (GDD 3795): gap para o maior nível do Grupo.
         top_level = max(character_by_id[row.character_id].level for row in members)
+        honor_ids: list[UUID] = []
         for member in members:
             character = character_by_id[member.character_id]
             participation = self._participation_factor(member, members)
@@ -3494,6 +3502,8 @@ class DungeonService:
                 family=family,
                 mixture=consumable_definition(mixture_id).name if mixture_id else None,
             )
+            if dungeon_counts(run.reference_level, character.level):
+                honor_ids.append(character.id)
             await consolidate_character_level(session, character)
             from asterion.application.nareth_feats import reconcile_nareth_feats
             from asterion.application.tdo_feats import reconcile_tdo_feats
@@ -3505,6 +3515,20 @@ class DungeonService:
             from asterion.application.varzeas_feats import reconcile_varzeas_feats
 
             await reconcile_varzeas_feats(session, character)
+        honor = await grant_to_members(
+            session,
+            honor_ids,
+            HonorSource.DUNGEON,
+            run.id.hex,
+            DUNGEON_HONOR,
+            datetime.now(UTC),
+        )
+        for character_id, grant in honor.items():
+            reward_lines_by_character[str(character_id)] = [
+                *reward_lines_by_character[str(character_id)],
+                f"🎖️ Honra da Guilda · +{grant.amount} (sua semana: "
+                f"{grant.member_week}/{MEMBER_WEEKLY_CAP})",
+            ]
         progress.update(
             internal_xp=0,
             internal_rewards=[],
