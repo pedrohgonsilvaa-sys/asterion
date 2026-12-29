@@ -483,7 +483,7 @@ async def test_outbox_handler_sends_the_flagelo_art():
     await deliver({"kind": "defeat", "event_id": str(uuid4())}, bot=bot)
     (sent,) = bot.sent
     assert sent["photo"] == "telegram-file-id" and "reply_markup" not in sent
-    assert "🥇 🗡️ <b>[LUA] Ana</b> · <code>980</code>" in sent["caption"]
+    assert "🥇🗡️ <b>[LUA] Ana</b> · <code>980</code>" in sent["caption"]
 
 
 def test_notices_go_to_the_chosen_community_topic():
