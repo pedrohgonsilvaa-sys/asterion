@@ -370,7 +370,9 @@ def render_community(
     )
     rows.append(back or home())
     return Screen(
-        _html("🌐 <b>Comunidade</b>", f"<i>{escape(COMMUNITY_TEXT)}</i>", COMMUNITY_JOIN_TEXT),
+        _html(
+            "🌐 <b>Comunidade</b>", f"<i>{escape(COMMUNITY_TEXT + ' ' + COMMUNITY_JOIN_TEXT)}</i>"
+        ),
         "menu.comunidade",
         _keyboard(rows),
         "HTML",
