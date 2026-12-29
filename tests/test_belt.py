@@ -105,7 +105,7 @@ async def test_missing_flasks_leave_the_slot_empty_and_warn(database):
     belt, character_id = await _setup(database, {HEAL: 1, PURE: 5})
     view = await belt.change(ACTOR, HEAL, 3)
     assert await _stock(database, character_id) == {HEAL: (1, 0), PURE: (0, 5)}
-    assert "⚠️ Faltam 2 Poções de Cura" in render_belt(view).text
+    assert "⚠️ Faltam 2 deste item." in render_belt(view).text
 
 
 async def test_belt_respects_slots_level_and_fights(database):
@@ -262,6 +262,10 @@ def test_belt_row_and_the_counts_of_each_flask():
     screen = render_belt(BeltView(3, 1, True, False, entries))
     assert "👝 <b>Cinto</b>" in screen.text and "🧪 <b>Cinto" not in screen.text
     assert "🗳️ <b>Espaços</b> · <code>3/3</code>" in screen.text
+    assert "🎒 <b>Cinto</b> · <code>2/2</code>" in screen.text
+    assert "📦 <b>Inventário</b> · <code>5</code>" in screen.text
+    assert "⚠️ Falta 1 deste item." in screen.text
+    assert "olsa" not in screen.text and "➕" not in screen.text
     first = screen.keyboard.inline_keyboard[0]
     assert [button.text for button in first] == ["#1 ❤️\u200d🩹", "➕", "➖"]
     index = list(CONSUMABLE_CATALOG).index(HEAL)

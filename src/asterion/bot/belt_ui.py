@@ -19,26 +19,26 @@ from asterion.bot.ui_format import (
     page_nav,
 )
 from asterion.domain.consumables import CONSUMABLE_CATALOG
-from asterion.domain.item_names import consumable_emoji, pluralize_item
+from asterion.domain.item_names import consumable_emoji
 
 PAGE_SIZE = 8
 BELT_EMOJI = "👝"
 BELT_TEXT = (
-    "Tiras de couro gasto, uma alça para cada frasco. Na luta não há tempo de abrir a bolsa: só "
-    "vale o que está aqui. Quando o combate termina, ou quando você descansa, as alças vazias se "
-    "enchem de novo com o que a bolsa ainda guarda."
+    "Tiras de couro gasto, uma alça para cada frasco. Na luta não há tempo de procurar mais "
+    "nada: só vale o que está aqui. Quando o combate termina, ou quando você descansa, as alças "
+    "vazias se enchem de novo com o que ainda há no Inventário."
 )
 AUTOMATIC_TEXT = (
     "Se você não escolher nada, a próxima luta começa com as suas Poções de Cura mais fortes. "
-    "Use ➕ e ➖ para montar do seu jeito."
+    "Mas o Cinto é seu: escolha o que vai em cada alça."
 )
 LOCKED_TEXT = "⚔️ <i>O Cinto não muda durante uma luta ou uma atividade.</i>"
-EMPTY_TEXT = "Nenhum frasco no Cinto nem na bolsa. A loja da Região vende os primeiros."
+EMPTY_TEXT = "Nenhum frasco no Cinto nem no Inventário. A loja da Região vende os primeiros."
 ERRORS = {
     "locked": "O Cinto não muda durante uma luta ou uma atividade.",
     "full": "Não há mais espaço no Cinto. Tire um frasco primeiro.",
     "level": "Seu nível ainda não alcança este frasco.",
-    "bag_full": "A bolsa já tem 99 deste frasco. Não cabe mais nenhum.",
+    "bag_full": "O Inventário já tem 99 deste frasco. Não cabe mais nenhum.",
     "unavailable": "Este frasco não está mais disponível.",
 }
 
@@ -51,9 +51,8 @@ def belt_item_id(index: str) -> str | None:
 
 
 def _missing(entry: BeltEntry) -> str:
-    name = pluralize_item(entry.name, entry.missing)
     verb = "Falta" if entry.missing == 1 else "Faltam"
-    return f"⚠️ {verb} {entry.missing} {escape(name)}"
+    return f"⚠️ {verb} {entry.missing} deste item."
 
 
 def _block(number: int, entry: BeltEntry, level: int) -> str:
@@ -63,8 +62,8 @@ def _block(number: int, entry: BeltEntry, level: int) -> str:
             f"#{number} {consumable_emoji(entry.name)} <b>{escape(entry.name)}</b>",
             level_line(entry.required_level, level),
             consumable_summary(entry.item_id),
-            field("🎒", "No Cinto", f"{entry.on_belt}/{entry.target}") if entry.target else None,
-            field("📦", "Na Bolsa", f"{entry.in_bag}"),
+            field("🎒", "Cinto", f"{entry.on_belt}/{entry.target}") if entry.target else None,
+            field("📦", "Inventário", f"{entry.in_bag}"),
             _missing(entry) if entry.missing else None,
         )
         if part
@@ -99,8 +98,8 @@ def render_belt(view: BeltView, page: int = 0) -> Screen:
             "\n".join(
                 (
                     field("🗳️", "Espaços", f"{view.used}/{view.slots}"),
-                    field("🎒", "No Cinto", f"{view.loaded}"),
-                    field("📦", "Na Bolsa", f"{sum(entry.in_bag for entry in view.entries)}"),
+                    field("🎒", "Cinto", f"{view.loaded}"),
+                    field("📦", "Inventário", f"{sum(entry.in_bag for entry in view.entries)}"),
                 )
             ),
             LOCKED_TEXT if view.locked else None,

@@ -767,7 +767,7 @@ def _render_consumable_detail(view: InventoryView, back: str = INVENTORY_BACK) -
                     level_line(consumable_level(entry.key), view.character_level) or "",
                     _field("✨", "Grau", grade),
                     _field("📦", "Quantidade", f"{entry.quantity}"),
-                    *([_field("🎒", "No Cinto", f"{view.on_belt}")] if view.on_belt else []),
+                    *([_field("🎒", "Cinto", f"{view.on_belt}")] if view.on_belt else []),
                     *usage,
                     _field(TYPE_EMOJI, "Tipo", "Consumível"),
                 )
