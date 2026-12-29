@@ -396,19 +396,33 @@ def story_screen_file(act: int, screen: str) -> str:
     return f"a{act}_t{screen.lower().replace('.', '_')}"
 
 
+def _own_story_art(base: Path, act: int, screen: str) -> str | None:
+    """Arte própria da tela: na pasta do ato ou, no epílogo, na de outra Região."""
+    stem = story_screen_file(act, screen)
+    for folder in (_STORY_FOLDERS.get(act), *_STORY_FOLDERS.values()):
+        if folder and (ref := _pattern(base, f"missions/{folder}", stem)):
+            return ref
+    return None
+
+
 def story_art_key(act: int, screen: str) -> str | None:
     """Chave da imagem de uma tela que ainda pode ganhar arte própria."""
     if (act, screen) in _STORY_NEW_ART:
         return f"story:{act}:{screen}"
-    folder = _STORY_FOLDERS.get(act)
-    own = folder and _pattern(
-        assets_root(), f"missions/{folder}", story_screen_file(act, screen)
-    )
-    return f"story:{act}:{screen}" if own else None
+    return f"story:{act}:{screen}" if _own_story_art(assets_root(), act, screen) else None
 
 
 def _story_art(base: Path, images: dict[str, str], act: int, name: str, fallback: str):
     stem = name.rsplit(".", 1)[0]
+    if stem.endswith(".v01"):
+        # Arte compartilhada: sorteia entre as versões (.v01, .v02...).
+        for folder in (*(f"missions/{f}" for f in _STORY_FOLDERS.values()),
+                       *sorted(f"npcs/{d.name}" for d in (base / "npcs").glob("*"))):
+            one = stem.removesuffix(".v01")
+            if ref := _pattern(base, folder, one):
+                many = len(list((base / folder).glob(f"{one}.v[0-9][0-9].*"))) > 1
+                if many:
+                    return ref
     for extension in _IMAGE_EXTENSIONS:
         for kind in ("missions", "npcs"):
             found = sorted((base / kind).glob(f"*/{stem}.{extension}"))
@@ -1059,16 +1073,14 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
                 if (base / "missions" / found / name).is_file():
                     images[f"story:{name}"] = f"file:missions/{found}/{name}"
                     break
-    for act, folder in _STORY_FOLDERS.items():
+    for act in _STORY_FOLDERS:
         # Arte opcional de qualquer tela (ex.: o resultado de cada escolha).
         for screen_id in story.screens(act):
-            stem = story_screen_file(act, screen_id)
-            if ref := _pattern(base, f"missions/{folder}", stem):
+            if ref := _own_story_art(base, act, screen_id):
                 images[f"story:{act}:{screen_id}"] = ref
     for (act, screen_id), (name, fallback) in _STORY_NEW_ART.items():
         # Arte própria da tela (a5_t3_5a) vale mais que a arte compartilhada pelo grupo.
-        own = _pattern(base, f"missions/{_STORY_FOLDERS[act]}",
-                       story_screen_file(act, screen_id))
+        own = _own_story_art(base, act, screen_id)
         if ref := own or _story_art(base, images, act, name, fallback):
             images[story_art_key(act, screen_id)] = ref
     for region in ENCOUNTER_REGIONS:
