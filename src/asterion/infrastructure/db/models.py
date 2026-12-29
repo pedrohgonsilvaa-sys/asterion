@@ -5578,6 +5578,36 @@ class StoryProgress(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class EncounterProgress(Base):
+    """Encontros do Desbravar (``domain/encounters``): uma linha por personagem."""
+
+    __tablename__ = "encounter_progress"
+    __table_args__ = (CheckConstraint("misses >= 0", name="ck_encounter_progress_misses"),)
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    misses: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Escolhas que abrem um reencontro, e os Encontros de uma vez só já vividos.
+    marks: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    done: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    # Últimos vistos em cada Região, para não repetir cedo.
+    recent: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    # A cena aberta: id, verdade, semente, Vigor insuficiente e a escolha que leva à luta.
+    open: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    state_version: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default="0"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class SideMissionProgress(Base):
     """Ponto de uma Missão Secundária (``domain/side_missions.py``), uma linha por missão."""
 

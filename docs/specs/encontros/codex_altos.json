@@ -1,0 +1,54 @@
+{
+ "codex.altos.turno_sem_fim": {
+  "titulo": "Turno sem Fim",
+  "texto": "O registro elogia o turno que também prolongou a obrigação. A conclusão preserva que heroísmo individual e exploração institucional podem coexistir."
+ },
+ "codex.altos.reparo_redundante": {
+  "titulo": "Reparo Redundante",
+  "texto": "O cabo rompido foi resolvido com um reparo moderno redundante; a reconstrução integral do sistema antigo não era necessária."
+ },
+ "codex.fragment.altos.autorizacao_que_nunca_veio": {
+  "titulo": "Autorização que Nunca Veio",
+  "texto": "O selo identifica a última autorização válida. Duas ordens posteriores apenas mandavam aguardar, e a ponte não deve ser aberta pela missão."
+ },
+ "codex.altos.regencia_continuidade": {
+  "titulo": "Regência de Continuidade",
+  "texto": "Os registros identificam uma autoridade emergencial chamada Regência de Continuidade. Sua cadeia integral de decisões permanece desconhecida."
+ },
+ "codex.altos.desvelados_origem": {
+  "titulo": "Origem dos Desvelados",
+  "texto": "As fontes distinguem a oposição legítima à Regência da radicalização posterior de uma ala. As evidências disponíveis não autorizam atribuir a sabotagem da Âncora Central ao movimento como um todo nem confirmá-la como fato concluído."
+ },
+ "codex.fragment.altos.cartas_emergencia.civil": {
+  "titulo": "Carta civil — rota das Pontes",
+  "texto": "Testemunho civil ligado à rota das Pontes. Complementa a documentação técnica sem substituí-la."
+ },
+ "codex.fragment.altos.cartas_emergencia.trabalhadores": {
+  "titulo": "Carta de trabalhadores — Pedreiras",
+  "texto": "Testemunho de trabalhadores nas Pedreiras. Registra uma perspectiva local e complementa os registros técnicos."
+ },
+ "codex.fragment.altos.cartas_emergencia.fora_arquivo": {
+  "titulo": "Carta preservada fora do arquivo oficial",
+  "texto": "Carta civil preservada fora do arquivo oficial. Sua origem distinta não a torna automaticamente superior aos registros técnicos."
+ },
+ "codex.altos.dissidencia_sem_sabotagem": {
+  "titulo": "Dissidência sem Sabotagem",
+  "texto": "Os três registros examinados documentam recusas sem sabotagem material; ao menos dois dos recusantes continuaram na manutenção civil. Isso não absolve integralmente todos os dissidentes e não desfaz a sabotagem corroborada em P30."
+ },
+ "codex.altos.ordem_que_restou": {
+  "titulo": "A Ordem que Restou",
+  "texto": "Um protocolo antigo permanece em execução, embora já não tenha função civil válida no presente. O registro descreve fatos observados sem atribuir consciência ou intenção ao Custódio."
+ },
+ "codex.altos.convergencia_objetivo": {
+  "titulo": "Objetivo conhecido",
+  "texto": "A Convergência buscava recalibrar a rede. Os registros documentam riscos tanto em prosseguir quanto em interromper; a probabilidade final de sucesso permanece desconhecida."
+ },
+ "codex.altos.sabotagem_ancora_central": {
+  "titulo": "Registro pós-combate",
+  "texto": "O registro confirma que uma ala radicalizada dos Desvelados sabotou a Âncora Central durante o acoplamento. A evidência não atribui a ação ao movimento inteiro nem revela a cadeia completa da Ruptura."
+ },
+ "codex_cr01_herdeiros_altos": {
+  "titulo": "Maro Keln",
+  "texto": "Maro Keln é um deles."
+ }
+}

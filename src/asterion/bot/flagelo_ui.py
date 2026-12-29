@@ -39,7 +39,15 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.equipment_ui import RARITY_ICON
 from asterion.bot.item_lines import level_suffix
 from asterion.bot.prologue_ui import art_label, class_emoji
-from asterion.bot.ui_format import NEXT_LABEL, PREVIOUS_LABEL, back_home, page_bounds, page_nav
+from asterion.bot.ui_format import (
+    NEXT_LABEL,
+    PREVIOUS_LABEL,
+    back_home,
+    event_xp_notice,
+    page_bounds,
+    page_nav,
+    recovered_xp_line,
+)
 from asterion.bot.ui_format import rewards as rewards_block
 from asterion.domain import flagelo_lore as lore
 from asterion.domain import flagelos as fl
@@ -587,6 +595,8 @@ def render_combat(
         f"{_life(view.boss_hp, view.boss_max_hp, '🟥')}{_effect_lines(view.boss_status)}",
         *(_spectator_blocks(view) if fallen else _group_blocks(view, page)),
     ]
+    if fallen and view.fallen_xp:
+        blocks.insert(1, event_xp_notice(view.fallen_xp))
     lines = history_lines(
         view.history,
         names or {},
@@ -652,6 +662,8 @@ def _reward_lines(reward: dict) -> list[str]:
     lines = []
     if reward.get("xp"):
         lines.append(f"✨ <code>{_fmt(int(reward['xp']))} XP</code>")
+    if reward.get("recovered_xp"):
+        lines.append(recovered_xp_line(int(reward["recovered_xp"])))
     if reward.get("crowns"):
         lines.append(f"🪙 <code>{_fmt(int(reward['crowns']))} Coroas</code>")
     totals: dict[str, int] = {}

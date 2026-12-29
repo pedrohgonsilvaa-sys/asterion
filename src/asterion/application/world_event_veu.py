@@ -27,6 +27,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_CEILING, Decimal
 from hashlib import sha256
+from math import ceil
 from typing import Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
@@ -43,6 +44,7 @@ from asterion.application.belt import give_back, ready_belt, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.engagement import grant_bundle
 from asterion.application.equipment import equipment_instance_payload
+from asterion.application.fallen_xp import SCOPE_EVENT, drop_event_xp, recover_fallen_xp
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.vigor import reconcile_character_vigor
@@ -128,8 +130,9 @@ def _has_consumable_target(item, enemy_state: dict, participant) -> bool:
 class VeuEventError(ValueError):
     """Ação inválida para o estado revalidado."""
 
-    def __init__(self, code: str):
+    def __init__(self, code: str, seconds: int = 0):
         self.code = code
+        self.seconds = seconds
         super().__init__(code)
 
 
@@ -479,7 +482,10 @@ class VeuEventService:
                 participant.reentry_available_at is not None
                 and participant.reentry_available_at > now
             ):
-                raise VeuEventError("reentry_pending")
+                raise VeuEventError(
+                    "reentry_pending",
+                    ceil((participant.reentry_available_at - now).total_seconds()),
+                )
             switching = participant.current_nucleus_id is not None
             if switching:
                 # Trocar de Núcleo é sair do anterior: a ação aberta lá é apagada.
@@ -528,18 +534,26 @@ class VeuEventService:
         return view
 
     async def leave_nucleus(
-        self, occurrence_id: UUID, character_id: UUID, *, now: datetime | None = None
+        self,
+        occurrence_id: UUID,
+        character_id: UUID,
+        *,
+        now: datetime | None = None,
+        fled: bool = False,
     ) -> ParticipantView:
         """Volta ao painel de Núcleos sem punição e sem sair do Evento.
 
         Spec do Véu §9: a ação da rodada aberta é apagada (Consumível devolvido) e o
-        fechamento antecipado é reavaliado para quem ficou.
+        fechamento antecipado é reavaliado para quem ficou. ``fled``: fugiu da luta, então
+        não perde XP, mas espera a mesma recarga de quem caiu.
         """
         now = _utc(now)
         async with self.sessions.begin() as session:
             occurrence = await self._load_occurrence(session, occurrence_id)
             participant = await self._participant(session, occurrence.id, character_id)
             reopened = await self._withdraw_open_action(session, participant)
+            if fled and participant.current_nucleus_id is not None:
+                participant.reentry_available_at = now + ev.REENTRY_DELAY
             participant.current_nucleus_id = None
             participant.afk_streak = 0
             view = await self._participant_view(session, participant)
@@ -855,7 +869,11 @@ class VeuEventService:
             round_.state = ev.transition_round(state, ev.RoundState.RESOLVED).value
             round_.resolved_at = now
             await session.flush()
-            return ResolutionView(round_.id, True, streaks, tuple(removed))
+            view = ResolutionView(round_.id, True, streaks, tuple(removed))
+            fallen = [p.character_id for p in present if p.defeated_at == now]
+            source = f"veu:{occurrence.id}"
+        await drop_event_xp(self.sessions, fallen, SCOPE_EVENT, ev.CODEX_KEY, source)
+        return view
 
     @staticmethod
     async def _everyone_acted(
@@ -1289,6 +1307,7 @@ class VeuEventService:
                     reward_seed,
                     region=region_name_of_level(level),
                 )
+                recover_fallen_xp(character, SCOPE_EVENT, ev.CODEX_KEY)
                 xp = vigor_scaled(ev.reward_xp(level_xp(level)), penalized)
                 character.xp += xp
                 await consolidate_character_level(session, character)

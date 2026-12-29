@@ -104,6 +104,9 @@ CODEX_ENTRIES = (
     CodexPresentation("codex.figure.nera_voss", "Nera Voss", "figures", 40),
     CodexPresentation("codex.route.rotas_de_nareth", "Rotas de Nareth", "regions", 160),
     CodexPresentation("codex.route.rotas_das_varzeas", "Rotas das Várzeas", "regions", 250),
+    # Sem Local: os trechos achados nos Encontros aparecem logo, em qualquer ponto da Região.
+    CodexPresentation("codex.route.caminhos_dos_altos", "Caminhos dos Altos", "regions", 141),
+    CodexPresentation("codex.route.caminhos_dos_confins", "Caminhos dos Confins", "regions", 301),
     CodexPresentation("codex.figure.sera_morn", "Sera Morn", "figures", 60),
     CodexPresentation("codex.location.diques_rubros", "Diques Rubros", "regions", 260, "varzeas.location.diques_rubros"),
     CodexPresentation("codex.location.porto_da_salmoura", "Porto da Salmoura", "regions", 270, "varzeas.location.porto_da_salmoura"),
@@ -555,7 +558,9 @@ class FragmentPresentation:
 CODEX_FRAGMENTS = {
     "codex.confins.regiao": FragmentPresentation(
         "Confins do Véu",
-        "A chegada à Marcha Nebulosa registra o bioma e a cultura local. As duas leituras da rota permanecem como observações, sem declarar qual delas prevalece.",
+        "Na Marcha Nebulosa, quem chega aprende primeiro a anotar. Duas pessoas percorrem a "
+        "mesma rota e voltam com leituras diferentes, e o costume daqui é guardar as duas. "
+        "Ninguém pergunta qual está certa. Perguntam o que você viu.",
     ),
     "codex.confins.duas_leituras_rota": FragmentPresentation(
         "Dois marcos honestos",
@@ -563,7 +568,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.confins.pegadas_incompativeis": FragmentPresentation(
         "Duas Vezes a Mesma Estrada",
-        "Três pontos físicos da mesma trilha preservam duas leituras plausíveis de pegadas, com quantidades distintas de passadas. Ambas permanecem registradas sem atribuir a diferença a cópias conscientes de criaturas ou pessoas.",
+        "Uma mesma trilha, três pontos, duas contagens de passos. Quem mediu voltou e mediu "
+        "de novo, e as duas contas continuaram honestas. O registro guarda ambas e não "
+        "arrisca dizer quem, ou o que, deu os passos a mais.",
     ),
     "codex.confins.fratura_definicao": FragmentPresentation(
         "Fratura Observável",
@@ -655,7 +662,9 @@ CODEX_FRAGMENTS = {
     ),
     "mission.confins.s32.casa_presente_ausente": FragmentPresentation(
         "A Casa que Não Chegou",
-        "As fichas de presença e ausência e a fundação material permanecem registradas lado a lado. A discrepância não prova viagem temporal, portal, dimensão adicional, duplicação de pessoas ou uma causa além do que foi observado.",
+        "Uma ficha registra a casa. Outra registra o terreno vazio. No lugar há um alicerce, "
+        "gasto como se alguém tivesse morado ali. As duas fichas estão assinadas, e nenhuma "
+        "das duas foi riscada.",
     ),
     "explore.confins.marcha.duas_balizas": FragmentPresentation(
         "Marcos Incompatíveis",
@@ -682,7 +691,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.altos.turno_sem_fim": FragmentPresentation(
         "Turno sem Fim",
-        "O registro elogia o turno que também prolongou a obrigação. A conclusão preserva que heroísmo individual e exploração institucional podem coexistir.",
+        "O registro elogia quem segurou o cabo além da hora. Não diz quem deveria ter vindo "
+        "render o turno, nem por que não veio. A coragem foi verdadeira. A obrigação que a "
+        "exigiu, também.",
     ),
     "codex.altos.reparo_redundante": FragmentPresentation(
         "Reparo Redundante",
@@ -702,11 +713,15 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.altos.cartas_emergencia.civil": FragmentPresentation(
         "Carta civil — rota das Pontes",
-        "Testemunho civil ligado à rota das Pontes. Complementa a documentação técnica sem substituí-la.",
+        "Uma carta de gente comum, da rota das Pontes. Fala de quem esperava do outro lado, "
+        "do barulho dos cabos à noite e do que levar se fosse preciso sair depressa. Os "
+        "relatórios técnicos da mesma época não mencionam ninguém.",
     ),
     "codex.fragment.altos.cartas_emergencia.trabalhadores": FragmentPresentation(
         "Carta de trabalhadores — Pedreiras",
-        "Testemunho de trabalhadores nas Pedreiras. Registra uma perspectiva local e complementa os registros técnicos.",
+        "Uma carta escrita nas Pedreiras, por mãos de quem trabalhava nelas. Conta o serviço "
+        "como ele era visto de baixo: o peso, a pressa e os nomes dos companheiros. É o lado "
+        "que os registros técnicos deixaram de fora.",
     ),
     "codex.fragment.altos.cartas_emergencia.fora_arquivo": FragmentPresentation(
         "Carta preservada fora do arquivo oficial",
@@ -758,7 +773,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.ruinas.simbolo_recorrente": FragmentPresentation(
         "Símbolo recorrente",
-        "Um símbolo recorrente foi registrado; seu significado permanece incerto.",
+        "O mesmo desenho aparece em pedras que ninguém ergueu juntas: num canal, num umbral, "
+        "no verso de uma laje. Quem o gravou sabia o que dizia. Quem o encontra hoje só sabe "
+        "que ele se repete.",
     ),
     "codex.fragment.peregrinos.ruinas.trilha_termina": FragmentPresentation(
         "Fim da trilha",
@@ -766,7 +783,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.ruinas.peregrinos_passaram": FragmentPresentation(
         "Passagem dos Peregrinos",
-        "Os vestígios permitem registrar a passagem dos Peregrinos pelas Ruínas.",
+        "Tiras de pano presas a um corrimão, riscos de carvão contando dias e pousos. Os "
+        "Peregrinos passaram pelas Ruínas, e passaram mais de uma vez. O último conjunto de "
+        "riscos aponta para dentro, e nenhum conta a volta.",
     ),
     "codex.fragment.crypt.entry": FragmentPresentation(
         "Entrada", "A Cripta do Ocaso foi descoberta sob a Charneca da Fuligem."
@@ -861,8 +880,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.nareth.p13.routes_initial": FragmentPresentation(
         "Rotas iniciais",
-        "As Campinas e o Posto foram conectados por uma rota usada por viajantes; "
-        "dois marcos não apontam na mesma direção.",
+        "Uma rota de viajantes liga as Campinas ao Posto. No meio dela, dois marcos apontam "
+        "para lados diferentes. Os dois estão firmes, os dois foram bem assentados, e quem "
+        "vive ali prefere perguntar a quem acabou de chegar.",
     ),
     "codex.fragment.nareth.s13.references": FragmentPresentation(
         "Referências verificadas",
@@ -878,7 +898,10 @@ CODEX_FRAGMENTS = {
         "sua função permanece desconhecida.",
     ),
     "codex.fragment.nareth.canais.entry": FragmentPresentation(
-        "Canais Secos", "O leito seco e a antiga infraestrutura de orientação foram registrados."
+        "Canais Secos",
+        "Os Canais Secos levavam água e também direção: pinos de bronze no leito marcavam o "
+        "rumo para quem viajava ao lado. A água foi embora. Os pinos continuam lá, e ainda "
+        "há quem caminhe por eles.",
     ),
     "codex.fragment.nareth.canais.brazier": FragmentPresentation(
         "Canal Alto", "O Braseiro do Canal Alto foi descoberto e registrado permanentemente."
@@ -938,7 +961,10 @@ CODEX_FRAGMENTS = {
         "Rotas de retorno", "Os viajantes foram encontrados sem evidência de desaparecimento temporal ou duplicação."
     ),
     "codex.fragment.nareth.observatory.entry": FragmentPresentation(
-        "Observatório do Eixo", "O Local contém uma plataforma de alinhamento e instrumentos mecânicos analógicos."
+        "Observatório do Eixo",
+        "No alto do Observatório do Eixo há uma plataforma feita para alinhar, cercada de "
+        "instrumentos mecânicos, sem nada neles que não seja peso, engrenagem e paciência. "
+        "Alguém precisava muito saber para onde ficava cada coisa.",
     ),
     "codex.fragment.nareth.observatory.brazier": FragmentPresentation(
         "Braseiro do Eixo", "O Braseiro do Eixo foi descoberto e registrado permanentemente."
@@ -988,18 +1014,24 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.vales.routes.s7_marker_shift": FragmentPresentation(
         "Marcações deslocadas",
-        "As raízes alteraram fisicamente o terreno e deslocaram marcações da rota.",
+        "Os marcos dos Vales mudam de lugar. Não é engano nem má-fé: a raiz cresce por "
+        "baixo, ergue a pedra e a leva um pouco por estação. Quem segue o marco sem olhar o "
+        "chão acaba diante do paredão.",
     ),
     "codex.fragment.mata.entrada_registrada": FragmentPresentation(
         "Entrada", "A Mata Suspensa foi alcançada pela rota aberta durante a missão."
     ),
     "codex.fragment.mata.raizes_sob_a_pedra": FragmentPresentation(
         "Raízes sob a pedra",
-        "As raízes convergem para linhas antigas sob o solo; o crescimento não parece aleatório.",
+        "Raízes de árvores diferentes, distantes entre si, tomam a mesma direção debaixo da "
+        "pedra. Seguem linhas mais velhas que a mata. Crescimento ao acaso não faz curva no "
+        "mesmo ponto.",
     ),
     "codex.fragment.mata.rotas_adaptadas": FragmentPresentation(
         "Passagens adaptadas",
-        "Os habitantes adaptam rotas e passarelas conforme as raízes avançam pelo terreno.",
+        "Na Mata Suspensa, passarela não é obra terminada. Quando a raiz avança, as famílias "
+        "soltam as tábuas e remontam o caminho ao lado. O traçado antigo fica à vista, e as "
+        "crianças aprendem os dois.",
     ),
     "codex.fragment.vales.routes.s8_alternate_passage": FragmentPresentation(
         "Rota alternativa",
@@ -1038,8 +1070,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.vigia.rotinas_que_permanecem": FragmentPresentation(
         "Rotinas que Permanecem",
-        "Alguns Vigias continuam executando rotinas antigas mesmo deformados e "
-        "atravessados por raízes.",
+        "Atravessados por raízes e já sem forma de gente, alguns Vigias ainda fazem a ronda. "
+        "Param onde havia um portão, esperam o tempo de uma resposta e seguem. O corpo "
+        "esqueceu quase tudo, menos o turno.",
     ),
     "codex.fragment.berco.access_opened": FragmentPresentation(
         "Acesso aberto",
@@ -1101,8 +1134,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.varzeas.p19.rotas_initial": FragmentPresentation(
         "Rotas iniciais",
-        "Uma passagem segura entre os Diques Rubros e o Porto da Salmoura foi registrada "
-        "a partir das indicações de viajantes atuais.",
+        "Entre os Diques Rubros e o Porto da Salmoura existe um caminho seguro, e ele não "
+        "está em mapa nenhum. Está nas fitas que os viajantes amarram nas estacas, trocadas "
+        "sempre que o fundo muda.",
     ),
     "codex.fragment.varzeas.diques.comporta_primeiro_dique": FragmentPresentation(
         "Comporta do Primeiro Dique",
@@ -1110,7 +1144,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.varzeas.figure.sera_morn": FragmentPresentation(
         "Coordenação civil",
-        "Sera Morn coordena a manutenção dos diques e a segurança das rotas.",
+        "Sera Morn cuida dos diques e das rotas. O nome dela aparece no quadro de turnos "
+        "como qualquer outro, com comporta, chave e horário. Nas Várzeas, é assim que se "
+        "confia em alguém: pela comporta que essa pessoa não deixou de fechar.",
     ),
     "codex.fragment.varzeas.brejos.braseiro_juncos_baixos": FragmentPresentation(
         "Braseiro dos Juncos Baixos",
@@ -1126,7 +1162,9 @@ CODEX_FRAGMENTS = {
     ),
     "codex.fragment.varzeas.p20.pulso_sob_a_lama": FragmentPresentation(
         "Interpretação de Sera",
-        "Os registros relacionam água, pressão, atividade biológica e infraestrutura antiga enterrada; sua origem permanece aberta.",
+        "O brejo sobe e desce num ritmo que se pode medir com uma tigela de água. Há "
+        "pressão, há atividade biológica e há infraestrutura antiga enterrada, tudo sob a "
+        "mesma lama. O que marca o compasso, ninguém sabe dizer.",
     ),
     "codex.fragment.varzeas.hortos.braseiro_horto_seco": FragmentPresentation(
         "Braseiro do Horto Seco",
