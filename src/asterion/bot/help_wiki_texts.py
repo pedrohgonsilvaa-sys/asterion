@@ -189,7 +189,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "mais fortes e exigem mais nível."),
             ("🎗️ Frasco Reforçado e Odre de Vigor",
              "Cada Frasco Reforçado abre mais 1 espaço no Cinto, até 10. O 4º e o 5º também "
-             "são vendidos nas lojas das duas primeiras Regiões; os outros, só o Alquimista faz. "
+             "são vendidos nas lojas das duas primeiras Regiões (Níveis 5 e 11); "
+             "os outros, só o Alquimista faz. "
              "O Odre de Vigor libera mais Poções de Vigor por dia, até 10. Use pelo Inventário, "
              "em ordem: a melhoria fica para sempre."),
             ("🧪 Misturas, Óleos e Frascos de Jogar",

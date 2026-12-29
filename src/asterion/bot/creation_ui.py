@@ -44,7 +44,7 @@ def _pairs(buttons: list) -> list[list]:
 
 
 def _with_class_passive(character_class: str, detail: str) -> str:
-    """Acrescenta a passiva de classe (``🪄 Trama · Passiva``) ao texto da classe."""
+    """Acrescenta a passiva de classe (``🪄 Trama``) ao texto da classe."""
     from asterion.bot.passives_ui import resource_passive_paragraphs
     from asterion.domain.class_resources import CLASS_RESOURCES
 
@@ -54,7 +54,7 @@ def _with_class_passive(character_class: str, detail: str) -> str:
     paragraphs = "\n\n".join(
         f"_{text}_" for text in resource_passive_paragraphs(character_class, info)
     )
-    return f"{detail}\n\n{info.emoji} **{info.name}** · `Passiva`\n\n{paragraphs}"
+    return f"{detail}\n\n{info.emoji} **{info.name}**\n\n{paragraphs}"
 
 
 def _format_markup(text: str) -> str:

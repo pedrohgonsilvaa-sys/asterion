@@ -182,7 +182,7 @@ def test_race_detail_shows_title_flavor_and_passive_paragraph(race):
     assert f"{data['emoji']} <b>{data['name']}</b>" in screen.text
     assert "<i>" in screen.text
     assert (
-        f"{data['passive']['emoji']} <b>{data['passive']['name']}</b> · <code>Passiva</code>"
+        f"{data['passive']['emoji']} <b>{data['passive']['name']}</b>"
         in screen.text
     )
     assert "🧭 Para quem é" not in screen.text
@@ -201,7 +201,7 @@ def test_class_detail_uses_future_paths_without_class_arts(cls):
     assert "🎴 Artes de Classe" not in screen.text
     assert "🧭 Para quem é" not in screen.text
     info = CLASS_RESOURCES[cls]
-    assert f"{info.emoji} <b>{info.name}</b> · <code>Passiva</code>" in screen.text
+    assert f"{info.emoji} <b>{info.name}</b>" in screen.text
     assert all(path["name"] in screen.text for path in CLASS_CONTENT[cls]["paths"])
     assert all(path["description"] in screen.text for path in CLASS_CONTENT[cls]["paths"])
     assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [
