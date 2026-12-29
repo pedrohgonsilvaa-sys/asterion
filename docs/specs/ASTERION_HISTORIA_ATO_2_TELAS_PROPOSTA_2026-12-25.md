@@ -1182,7 +1182,7 @@ Na missão 3, o jogador também escolhe 1 item entre 3: uma arma, uma armadura e
 | XP extra da primeira vitória | Deixado com a equipe: 12 XP, pela regra de 3% do Ato 1 |
 | Semente Mãe e receita Seiva da Matriarca | Deixado com a equipe: entregar na primeira vitória, como no Ato 1 |
 | Itens | Sorteio comum do Vale. Peças exclusivas ficam para uma auditoria futura |
-| Aviso "Equipa no Nv. 20" | Entra na escolha do item, só para quem está abaixo do nível |
+| Aviso "Equipa no Nv. 20" | Retirado em 2026-12-28 (decisão do autor): o Nível já aparece no item |
 | Ruta | Deixado com a equipe: Remanescente, 29 anos |
 
 **Matriarca no covil (calibrada em 25/12/2026):**

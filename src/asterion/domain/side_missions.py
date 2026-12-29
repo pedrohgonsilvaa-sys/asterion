@@ -18,6 +18,11 @@ from functools import cache
 from importlib import resources
 
 from asterion.domain import story
+from asterion.domain.consumables import (
+    CONSUMABLE_CATALOG,
+    HEALING_POTION_BY_REGION,
+    ConsumableDefinition,
+)
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.leveling import level_xp
 from asterion.domain.rounding import ceil_int
@@ -101,6 +106,12 @@ def rewards(mission: str) -> tuple[int, int]:
     """(XP, Coroas), pagos uma única vez."""
     level = 10 * (region_number(mission) - 1) + _REWARD_LEVEL_OFFSET[order(mission)]
     return ceil_int(REWARD_XP * level_xp(level)), ceil_crowns(REWARD_CROWNS, level)
+
+
+def potion(mission: str) -> ConsumableDefinition:
+    """Poção de Cura da Região da missão."""
+    region = story.ACTS[region_number(mission)].region_label
+    return CONSUMABLE_CATALOG[HEALING_POTION_BY_REGION[region]]
 
 
 def _scene(state: SideState) -> str:
