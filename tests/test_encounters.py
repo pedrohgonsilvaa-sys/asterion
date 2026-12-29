@@ -20,6 +20,7 @@ from asterion.bot.explore_event_texts import EVENT_TEXTS
 from asterion.bot.road_ui import _RECORD_TEXTS
 from asterion.bot.ui_format import blocks
 from asterion.domain import encounters as enc
+from asterion.domain.consumables import CONSUMABLE_CATALOG
 from asterion.domain.encounters import EncounterError
 from asterion.infrastructure.db.models import (
     Character,
@@ -84,6 +85,22 @@ def test_a_loss_is_told_in_the_narration_and_disappears_when_it_is_zero():
         assert f"Você perdeu 1.234 {words}.</i>" in render_encounter(lost).text
         spared = EncounterView(encounter, truth, 1, REFUGE, index, gains=Gains())
         assert "Você perdeu" not in render_encounter(spared).text
+
+
+def test_every_screen_of_a_scene_keeps_the_same_art():
+    """Tocar num botão não pode trocar a versão da arte."""
+    encounter, truth, index, _ = _where("tdo", "buy_potion")[0]
+    view = EncounterView(
+        encounter,
+        truth,
+        1,
+        REFUGE,
+        prices=(10, 5),
+        goods=(("consumable", next(iter(CONSUMABLE_CATALOG)), 1),),
+        seed="abc",
+    )
+    screens = [render_encounter(view), render_ware(view, 0), render_ware(view, 1)]
+    assert {screen.media_seed for screen in screens} == {"abc"}
 
 
 def test_every_rewritten_event_still_exists():
@@ -176,6 +193,7 @@ async def test_search_spends_vigor_keeps_the_scene_and_guarantees_the_tenth(data
         assert (await session.get(Character, character_id)).vigor == vigor - 1
     again = await service.reopen(ACTOR)
     assert (again.encounter, again.truth) == (found[-1].encounter, found[-1].truth)
+    assert again.seed == found[-1].seed != ""
     async with sessions.begin() as session:
         (await session.get(WorldState, character_id)).location = VDE_VIGILIA
     assert await service.reopen(ACTOR) is None
@@ -226,6 +244,7 @@ async def test_every_outcome_is_delivered_in_every_region(database, region):
                 row = await session.get(EncounterProgress, character_id)
                 before = await session.get(Character, character_id)
             view = await service.choose(ACTOR, row.state_version, index)
+            assert view.seed == f"{step:032x}"
             async with sessions() as session:
                 after = await session.get(Character, character_id)
             gains = view.gains
