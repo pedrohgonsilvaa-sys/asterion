@@ -1,0 +1,42 @@
+{
+ "codex.fragment.ruinas.porta_do_poente": {
+  "titulo": "Porta do Poente",
+  "texto": "A Porta do Poente é uma estrutura deliberadamente protegida."
+ },
+ "codex.fragment.ruinas.simbolo_recorrente": {
+  "titulo": "Símbolo recorrente",
+  "texto": "Um símbolo recorrente foi registrado; seu significado permanece incerto."
+ },
+ "codex.fragment.peregrinos.ruinas.trilha_termina": {
+  "titulo": "Fim da trilha",
+  "texto": "A trilha dos Peregrinos deixa de formar uma estrada e vira apenas vestígio."
+ },
+ "codex.fragment.ruinas.peregrinos_passaram": {
+  "titulo": "Passagem dos Peregrinos",
+  "texto": "Os vestígios permitem registrar a passagem dos Peregrinos pelas Ruínas."
+ },
+ "codex.fragment.antigos_asterianos.outras_ancoras_existiram": {
+  "titulo": "Outras estruturas",
+  "texto": "Registros indicam que outras estruturas chamadas Âncoras existiram."
+ },
+ "codex.fragment.ancora_do_poente.protegida_pelo_vigia": {
+  "titulo": "Proteção",
+  "texto": "O Vigia Partido protegia a estrutura."
+ },
+ "codex.fragment.ancora_do_poente.outras_ancoras": {
+  "titulo": "Outras Âncoras",
+  "texto": "Registros indicam que outras Âncoras existiram."
+ },
+ "codex.fragment.vigia.rotinas_que_permanecem": {
+  "titulo": "Rotinas que Permanecem",
+  "texto": "Alguns Vigias continuam executando rotinas antigas mesmo deformados e atravessados por raízes."
+ },
+ "codex.fragment.camara_do_poente.estrutura_chamada_ancora": {
+  "titulo": "Estrutura central",
+  "texto": "A estrutura central recebeu o nome Âncora do Poente."
+ },
+ "codex.fragment.ruinas_do_vigia.vigia_protegia_estrutura": {
+  "titulo": "Proteção do Vigia",
+  "texto": "O Vigia Partido protegia a estrutura central."
+ }
+}

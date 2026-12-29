@@ -45,6 +45,12 @@ from asterion.application.chronicle_activities import (
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
 from asterion.application.engagement import grant_bundle
 from asterion.application.equipment_configuration import load_equipment_configuration
+from asterion.application.fallen_xp import (
+    SCOPE_EVENT,
+    apply_pve_death,
+    fallen_from,
+    recover_fallen_xp,
+)
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.prologue import CombatView
 from asterion.application.vigor import add_vigor_state, reconcile_character_vigor
@@ -520,6 +526,38 @@ class WorldEventService:
             participation.status = "withdrawn"
             return await self._hub_view(session, character, occurrence, now, None)
 
+    async def flee(
+        self, actor: int, activity_id: UUID, *, now: datetime | None = None
+    ) -> WorldEventHubView:
+        """Fugir: sai da luta com o HP que tem, sem perder XP; a volta espera a recarga."""
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character = await self._lock_character(session, actor)
+            occurrence_id = await session.scalar(
+                select(WorldEventParticipation.occurrence_id).where(
+                    WorldEventParticipation.character_id == character.id,
+                    WorldEventParticipation.activity_id == activity_id,
+                )
+            )
+            if occurrence_id is None:
+                return await self._stale_hub(session, character, now)
+            occurrence = await self._lock_occurrence(session, occurrence_id)
+            await self._tick(session, occurrence, now)
+            participation = await self._participation(
+                session, occurrence.id, character.id, lock=True
+            )
+            if participation is None or participation.activity_id != activity_id:
+                return await self._hub_view(session, character, occurrence, now, None)
+            activity = await session.get(GameActivity, activity_id)
+            if activity is not None and activity.status == "active":
+                activity.status = "completed"
+                activity.last_valid_action_at = now
+            participation.activity_id = None
+            participation.combat_phase = None
+            participation.reentry_at = now + REENTRY_DELAY
+            notice = "🏃 Você fugiu e não perdeu XP. A reentrada abre em 1 minuto."
+            return await self._hub_view(session, character, occurrence, now, notice)
+
     async def _apply(
         self,
         actor: int,
@@ -651,9 +689,12 @@ class WorldEventService:
             participation.combat_phase = None
             participation.hp = Decimal(0)
             participation.reentry_at = now + REENTRY_DELAY
-            return await self._hub_view(
-                session, character, occurrence, now, "💀 Você caiu. A reentrada abre em 1 minuto."
-            )
+            source = f"world_event:{occurrence.id}"
+            apply_pve_death(character, SCOPE_EVENT, occurrence.event_id, source)
+            notice = "💀 Você caiu. A reentrada abre em 1 minuto."
+            if lost := fallen_from(character, source):
+                notice += f" Você perdeu {lost} XP: vença este evento para recuperar."
+            return await self._hub_view(session, character, occurrence, now, notice)
         return await self._combat_view(
             session, character, occurrence, participation, activity, record, updated
         )
@@ -794,6 +835,7 @@ class WorldEventService:
                 )
                 xp = vigor_scaled(reward_xp(level_xp(definition.reference_level)), penalized)
                 character.xp += xp
+                recover_fallen_xp(character, SCOPE_EVENT, occurrence.event_id)
                 await consolidate_character_level(session, character)
                 if definition.family:
                     # §0.3.8 and §8: the same occurrence counts for objective and Trilha.

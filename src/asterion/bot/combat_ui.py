@@ -2670,14 +2670,13 @@ def _render_combat(view: CombatView) -> Screen:
             ]
         )
     if (
-        view.context == "road"
-        and not state.party_mode
+        ((view.context == "road" and not state.party_mode) or view.context == "group_hunt")
         and not state.result
         and buttons
         and view.consumable_screen is None
     ):
-        # Fugir (spec Penalidade de Morte §6): só em combate solo do Desbravar/Caçada,
-        # quando o jogador pode agir. Os grupos e o PvP têm regra própria.
+        # Fugir (spec Penalidade de Morte §6): Desbravar e Caçada, solo ou em grupo, quando
+        # o jogador pode agir. Os outros modos põem o próprio botão; PvP não tem.
         keyboard_rows.append(
             [
                 InlineKeyboardButton(
@@ -2687,6 +2686,14 @@ def _render_combat(view: CombatView) -> Screen:
                         version=state.version,
                         action=FLEE_ACTION,
                     ).pack(),
+                )
+            ]
+        )
+    if is_world_event and not state.result and view.consumable_screen is None:
+        keyboard_rows.append(
+            [
+                InlineKeyboardButton(
+                    text="🏃 Fugir", callback_data=f"wev:flee:{view.activity_id.hex}"
                 )
             ]
         )

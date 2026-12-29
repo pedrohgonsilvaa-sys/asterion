@@ -1,0 +1,2111 @@
+[
+ {
+  "id": "varzeas.viajante.1",
+  "kind": "viajante",
+  "emoji": "🛶",
+  "name": "Remos no Seco",
+  "intro": [
+   [
+    "narration",
+    "Há um barco em cima da passarela do dique, com a quilha apoiada nas tábuas e a água correndo lá embaixo. Dentro dele, um homem de chapéu encerado segura os dois remos e olha para a frente, como quem já está na metade da viagem."
+   ],
+   [
+    "narration",
+    "Ele enrolou a amarra no próprio pulso. Ao lado do barco, os riscos da régua d'água descem pelo pilar do dique até sumir no vermelho. {pista} Um balde na proa guarda um pão e duas cebolas."
+   ],
+   [
+    "speech",
+    "— Sobe, tem lugar. Daqui a pouco você vai querer."
+   ],
+   [
+    "narration",
+    "O homem se arrasta para a ponta do banco e bate na madeira vazia. A passarela continua comprida e reta até a curva, sem ninguém que possa dizer se ele é maluco."
+   ]
+  ],
+  "options": [
+   "🛶 Subir no Barco",
+   "📏 Olhar a Régua d'Água",
+   "🚶 Seguir Caminho"
+  ],
+  "truths": [
+   {
+    "clue": "A marca de giz desta manhã está dois palmos debaixo d'água, e o risco logo acima dela some enquanto você olha.",
+    "results": [
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "O homem lhe passa um remo antes que você se ajeite. A primeira água entra pelas frestas da passarela, fina, e logo cobre as tábuas. O barco range, bate duas vezes no corrimão e flutua."
+       ],
+       [
+        "narration",
+        "Vocês descem o dique por cima do caminho que você faria a pé. Na curva, ele recolhe uma linha com anzóis que largou na partida. Vêm três peixes e uma bolsa fisgada pela alça. Com os peixes ele fica. A bolsa ele empurra com o pé para o seu lado."
+       ]
+      ],
+      "mark": "varzeas_v1_subiu"
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Junto ao pilar, você encosta o dedo no risco molhado e espera. A água passa por cima da unha. Dá tempo de correr até o trecho alto do dique, com as tábuas já espirrando a cada passo."
+       ],
+       [
+        "narration",
+        "De lá, você vê a passarela desaparecer inteira. O barco se solta dela sem pressa, de lado, e o homem enfim começa a remar. Ao passar, levanta o chapéu para você e morde uma cebola."
+       ]
+      ]
+     },
+     {
+      "type": "hurt",
+      "text": [
+       [
+        "narration",
+        "O homem dá de ombros e recolhe os pés. Você anda uns cinquenta passos antes de sentir a passarela tremer. A água vem por cima das tábuas numa lâmina vermelha, na altura dos tornozelos, depois dos joelhos."
+       ],
+       [
+        "narration",
+        "Uma onda tira o chão. O seu ombro bate em cheio numa estaca, e é nela que você se agarra, engolindo ferrugem, até conseguir subir pela encosta do dique. O braço já não levanta acima do peito. Você perdeu {hp} de HP."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "No casco, uma marca de dono foi raspada às pressas, e as lascas ainda estão claras sobre as tábuas.",
+    "results": [
+     {
+      "type": "toll",
+      "text": [
+       [
+        "narration",
+        "O banco mal acaba de ranger com o seu peso quando dois barqueiros surgem na passarela, sem fôlego, cada um com uma ponta de corda arrebentada. Para eles, quem está dentro do barco é sócio."
+       ],
+       [
+        "narration",
+        "O homem solta os remos e concorda com tudo, inclusive com a sociedade. A discussão passa pelo casco raspado, pelo dia de pesca perdido e pelo pão, que também era deles. Os dois só saem da frente depois de contar, moeda por moeda, a sua metade do conserto. Você perdeu {coroas} Coroas."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "A régua está seca de cima a baixo, com o limo virando pó. Cheia nenhuma vem hoje. Ao se virar, você dá de cara com o casco raspado e com o homem, que passou a remar no ar."
+       ],
+       [
+        "narration",
+        "Dois barqueiros descem o dique, espiando debaixo de cada passarela. Basta apontar. Eles tiram o homem de dentro com chapéu e tudo, reconhecem um remendo na quilha e esvaziam na sua mão a bolsa que traziam para comprar outro barco."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você passa rente ao casco e segue. O homem ainda oferece uma cebola, depois meia. As tábuas continuam secas até a curva, e da curva em diante também."
+       ],
+       [
+        "narration",
+        "Muito depois chegam gritos pelo dique, um baque de madeira e passos de gente correndo. A voz do homem se destaca das outras, ofendida, explicando que o barco já estava ali quando ele se sentou."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.viajante.2",
+  "kind": "viajante",
+  "emoji": "⭕",
+  "name": "Dentro do Giz",
+  "intro": [
+   [
+    "narration",
+    "No pátio de uma casa sem teto, uma mulher de xale está sentada num caixote, bem no centro de um círculo de giz. O cantil ao lado do pé dela está virado de boca para baixo."
+   ],
+   [
+    "narration",
+    "Do lado de dentro do risco, a pedra está coberta de traços de carvão, em grupos de cinco. {pista} O giz da borda foi reforçado tantas vezes que já forma um degrau."
+   ],
+   [
+    "speech",
+    "— Do risco para cá, não. São quarenta dias, e estou contando."
+   ],
+   [
+    "narration",
+    "A mão aberta dela fica no ar até você parar. Depois os olhos voltam para o cantil vazio, e ela passa a língua nos lábios rachados. Do outro lado do pátio, um segundo portão dá para o dique."
+   ]
+  ],
+  "options": [
+   "💧 Deixar Água na Borda",
+   "👣 Entrar no Círculo",
+   "🚶 Dar a Volta"
+  ],
+  "truths": [
+   {
+    "clue": "Mal chegam a dez, e ela interrompe a conta para tossir na dobra do braço, com um som molhado no fundo.",
+    "results": [
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Você pousa um cantil cheio sobre o risco e recua até o muro. Ela espera o vento virar antes de esticar a mão. Bebe em goles curtos, com uma pausa para a tosse, e guarda a metade."
+       ],
+       [
+        "narration",
+        "Com um graveto, empurra para fora do círculo um embrulho de pano encerado e aponta a bacia de salmoura junto ao portão. Você lava as mãos, lava o embrulho e só então o abre. É a paga, já contada, de quem não quer sair dali devendo."
+       ]
+      ],
+      "mark": "varzeas_v2_agua"
+     },
+     {
+      "type": "hurt",
+      "text": [
+       [
+        "narration",
+        "Ela se levanta gritando, derruba o caixote e recua até a outra borda do giz. Você já está dentro. A tosse vem antes que ela alcance a dobra do braço e pega em cheio no seu rosto, quente."
+       ],
+       [
+        "narration",
+        "A febre chega antes de escurecer. Primeiro treme o queixo, depois os joelhos, e o gosto de ferro não sai da boca nem com água. Você passa a noite contra um muro do dique, batendo os dentes, até o suor romper. Você perdeu {hp} de HP."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Com o vento nas costas, você contorna o pátio rente ao muro. Ela gira no caixote para acompanhar, com a mão ainda no ar, e só a abaixa quando você alcança o outro portão."
+       ],
+       [
+        "narration",
+        "Um sino toca no dique e marca o fim do turno. Ela apanha o carvão, risca mais um traço na pedra e sopra o pó dos dedos. O sopro termina em tosse, e ela vira o rosto para o lado em que não há ninguém."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "Passam de quarenta, o último grupo foi apagado e refeito duas vezes, e ela os conta baixinho, com a voz limpa.",
+    "results": [
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "A água fica na borda, e ela vai buscá-la de joelhos. Bebe o cantil inteiro sem tossir uma vez. Depois o devolve no mesmo lugar, alinhado com o risco, e agradece com a cabeça."
+       ],
+       [
+        "narration",
+        "O dedo dela volta ao primeiro traço. Os lábios se mexem, chegam ao último grupo, param, e a ponta do xale desmancha o carvão. Quando você deixa o pátio, ela está recomeçando do um."
+       ]
+      ],
+      "mark": "varzeas_v2_agua"
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "Você atravessa o giz com o cantil cheio na mão e se agacha ao lado dela. Ela encolhe os pés, prende a respiração, e nada acontece. Ela bebe. Depois vocês contam os traços em voz alta, um dedo atrás do outro."
+       ],
+       [
+        "narration",
+        "Dá quarenta e seis. Ela confere só com os olhos. Então se levanta, esfrega a sola no risco até abrir uma porta no círculo e esvazia na sua mão o pano de moedas que guardava para o próprio enterro."
+       ]
+      ],
+      "mark": "varzeas_v2_agua"
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você dá a volta por fora, colando o ombro ao muro. A mulher agradece o cuidado com um aceno e retoma a conta do começo, de voz firme, apontando cada traço com o carvão."
+       ],
+       [
+        "narration",
+        "No último grupo ela hesita. Passa a mão, apaga, refaz. Do portão ainda dá para ouvir a contagem recomeçar, sem uma tosse no meio."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.viajante.3",
+  "kind": "viajante",
+  "emoji": "🦆",
+  "name": "Pedágio do Pato",
+  "intro": [
+   [
+    "narration",
+    "Uma tábua só atravessa o canal, e no meio dela está um pato. É gordo, usa coleira de corda e tem o ar de quem já recusou muita gente. Na margem, um velho descasca um junco com a unha do polegar."
+   ],
+   [
+    "narration",
+    "A água vermelha corre devagar por baixo, com espuma presa nas estacas. {pista} O velho sacode uma caneca de lata, e as moedas respondem lá dentro."
+   ],
+   [
+    "speech",
+    "— A tábua é dele. Eu só guardo o dinheiro."
+   ],
+   [
+    "narration",
+    "O pato grasna uma vez, como quem confirma. Canal abaixo, os juncos escondem a margem, e daqui não se vê outra passagem."
+   ]
+  ],
+  "options": [
+   "🪙 Pagar o Pato",
+   "👋 Espantar o Bicho",
+   "🪵 Procurar Outra Tábua"
+  ],
+  "truths": [
+   {
+    "clue": "O pato não olha para ela nem uma vez: acompanha a mão do velho, que solta uma migalha de pão sempre que alguém se aproxima.",
+    "results": [
+     {
+      "type": "toll",
+      "text": [
+       [
+        "narration",
+        "A moeda cai na caneca. O pato recebe um pedaço de pão e não se mexe. O velho coça a barba, lembra que essa era a tarifa de ida e que todo mundo, mais cedo ou mais tarde, volta."
+       ],
+       [
+        "narration",
+        "Paga a volta, aparece a taxa da coleira. Paga a coleira, falta o pão, que anda caro. A cada moeda o pato dá um passo para o lado, e a tábua só fica livre quando o velho não consegue inventar mais nada. Você perdeu {coroas} Coroas."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Você bate palmas e avança pela tábua. O pato decola aos berros e escolhe pousar na cabeça do dono. Caneca, junco e pão voam cada um para um lado."
+       ],
+       [
+        "narration",
+        "O velho sai pela margem atrás da ave, chamando-a por um nome carinhoso. As moedas rolaram pela tábua e pararam encostadas na sua bota. Você espera um tempo razoável, que é curto, e recolhe."
+       ]
+      ],
+      "mark": "varzeas_v3_espantou"
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você desce a margem afastando os juncos. Passada a curva, há outra tábua, larga, com corrimão e tudo. Alguém a escondeu debaixo de um monte de junco cortado, e as pontas foram descascadas com a unha."
+       ],
+       [
+        "narration",
+        "Da outra margem, com as botas secas, ainda se escuta a caneca sacudindo. O velho xinga quando percebe por onde você passou. O pato nem vira a cabeça."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "O pato não tira os olhos do vão debaixo da tábua e troca de pé sem parar, com as penas do pescoço arrepiadas.",
+    "results": [
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "O velho recebe a moeda e segura você pela manga. Espera. O pato troca de pé, troca de novo e por fim se senta. Só então a mão solta o pano, e o velho manda passar depressa, pelo meio."
+       ],
+       [
+        "narration",
+        "Quando você pisa na outra margem, uma sombra vira debaixo da tábua e se afasta canal abaixo. O velho joga por cima da água uma trouxa pequena, com um peixe defumado e o troco. De quem sabe esperar, ele grita, só cobra o pão."
+       ]
+      ],
+      "mark": "varzeas_v3_pagou"
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "O pato levanta voo antes da segunda palma. O velho larga o junco, agarra a caneca e vai embora atrás dele, sem discutir e sem olhar para trás. Em um instante não há mais ninguém na margem."
+       ],
+       [
+        "narration",
+        "No meio do canal, a tábua sobe um dedo e torna a baixar. A espuma das estacas se desfaz. Debaixo das suas botas a água escurece, incha, e o que o pato vigiava vem à tona."
+       ]
+      ]
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "O velho avisa que lá para baixo é pior, mas avisa ao pato. Você desce assim mesmo. A lama sobe até o cano das botas, os juncos se fecham às costas, e a voz dele some."
+       ],
+       [
+        "narration",
+        "Há de fato outra tábua, partida ao meio, com a madeira mordida nas pontas. Um grasnido chega de longe, comprido. À sua esquerda, os juncos vão se deitando, um depois do outro, na sua direção."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.viajante.4",
+  "kind": "viajante",
+  "emoji": "⚓",
+  "name": "A Mesma Estaca",
+  "intro": [
+   [
+    "narration",
+    "No cais baixo, uma barqueira velha e um rapaz de gorro puxam duas cordas presas à mesma estaca. Nenhum dos dois solta. A cada tranco os barcos se chocam, e a carga de sal da velha escorrega mais um dedo para a borda."
+   ],
+   [
+    "narration",
+    "Os nós se apertam um sobre o outro na madeira preta. {pista} Um saco já arrebentou, e o sal cai na água num fio branco."
+   ],
+   [
+    "speech",
+    "— Cheguei primeiro. Diga a ele, você viu."
+   ],
+   [
+    "narration",
+    "Você acabou de chegar e não viu nada. O rapaz também sabe disso, firma o calcanhar na pedra e espera. Atrás dele, um homem sentado num barril para de comer para escutar melhor."
+   ]
+  ],
+  "options": [
+   "👵 Apoiar a Velha",
+   "🧢 Apoiar o Rapaz",
+   "🪢 Examinar as Cordas"
+  ],
+  "truths": [
+   {
+    "clue": "A corda da velha está inchada de água, com limo crescido dentro do nó. A do rapaz passa por cima, seca e ainda dura.",
+    "results": [
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Você aponta o limo, que não cresce numa manhã. O rapaz olha o nó, olha o cais, onde já juntou gente, e começa a desamarrar, resmungando contra quem mora em estaca."
+       ],
+       [
+        "narration",
+        "A velha não agradece. Escora a carga com o joelho, prende o último saco e tira de outro um punhado de moedas cobertas de sal. Conta a sua parte duas vezes, e na segunda ela sai com uma a menos."
+       ]
+      ],
+      "mark": "varzeas_v4_justo"
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "A velha fica um instante de boca aberta. Depois puxa o nó para cima, com limo e tudo, e o exibe para o cais. O homem do barril começa a vaia, e três carregadores a completam."
+       ],
+       [
+        "narration",
+        "O rapaz solta a corda e rema para longe, vermelho até o gorro, sem agradecer o apoio. A velha volta a ajeitar o sal. Quando você passa, ela arrasta um saco de modo que fique bem no seu caminho."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "Os dois param de puxar quando você se agacha entre eles. O seu dedo entra no nó da velha e sai verde. O rapaz cheira, faz uma careta e desamarra a própria corda sem que ninguém precise gritar."
+       ],
+       [
+        "narration",
+        "Falta o sal. Os três escoram a carga com os remos e passam os sacos para a pedra, de mão em mão, até o barco se aprumar. A velha paga a você e ao rapaz na mesma hora, e paga bem: sal molhado não se vende."
+       ]
+      ],
+      "mark": "varzeas_v4_justo"
+     }
+    ]
+   },
+   {
+    "clue": "A corda da velha é curta e foi emendada há pouco num toco cortado, da mesma trança clara que o rapaz segura. O toco estremece mesmo quando ninguém puxa.",
+    "results": [
+     {
+      "type": "toll",
+      "text": [
+       [
+        "narration",
+        "O rapaz ri alto. Ergue a ponta cortada da corda dele, encosta no toco da estaca, e os fios se encaixam um a um. A velha comenta que o tempo está virando, já com o barco solto e os remos na água."
+       ],
+       [
+        "narration",
+        "Sobra você, a testemunha dela. O homem do barril se levanta, limpa os dedos e explica que é ele quem cuida das estacas. A multa por corda cortada precisa sair de alguém, e a velha dobrou a curva. Ele conta as moedas na tampa do barril. Você perdeu {coroas} Coroas."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Você aponta o toco, e o rapaz entende antes de ouvir o resto. Encosta nele a ponta cortada da própria corda. A trança é a mesma. A velha cospe, desfaz a emenda com um golpe de faca e vai embora remando de costas, para poder olhar feio."
+       ],
+       [
+        "narration",
+        "O rapaz amarra o barco outra vez, agora com três nós. Do fundo tira peixe seco e umas moedas, divide tudo em cima da coxa e mostra com o queixo qual lado do dique está seco hoje."
+       ]
+      ],
+      "mark": "varzeas_v4_justo"
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "Vista de perto, a emenda é recente, e o corte, de faca. Você chega a pôr a mão nela. A corda então desce de uma vez, esticada, para debaixo do cais, e nem a velha nem o rapaz estão puxando."
+       ],
+       [
+        "narration",
+        "A estaca estala na base. O rapaz solta tudo e salta para trás; a velha já está na pedra, sem barco e sem sal. Entre os dois cascos a água se abre, e o que segurava a outra ponta sobe por ela."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.viajante.5",
+  "kind": "viajante",
+  "emoji": "💉",
+  "name": "A Última Dose",
+  "intro": [
+   [
+    "narration",
+    "Sob um toldo de lona, uma enfermeira de avental gasto está ajoelhada entre duas macas. Numa há um velho; na outra, um homem jovem, coberto até o queixo. Um balde de salmoura quente solta um vapor que arde nos olhos."
+   ],
+   [
+    "narration",
+    "Ela ergue um frasco contra a luz. Resta um dedo de remédio, e a mão treme tanto que o líquido bate no vidro. {pista} Nenhum dos dois homens pede nada."
+   ],
+   [
+    "speech",
+    "— Escolhi ontem e escolhi anteontem. Hoje escolha você, e eu aplico."
+   ],
+   [
+    "narration",
+    "A enfermeira limpa a agulha num pano fervido e vira o rosto para o canal. O barco do porto, com mais remédio, só chega à noite."
+   ]
+  ],
+  "options": [
+   "👴 Dar ao Velho",
+   "👨 Dar ao Jovem",
+   "⚗️ Dividir a Dose"
+  ],
+  "truths": [
+   {
+    "clue": "O velho puxa o ar em assobios curtos, com os dedos cravados na lona. O jovem tem boa cor no rosto e espia por baixo do pano.",
+    "results": [
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "A agulha entra no braço do velho, e ninguém fala, para escutar. O assobio falha, encurta, vira respiração. Ele dorme de boca aberta. Da outra maca vem um rangido: o jovem já pôs um pé no chão."
+       ],
+       [
+        "narration",
+        "A enfermeira o alcança pela orelha sem se levantar. Debaixo do cobertor, ele estava de botas calçadas, com a bolsa de donativos no colo. Vai carregar água por um mês, ela decide, e vira na sua mão boa parte da bolsa."
+       ]
+      ]
+     },
+     {
+      "type": "toll",
+      "text": [
+       [
+        "narration",
+        "O jovem agradece, oferece o braço e se vira para o outro lado. A tarde cai. Você fica para ajudar com os baldes e acaba cochilando junto à estaca do toldo, com a bolsa debaixo do braço."
+       ],
+       [
+        "narration",
+        "Ao amanhecer, a maca dele está vazia e bem arrumada. A sua bolsa continua no lugar, mais leve, com o cordão refeito num laço caprichado. O velho, que sobreviveu por teimosia, viu tudo e não teve fôlego para avisar. Agora ri até tossir. Você perdeu {coroas} Coroas."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Metade vai para o velho, e o assobio afrouxa o bastante para ele aguentar até o barco. Quando a agulha se vira para o jovem, ele garante que já está melhor. Um instante depois, está ótimo."
+       ],
+       [
+        "narration",
+        "A enfermeira guarda o resto no avental, devagar, e puxa o pano. As botas dele estão calçadas. Ela só estende a mão e espera. Ele paga os três dias de leito e de sopa, e ela passa a você uma parte das moedas, ainda quentes do bolso dele."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "O jovem tem os lábios azulados e mal pisca. O velho respira fundo, sem uma gota de suor, e esconde a mão sob o cobertor, onde brilha um fio de metal.",
+    "results": [
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "A lâmina sai de baixo do cobertor. O velho arranca o frasco da enfermeira, corre e tropeça no balde. O vidro se parte na beira do cais, e o remédio escorre para a água vermelha, com um cheiro doce."
+       ],
+       [
+        "narration",
+        "Ele se levanta e continua correndo, sem olhar. A enfermeira arrasta a maca do jovem para longe da borda. Onde o remédio caiu, a água começa a ferver em bolhas miúdas, e o que sentiu o cheiro vem subindo pela pedra."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "A cor volta primeiro às orelhas do jovem, depois à boca. Na outra maca, o velho se senta de um salto, com a lâmina na mão, e vê o frasco vazio. Faz as contas. Foge mancando e, no alto do dique, troca a perna que manca."
+       ],
+       [
+        "narration",
+        "O jovem pisca e pede água. A enfermeira ri e chora ao mesmo tempo, procura em volta alguma coisa para lhe dar e acaba virando na sua bolsa a caixa de donativos, até a última moeda bater no fundo."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Com meia dose, o jovem abre os olhos e já acompanha a lanterna. Chega a vez do velho, que faz questão de segurar o frasco ele mesmo. O frasco desaparece na manga."
+       ],
+       [
+        "narration",
+        "A enfermeira sacode a manga, e caem o remédio, a lâmina e um punhado de moedas. Ela pisa na lâmina, recolhe o frasco e aplica o resto em quem precisa. As moedas divide com você, em voz alta, para o velho acompanhar a conta."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.viajante.6",
+  "kind": "viajante",
+  "emoji": "🍲",
+  "name": "Panela no Cais",
+  "requires": [
+   "varzeas_v2_agua"
+  ],
+  "intro": [
+   [
+    "narration",
+    "O cheiro chega antes: sal, peixe e folha amarga. Perto do cais, a mulher do círculo de giz mexe uma panela sobre o fogareiro, de mangas arregaçadas. As unhas estão limpas, e do carvão só resta uma sombra no polegar."
+   ],
+   [
+    "narration",
+    "Ela conhece o seu passo antes de erguer os olhos. {pista} Três barqueiros já fazem fila, cada um com a própria colher."
+   ],
+   [
+    "speech",
+    "— Aquela água era sua. O caldo é meu. Senta."
+   ],
+   [
+    "narration",
+    "Com a concha, ela aponta um caixote ao lado do fogo. É o mesmo do pátio, agora com uma almofada de saco. A fila cresce até a escada do cais, e alguém lá atrás reclama da demora."
+   ]
+  ],
+  "options": [
+   "🍲 Aceitar o Caldo",
+   "🧺 Ajudar a Servir",
+   "👋 Cumprimentar e Seguir"
+  ],
+  "truths": [
+   {
+    "clue": "Das tigelas lavadas sobre o pano, uma foi posta à parte, virada para baixo, com uma pedrinha em cima para ninguém pegar.",
+    "results": [
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Ela tira a pedrinha, vira a tigela e a enche até a borda. O caldo é salgado, quente, e tem um peixe quase inteiro no fundo. Enquanto você come, ela conta que ainda risca um traço na parede toda manhã, por costume."
+       ],
+       [
+        "narration",
+        "Quando a colher raspa o fundo, há um embrulho ao lado do seu joelho. Ela fecha os seus dedos em cima dele antes que você reclame, e a concha já está servindo o próximo."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "Você assume a concha, e ela passa a cuidar das moedas. A fila anda. Um barqueiro pede repetição, outro pede a receita e recebe um olhar. Antes do meio-dia, a concha já raspa o fundo da panela."
+       ],
+       [
+        "narration",
+        "Ela se senta no caixote pela primeira vez na manhã e separa o dinheiro em dois montes. O seu é do tamanho do dela. Você devolve um pouco. Ela empurra tudo de volta, com a tigela cheia por cima, a última do dia."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você explica a pressa já andando. Ela olha o céu, olha o caminho do dique e concorda com a cabeça. Enche a tigela assim mesmo, cobre com um prato e a deixa na beira do fogo, com a pedrinha em cima."
+       ],
+       [
+        "narration",
+        "Um barqueiro pergunta se aquela está sobrando. A concha bate na borda da panela, e ele recolhe a mão. O cheiro de sal e folha acompanha você na roupa até a segunda curva."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.tesouro.1",
+  "kind": "tesouro",
+  "emoji": "🪝",
+  "name": "Saco na Comporta",
+  "intro": [
+   [
+    "narration",
+    "A comporta parou a meia altura, e a água do dique passa por baixo num jorro grosso, cor de tijolo. Nas grades, um saco encerado ficou preso pela alça e gira sobre si mesmo, batendo no ferro. O som é de coisa dura."
+   ],
+   [
+    "narration",
+    "Acima dele, na borda de pedra, fica a roda que governa a passagem. {pista} Um gancho de barco está encostado no muro, com o cabo ainda molhado, e não há ninguém por perto para dizer de quem é."
+   ],
+   [
+    "narration",
+    "A alça do saco já perdeu metade dos fios. Da pedra até ela dá o comprimento de um braço, talvez um pouco mais."
+   ]
+  ],
+  "options": [
+   "✋ Alcançar com a Mão",
+   "⚙️ Fechar a Comporta",
+   "🪝 Pescar com o Gancho"
+  ],
+  "truths": [
+   {
+    "clue": "A corrente da roda está comida de ferrugem, com dois elos abertos. Junto à grade, a água corre lisa, sem puxar.",
+    "results": [
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "A pedra está fria contra o peito. Você estica o braço, passa os dedos pela alça e deixa a água fazer o resto: o saco gira mais uma vez e se solta na sua mão. A luva vai embora pelo vão."
+       ],
+       [
+        "narration",
+        "Lá dentro há potes embrulhados em pano e cera, e em nenhum entrou água. No maior, alguém guardou o que tinha de melhor, junto de um bilhete que o tempo apagou. O saco inteiro vale muitas luvas."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "A roda cede um palmo, e a corrente estoura. Você salta para trás enquanto o elo solto passa zunindo e arranca uma lasca do muro, na altura da sua cabeça."
+       ],
+       [
+        "narration",
+        "A comporta desce de uma vez e corta o jorro. Corta também a alça. O saco fica do outro lado, e você o escuta bater na pedra, uma, duas vezes, cada vez mais longe, até o canal ficar quieto."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "O gancho acha a boca do saco na segunda tentativa. A lona velha não aguenta o ferro. Rasga de ponta a ponta, e um pote atrás do outro mergulha no jorro, sem espirrar quase nada."
+       ],
+       [
+        "narration",
+        "Você puxa o que sobrou antes que siga o mesmo caminho. No fundo da lona há um embrulho enroscado na costura e, espetado no gancho, um peixe que não tinha nada com isso."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "A corrente da roda está untada e inteira. Junto à grade, a água dá trancos, e um galho grosso some ali num piscar de olhos.",
+    "results": [
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você se deita na borda e estica o braço. O tranco chega antes que os dedos toquem a alça, engole a mão, depois o cotovelo, e puxa com a força de um cavalo. A sua outra mão se agarra à roda."
+       ],
+       [
+        "narration",
+        "O braço volta inteiro, vermelho de ferrugem até o ombro. Lá embaixo, a alça perde mais um fio. Você torce a manga, espera os dedos pararem de tremer e deixa o saco girando onde estava."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "A roda gira macia, quase sem barulho. A comporta desce dente por dente e morde o fundo do canal. O jorro vira um fio, depois nada, e a grade aparece inteira, pingando."
+       ],
+       [
+        "narration",
+        "Dá para descer pelos ferros. Você recolhe o saco e, abaixo dele, o que a água vinha juntando ali havia semanas: uma lata de rebites, uma fivela boa, uma bolsa de couro inchada. Antes de ir embora, torna a abrir a comporta até a altura de antes."
+       ]
+      ]
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "O gancho morde a lona, e alguma coisa morde o gancho. Você puxa. Do outro lado puxam também, sem pressa, e as suas botas deslizam até a beirada da pedra."
+       ],
+       [
+        "narration",
+        "De repente o cabo fica leve. A alça arrebenta, o saco some no vão, e a água para de dar trancos. A ponta do gancho torna a subir sozinha, passa da borda, e o que a segura vem junto."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.tesouro.2",
+  "kind": "tesouro",
+  "emoji": "🔔",
+  "name": "Sino Mudo",
+  "intro": [
+   [
+    "narration",
+    "Uma boia de aviso dança na água parada junto ao dique, com um sino de bronze pendurado no alto. Dança bastante, e o sino não dá um som. Com um pé na estaca, você consegue puxá-la pela borda."
+   ],
+   [
+    "narration",
+    "Alguém enfiou um embrulho dentro do bronze e o prendeu com arame, em voltas iguais, por cima do badalo. {pista} A corrente da âncora desce reta para o fundo vermelho, grossa como um pulso."
+   ],
+   [
+    "narration",
+    "Nenhum barco passa. A boia se inclina, o badalo tenta, e o embrulho engole a pancada outra vez."
+   ]
+  ],
+  "options": [
+   "🔔 Cortar o Arame",
+   "🤿 Puxar a Âncora",
+   "👂 Bater no Sino"
+  ],
+  "truths": [
+   {
+    "clue": "O arame é novo, mas a cera que veda o pano está velha, trincada de muitos verões. Em volta da boia, bolhas sobem em fila.",
+    "results": [
+     {
+      "type": "great",
+      "text": [
+       [
+        "narration",
+        "Você corta o arame volta por volta, com a outra mão em concha por baixo. O embrulho cai pesado. O sino, livre, dá uma badalada só, e você o segura até o tremor morrer na palma."
+       ],
+       [
+        "narration",
+        "Sob a cera há moedas enroladas em pano, rolo por rolo, e no meio delas o que alguém considerou valioso demais para deixar em casa. Quem cuida da boia foi trocando o arame ao longo dos anos, sem se perguntar o que ele prendia. Não há nome em lugar nenhum."
+       ]
+      ]
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "A corrente sobe braçada por braçada, fria, coberta de limo. Vem pesada, e depois pesada demais. As bolhas engrossam em volta da boia, e o sino se inclina na sua direção."
+       ],
+       [
+        "narration",
+        "Um trecho chega à tona sem limo nenhum, polido de tanto roçar. O que dormia enrolado nele sente a luz, solta os elos e vem para o lado em que você está."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Você bate com o punho no bronze. O som sai curto, de panela cheia, mas a cera velha não aguenta o susto. Racha, e o embrulho começa a se abrir lá dentro."
+       ],
+       [
+        "narration",
+        "As moedas caem na água uma a uma, cada qual com o seu pingo. Enfiando os dedos por baixo da borda, você salva as que ficaram presas entre o badalo e o pano. A boia, mais leve, volta a dançar."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "O pano é um trapo limpo de oficina, a tinta da boia ainda cheira, e no dique alguém riscou há pouco o sinal de cheia.",
+    "results": [
+     {
+      "type": "toll",
+      "text": [
+       [
+        "narration",
+        "O último fio do arame se parte, e o sino dispara. É o toque de cheia. Barqueiros descem o dique com trouxas e crianças no colo, alguém carrega uma porta, e no meio deles vem um reparador de martelo na mão, branco de susto."
+       ],
+       [
+        "narration",
+        "O trapo estava ali só até o conserto terminar. A água continua parada. Depois do silêncio vem a conta: um almoço queimado, uma rede cortada na pressa, meio turno perdido. Um balde passa de mão em mão e para na sua frente. Você perdeu {coroas} Coroas."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "O trapo fica onde está. Você puxa a corrente devagar, para o sino não se inclinar, e a âncora se descola do lodo com um suspiro. Acima dela, presa a um elo, vem uma caixa chata."
+       ],
+       [
+        "narration",
+        "A boia tem tinta nova; a caixa, um palmo de limo e nenhuma marca. A sua faca abre caminho pela dobradiça, e o que há dentro compensa os braços doloridos. Você devolve a âncora ao fundo, e o sino balança calado."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "O bronze responde com um baque de trapo. No alto do dique aparece uma cabeça e, logo depois, um martelo."
+       ],
+       [
+        "speech",
+        "— Deixa o sino dormir, que eu ainda não acabei!"
+       ],
+       [
+        "narration",
+        "O reparador desce dois degraus para conferir o arame e conta as voltas com o dedo. Da última vez que aquilo tocou por engano, ele explica, metade do cais foi parar no telhado. Você tira a mão do bronze e volta para o caminho, enquanto ele retoma as marteladas."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.tesouro.3",
+  "kind": "tesouro",
+  "emoji": "👢",
+  "name": "Bota no Mourão",
+  "intro": [
+   [
+    "narration",
+    "No meio do brejo, uma bota de cano alto está enfiada de boca para baixo na ponta de um mourão. É boa bota, ainda engraxada, com a sola virada para o céu. Falta a outra."
+   ],
+   [
+    "narration",
+    "Um caminho de pedras chatas leva até ela por entre os juncos. Ao pé do mourão, a lama foi alisada com a palma da mão. {pista} Em todo o resto, o brejo é buraco e pegada de ave."
+   ],
+   [
+    "narration",
+    "Você chama, e um sapo para de coaxar, escuta e recomeça. Na última pedra, alguém deixou uma moeda tão comida de ferrugem que já não se lê o que era."
+   ]
+  ],
+  "options": [
+   "👢 Tirar a Bota",
+   "⛏️ Cavar ao Pé",
+   "🪙 Deixar uma Moeda"
+  ],
+  "truths": [
+   {
+    "clue": "Está firme, com marcas de dedos já secas nas bordas. Quatro pregos atravessam a sola da bota e a prendem na madeira.",
+    "results": [
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "A bota não sai. Você puxa com as duas mãos, apoia o pé no mourão, tenta torcer. Os pregos têm a cabeça larga e foram batidos por alguém com tempo de sobra."
+       ],
+       [
+        "narration",
+        "No último puxão, as mãos escorregam na graxa e as suas costas encontram a lama. O sapo para de coaxar outra vez. Lá em cima, a bota continua apontando a sola para as nuvens, sem um arranhão."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "A lama alisada sai em fatias, bem mais seca que a do resto do brejo. Um palmo abaixo, os seus dedos batem em barro cozido: um pote do tamanho de uma cabeça, tampado com pano e cera."
+       ],
+       [
+        "narration",
+        "A bota marcava o lugar. Raízes de junco já deram a volta no gargalo, e é preciso cortá-las uma a uma. Quem enterrou aquilo foi embora com um pé descalço e não voltou. O pote pesa nos seus braços por todo o caminho das pedras."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "A sua moeda ainda nem tocou a pedra quando os juncos se abrem. Um menino coberto de lama até o pescoço sai deles com a mão estendida."
+       ],
+       [
+        "speech",
+        "— Pode dar para mim. A bota não usa dinheiro."
+       ],
+       [
+        "narration",
+        "Ele explica que é do tio, que perdeu a outra na cheia e pregou essa ali de raiva. Você guarda a moeda. O menino dá de ombros, torna a afundar entre os juncos e, pelo silêncio, já está esperando o próximo."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "Ela treme inteira quando você põe o pé na primeira pedra. A bota balança solta na ponta, com alguma coisa pesando no cano.",
+    "results": [
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Da última pedra, esticando o corpo, dá para alcançar o cano. Você ergue a bota com as duas mãos e a vira ali mesmo, sem pôr o pé na lama. Cai um pano enrolado, pesado de moedas."
+       ],
+       [
+        "narration",
+        "O chão alisado estremece uma vez e se acalma. Você espera sem respirar. Depois devolve a bota ao mourão, bem encaixada, e volta pisando leve no centro de cada pedra."
+       ]
+      ]
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "A lâmina entra até o cabo na primeira cavada. A segunda não encontra fundo. A lama alisada escorre para dentro do buraco e logo começa a empurrar de volta."
+       ],
+       [
+        "narration",
+        "O mourão se inclina. A bota cai, bate na superfície lisa e some num gole. Em volta das suas pernas o chão se levanta em dobras, e o que engoliu a primeira bota vem buscar as outras."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "A moeda tilinta na pedra, e a lama estremece com o som. Você fica imóvel, com o braço ainda esticado. Nada mais acontece. O sapo retoma de onde tinha parado."
+       ],
+       [
+        "narration",
+        "De volta à terra firme, você olha por cima do ombro. As duas moedas estão lado a lado, e a sua já tem a borda avermelhada. A bota gira meio palmo no mourão, com o peso que leva dentro, e para."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.tesouro.4",
+  "kind": "tesouro",
+  "emoji": "⛓️",
+  "name": "Não Despertar",
+  "intro": [
+   [
+    "narration",
+    "A água baixou durante a noite e deixou uma maca de ferro atravessada na lama. Sob o pano há um volume comprido, do tamanho de uma pessoa, preso por três correntes. Na ponta dos pés vai amarrada uma caixa lacrada."
+   ],
+   [
+    "narration",
+    "Da cabeceira pende uma etiqueta de couro com duas palavras: NÃO DESPERTAR. {pista} Um caranguejo sobe por uma das rodas, chega ao pano, pensa melhor e desce."
+   ],
+   [
+    "narration",
+    "A água já está voltando. Avança pela lama em línguas finas e vermelhas, e a mais adiantada toca a primeira roda."
+   ]
+  ],
+  "options": [
+   "📦 Soltar a Caixa",
+   "👁️ Erguer o Pano",
+   "🔗 Apertar as Correntes"
+  ],
+  "truths": [
+   {
+    "clue": "As correntes caem frouxas sobre o pano, que está liso e seco, com quinas demais onde deveria haver ombros.",
+    "results": [
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "A caixa sai com um corte de faca e um puxão. Dentro há moedas e uma lista de cais, com um valor ao lado de cada nome. No pé da folha, alguém anotou quanto gastou com etiquetas."
+       ],
+       [
+        "narration",
+        "São contas de contrabandista, e estão em dia. A água cobre as rodas, depois o ferro. Só quando o pano começa a boiar, estufado, você se pergunta quanto valeria o resto da carga."
+       ]
+      ]
+     },
+     {
+      "type": "great",
+      "text": [
+       [
+        "narration",
+        "Você levanta o pano por uma ponta, e um par de botas vazias cai na lama. Atrás delas há caixotes, empilhados com capricho até formar pernas, barriga e peito, e um balde no lugar da cabeça."
+       ],
+       [
+        "narration",
+        "A etiqueta fazia o resto do serviço. Nos caixotes há mercadoria que nunca pagou taxa em cais nenhum. A água chega aos seus joelhos enquanto você escolhe, e leva o balde, as botas e o que não coube nos braços."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você puxa a primeira corrente, prende o elo e escuta madeira estalar. Puxa a segunda, e alguma coisa rola lá dentro com um barulho de louça. O volume continua muito quieto."
+       ],
+       [
+        "narration",
+        "Quando a sua mão vai ao pano, a água já levantou a maca. Ela gira meia volta, escapa dos seus dedos e vai embora pelo canal, muito digna, com a etiqueta balançando na cabeceira."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "O couro já foi trocado quatro vezes, e os pregos velhos continuam lá. As correntes estão esticadas, com os elos forçados de dentro para fora.",
+    "results": [
+     {
+      "type": "hurt",
+      "text": [
+       [
+        "narration",
+        "O nó da caixa se desfaz, e a maca começa a empinar. Era aquele peso que a mantinha no chão. O que está debaixo do pano escorrega para a cabeceira, as três correntes gemem juntas, e uma delas se solta."
+       ],
+       [
+        "narration",
+        "O ferro assobia e acerta as suas costelas. Os seus joelhos batem na água rasa, o ar não entra, e a caixa afunda longe da mão. A cheia cobre a maca inteira. Lá embaixo, alguma coisa continua batendo no metal. Você perdeu {hp} de HP."
+       ]
+      ]
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "O pano sai úmido e morno. Há olhos abertos ali debaixo, e já estavam virados para o lado em que você ia aparecer."
+       ],
+       [
+        "narration",
+        "A primeira corrente arrebenta. A etiqueta cai na lama com o verso para cima, e no verso há mais duas palavras, na mesma letra caprichada: EU AVISEI. A segunda corrente se parte enquanto você lê, e a terceira nem chega a esticar."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "Você passa cada corrente por baixo do ferro e dá mais uma volta. O volume empurra, e o seu joelho empurra de volta. Na terceira, ele para. O pano desce devagar e fica."
+       ],
+       [
+        "narration",
+        "Um zelador vem correndo pela lama, com uma corrente nova no ombro e uma etiqueta entre os dentes. Vê o serviço feito, senta no chão e respira. Paga sem pechinchar, prega o couro novo e pede, por sinais, que você ande de mansinho até a curva."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.perigo.1",
+  "kind": "perigo",
+  "emoji": "🐟",
+  "name": "A Água Recua",
+  "intro": [
+   [
+    "narration",
+    "No meio da travessia, a água do brejo começa a ir embora. Escoa sem barulho por entre os juncos, e em poucos instantes há lama nua dos dois lados, com peixes batendo no fundo e um barco tombado."
+   ],
+   [
+    "narration",
+    "Uma ave grita e levanta voo; as outras já tinham ido. {pista} Do leito descoberto sobe um cheiro de sal velho."
+   ],
+   [
+    "narration",
+    "A escada da passarela alta ficou uns cem passos atrás. À frente, por cima dos juncos, aparece a margem firme, bem mais longe do que isso. Onde você está, o terreno faz uma cova rasa, boa para se abaixar."
+   ]
+  ],
+  "options": [
+   "🏃 Cortar pela Lama",
+   "🪜 Voltar à Passarela",
+   "🙇 Esperar Abaixado"
+  ],
+  "truths": [
+   {
+    "clue": "Um baque fundo se repete debaixo da lama mole, cada vez mais curto, e a água que sobrou nas poças treme junto.",
+    "results": [
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "A lama engole uma bota no terceiro passo e a outra no quarto. Você avança arrancando os pés, com os olhos na margem. O baque fica mais curto, mais próximo, e de repente para."
+       ],
+       [
+        "narration",
+        "Os peixes param também. À sua frente o leito incha, estica e se abre numa fenda comprida. O que batia lá embaixo achou a saída e começa a se erguer por ela."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Você corre com o baque nos calcanhares e agarra a escada. No último degrau, o brejo volta de uma vez, uma parede vermelha com juncos, peixes e o barco no meio."
+       ],
+       [
+        "narration",
+        "A passarela geme e aguenta. Quando a água se assenta, as tábuas estão cobertas de coisas trazidas de longe: um remo, uma panela, um caixote pequeno com o fecho intacto. Os peixes você devolve ao brejo. O caixote, não."
+       ]
+      ]
+     },
+     {
+      "type": "hurt",
+      "text": [
+       [
+        "narration",
+        "Você se encolhe na cova e protege a cabeça. O baque acelera até virar um ronco. A água volta por cima de tudo, gelada e pesada, e a cova é o primeiro lugar que ela enche."
+       ],
+       [
+        "narration",
+        "O seu corpo rola pelo leito entre peixes e madeira. Uma estaca pega as costas, outra pega o quadril, e só a terceira você consegue abraçar. O primeiro gole de ar vem com lama. Você perdeu {hp} de HP."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "A lama racha em placas secas e firmes, menos perto da passarela, onde ela se ergue e abaixa num círculo lento.",
+    "results": [
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "As placas rangem sob as botas e aguentam. Você atravessa o leito em linha reta, desviando dos peixes, por um chão onde ninguém pisa há anos. Nas rachaduras brilham uma fivela, moedas grudadas umas nas outras, um estojo de metal."
+       ],
+       [
+        "narration",
+        "Dá para se abaixar e apanhar sem parar de andar. A água só volta quando você já sobe a margem. Vem mansa, preenchendo uma rachadura de cada vez. Os seus bolsos pesam e pingam."
+       ]
+      ]
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "Você chega à escada junto com a lama que andava em círculo. Ela passa por baixo do primeiro degrau, levanta a madeira e a parte como um graveto. Os peixes caídos ali perto continuam inteiros. Nenhum deles interessava."
+       ],
+       [
+        "narration",
+        "O segundo degrau fica alto demais para alcançar. Entre você e ele o leito escorre para os lados, e o que vinha por baixo termina de subir."
+       ]
+      ]
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "A cova esconde você até os ombros. Por um bom tempo, só se ouvem os peixes. Depois os mais distantes param de bater. Param os do meio. O silêncio vem chegando, placa por placa."
+       ],
+       [
+        "narration",
+        "O último peixe, a um braço do seu rosto, dá um salto e não cai de volta. Você ergue os olhos devagar, com a mão já na arma."
+       ],
+       [
+        "narration",
+        "A sombra que cobre a cova não estava ali antes."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.perigo.2",
+  "kind": "perigo",
+  "emoji": "🔥",
+  "name": "Chama Azul",
+  "intro": [
+   [
+    "narration",
+    "No meio dos juncos, a chama da sua lanterna fica azul na ponta. O ar ganha gosto de moeda. Em volta das botas, bolhas lentas sobem da lama e se abrem com um estalo úmido."
+   ],
+   [
+    "narration",
+    "O caminho agora é uma tábua comprida sobre a água, de uns vinte passos, sem corrimão. {pista} O cheiro gruda na garganta e faz os olhos lacrimejarem."
+   ],
+   [
+    "narration",
+    "Já escureceu, e a outra ponta é só um risco mais claro. Nada canta nos juncos. Você está com um pé na madeira, a lanterna numa das mãos e o lenço solto no pescoço."
+   ]
+  ],
+  "options": [
+   "🌑 Apagar a Lanterna",
+   "🏃 Correr pela Tábua",
+   "🧣 Cobrir o Rosto e Ir"
+  ],
+  "truths": [
+   {
+    "clue": "O fogo cresce sozinho, lambe o vidro e estala, e as bolhas passam a subir em fileiras, cada vez mais juntas.",
+    "results": [
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você sopra a chama e cobre o pavio com a mão. O azul demora um instante a mais do que devia para morrer. No escuro, o pé procura a madeira e a encontra, um palmo de cada vez."
+       ],
+       [
+        "narration",
+        "As bolhas continuam a estalar dos dois lados, sem fogo para encontrar. Vinte passos levam um tempo enorme. Do outro lado o ar volta a cheirar a lama, e você só acende a lanterna na curva seguinte."
+       ]
+      ]
+     },
+     {
+      "type": "hurt",
+      "text": [
+       [
+        "narration",
+        "A tábua bate sob as botas, e a lanterna balança a cada passo. No meio da travessia, a chama escapa pelo respiro do vidro. O ar pega fogo num sopro baixo, azul, de uma margem à outra."
+       ],
+       [
+        "narration",
+        "Dura menos que um grito. Quando você cai do outro lado, as mangas fumegam e a pele do rosto repuxa. No dorso das mãos já se levantam bolhas, e a água do brejo só faz arder mais. Você perdeu {hp} de HP."
+       ]
+      ]
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "O pano segura o gosto, e você avança com passos curtos. Só que a lanterna continua acesa. O fogo cresce mais um dedo, estala e derrama um clarão azul sobre a água parada."
+       ],
+       [
+        "narration",
+        "O brejo inteiro fica à vista, e você fica à vista do brejo. Longe, os juncos se mexem. Mais perto, alguma coisa mergulha sem pressa, e a tábua estremece com o que vem direto para a luz."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "O fogo encolhe até quase sumir, e a pouca luz mostra vãos podres na madeira, com a água se mexendo debaixo deles.",
+    "results": [
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "A pouca luz que havia se vai. Você pisa em madeira, em madeira, e depois em nada. O corpo desce pelo vão até a cintura, e as mãos se agarram à borda, cheias de farpas."
+       ],
+       [
+        "narration",
+        "A água está morna em volta das suas pernas. Um primeiro toque passa pelo tornozelo, leve, e volta para conferir. Você consegue pôr um joelho na tábua, e o que estava debaixo do vão sobe atrás."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Você corre com a lanterna estendida à frente. Cada vão aparece na hora certa, e você o salta sem pensar no seguinte. Atrás, a água bate na madeira de onde a sua bota acabou de sair."
+       ],
+       [
+        "narration",
+        "Na outra ponta há uma trouxa largada, de alças cortadas. Alguém passou por ali com mais peso e a mesma pressa, e as pegadas seguem firmes pela lama até a estrada. A trouxa segue com você."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Com o lenço no nariz, você atravessa de lado, medindo cada vão com a ponta da bota. A chama encolhe, se agarra ao pavio e fica. Debaixo da madeira, a água acompanha o seu passo e para quando você para."
+       ],
+       [
+        "narration",
+        "No final há um vão mais largo que os outros. Você o cruza sem barulho. Do outro lado a lanterna volta ao amarelo, e o ruído na água vai se afastando no sentido contrário."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.perigo.3",
+  "kind": "perigo",
+  "emoji": "🚨",
+  "name": "Três Batidas",
+  "intro": [
+   [
+    "narration",
+    "Você atravessa um canal seco, entre dois muros altos, quando alguém bate três vezes num cano, ao longe. A comporta às suas costas geme. Uma linha de luz aparece embaixo dela, e logo um fio de água."
+   ],
+   [
+    "narration",
+    "Há uma roda de emergência presa ao muro e, no centro do canal, um pilar com degraus de ferro. {pista} A saída fica depois da curva, e daqui não dá para ver a grade."
+   ],
+   [
+    "narration",
+    "O fio já virou um palmo de água, que corre entre as suas botas empurrando folhas. O rugido vem depois, crescendo por trás do ferro."
+   ]
+  ],
+  "options": [
+   "⚙️ Girar a Roda",
+   "🪜 Subir no Pilar",
+   "🏃 Correr até a Saída"
+  ],
+  "truths": [
+   {
+    "clue": "Os degraus pendem tortos, de um prego só, e a roda brilha de graxa nova. Do fim do corredor vem um arranhar de metal.",
+    "results": [
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "A roda aceita a sua mão e gira. Em três voltas, a comporta para de subir; em mais quatro, desce até morder a pedra. A água que já tinha entrado corre até os seus tornozelos e desiste."
+       ],
+       [
+        "narration",
+        "Do outro lado do muro, alguém bate no cano de novo, uma vez só, com jeito de pergunta. Você responde com outra batida. Depois cata no fundo do canal as miudezas que a última abertura deixou ali."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "O primeiro degrau aguenta. O terceiro sai inteiro na sua mão, com prego e tudo. Você larga o ferro, abraça o pilar, trava os joelhos na pedra e sobe como dá."
+       ],
+       [
+        "narration",
+        "A água passa rugindo por baixo das botas, depois por cima delas. O pilar treme, e a sua testa treme encostada nele. O canal leva muito tempo para baixar. Quando você enfim desce, os braços não querem mais abrir."
+       ]
+      ]
+     },
+     {
+      "type": "fight",
+      "text": [
+       [
+        "narration",
+        "Você corre com a água nos calcanhares e faz a curva apoiando a mão no muro. A grade está caída pela metade. O arranhar vinha dali, e para assim que os seus passos chegam perto."
+       ],
+       [
+        "narration",
+        "A enxurrada empurra pelas costas, e não há como voltar. O que arranhava o ferro passa por baixo da grade e ocupa o vão que seria a sua saída."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "A roda virou uma massa só de ferrugem. No pilar, a mancha deixada pelas outras cheias termina bem abaixo do topo.",
+    "results": [
+     {
+      "type": "hurt",
+      "text": [
+       [
+        "narration",
+        "A roda não se move um dedo. Você pendura o peso nela, apoia o pé no muro, puxa até a ferrugem cortar a palma. Cai uma casca vermelha. Cai outra. O rugido já está em cima."
+       ],
+       [
+        "narration",
+        "A água chega mais alta que a sua cabeça e prensa o seu corpo contra os raios da roda. O ferro marca as costelas uma a uma e segura você ali até a enxurrada perder a força. Você perdeu {hp} de HP."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "Os degraus estão firmes. Você sobe de dois em dois e alcança o topo no momento em que a comporta termina de abrir. A enxurrada passa um palmo abaixo da sua sola, carregada de madeira, bem na altura da mancha."
+       ],
+       [
+        "narration",
+        "Lá em cima há um cobertor dobrado, uma caneca e um embrulho encerado, secos. Alguém já esperou ali mais de uma cheia e contava com outras. O pó na caneca é grosso. Você deixa o cobertor e desce com o embrulho."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "A roda e o pilar ficam para trás. A curva chega antes do que parecia, e a grade está aberta, presa com um arame. A água já alcança os seus joelhos."
+       ],
+       [
+        "narration",
+        "Três degraus de pedra levam para fora. Você se joga sobre eles e se vira a tempo de ver o canal passar cheio, de muro a muro, com uma bota alheia girando na espuma. As suas continuam nos pés."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.memoria.1",
+  "kind": "memoria",
+  "emoji": "🎀",
+  "name": "Fitas nas Estacas",
+  "intro": [
+   [
+    "narration",
+    "Entre os Diques Rubros e o Porto da Salmoura, o caminho some debaixo de um palmo de água vermelha. Dele só restam as estacas, cobertas de tiras de pano amarradas na altura do ombro."
+   ],
+   [
+    "narration",
+    "Há pano de vela, de avental, de lençol. {pista} O vento bate, e a fileira inteira estala. Um barqueiro para junto à última estaca, mede o fundo com o remo e amarra ali uma fita verde."
+   ],
+   [
+    "speech",
+    "— Só amarra onde o pé achou fundo. Quem passou marca para quem vem."
+   ],
+   [
+    "narration",
+    "Ele testa o nó com um puxão e empurra o barco. As tiras mais velhas já são quase fiapo, e uma delas se solta enquanto você olha."
+   ]
+  ],
+  "options": [
+   "🗺️ Seguir e Anotar",
+   "🧵 Trocar Fitas Gastas",
+   "🚶 Seguir Caminho"
+  ],
+  "truths": [
+   {
+    "clue": "As tiras mais novas formam uma linha só, que contorna as tábuas escuras e vai dar nos telhados do porto.",
+    "results": [
+     {
+      "type": "codex",
+      "fragment": "codex.fragment.varzeas.p19.rotas_initial",
+      "text": [
+       [
+        "narration",
+        "Você vai de fita em fita, com o carvão na mão, e risca cada estaca numa folha. Onde duas cores discordam, espera passar gente. Uma carregadora garante que a tábua torta aguenta; um velho mostra, com a própria perna molhada, que a seguinte não."
+       ],
+       [
+        "narration",
+        "A linha sai dos diques, dá a volta em dois trechos fundos e termina na primeira pedra do porto. Antes de guardar a folha, você rasga uma tira da manga e a amarra na última estaca."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Um pano velho da sua bolsa vira vinte tiras. Você desfaz os nós podres, amarra os novos na mesma altura e recolhe os fiapos, para que ninguém os confunda com aviso."
+       ],
+       [
+        "narration",
+        "O barqueiro volta no fim da tarde, com o barco cheio. Passa a mão em duas ou três fitas, puxa uma com força e resmunga. Sem parar de remar, deixa uma bolsinha pendurada na estaca verde, com um nó igual ao seu."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você entra na água pelo trecho que já conhece e vai tocando as estacas com a mão. Os panos roçam no seu braço: um áspero, um bordado, um que ainda cheira a peixe."
+       ],
+       [
+        "narration",
+        "Perto do porto, uma moça vem no sentido contrário, com a barra da saia torcida na mão. Ela não pergunta nada. Olha para as fitas, acerta o passo pela primeira e segue para os diques."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.memoria.2",
+  "kind": "memoria",
+  "emoji": "🗝️",
+  "name": "Quadro de Turnos",
+  "intro": [
+   [
+    "narration",
+    "O abrigo dos reparadores tem uma janela só, e toda a luz dela cai num quadro de madeira. Em cada prego deveria haver uma chave de comporta. Metade dos pregos está vazia. O lugar cheira a graxa, corda molhada e sopa queimada."
+   ],
+   [
+    "narration",
+    "Ao lado dos pregos, o giz diz o trecho do dique e o turno. {pista} Duas chaves recém-chegadas pingam ferrugem no chão."
+   ],
+   [
+    "speech",
+    "— Se não está no prego, está na água. Sera Morn quer saber qual dos dois até a noite."
+   ],
+   [
+    "narration",
+    "A reparadora que disse isso esfrega as mãos num pano que já não limpa nada. Empurra o pote de graxa com o cotovelo e volta a olhar os pregos vazios, mexendo os lábios."
+   ]
+  ],
+  "options": [
+   "📋 Conferir o Quadro",
+   "🛢️ Engraxar as Chaves",
+   "🚶 Seguir Caminho"
+  ],
+  "truths": [
+   {
+    "clue": "No pé de cada coluna, na das rotas abertas e na das fechadas, repete-se a mesma assinatura, curta e firme.",
+    "results": [
+     {
+      "type": "codex",
+      "fragment": "codex.fragment.varzeas.figure.sera_morn",
+      "text": [
+       [
+        "narration",
+        "Você lê o quadro em voz alta, e ela confere de cabeça. Muro do norte, turno da noite, chave fora. Passarela dos juncos, fechada desde a cheia; passagem do porto, aberta só de dia. A cada linha, ela responde com o nome de quem está lá."
+       ],
+       [
+        "narration",
+        "A assinatura é de Sera Morn. É ela quem decide que muro se conserta primeiro e por onde se anda enquanto isso. A última chave perdida aparece num prego trocado, e a reparadora manda um menino correr para avisá-la."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "O pano fica preto na segunda chave. Você limpa os dentes um por um, passa graxa e testa cada peça num cadeado velho, até ele parar de reclamar. A sopa esfria, e ninguém se lembra dela."
+       ],
+       [
+        "narration",
+        "Com as chaves de volta aos pregos, a reparadora gira uma na fechadura da porta, para ouvir se range. Não range. Ela abre a lata do turno e divide a paga em duas partes, deixando a marca do polegar em cada moeda."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você deixa o abrigo e desce os degraus para o dique. A voz dela continua atrás da janela, contando: sete, oito, nove. Uma gota cai, ela perde a conta e recomeça do primeiro."
+       ],
+       [
+        "narration",
+        "Mais adiante, dois reparadores voltam com lama até o peito. Um deles leva a mão ao pescoço, encontra uma chave pendurada ali e passa a andar bem mais depressa."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.memoria.3",
+  "kind": "memoria",
+  "emoji": "🥣",
+  "name": "Tigelas na Tábua",
+  "intro": [
+   [
+    "narration",
+    "Cinco tigelas de água estão em fila sobre uma tábua, no meio do brejo. Diante delas, um catador deitado de bruços olha sem piscar. Tem lama seca nas costas e um barbante cheio de nós entre os dedos."
+   ],
+   [
+    "narration",
+    "A água de uma tigela treme. Depois treme a da seguinte, e a outra, até o fim da fila. {pista} Passa um tempo, e tudo recomeça, com o mesmo intervalo."
+   ],
+   [
+    "speech",
+    "— Pisa leve. Se for você, estraga a conta."
+   ],
+   [
+    "narration",
+    "O catador dá mais um nó no barbante sem virar a cabeça. O sol já bebeu um dedo da última tigela. Nos juncos em volta, os sapos se calam um instante antes de cada tremor."
+   ]
+  ],
+  "options": [
+   "🪢 Contar com Ele",
+   "🫗 Buscar Mais Água",
+   "🚶 Sair na Ponta dos Pés"
+  ],
+  "truths": [
+   {
+    "clue": "A primeira é sempre a que fica junto de um cano antigo, grosso como um tronco, que entra na lama e some.",
+    "results": [
+     {
+      "type": "codex",
+      "fragment": "codex.fragment.varzeas.p20.pulso_sob_a_lama",
+      "text": [
+       [
+        "narration",
+        "Você se deita do outro lado da fila e conta com ele. A lama empurra, os sapos se calam, a água treme, e o cano responde com um estalo. É sempre a mesma ordem, às vezes com um deles atrasado."
+       ],
+       [
+        "narration",
+        "Ao escurecer, ele estica o barbante ao lado de outro mais velho, e os nós quase coincidem. Sera Morn tem um caderno com essas contas, ele diz: água, pressão, bicho e cano enterrado, tudo na mesma folha. Na linha que pergunta de onde vem, ela não escreveu nada."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Você volta com o balde cheio, andando pela beira da tábua, onde ela não balança. Completa a última tigela num fio fino, depois as outras, e espera passar cada tremor para acertar o nível."
+       ],
+       [
+        "narration",
+        "Ele confere com o olho rente à água e levanta um polegar enlameado. Depois abre a trouxa da merenda e empurra metade para o seu lado. Junto do pão vêm algumas moedas, das que se catam no brejo."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você recua um pé de cada vez, com o peso todo nos dedos. A tábua não range. Já na terra firme, você solta o ar, e a última tigela ondula."
+       ],
+       [
+        "narration",
+        "O catador olha para a água, olha para as suas botas e ergue o barbante até perto do nariz. Com muita paciência, começa a desfazer o último nó. Os sapos retomam o canto, e ele pede silêncio a eles também."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.mercador.1",
+  "kind": "mercador",
+  "emoji": "🧪",
+  "name": "Selo da Enfermaria",
+  "closed": "Caixa Lacrada",
+  "intro": [
+   [
+    "narration",
+    "Sobre uma lona, à sombra do dique, uma mulher vende frascos de remédio por menos da metade do que se paga no porto. Todos trazem o selo de uma enfermaria fechada há muito tempo. {pista} Atrás dela há uma caixa lacrada, com o mesmo selo."
+   ],
+   [
+    "speech",
+    "— Barato porque é meu. A caixa eu nem abri."
+   ],
+   [
+    "narration",
+    "Ela ergue um frasco contra a luz e espera. Ao seu lado, um barqueiro indeciso amassa o chapéu."
+   ]
+  ],
+  "options": [
+   "🧪 Comprar um Frasco",
+   "📦 Levar a Caixa Lacrada",
+   "🚶 Recusar e Seguir"
+  ],
+  "truths": [
+   {
+    "clue": "Numa panela ao lado, vidros vazios tilintam na fervura, e as mãos dela cheiram a folha amassada na hora.",
+    "results": [
+     {
+      "type": "buy_potion",
+      "text": [
+       [
+        "narration",
+        "Ela escolhe um frasco do fundo, seca bem e o embrulha em pano limpo. O remédio é dela, feito na semana, e ela recita as folhas na ordem em que entraram na panela."
+       ],
+       [
+        "narration",
+        "Só o vidro é antigo, catado nas ruínas e fervido até perder o cheiro. O selo não sai nem com faca, e ela cansou de tentar. O barqueiro ouve tudo, desamassa o chapéu e pede dois."
+       ]
+      ]
+     },
+     {
+      "type": "buy_mystery",
+      "mystery": "medium",
+      "text": [
+       [
+        "narration",
+        "O lacre resiste à faca e depois salta inteiro, como uma moeda. Por baixo há palha seca e, dentro da palha, o estoque de uma pessoa cuidadosa, cada coisa no seu ninho."
+       ],
+       [
+        "narration",
+        "A mulher espicha o pescoço por cima do seu ombro e assobia. Apanha o lacre do chão, confere o selo e refaz de cabeça o preço que pediu. Pelo suspiro, a conta não ficou a favor dela."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Ela não insiste. Devolve o frasco à fila, gira o selo para a frente e mexe a panela com um pedaço de remo."
+       ],
+       [
+        "narration",
+        "O barqueiro do chapéu aproveita a vaga, compra um e bebe ali mesmo, de olhos fechados. Faz uma careta medonha. Depois estala a língua, dobra e desdobra o joelho ruim e compra outro para levar. Você já está longe quando ele começa a contar a novidade aos que passam."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "Há limo seco na rosca dos vidros, e as mãos dela cheiram a água parada, do tipo que fica anos sem ver a luz.",
+    "results": [
+     {
+      "type": "buy_potion",
+      "text": [
+       [
+        "narration",
+        "Você paga e só abre o frasco longe da lona. Cheira, inclina, prova uma gota na ponta da língua. O gosto é fraco, com um fundo de canal, mas o remédio ainda serve."
+       ],
+       [
+        "narration",
+        "O vidro já não merece a mesma confiança. Você passa o líquido para um recipiente limpo, coando num lenço o limo que se soltou. O frasco vazio fica no lodo, com selo e tudo, de onde parece ter saído."
+       ]
+      ]
+     },
+     {
+      "type": "buy_mystery",
+      "mystery": "hurt",
+      "text": [
+       [
+        "narration",
+        "A tampa cede com um sopro azedo. A palha virou uma pasta preta, e a marca da água dá a volta por dentro da madeira. A caixa passou anos no fundo. Você enfia a mão assim mesmo, para ver se algo se salva."
+       ],
+       [
+        "narration",
+        "O vidro partido entra fundo entre dois dedos. Antes do fim da tarde a palma incha, um risco vermelho sobe até o punho, e só uma lavagem demorada em salmoura quente faz a dor parar de latejar. Você perdeu {hp} de HP."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você agradece e passa. A mulher oferece um desconto, depois outro maior. O barqueiro do chapéu desiste da compra e vai embora no mesmo passo que você."
+       ],
+       [
+        "narration",
+        "Mais adiante, um boticário de avental pergunta se vocês viram uma lona armada por ali. Ouve a direção, arregaça as mangas e segue para lá, com um balde de cal em cada mão. O barqueiro resolve voltar para assistir."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.mercador.2",
+  "kind": "mercador",
+  "emoji": "🦀",
+  "name": "Pesca de Ferro",
+  "closed": "Cofre Enferrujado",
+  "intro": [
+   [
+    "narration",
+    "Um mergulhador espalha na pedra o que acabou de arrancar do fundo: dobradiças, rebites, chapas. Num canto, um cofre pequeno cria ferrugem. A balança é de duas cestas, e um caranguejo passeia dentro de uma delas. {pista} Cada peça, ao ser erguida, deixa na pedra um contorno molhado."
+   ],
+   [
+    "speech",
+    "— O caranguejo vai de brinde."
+   ],
+   [
+    "narration",
+    "O mergulhador torce a barra da camisa e indica a mercadoria. O caranguejo ergue uma pinça, talvez contra a ideia."
+   ]
+  ],
+  "options": [
+   "⚖️ Comprar no Peso",
+   "🔒 Arriscar o Cofre",
+   "🚶 Deixar o Ferro"
+  ],
+  "truths": [
+   {
+    "clue": "O homem bate cada ferro na pedra, escuta e joga de volta na água os que soam ocos.",
+    "results": [
+     {
+      "type": "buy_materials",
+      "text": [
+       [
+        "narration",
+        "Ele enche a cesta com o que soou cheio e, na última chapa, torce o nariz. Bate de novo, encosta a orelha, joga fora. Põe outra melhor no lugar sem que você diga uma palavra."
+       ],
+       [
+        "narration",
+        "O peso fecha, você paga e recolhe o ferro ainda frio do canal. Falta o brinde. Você e o caranguejo se olham por um momento. Ele fica na cesta, e o mergulhador parece aliviado."
+       ]
+      ]
+     },
+     {
+      "type": "buy_mystery",
+      "mystery": "small",
+      "text": [
+       [
+        "narration",
+        "A porta cede na terceira pancada e despeja lama nos seus pés. Dentro da lama há mais lama. Você vai tateando até achar um punhado de coisas que a água não conseguiu estragar."
+       ],
+       [
+        "narration",
+        "O mergulhador olha por cima do seu ombro, pensa um pouco e conclui que já viu cofre pior. O caranguejo desce da balança, examina o cofre vazio por todos os lados e se muda para dentro."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Ele dá de ombros e cobre as peças com uma lona. Amarra o cofre na cintura, para que ninguém o leve enquanto trabalha, enche o peito e pula no canal sem tirar a camisa."
+       ],
+       [
+        "narration",
+        "A água se fecha. Passa um tempo comprido. Quando você já está pensando em chamar alguém, uma mão sai do vermelho, larga uma dobradiça na pedra e torna a afundar. O caranguejo vai buscá-la."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "clue": "A outra, vazia, pousa com um baque de chumbo. Na porta do cofre, o selo de cera não tem uma rachadura.",
+    "results": [
+     {
+      "type": "buy_materials",
+      "text": [
+       [
+        "narration",
+        "A cesta desce, a outra sobe, e você paga. Só no caminho, com o ferro no ombro, percebe que a carga está leve para o preço. Havia chumbo no fundo falso daquela cesta."
+       ],
+       [
+        "narration",
+        "Pelo menos as peças são boas. Você bate uma na outra, e elas soam cheias, sem esfarelar na mão. De longe, o mergulhador acena com o entusiasmo de quem vendeu bem. O caranguejo não acena."
+       ]
+      ]
+     },
+     {
+      "type": "buy_mystery",
+      "mystery": "great",
+      "text": [
+       [
+        "narration",
+        "A cera se parte com um estalo limpo, e a porta se abre sem esforço. Por fora, o cofre passou anos no canal. Por dentro, nunca viu uma gota. O forro ainda é azul, e nele descansa o que o dono quis proteger."
+       ],
+       [
+        "narration",
+        "O mergulhador para de sorrir. Abre a boca, olha para a própria balança, para a cesta de fundo grosso, e torna a fechá-la. Depois pergunta, bem baixo, se pode ao menos ficar com o cofre."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você vira a cesta vazia com a ponta da bota. Um disco de chumbo rola pela pedra, dá duas voltas e tomba. O mergulhador, você e o caranguejo olham para ele."
+       ],
+       [
+        "narration",
+        "O homem se abaixa, examina o chumbo com espanto caprichado e pergunta ao bicho quem foi que pôs aquilo ali. O interrogatório continua, em voz alta, até você dobrar a curva do dique."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.raro.1",
+  "kind": "raro",
+  "emoji": "🐚",
+  "name": "O Fundo à Mostra",
+  "intro": [
+   [
+    "narration",
+    "Um dos grandes reservatórios do porto se esvaziou durante a noite. Onde ontem havia água até a borda, há um vale de lama e conchas, e a luz da manhã chega ao fundo."
+   ],
+   [
+    "narration",
+    "Lá embaixo aparecem barcos de um modelo que ninguém usa mais, três mesas em fila, um carro de sal com os varais erguidos. {pista} O cheiro é de porão e de ferro molhado."
+   ],
+   [
+    "speech",
+    "— Nunca vi esse chão — diz um barqueiro, sem largar o corrimão."
+   ],
+   [
+    "narration",
+    "As conchas estalam ao secar, milhares delas, e o som enche o reservatório inteiro. Outro barqueiro chega, olha e tira o chapéu. Nenhum dos dois faz menção de descer."
+   ]
+  ],
+  "options": [
+   "🪜 Descer ao Fundo",
+   "📣 Chamar os Barqueiros",
+   "👀 Vigiar da Borda"
+  ],
+  "truths": [
+   {
+    "clue": "Uma escada de ferro desce inteira até o carro, e a fenda por onde a água retorna ainda solta só um fio.",
+    "results": [
+     {
+      "type": "great",
+      "text": [
+       [
+        "narration",
+        "A escada aguenta. No fundo, as conchas se quebram sob as botas, e cada passo volta em eco dos quatro muros. Você vai direto ao carro. O sal virou pedra, e é preciso abri-lo a golpes."
+       ],
+       [
+        "narration",
+        "No meio dele há um baú tão bem guardado que a madeira ainda tem cor. Enquanto você o arrasta, o fio da fenda engrossa. A água cobre as mesas, depois os varais, e sobe um degrau para cada degrau seu. Você põe o baú na borda com as botas já cheias."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "Ao seu grito aparecem seis, com cordas, cestos e opiniões. Descem em fila e mandam tudo para cima de mão em mão. Um deles se senta a uma das mesas por um instante, só para poder contar que se sentou."
+       ],
+       [
+        "narration",
+        "Com a água nos tornozelos, todos sobem. No seco, dividem o achado em montes iguais e só discutem pelo carro de sal, que ninguém conseguiu mover. O seu monte é respeitável e cheira a porão."
+       ]
+      ]
+     },
+     {
+      "type": "calm",
+      "text": [
+       [
+        "narration",
+        "Você se apoia no corrimão ao lado dos barqueiros. A fenda se alarga, e a água se espalha entre os barcos antigos. Um deles se mexe, quase flutua, e a madeira se desmancha."
+       ],
+       [
+        "narration",
+        "As mesas somem. Por último ficam os varais do carro, duas pontas escuras riscando a superfície, depois nenhuma. Ao meio-dia o reservatório é outra vez um espelho vermelho, e alguém já estende uma rede nele."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "varzeas.raro.2",
+  "kind": "raro",
+  "emoji": "⛵",
+  "name": "Barca Acesa",
+  "intro": [
+   [
+    "narration",
+    "Ao anoitecer, uma barca grande desce o canal com todas as lanternas acesas e ninguém nos remos. A luz vem à frente dela e pinta os muros de amarelo. Não se ouve uma voz, só a água correndo no casco."
+   ],
+   [
+    "narration",
+    "No convés há uma mesa posta para oito, com o caldo ainda soltando vapor, e uma pilha de fardos atrás. {pista} Uma cadeira tombada desliza de um lado para o outro a cada balanço."
+   ],
+   [
+    "narration",
+    "A barca deriva para a margem onde você está. Vai raspar na pedra a qualquer momento, junto a uma estaca de atracação. Mais adiante, o canal se alarga e vira água aberta."
+   ]
+  ],
+  "options": [
+   "🤸 Saltar a Bordo",
+   "🪢 Laçar e Amarrar",
+   "👀 Deixar Passar"
+  ],
+  "truths": [
+   {
+    "clue": "A amarra arrasta na água, roída na ponta, e a borda passa tão perto do muro que um salto curto bastaria.",
+    "results": [
+     {
+      "type": "great",
+      "text": [
+       [
+        "narration",
+        "O convés recebe o seu salto com um baque, e as colheres pulam na mesa. Ninguém grita. Você passa pelas oito tigelas cheias e vai aos fardos. Todos têm marca de dono, menos um, e é o que mais pesa."
+       ],
+       [
+        "narration",
+        "O canal já está se alargando quando você volta à borda com ele no ombro. O segundo salto é bem mais comprido que o primeiro. Da margem, você vê as luzes diminuírem na água aberta, com a mesa ainda posta."
+       ]
+      ]
+     },
+     {
+      "type": "medium",
+      "text": [
+       [
+        "narration",
+        "O laço pega a proa, e você dá três voltas na estaca antes do tranco. A corda estica, a madeira geme, e a barca encosta de mansinho. A noite inteira você vigia o nó. Do caldo, prova uma colher."
+       ],
+       [
+        "narration",
+        "Ao raiar do dia, oito tripulantes chegam correndo pela margem, com lodo até o peito. Tinham descido para empurrar a barca de um banco de lama, e empurraram bem demais. Pagam pelo resgate e pedem que a história não chegue ao porto."
+       ]
+      ]
+     },
+     {
+      "type": "small",
+      "text": [
+       [
+        "narration",
+        "Você recua um passo. A barca raspa na pedra com um gemido comprido, solta uma chuva de lascas e segue. A luz das lanternas passa pelo seu rosto, uma de cada vez."
+       ],
+       [
+        "narration",
+        "No tranco, um saco escorrega do convés e fica boiando junto ao muro. Você o pesca pela alça antes que encharque. Quando levanta os olhos, a barca já entrou na água aberta, e a cadeira tombada está de pé, encostada à mesa."
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

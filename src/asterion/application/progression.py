@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from asterion.application.equipment_configuration import load_equipment_configuration
-from asterion.application.vigor import sync_max_vigor
+from asterion.application.vigor import add_vigor_state, sync_max_vigor
 from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.equipment_stats import (
     EquipmentConfigurationSnapshot,
@@ -43,13 +43,15 @@ def consolidate_level(
             selected_path,
             talent_ids,
         ).hp
-        character.hp = min(character.hp, character.max_hp)
         advanced += 1
     if character.level >= 60:
         character.level = 60
         character.xp = 0
     if advanced:
+        # Subir de nível recupera tudo (decisão do Pedro, 2026-12-28).
+        character.hp = character.max_hp
         sync_max_vigor(character)
+        add_vigor_state(character, int(character.max_vigor))
     return advanced
 
 

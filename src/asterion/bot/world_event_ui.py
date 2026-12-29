@@ -131,7 +131,7 @@ def _status_lines(status: WorldEventStatus) -> list[str]:
             ]
         )
     if status.reentry_seconds:
-        lines.extend(["", f"💀 Reentrada em {status.reentry_seconds}s"])
+        lines.extend(["", f"⏳ Reentrada em {status.reentry_seconds}s"])
     if status.withdrawn:
         lines.extend(["", "Você encerrou sua participação nesta ocorrência."])
     return lines

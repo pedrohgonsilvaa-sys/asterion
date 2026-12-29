@@ -35,6 +35,12 @@ from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
 )
+from asterion.application.fallen_xp import (
+    SCOPE_REGION,
+    apply_pve_death,
+    fallen_from,
+    recover_fallen_xp,
+)
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.guild_works import character_work_levels
 from asterion.application.inventory_capacity import (
@@ -534,6 +540,9 @@ GROUP_HUNT_CONTENT = "road_group_hunt"
 PVPVE_QUEUE_CONTENT = "road_pvpve_queue"
 PVPVE_CONTENT = "road_pvpve"
 EXPLORE_CONTENT = "road_exploration"
+# Linhas do recibo que a tela de Vitória reconhece.
+RECOVERED_XP_PREFIX = "🔁 XP Recuperado · "
+LEVEL_UP_PREFIX = "⬆️ Nível · "
 CHARNECA_DUNGEON_UNLOCK = "dungeon.tdo.cripta_ocaso"
 CHARNECA_KNOWN_PATH_UNLOCK = "known_path.tdo.cripta_ocaso"
 CHARNECA_MARKS_CODEX_ENTRY = "codex.mystery.marcas_na_fuligem"
@@ -897,6 +906,9 @@ class RoadView:
     # Identidade mostrada nas telas de Braseiro: emoji da Classe, [TAG] e nome.
     character_class: str = ""
     guild_tag: str | None = None
+    # Derrota: XP que caiu e a Região onde se recupera (``application/fallen_xp.py``).
+    fallen_xp: int = 0
+    fallen_xp_place: str | None = None
 
 
 def _exploration_local_id(profile) -> str:
@@ -3534,6 +3546,7 @@ class RoadService:
     async def _settle_exploration(self, s, c, attempt, combat=None):
         already_settled = bool((attempt.progress or {}).get("settled"))
         scene = scene_fights.from_progress(attempt.progress or {})
+        level_before = c.level
         await self._settle_exploration_core(s, c, attempt, combat)
         if scene is not None and combat is not None and not already_settled:
             if lines := await scene_fights.won(s, c, scene, attempt.created_at):
@@ -3547,6 +3560,23 @@ class RoadService:
             and attempt.result_id in HABITAT_KNOWLEDGE_RESULTS
         ):
             await self._knowledge_habitat(s, c, attempt)
+        if already_settled:
+            return
+        lines = []
+        if combat is not None and (
+            recovered := recover_fallen_xp(
+                c, SCOPE_REGION, self._region_name_of_local(attempt.local_id)
+            )
+        ):
+            lines.append(f"{RECOVERED_XP_PREFIX}{recovered}")
+            await consolidate_character_level(s, c)
+        if c.level > level_before:
+            lines.append(f"{LEVEL_UP_PREFIX}{c.level}")
+        if lines:
+            progress = dict(attempt.progress or {})
+            receipt = progress.get("receipt_text") or progress.get("result_text", "")
+            progress["receipt_text"] = "\n".join([receipt, *lines])
+            attempt.progress = progress
 
     @staticmethod
     def _vestigios_minimum_xp(c, components) -> str:
@@ -6469,6 +6499,16 @@ class RoadService:
             return None
         return profile
 
+    def _region_name_of_local(self, local_id) -> str:
+        return REGION_NAMES[self._travel_region(_location_label(local_id))]
+
+    def _drop_road_xp(self, c, activity, context) -> None:
+        """Derrota (ou abandono por inatividade) numa luta de Região: parte do XP cai."""
+        if context is not None:
+            apply_pve_death(
+                c, SCOPE_REGION, self._region_name_of_local(context.local_id), f"road:{activity.id}"
+            )
+
     async def recover_normal_pve_defeat(self, s, c, local_id, world=None):
         """Apply the shared regional recovery rule to a normal PvE defeat."""
         return await self._recover_normal_pve_defeat(s, c, local_id, world)
@@ -6598,6 +6638,7 @@ class RoadService:
             await self._record_bestiary_combat_events(s, c.id, context, combat)
             if activity.content_id == HUNT_CONTENT:
                 await self._record_ttk(s, c, context, combat, source=SOURCE_HUNT_MANUAL)
+        self._drop_road_xp(c, activity, context)
         recovery_brazier, recovery_location = await self._recover_normal_pve_defeat(
             s,
             c,
@@ -6796,6 +6837,8 @@ class RoadService:
             max_vigor=c.max_vigor,
             recovery_brazier=recovery_brazier,
             recovery_location=recovery_location,
+            fallen_xp=fallen_from(c, f"road:{activity.id}"),
+            fallen_xp_place=c.fallen_xp_scope_id,
             route_available=(
                 context is not None
                 and (
@@ -6839,6 +6882,7 @@ class RoadService:
             await self.pvpve.finish_prey_member(
                 s, context.pvpve_collision_id, c.id, victory=False
             )
+        self._drop_road_xp(c, activity, context)
         recovery_brazier, recovery_location = await self._recover_normal_pve_defeat(
             s,
             c,
@@ -8453,6 +8497,8 @@ class RoadService:
             # Bloco UI 1 §3/§4: valor em monoespaçado, quantidade em linguagem natural.
             if row.kind == "xp":
                 reward_lines.append(f"✨ <code>{_thousands(row.quantity)} XP</code>")
+            elif row.kind == "fallen_xp":
+                reward_lines.append(f"🔁 <code>Recuperou {_thousands(row.quantity)} XP</code>")
             elif row.kind == "crowns":
                 reward_lines.append(f"🪙 <code>{_thousands(row.quantity)} Coroas</code>")
             elif row.kind == "equipment":
@@ -8588,6 +8634,8 @@ class RoadService:
             retry_available=await self._explore_retry_available(s, c, attempt),
             recovery_brazier=(attempt.progress or {}).get("recovery_brazier"),
             recovery_location=(attempt.progress or {}).get("recovery_location"),
+            fallen_xp=fallen_from(c, f"road:{attempt.activity_id}") if attempt else 0,
+            fallen_xp_place=c.fallen_xp_scope_id,
             route_available=(
                 attempt.local_id == CHARNECA_LOCATION
                 and (attempt.progress or {}).get("recovery_location") == REFUGE
