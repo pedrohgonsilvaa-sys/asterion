@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from html import escape
 
-from asterion.application.belt import FLASK_ACTION
+from asterion.application.belt import CONSUMABLE_ACTION, FLASK_ACTION
 from asterion.application.pvpve import SEARCH_STEPS
 from asterion.application.road import BRAZIER_DETAILS, RoadView
 from asterion.bot import combat_duel_hud as duel
@@ -15,6 +16,7 @@ from asterion.bot.combat_ui import (
     art_label,
     class_emoji,
 )
+from asterion.bot.creation_handlers import _caption_too_long
 from asterion.bot.creation_ui import Screen
 from asterion.bot.pvp_flask_ui import FLASK_LABEL, render_flasks
 from asterion.bot.region_result_texts import (
@@ -206,6 +208,8 @@ def _action_rows(view: RoadView, key: str) -> list:
     names = {row.id: row.name for row in state.fighters.values()}
     rows = []
 
+    chosen, chosen_target = (*view.pvpve_choice, None, None)[:2]
+
     def add(label: str, index: int, target: str) -> None:
         callback = PvpveCombatCallback.for_intent(
             view.activity_id, state.version, index, target
@@ -217,6 +221,7 @@ def _action_rows(view: RoadView, key: str) -> list:
         if action != "defend" and definition is None:
             continue
         label = _action_label(action, definition)
+        mark = " ✅" if action == chosen else ""
         if action not in usable:
             left = max(1, fighter.cooldowns.get(action, 0) - fighter.opportunity)
             add(f"⏳{label} ({left})", 0, "b")
@@ -227,18 +232,26 @@ def _action_rows(view: RoadView, key: str) -> list:
             "all_opponents",
             "all_allies",
         }:
-            add(label, index, "x")
+            add(label + mark, index, "x")
             continue
         targets = action_target_ids(preview, action, actor_key=key)
         for position, target in enumerate(targets):
             suffix = f" · {names[target]}" if len(targets) > 1 else ""
-            add(f"{label}{suffix}", index, f"d{position}")
-    add(FLASK_LABEL, FLASK_ACTION, "s")
+            picked = mark if len(targets) == 1 or target == chosen_target else ""
+            add(f"{label}{suffix}{picked}", index, f"d{position}")
+    flask = " ✅" if str(chosen or "").startswith(CONSUMABLE_ACTION) else ""
+    add(FLASK_LABEL + flask, FLASK_ACTION, "s")
     return rows
 
 
+def rival_portrait(view: RoadView) -> int | None:
+    """Retrato da tela: o adversário. Em grupo, um por turno, em rodízio."""
+    ids = view.pvpve_rival_ids
+    return ids[view.combat.round % len(ids)] if ids else None
+
+
 def render_fight_flasks(view: RoadView, options, quantities) -> Screen:
-    return render_flasks(
+    screen = render_flasks(
         view.combat,
         options,
         quantities,
@@ -247,6 +260,8 @@ def render_fight_flasks(view: RoadView, options, quantities) -> Screen:
         ).pack(),
         image_key="pvpve",
     )
+    owner = rival_portrait(view)
+    return replace(screen, image_key="character", portrait_owner=owner) if owner else screen
 
 
 def _turn_mark(view: RoadView, key: str) -> str:
@@ -266,43 +281,54 @@ def render_fight(view: RoadView) -> Screen:
         key for key, row in state.fighters.items() if row.side == side and key != me
     )
     resolved = duel.has_resolved_action(state)
-    lines = [duel.to_html(duel.choose_narrative("pvpve", state.id)), ""]
+    cards = []
     for key in (*rivals, *allies, me):
-        lines.extend(
+        cards.extend(
             [
                 *duel.fighter_card(
                     state,
                     key,
                     me,
-                    icon=_turn_mark(view, key)
-                    + class_emoji(state.fighters[key].character_class),
+                    icon=_turn_mark(view, key) + class_emoji(state.fighters[key].character_class),
                     with_effects=resolved,
                 ),
                 "",
             ]
         )
-    if resolved:
-        lines.extend(
-            [
-                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
-                "",
-                *duel.history_lines(state, me),
-                "",
-            ]
-        )
+    narrative = [duel.to_html(duel.choose_narrative("pvpve", state.id)), ""]
+    history = duel.history_lines(state, me) if resolved else []
     rows = []
+    fallen = []
     if state.fighters[me].hp <= 0:
-        lines.append(FALLEN_TEXT)
+        fallen = [FALLEN_TEXT]
     else:
         rows = _action_rows(view, me)
-    return Screen(
-        "\n".join(lines).rstrip(),
-        "pvpve",
-        keyboard(*rows),
-        "HTML",
-        timer=_timer(view),
-        fallback_image_key=location_key(view.location),
-    )
+    owner = rival_portrait(view)
+
+    def build() -> Screen:
+        past = []
+        if history:
+            turn = f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>"
+            past = [turn, "", *history, ""]
+        return Screen(
+            "\n".join([*narrative, *cards, *past, *fallen]).rstrip(),
+            "character" if owner else "pvpve",
+            keyboard(*rows),
+            "HTML",
+            timer=_timer(view),
+            fallback_image_key=location_key(view.location),
+            portrait_owner=owner,
+        )
+
+    # A foto só vai com legenda de até 1024 caracteres: sai a narração, depois o mais antigo.
+    screen = build()
+    while _caption_too_long(screen) and (narrative or history):
+        if narrative:
+            narrative = []
+        else:
+            history = history[1:]
+        screen = build()
+    return screen
 
 
 def render_rival_victory(view: RoadView) -> Screen:

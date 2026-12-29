@@ -78,12 +78,12 @@ from asterion.infrastructure.db.models import (
 PVP_COOLDOWN = timedelta(minutes=2)
 REMATCH_COOLDOWN = timedelta(minutes=5)
 DOMAIN_COOLDOWN = timedelta(minutes=15)
-# Busca do Desbravar (decisão do autor 2026-12-23): 10 s, sem botão para pular.
-SEARCH_WINDOW = timedelta(seconds=10)
-# Blocos da barra da busca, como na fila da Arena: um por segundo.
+# Busca do Desbravar (decisão do autor 2026-12-29): 20 s, sem botão para pular.
+SEARCH_WINDOW = timedelta(seconds=20)
+# Blocos da barra da busca: um a cada dois segundos.
 SEARCH_STEPS = 10
 # A busca só abre se outro jogador desbravou a Região há pouco: sozinho, ninguém espera.
-PRESENCE_WINDOW = timedelta(minutes=2)
+PRESENCE_WINDOW = timedelta(minutes=5)
 # Exposição opcional do Grupo; o jogador pode seguir para o PvE a qualquer momento.
 GROUP_MATCH_WINDOW = timedelta(minutes=20)
 # Rodada simultânea (decisão do autor 2026-12-22): 30 s para os dois escolherem.
@@ -1140,7 +1140,21 @@ class PvpveService:
             combat_context="pvpve",
             combat_actor_key=member.actor_key,
             pvpve_ready=tuple(meta.get("choices") or {}),
+            pvpve_choice=tuple((meta.get("choices") or {}).get(member.actor_key) or ()),
+            pvpve_rival_ids=await self._rival_ids(session, member),
         )
+
+    async def _rival_ids(self, session, member) -> tuple[int, ...]:
+        """Telegram dos adversários, na ordem da luta: é deles o retrato da tela."""
+        rows = await session.scalars(
+            select(PvpveCollisionMember.account_id)
+            .where(
+                PvpveCollisionMember.collision_id == member.collision_id,
+                PvpveCollisionMember.side != member.side,
+            )
+            .order_by(PvpveCollisionMember.actor_key)
+        )
+        return tuple(rows.all())
 
     async def _rival_name(self, session, member) -> str:
         rivals = (

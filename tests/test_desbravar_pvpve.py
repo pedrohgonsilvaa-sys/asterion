@@ -29,7 +29,7 @@ def test_pvpve_cooldowns_follow_the_author_decision():
     assert pvpve.PVP_COOLDOWN == timedelta(minutes=2)
     assert pvpve.REMATCH_COOLDOWN == timedelta(minutes=5)
     assert pvpve.DOMAIN_COOLDOWN == timedelta(minutes=15)
-    assert pvpve.SEARCH_WINDOW == timedelta(seconds=10)
+    assert pvpve.SEARCH_WINDOW == timedelta(seconds=20)
 
 
 def test_desbravar_encounter_chance_is_half_of_the_fights():
@@ -140,8 +140,8 @@ async def test_search_without_rival_continues_the_same_desbravar(database, monke
 
     async with database[1].begin() as session:
         queue = await session.get(PvpveQueue, search.pvpve_queue_id)
-        queue.created_at -= timedelta(seconds=10)
-        queue.expires_at -= timedelta(seconds=10)
+        queue.created_at -= timedelta(seconds=20)
+        queue.expires_at -= timedelta(seconds=20)
     fight = await road.resume(ACTORS[0])
     assert fight.kind == "combat" and fight.combat_context != "pvpve"
     duplicate = await road.resume(ACTORS[0])
@@ -194,7 +194,7 @@ async def test_hidden_level_band_separates_who_outgrew_the_region(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("ago", (None, timedelta(minutes=3)))
+@pytest.mark.parametrize("ago", (None, timedelta(minutes=6)))
 async def test_nobody_nearby_means_no_search_at_all(database, monkeypatch, ago):
     _always_a_fight(monkeypatch)
     characters, road = await _seed_hunters(database)
@@ -263,7 +263,7 @@ async def test_leaving_is_refused_once_the_prey_fight_started(database, monkeypa
 
 
 @pytest.mark.parametrize(
-    ("seconds", "filled"), [(0, 0), (0.9, 0), (1, 1), (3.5, 3), (9.9, 9), (10, 10), (15, 10)]
+    ("seconds", "filled"), [(0, 0), (1.9, 0), (2, 1), (7, 3), (19.8, 9), (20, 10), (30, 10)]
 )
 def test_search_bar_has_ten_blocks_and_fills_with_time(seconds, filled):
     from asterion.application.pvpve import SEARCH_WINDOW, PvpveService
@@ -373,3 +373,20 @@ async def test_desbravar_without_encounter_roll_stays_a_plain_exploration_fight(
     assert view.combat_context != "pvpve"
     async with database[1]() as session:
         assert await session.scalar(select(PvpveQueue)) is None
+
+
+@pytest.mark.asyncio
+async def test_fight_shows_the_rival_portrait_and_marks_the_chosen_action(database, monkeypatch):
+    road, _, _ = await _clash(database, monkeypatch)
+    view = await road.resume(ACTORS[0])
+    screen = render_road(view)
+    assert screen.image_key == "character" and screen.portrait_owner == ACTORS[1]
+
+    button = screen.keyboard.inline_keyboard[0][0]
+    data = PvpveCombatCallback.unpack(button.callback_data)
+    chosen = await road.pvpve.action_intent(
+        ACTORS[0], view.activity_id, data.combat_version, data.action_index, data.target
+    )
+    labels = [row[0].text for row in render_road(chosen).keyboard.inline_keyboard]
+    assert labels[0] == f"{button.text} ✅"
+    assert sum("✅" in label for label in labels) == 1

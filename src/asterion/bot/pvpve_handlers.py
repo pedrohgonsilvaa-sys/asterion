@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from aiogram import F, Router
+from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.types import CallbackQuery, Message
 
@@ -12,7 +12,8 @@ from asterion.application.belt import FLASK_ACTION, BeltService
 from asterion.application.road import RoadService
 from asterion.bot.combat_timer import Tick
 from asterion.bot.combat_timer import register as register_timer
-from asterion.bot.creation_handlers import present
+from asterion.bot.creation_handlers import edit_screen, present
+from asterion.bot.creation_ui import Screen
 from asterion.bot.pvp_flask_ui import NO_FLASK
 from asterion.bot.pvpve_ui import PvpveCombatCallback, render_fight_flasks
 from asterion.bot.road_ui import render_road
@@ -32,6 +33,22 @@ def pvpve_router(road: RoadService, images: dict[str, str]) -> Router:
     def pvpve_timer(message: Message, activity_id: UUID):
         actor = message.chat.id
         shown: list[str] = []
+        picture: list[int | None] = [None]
+
+        async def redraw(bot: Bot, chat_id: int, message_id: int, screen: Screen) -> bool:
+            """Como a edição de legenda, mas troca a foto quando o adversário da vez muda."""
+            if screen.portrait_owner != picture[0]:
+                done = await edit_screen(message, message_id, screen, images)
+                picture[0] = screen.portrait_owner
+                return done
+            await bot.edit_message_caption(
+                chat_id=chat_id,
+                message_id=message_id,
+                caption=screen.text,
+                reply_markup=screen.keyboard,
+                parse_mode=screen.parse_mode,
+            )
+            return True
 
         async def refresh():
             await road.pvpve.tick(activity_id)
@@ -47,7 +64,10 @@ def pvpve_router(road: RoadService, images: dict[str, str]) -> Router:
             shown[:] = [view.kind]
             searching = view.kind == "pvpve_search"
             return Tick(
-                screen, None, SEARCH_REFRESH_SECONDS if searching else REFRESH_SECONDS
+                screen,
+                None,
+                SEARCH_REFRESH_SECONDS if searching else REFRESH_SECONDS,
+                None if searching else redraw,
             )
 
         async def expire():
