@@ -38,6 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.battle_recharge import (
     action_key,
     blocked_turns,
+    echoed_actions,
     remaining_turns,
 )
 from asterion.application.belt import give_back, ready_belt, refill_belts
@@ -981,6 +982,8 @@ class VeuEventService:
         )
         if participant.defeated_at is not None:
             used = used.where(VeuEventAction.registered_at > participant.defeated_at)
+        if echoed := echoed_actions(participant):
+            used = used.where(VeuEventAction.id.not_in(echoed))
         return remaining_turns(blocked, (await session.execute(used)).all(), round_number)
 
     @staticmethod

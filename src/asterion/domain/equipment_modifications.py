@@ -528,11 +528,30 @@ def reroll_secondary(
         raise EquipmentModificationError("No legal secondary identity remains.")
     seed = f"{item_instance_id}:{target_count}:{index}"
     draw = _stable_uniform_index(seed, len(candidates))
-    attribute = candidates[draw]
+    return _secondary(candidates[draw], item_slot, rarity, item_level, len(names))
+
+
+def added_secondary(
+    item_instance_id: str, item_slot: str, rarity: str, item_level: int,
+    secondaries: Sequence[Mapping[str, Any] | tuple[str, Any]],
+) -> dict[str, str] | None:
+    """O atributo secundário que a peça ganha ao subir para ``rarity``; os outros não mudam."""
+    names = _secondary_names(secondaries)
+    slot = "Principal" if _item_slot(item_slot) == "2H" else _item_slot(item_slot)
+    candidates = tuple(name for name in SECONDARY_POOLS[slot] if name not in names)
+    if not candidates:
+        return None
+    draw = _stable_uniform_index(f"{item_instance_id}:elevate:{rarity}", len(candidates))
+    return _secondary(candidates[draw], item_slot, rarity, item_level, len(names) + 1)
+
+
+def _secondary(
+    attribute: str, item_slot: str, rarity: str, item_level: int, count: int
+) -> dict[str, str]:
     slot = _item_slot(item_slot)
     with localcontext() as ctx:
         ctx.prec = 50
-        budget = D(SLOT_WEIGHTS[slot]) * (RARITY_MULT[rarity] - D(1)) / D(len(names))
+        budget = D(SLOT_WEIGHTS[slot]) * (RARITY_MULT[rarity] - D(1)) / D(count)
         scale = (
             point_secondary_scale(item_level)
             if attribute in POINT_ATTRIBUTES

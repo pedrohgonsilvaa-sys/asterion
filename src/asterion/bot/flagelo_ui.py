@@ -26,6 +26,7 @@ from asterion.application.flagelos import (
     OutcomeView,
     RankingLine,
 )
+from asterion.bot.action_history import passive_line
 from asterion.bot.combat_duel_hud import (
     DOT_EMOJI,
     DOT_LABEL,
@@ -480,6 +481,13 @@ def history_lines(
             lines.append(f"{icon} {boss} ficou mais forte.")
         elif large and key != viewer:
             continue
+        elif kind == "player_passive":
+            target = boss if item.get("enemy") else subject(item.get("target", key))
+            lines.append(
+                passive_line(
+                    item["passive"], subject(key), _fmt(int(item["amount"])), target=target
+                )
+            )
         elif kind == "player_dodged":
             lines.append(f"⚡️ {subject(key)} esquivou do golpe de {boss}.")
         elif kind == "ward_blocked":

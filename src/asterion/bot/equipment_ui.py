@@ -243,6 +243,8 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     mission_effect = item.special_line in EFFECT_TEXT.values()
     if mission_effect:
         parts.append(f"🌟 {escape(item.special_line)}")
+    if item.passive_line:
+        parts.append(f"🌟 {escape(item.passive_line)}")
     for rune in item.runes:
         family = str(rune.get("family") or "")
         attributes = rune_attributes(family, rune.get("grade"))
@@ -303,6 +305,10 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     slot_code = SLOT_CODES[item.slot]
     swap = InlineKeyboardButton(text="🔄 Trocar", callback_data=f"eq:c:{slot_code}:{version}")
     rows: list[list[InlineKeyboardButton]] = []
+    if item.passive_options:
+        rows.append(
+            [InlineKeyboardButton(text="🌟 Escolher Passiva", callback_data=f"em:p:{token}")]
+        )
     rows.append([swap])
     if item.equipped:
         rows.append(

@@ -430,6 +430,7 @@ def item_extra_lines(entry: InventoryEntry, character_level: int | None = None) 
         consumable_level,
         contribution_from_payload,
         level_line,
+        passive_text,
         stat_parts,
     )
 
@@ -440,9 +441,13 @@ def item_extra_lines(entry: InventoryEntry, character_level: int | None = None) 
         )  # fmt: skip
         level = level_line(entry.item_level, character_level)
         stats = stat_parts(contribution, attack_icon="🗡️") if contribution is not None else []
+        passive = passive_text(
+            item_id=entry.key, slot=entry.slot, rarity=entry.rarity, payload=entry.payload
+        )
         return [
             *(_field(icon, label, value) for icon, label, value in stats),
             *([level] if level else []),
+            *([passive] if passive else []),
         ]
     if entry.kind == "consumable":
         # Pendente e Armazém guardam o id da linha; o do Consumível vem no payload.

@@ -556,10 +556,11 @@ def test_forge_root_lists_the_four_actions_and_each_list_opens_the_operation():
     assert root.text.startswith("<b>⚒️ Forja Pública</b>\n\n<i>Prepare seus equipamentos")
     assert _texts(root) == [
         ["🔮 Runas", "✨ Encantamentos"], ["⚒️ Aprimorar", "🔧 Desmontar"],
-        ["🎲 Reroll"], ["↩️ Retornar"],
+        ["🎲 Reroll", "🌟 Elevar"], ["↩️ Retornar"],
     ]  # fmt: skip
     assert [b.callback_data for b in _buttons(root)] == [
-        "forge:l:r:0", "forge:l:e:0", "forge:l:h:0", "forge:l:d:0", "forge:l:l:0", "mkt:root",
+        "forge:l:r:0", "forge:l:e:0", "forge:l:h:0", "forge:l:d:0", "forge:l:l:0",
+        "forge:l:v:0", "mkt:root",
     ]  # fmt: skip
 
     item_id = uuid4()

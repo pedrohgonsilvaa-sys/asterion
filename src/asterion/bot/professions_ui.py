@@ -7,6 +7,7 @@ Coroas, Receita indisponível) não ganham linha na tela: viram pop-up ao tocar 
 import re
 from dataclasses import dataclass, replace
 from html import escape
+from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -37,6 +38,7 @@ from asterion.domain.item_descriptions import (
     rune_description,
 )
 from asterion.domain.item_names import consumable_emoji, material_emoji
+from asterion.domain.item_passives import OPTIONS_KEY
 from asterion.domain.professions import (
     CONSUMABLE_INGREDIENT,
     PROFESSION_BY_ID,
@@ -574,6 +576,13 @@ def render_craft_result(view: CraftPreviewView, active_filter: str, page: int) -
         lines.append(f"✨ Ofício · Nv.{view.new_profession_level}")
     recipe_index = RECIPE_DEFINITIONS.index(view.recipe)
     rows = [[_button(RETURN, f"craft:r:{recipe_index}:{active_filter}:{page}")]]
+    equipment = payload.get("equipment") or {}
+    if equipment.get(OPTIONS_KEY):
+        lines.append("🌟 Mestria · Escolha a passiva da peça")
+        # A peça que foi para as Entregas Pendentes escolhe depois, na tela dela.
+        if payload.get("delivery") == "Inventário":
+            token = UUID(payload["equipment_item_id"]).hex
+            rows.insert(0, [_button("🌟 Escolher Passiva", f"em:p:{token}")])
     return _screen(lines, rows, "crafting")
 
 

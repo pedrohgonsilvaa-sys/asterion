@@ -416,8 +416,19 @@ def item_card(
         f"{icon or item_icon(kind, title, rarity)} {_b(title)}",
         narrative(description) if description else None,
         "\n".join(_stat_lines(contribution)) or effect,
+        _passive(snapshot, rarity) if kind == "equipment" else None,
         "\n".join(facts),
     ]
+
+
+def _passive(snapshot: dict | None, rarity: str | None) -> str | None:
+    from asterion.bot.item_lines import passive_text
+
+    snapshot = snapshot or {}
+    return passive_text(
+        item_id=str(snapshot.get("id") or ""), slot=snapshot.get("slot"), rarity=rarity,
+        payload=snapshot.get("payload"),
+    )
 
 
 def _level_lines(kind: str, snapshot: dict | None, viewer_level: int = 0) -> list[str]:
@@ -811,6 +822,7 @@ def _source_extra_lines(entry: NegotiableEntry) -> list[str]:
         return [
             *(field(icon, label, value) for icon, label, value in stats),
             *_level_lines("equipment", entry.snapshot),
+            *([text] if (text := _passive(entry.snapshot, entry.rarity)) else []),
         ]
     from asterion.application.inventory import InventoryEntry
     from asterion.bot.inventory_ui import item_extra_lines

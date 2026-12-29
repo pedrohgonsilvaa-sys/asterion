@@ -333,6 +333,7 @@ class ClassTrialService:
                         talent_id for _, talent_id in configuration.talent_choices
                     ),
                     mission_effects=configuration.mission_effects,
+                    passives=configuration.passives,
                 )
                 combat = {
                     SENTINEL_TRIAL_ID: create_sentinel_trial_combat,

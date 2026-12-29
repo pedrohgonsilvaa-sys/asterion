@@ -215,7 +215,7 @@ from asterion.domain.nareth_dungeons import (
     nareth_dungeon_encounter_specs,
     nareth_dungeon_enemy_rewards,
 )
-from asterion.domain.professions import special_recipe_enabled
+from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
 from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.domain.road import (
     CONFINS_ESTRADAS_AUSENTES,
@@ -3329,24 +3329,25 @@ class DungeonService:
                     )
                 )
                 await self._deliver_rune(session, character.id, f"{source}:rune", rune_payload)
-            has_recipe = await self._has_unlock(session, character.id, family.recipe_unlock)
+            # Receita Lendária de uma peça da Região (itens v0.2.0 §4). A repetida se vende.
+            recipe_unlock = legendary_recipe_drop(
+                member_seed, REGION_KEY_BY_DISPLAY[family.region_display]
+            )
             recipe_revealed = (
-                not has_recipe
-                and special_recipe_enabled(family.recipe_unlock)
-                and stable_draw(member_seed, "recipe.discovery", 10_000)
+                stable_draw(member_seed, "recipe.discovery", 10_000)
                 < DUNGEON_RULES.recipe_chance * 100
                 and vigor_keep_drop(member_seed, "recipe", penalized)
             )
             if recipe_revealed:
                 # v1.4: a Receita especial vem como item na bolsa; usar o item a aprende.
                 await grant_recipe_item(
-                    session, character.id, family.recipe_unlock, f"{source}:recipe"
+                    session, character.id, recipe_unlock, f"{source}:recipe"
                 )
                 components.append(
                     RewardComponent(
                         reward_event_id=event.id,
                         kind="unlock",
-                        item_id=family.recipe_unlock,
+                        item_id=recipe_unlock,
                         quantity=1,
                         payload={"revealed": True},
                     )
@@ -3449,7 +3450,7 @@ class DungeonService:
                 delivered_materials,
                 equipment_payload,
                 rune_payload,
-                recipe_revealed,
+                RECIPE_BY_ID[recipe_unlock].name if recipe_revealed else None,
                 family=family,
             )
             await consolidate_character_level(session, character)
@@ -3550,12 +3551,7 @@ class DungeonService:
         if rune:
             lines.append(f"🔷 Runa · {rune['family']} · {rune['rarity']} · Grau {rune['grade']}")
         if recipe:
-            label = family.recipe_name or (
-                "Guarda do Primeiro Selo"
-                if family.family_id == GALLERIES_FAMILY_ID
-                else "Relicário dos Sem-Nome"
-            )
-            lines.append(f"📜 Receita · {label} · Revelada")
+            lines.append(f"📜 Receita · {recipe} · Revelada")
         return tuple(lines)
 
     async def _deliver_equipment(self, session, character_id, source_key, payload):

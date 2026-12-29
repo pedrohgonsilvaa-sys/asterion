@@ -451,6 +451,30 @@ def _dot_tick_line(state, tick, number) -> str | None:
     return f"{emoji} {victim} sofreu <b>{number(tick.damage)}</b> por {label}."
 
 
+def _passive_lines(state, event, shown, number) -> list[str]:
+    """As passivas de equipamento que agiram neste evento, uma linha cada."""
+    from asterion.bot.action_history import passive_line
+
+    lines = []
+    for mechanic in state.mechanic_events:
+        if not mechanic.action.startswith("passive:"):
+            continue
+        opening = mechanic.anchor < 0 and event.sequence == 0
+        late = event is shown[-1] and mechanic.anchor > event.sequence
+        if mechanic.anchor != event.sequence and not opening and not late:
+            continue
+        amount = mechanic.damage or mechanic.healed or mechanic.barrier_value
+        lines.append(
+            passive_line(
+                mechanic.action.removeprefix("passive:"),
+                _name(state, mechanic.actor_entity_id),
+                number(amount),
+                target=_name(state, mechanic.target),
+            )
+        )
+    return lines
+
+
 def _dot_recoil_line(state, tick, number) -> str | None:
     victim = _name(state, tick.target)
     if not victim or tick.damage <= 0:
@@ -608,6 +632,7 @@ def history_lines(state, viewer_key: str, *, limit: int = HISTORY_EVENTS) -> lis
                     lines.append(line)
         if event.action != _TRIAL_EXPOSE_ACTION:
             lines.extend(_event_lines(state, event, viewer_key, event_line, number))
+        lines.extend(_passive_lines(state, event, shown, number))
         lines.extend(
             line for line in _trial_state_lines(state, event) if line not in lines[-6:]
         )

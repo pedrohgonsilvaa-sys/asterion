@@ -18,9 +18,11 @@ from asterion.application.inventory import InventoryService
 from asterion.bot.creation_handlers import present
 from asterion.bot.equipment_modification_ui import (
     render_dismantle_preview,
+    render_elevation,
     render_enchantment_preview,
     render_enchantments,
     render_enhancement,
+    render_passive_choice,
     render_reroll_choices,
     render_reroll_preview,
     render_rune_preview,
@@ -267,6 +269,43 @@ def equipment_modification_router(
                     await query.answer()
                     await show_forge_list(query)
                     return
+            elif operation == "v" and len(raw) == 3:
+                view = await service.elevation_preview(actor, item_id)
+                if view is None:
+                    raise ValueError("Unknown item")
+                screen = render_elevation(view)
+            elif operation == "vc" and len(raw) == 6:
+                gained = await service.elevate(
+                    actor,
+                    item_id,
+                    expected_item_version=_parse_base36(raw[3]),
+                    expected_configuration_version=_parse_base36(raw[4]),
+                    expected_preview_token=raw[5],
+                )
+                if gained is None:
+                    raise ValueError("Unknown item")
+                await query.answer(
+                    "Raridade elevada." + (f" +{gained} PXP" if gained else ""), show_alert=True
+                )
+                await show_detail(query, item_id)
+                return
+            elif operation == "p" and len(raw) == 3:
+                detail = await read_service.detail(actor, item_id)
+                if detail is None or not detail.item.passive_options:
+                    raise ValueError("Unknown item")
+                screen = render_passive_choice(detail.item, detail.combat_configuration_version)
+            elif operation == "pc" and len(raw) == 6:
+                index, item_version, configuration_version = map(int, raw[3:6])
+                await service.choose_passive(
+                    actor,
+                    item_id,
+                    index,
+                    expected_item_version=item_version,
+                    expected_configuration_version=configuration_version,
+                )
+                await query.answer()
+                await show_detail(query, item_id)
+                return
             elif operation == "d" and len(raw) == 3:
                 view = await service.dismantle_preview(actor, item_id)
                 if view is None:

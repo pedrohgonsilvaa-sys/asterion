@@ -34,6 +34,13 @@ from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
     enchantment_potency_for,
 )
+from asterion.domain.item_passives import (
+    CHOOSER_KEY,
+    OPTIONS_KEY,
+    has_passive,
+    mastery_options,
+    passive_kind,
+)
 from asterion.domain.npc_shop import recipe_fee
 from asterion.domain.professions import (
     BASIC_MATERIALS,
@@ -436,6 +443,7 @@ class CraftingService:
                 receipt,
                 recipe_view,
                 crafted_by=signature(character.name, active_row.level),
+                mastery=active_row.level >= MASTERY_LEVEL,
             )
             old_profession_level = active_row.level
             old_profession_pxp = active_row.pxp
@@ -796,7 +804,8 @@ class CraftingService:
                 raise CraftingRejected(CraftingErrorCode.MATERIALS)
 
     async def _materialize_and_deliver(
-        self, session, character, recipe, receipt, view, *, crafted_by: str | None = None
+        self, session, character, recipe, receipt, view, *, crafted_by: str | None = None,
+        mastery: bool = False,
     ):
         output_payload: dict
         if recipe.output_kind == "equipment":
@@ -822,6 +831,8 @@ class CraftingService:
                     output_payload["template_id"] = recipe.output_id
             if crafted_by is not None:
                 output_payload["crafted_by"] = crafted_by
+            if mastery:
+                self._offer_passives(output_payload, receipt.seed, character)
             item_id, item_payload = equipment_instance_payload(output_payload)
             source_key = f"{receipt.source_key}:equipment"
             delivery = await self._deliver_equipment(
@@ -881,6 +892,14 @@ class CraftingService:
             raise CraftingRejected(CraftingErrorCode.REQUIRES_EQUIPMENT)
 
         return {**result, "delivery": delivery}
+
+    @staticmethod
+    def _offer_passives(payload: dict, seed: str, character) -> None:
+        """Mestria do Ferreiro, do Curteiro e do Joalheiro: 3 passivas para o artesão escolher."""
+        kind = passive_kind(payload["slot"], payload.get("core") or ())
+        if has_passive(kind, payload["rarity"]):
+            payload[OPTIONS_KEY] = list(mastery_options(seed, kind))
+            payload[CHOOSER_KEY] = str(character.id)
 
     async def _deliver_equipment(self, session, character, source_key, item_id, payload) -> str:
         if await self._delivery_exists(session, character.id, source_key):

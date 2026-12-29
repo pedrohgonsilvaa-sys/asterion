@@ -1993,6 +1993,48 @@ def _mastery_recipes() -> list[RecipeDefinition]:
     return recipes
 
 
+def _regional_legendary_recipes() -> list[RecipeDefinition]:
+    """Itens v0.2.0 §4: uma Receita Lendária por item regional, achada na Região dele.
+
+    Custa o mesmo que o Lendário do Flagelo, sem o Fragmento do Flagelo.
+    """
+    recipes = []
+    for template in REGIONAL_TEMPLATES:
+        grade, forge, leather, fragment, catalyst = _REGIONAL_MATERIALS[template.region_key]
+        slot, profession_id = _template_slot(template), _regional_profession(template)
+        primary, secondary = leather if profession_id == "leatherworker" else forge
+        ratio = D("0.60") if profession_id == "jeweler" else D("0.70")
+        sw = SLOT_ECONOMY_SW[slot]
+        first = ceil_int(D(14 * sw) * ratio)
+        kind, tail = template.template_id.split(".")[2], template.template_id.split(".")[-1]
+        recipe_id = f"recipe.{template.region_key}.{profession_id}.{kind}_{tail}.lendario"
+        recipes.append(
+            RecipeDefinition(
+                recipe_id=recipe_id,
+                profession_id=profession_id,
+                name=template.display_name,
+                output_kind="equipment",
+                required_level=LEGENDARY_REQUIREMENT,
+                grade=grade,
+                rarity="Lendário",
+                output_name=template.display_name,
+                output_slot=slot,
+                output_id=template.template_id,
+                sw=sw,
+                fixed_materials=(
+                    MaterialRequirement(primary, first),
+                    MaterialRequirement(secondary, 14 * sw - first),
+                    MaterialRequirement(catalyst, 4 * sw, False),
+                    MaterialRequirement(fragment, 12 * sw, False),
+                    MaterialRequirement(flagelo_catalog.NUCLEUS_IDS[template.region_key], sw),
+                ),
+                unlock_id=recipe_id,
+                description=f"Lendário · {slot} · Grau {_ROMAN[grade]}",
+            )
+        )
+    return recipes
+
+
 def is_mastery(recipe: RecipeDefinition) -> bool:
     return recipe.recipe_id.startswith(MASTERY_PREFIX)
 
@@ -2041,6 +2083,12 @@ def profession_perks(profession_id: str) -> tuple[tuple[int, str], ...]:
     mastery = {
         "artificer": "Mestria: Runa Dupla",
         "alchemist": "Mestria: Grande Mistura",
+        "blacksmith": "Mestria: você escolhe 1 de 3 passivas ao fabricar arma ou armadura "
+        "Lendária ou Mítica",
+        "leatherworker": "Mestria: você escolhe 1 de 3 passivas ao fabricar armadura Lendária "
+        "ou Mítica",
+        "jeweler": "Mestria: você escolhe 1 de 3 passivas ao fabricar Acessório ou Artefato "
+        "Épico, Lendário ou Mítico",
     }.get(profession_id)
     if mastery:
         rows.append((MASTERY_LEVEL, mastery))
@@ -2088,6 +2136,7 @@ RECIPE_DEFINITIONS = tuple(
         + _component_recipes()
     )
     + _mastery_recipes()
+    + _with_components(_regional_legendary_recipes())
 )
 RECIPE_BY_ID = {recipe.recipe_id: recipe for recipe in RECIPE_DEFINITIONS}
 _ENABLED_UNLOCKS = frozenset(
@@ -2098,6 +2147,86 @@ _ENABLED_UNLOCKS = frozenset(
 def special_recipe_enabled(unlock_id: str) -> bool:
     """A Receita especial ainda pode ser descoberta e fabricada?"""
     return unlock_id in _ENABLED_UNLOCKS
+
+
+LEGENDARY_RECIPES_BY_REGION: dict[str, tuple[str, ...]] = {
+    region_key: tuple(
+        recipe.unlock_id
+        for recipe in RECIPE_DEFINITIONS
+        if recipe.unlock_id == recipe.recipe_id
+        and recipe.rarity == "Lendário"
+        and recipe.recipe_id.split(".")[1] == region_key
+    )
+    for region_key in _REGIONAL_MATERIALS
+}
+
+
+def legendary_recipe_drop(seed: str, region_key: str) -> str:
+    """Qual Receita Lendária da Região caiu: as 42 têm a mesma chance."""
+    options = LEGENDARY_RECIPES_BY_REGION[region_key]
+    draw = sha256(f"{seed}:recipe.legendary".encode()).digest()[:8]
+    return options[int.from_bytes(draw, "big") % len(options)]
+
+
+# Elevar raridade (itens v0.2.0 §4): só até o Lendário. Mítico só cai ou vem da Receita do Flagelo.
+ELEVATION_TARGET = {"Raro": "Épico", "Épico": "Lendário"}
+_EQUIPMENT_RECIPES = tuple(
+    recipe
+    for recipe in RECIPE_DEFINITIONS
+    if recipe.output_kind == "equipment"
+    and recipe.creation_enabled
+    and recipe.rarity in ELEVATION_TARGET.values()
+)
+
+
+def elevation_recipe(
+    item_name: str, template_id: str | None, slot: str, item_level: int, rarity: str
+) -> RecipeDefinition | None:
+    """A Receita que fabrica a peça na raridade ``rarity``: é dela que sai o custo de elevar.
+
+    Peça sem Receita própria (Troféu, item de missão, item antigo) usa a de uma peça do mesmo
+    espaço, Ofício e Grau: o custo depende só disso.
+    """
+    grade = profession_grade_of_item(item_level)
+    options = [recipe for recipe in _EQUIPMENT_RECIPES if recipe.rarity == rarity]
+    own = [
+        recipe
+        for recipe in options
+        if (recipe.output_id == template_id if template_id else recipe.output_name == item_name)
+    ]
+    if own:
+        return own[0]
+    maker = equipment_profession(item_name, template_id)
+    regional = [
+        recipe
+        for recipe in options
+        if recipe.grade == grade
+        and recipe.output_slot == slot
+        and not recipe.recipe_id.startswith("recipe.flagelo")
+    ]
+    return next((recipe for recipe in regional if recipe.profession_id == maker), None) or next(
+        iter(regional), None
+    )
+
+
+def profession_grade_of_item(item_level: int) -> int:
+    return min(6, max(1, (item_level + 9) // 10))
+
+
+def elevation_materials(
+    recipe: RecipeDefinition, item_level: int
+) -> tuple[MaterialRequirement, ...]:
+    """O custo inteiro de fabricar mais 1 Núcleo de Masmorra por SW."""
+    nucleus = flagelo_catalog.NUCLEUS_IDS[_REGION_BY_GRADE[recipe.grade]]
+    totals: dict[str, MaterialRequirement] = {}
+    for line in (
+        *recipe_materials(recipe, item_level), MaterialRequirement(nucleus, recipe.sw)
+    ):
+        known = totals.get(line.material_id)
+        totals[line.material_id] = (
+            replace(line, quantity=line.quantity + known.quantity) if known else line
+        )
+    return tuple(totals.values())
 
 
 RECIPES_BY_PROFESSION = {

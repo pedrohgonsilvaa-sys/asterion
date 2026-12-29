@@ -13,6 +13,7 @@ from asterion.application.inventory import InventoryEntry
 from asterion.bot.creation_ui import Screen
 from asterion.bot.equipment_modification_ui import (
     DISMANTLE_TITLE,
+    ELEVATE_TITLE,
     ENCHANTMENTS_TEXT,
     ENCHANTMENTS_TITLE,
     ENHANCE_TITLE,
@@ -26,6 +27,7 @@ from asterion.bot.item_lines import (
     stat_parts,
 )
 from asterion.bot.ui_format import page_nav
+from asterion.domain.professions import ELEVATION_TARGET
 
 FORGE_TITLE = "⚒️ Forja Pública"
 FORGE_TEXT = (
@@ -46,6 +48,10 @@ DISMANTLE_LIST_TEXT = (
 )
 REROLL_TITLE = "🎲 Reroll"
 REROLL_LIST_TEXT = "Escolha um equipamento para rerrolar um de seus atributos secundários."
+ELEVATE_LIST_TEXT = (
+    "Escolha um equipamento Raro ou Épico para subir a raridade dele. A operação sempre dá "
+    "certo e a peça ganha 1 atributo secundário. Você precisa do Ofício que fabrica a peça."
+)
 EMPTY_TEXT = "Nenhum equipamento disponível para esta operação."
 BACK_TO_MARKET = "mkt:root"
 # ação → (título, texto, prefixo do callback da operação, mostra o aprimoramento)
@@ -55,6 +61,7 @@ FORGE_ACTIONS = {
     "h": (ENHANCE_TITLE, ENHANCE_LIST_TEXT, "em:h", True),
     "d": (DISMANTLE_TITLE, DISMANTLE_LIST_TEXT, "em:d", True),
     "l": (REROLL_TITLE, REROLL_LIST_TEXT, "em:l", False),
+    "v": (ELEVATE_TITLE, ELEVATE_LIST_TEXT, "em:v", True),
 }
 
 
@@ -68,7 +75,10 @@ def render_forge_root() -> Screen:
             InlineKeyboardButton(text="⚒️ Aprimorar", callback_data="forge:l:h:0"),
             InlineKeyboardButton(text="🔧 Desmontar", callback_data="forge:l:d:0"),
         ],
-        [InlineKeyboardButton(text="🎲 Reroll", callback_data="forge:l:l:0")],
+        [
+            InlineKeyboardButton(text="🎲 Reroll", callback_data="forge:l:l:0"),
+            InlineKeyboardButton(text="🌟 Elevar", callback_data="forge:l:v:0"),
+        ],
         [InlineKeyboardButton(text="↩️ Retornar", callback_data=BACK_TO_MARKET)],
     ]
     return Screen(
@@ -107,6 +117,8 @@ def render_forge_list(
             for entry in equipment
             if int((entry.payload or {}).get("enhancement", 0) or 0) < 10
         )
+    if action == "v":
+        equipment = tuple(entry for entry in equipment if entry.rarity in ELEVATION_TARGET)
     page, pages, _, shown = page_slice(equipment, page)
     rows = []
     blocks = []

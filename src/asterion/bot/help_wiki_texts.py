@@ -438,6 +438,14 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Épico 2, Lendário 3 e Mítico 4. Os secundários são sorteados uma vez, quando o"
              " item nasce, sem repetição. Nenhum sorteio leva em conta a sua Classe ou o que"
              " você precisa."),
+            ("🌟 Passivas",
+             "Armas e armaduras Lendárias e Míticas têm 1 passiva; Acessórios e Artefatos, a "
+             "partir do Épico. A mesma passiva em duas peças não soma, e contra jogadores ela "
+             "vale metade. O item de Missão Principal já tem o próprio efeito."),
+            ("🌟 Elevar Raridade",
+             "Na Forja, uma peça Rara vira Épica, e uma Épica vira Lendária. Pede o Ofício "
+             "que fabrica a peça (Nv. 12 e 22), os materiais de fabricar e Núcleos de "
+             "Masmorra. Sempre dá certo e a peça mantém o que já tinha."),
             ("🔨 Aprimoramento",
              "De +0 a +10, sempre com sucesso: não há falha, destruição nem queda. O bônus "
              "cresce até 1,25 vez no +10. O custo sobe a cada etapa e depende do Grau, da "
@@ -615,8 +623,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Todo Ofício ganha: no 16, fabrica um componente que outro Ofício usa; no 18, "
              "10% de chance de não gastar os materiais básicos; no 20, taxa em Coroas 10% "
              "menor; no 22, itens Lendários; no 25, o equipamento mostra Feito por e o seu "
-             "nome; no 28, itens Míticos. No 30, o Artífice faz a Runa Dupla e o Alquimista, "
-             "a Grande Mistura."),
+             "nome; no 28, itens Míticos. No 30, o Artífice faz a Runa Dupla; o Alquimista, a "
+             "Grande Mistura; e o Ferreiro, o Curteiro e o Joalheiro escolhem 1 de 3 passivas "
+             "nas peças que fabricam."),
             ("🔩 Componentes",
              "Receita de Ofício 18 ou mais pede 1 componente. O Ferreiro faz Liga Temperada "
              "para o Joalheiro; o Joalheiro, Vidro Lapidado para o Alquimista; o Alquimista, "
@@ -633,6 +642,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "livre para venda, mesmo com material vinculado."),
             ("📜 Receitas",
              "Receitas vêm de progresso, exploração, Chefes, Masmorras, eventos e Crônicas. "
+             "A Receita Lendária de uma peça da Região cai em Masmorras (8%) e Chefes de "
+             "Região (2%), e pode ser vendida. "
              "Conhecer uma Receita não exige o Ofício, mas usá-la exige Ofício ativo e "
              "nível. O Grau pede nível de Ofício: I no 1, II no 3, III no 6, IV no 9, V no "
              "12 e VI no 15."),

@@ -75,13 +75,16 @@ def test_every_regional_item_has_one_recipe_per_rarity_in_the_right_profession()
         by_item[(recipe.output_id, recipe.rarity)] += 1
         assert recipe.output_name == recipe.name == template.display_name
         assert recipe.profession_id == equipment_profession(None, template.template_id)
-        assert recipe.required_level == max(
-            GRADE_REQUIREMENTS[recipe.grade], RARITY_REQUIREMENTS[recipe.rarity]
-        )
+        if recipe.rarity == "Lendário":  # Itens v0.2.0 §4: Ofício 22, só com a Receita da Região
+            assert (recipe.required_level, recipe.unlock_id) == (22, recipe.recipe_id)
+        else:
+            assert recipe.required_level == max(
+                GRADE_REQUIREMENTS[recipe.grade], RARITY_REQUIREMENTS[recipe.rarity]
+            )
         assert recipe.grade == REGIONS.index(template.region_key) + 1
         assert all(row.quantity > 0 for row in recipe_materials(recipe, recipe.grade * 10))
         assert len(recipe.recipe_id) <= 100
-    assert len(by_item) == 756
+    assert len(by_item) == 1008  # 252 itens × 4 raridades
     assert set(by_item.values()) == {1}
 
 

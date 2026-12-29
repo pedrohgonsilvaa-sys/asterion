@@ -266,6 +266,10 @@ def decode(payload: dict, combat_id: UUID, ruleset: str, version: int) -> Combat
                     "training_state_tags": tuple(value.get("training_state_tags", ())),
                     "talent_ids": tuple(value.get("talent_ids", ())),
                     "mission_effects": tuple(value.get("mission_effects", ())),
+                    "passives": {
+                        passive_id: Decimal(amount)
+                        for passive_id, amount in value.get("passives", {}).items()
+                    },
                     "tagged_direct_damage_reductions": {
                         tag: Decimal(reduction)
                         for tag, reduction in value.get(

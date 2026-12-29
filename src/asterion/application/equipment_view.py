@@ -27,6 +27,7 @@ from asterion.domain.equipment_stats import (
     equipment_stat_contribution,
     item_snapshot_from_persisted,
 )
+from asterion.domain.item_passives import CHOOSER_KEY, OPTIONS_KEY, passive_line
 from asterion.domain.regional_equipment import region_label
 from asterion.domain.weapon_proficiency import weapon_proficiency_label
 from asterion.infrastructure.db.models import (
@@ -85,6 +86,9 @@ class EquipmentItemView:
     template_id: str | None = None
     special_line: str | None = None  # marcador "Especial" + efeito; None em Lendário comum
     crafted_by: str | None = None  # "Feito por", do Ofício 25
+    passive_line: str | None = None
+    # Mestria: as passivas que o dono ainda pode escolher (só quem fabricou a peça).
+    passive_options: tuple[str, ...] = ()
 
     @property
     def equipped(self) -> bool:
@@ -413,6 +417,13 @@ class EquipmentViewService:
             special_line=special_label(payload),
             crafted_by=(
                 payload["crafted_by"] if isinstance(payload.get("crafted_by"), str) else None
+            ),
+            passive_line=(passive_line(snapshot.passive, rarity) if snapshot.passive else None),
+            passive_options=(
+                tuple(payload[OPTIONS_KEY])
+                if payload.get(OPTIONS_KEY)
+                and payload.get(CHOOSER_KEY) == str(item.character_id)
+                else ()
             ),
         )
 

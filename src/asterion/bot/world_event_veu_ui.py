@@ -21,6 +21,7 @@ from asterion.application.world_event_veu_views import (
     NucleusScreen,
     PanelView,
 )
+from asterion.bot.action_history import passive_line
 from asterion.bot.combat_duel_hud import DOT_EMOJI, DOT_LABEL
 from asterion.bot.combat_ui import consumable_block, hp_bar
 from asterion.bot.creation_ui import Screen
@@ -444,6 +445,13 @@ def history_lines(
             lines.append(f"{icon} {enemy} ficou mais forte.")
         elif large and key != viewer:
             continue
+        elif kind == "player_passive":
+            target = enemy_of(item)[1] if item.get("enemy") else subject(item.get("target", key))
+            lines.append(
+                passive_line(
+                    item["passive"], subject(key), _fmt(int(item["amount"])), target=target
+                )
+            )
         elif kind == "ward_blocked":
             lines.append(f"🛡️ {subject(key)} bloqueou um efeito com Resguardo.")
         elif kind == "player_regen":

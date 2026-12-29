@@ -49,6 +49,7 @@ from asterion.application.battle_recharge import (
     action_key,
     art_action,
     blocked_turns,
+    echoed_actions,
     remaining_turns,
 )
 from asterion.application.belt import give_back, refill_belts
@@ -1133,6 +1134,8 @@ class FlageloService:
         )
         if participant.combat_entered_at is not None:
             used = used.where(FlageloAction.registered_at >= participant.combat_entered_at)
+        if echoed := echoed_actions(participant):
+            used = used.where(FlageloAction.id.not_in(echoed))
         return remaining_turns(blocked, (await session.execute(used)).all(), round_number)
 
     @staticmethod
