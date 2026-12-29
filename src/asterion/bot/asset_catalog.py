@@ -22,6 +22,8 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.media import assets_root
 from asterion.domain import side_missions, story
 from asterion.domain.creation import CLASSES, GENDERS, RACES
+from asterion.domain.encounters import REGIONS as ENCOUNTER_REGIONS
+from asterion.domain.encounters import of_region as encounters_of
 from asterion.domain.expedition_catalog import EXPEDITION_ROUTE_CATALOG
 from asterion.domain.road import CREATURE_CATALOG
 from asterion.domain.story_lair import (
@@ -694,6 +696,11 @@ def location_key(location: str) -> str:
     return f"local:{location}"
 
 
+def encounter_key(encounter_id: str) -> str:
+    """Arte própria de um Encontro; sem arquivo, a tela usa a do Local."""
+    return f"encounter:{encounter_id}"
+
+
 def with_mission_art(screen: Screen, quest_id: str, combat=None) -> Screen:
     """Swap the generic "missions" key for the quest's own art key."""
     if combat is not None:
@@ -1014,6 +1021,11 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
     for (act, screen_id), (name, fallback) in _STORY_NEW_ART.items():
         if ref := _story_art(base, images, act, name, fallback):
             images[story_art_key(act, screen_id)] = ref
+    for region in ENCOUNTER_REGIONS:
+        # assets/encontros/<regiao>_<tipo>_<numero>.v01.jpg
+        for row in encounters_of(region):
+            if ref := _pattern(base, "encontros", row["id"].replace(".", "_")):
+                images[encounter_key(row["id"])] = ref
     for key, stem in _MENU_ART.items():
         ref = _pattern(base, "menu", stem)
         if ref:

@@ -8441,10 +8441,10 @@ FLEE_MITIGATION_KEY = "flee_enemy_hit_mitigation"
 
 def flee(state: Combat, actor_key: str | None = None) -> Combat:
     """Fugir (GDD §18.3, spec Penalidade de Morte v0.2.0 §6): o turno acaba sem ataque, os
-    inimigos agem normalmente e, se o jogador ainda estiver de pé, o resultado é ``fled``.
+    inimigos agem normalmente e o resultado é ``fled``.
 
-    Não falha por sorteio. Se a ação do inimigo zerar o HP, o resultado continua sendo a
-    derrota. Só vale em combate solo; Grupo e PvP têm regra própria.
+    Nunca falha: desde 2026-12-28 o golpe de despedida deixa pelo menos 1 HP, então fugir
+    quase morrendo salva o XP. Só vale em combate solo; Grupo e PvP têm regra própria.
     """
     actor_key = actor_key or active_player_key(state)
     if state.result or state.party_mode or actor_key is None:
@@ -8472,7 +8472,10 @@ def flee(state: Combat, actor_key: str | None = None) -> Combat:
                 _advance_to_player(updated)
             finally:
                 fleer.path_state.pop(FLEE_MITIGATION_KEY, None)
-        if not updated.result:
+        if updated.result != "victory":
+            fleer = updated.fighters[actor_key]
+            fleer.hp = max(fleer.hp, D(1))
+            updated.result = None
             _finish_combat(updated, "fled")
         updated.version += 1
         return updated

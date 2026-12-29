@@ -1,7 +1,7 @@
 """O que um Desbravar solo pode entregar antes do sorteio normal.
 
 Ponto de extensão da ordem do documento de regras §1. ``world_router(finds=[...])`` recebe a
-lista, montada em ``runtime.py`` nesta ordem: Secundária, contrato Narrativo, Busca.
+lista, montada em ``runtime.py`` nesta ordem: Secundária, contratos, Encontro.
 Primeiro todos os ``reopen`` (cena já aberta, sem sortear nem gastar Vigor), depois todos os
 ``roll``. O primeiro que devolve uma tela encerra o Desbravar; os de baixo não são sorteados.
 Cada ``roll`` cuida do próprio contador de garantia e gasta o Vigor quando entrega.

@@ -45,6 +45,7 @@ from asterion.bot.ui_format import (
     NEXT_LABEL,
     PREVIOUS_LABEL,
     back_home,
+    event_xp_notice,
     home,
     mono,
     page_bounds,
@@ -334,6 +335,7 @@ def render_fall(view: FallView, names: dict[str, str] | None = None) -> Screen:
         # Como no Flagelo: quem caiu assiste à luta até poder voltar.
         blocks = [
             _story("💀 <b>Derrota</b>", lore.DEFEAT_TEXT),
+            *([event_xp_notice(view.fallen_xp)] if view.fallen_xp else ()),
             *(_enemy_card(enemy) for enemy in view.enemies),
             *(_spectator_blocks(view) if view.group else ()),
         ]

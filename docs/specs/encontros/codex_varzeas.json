@@ -1,0 +1,50 @@
+{
+ "codex.fragment.varzeas.p19.rotas_initial": {
+  "titulo": "Rotas iniciais",
+  "texto": "Uma passagem segura entre os Diques Rubros e o Porto da Salmoura foi registrada a partir das indicações de viajantes atuais."
+ },
+ "codex.fragment.varzeas.figure.sera_morn": {
+  "titulo": "Coordenação civil",
+  "texto": "Sera Morn coordena a manutenção dos diques e a segurança das rotas."
+ },
+ "codex.fragment.varzeas.p20.pulso_sob_a_lama": {
+  "titulo": "Interpretação de Sera",
+  "texto": "Os registros relacionam água, pressão, atividade biológica e infraestrutura antiga enterrada; sua origem permanece aberta."
+ },
+ "codex.fragment.varzeas.figure.ilyan_korr": {
+  "titulo": "Registro de Ilyan Korr",
+  "texto": "Ilyan Korr recebeu os registros técnicos dos Hortos e validou a leitura inicial da placa."
+ },
+ "codex.fragment.varzeas.p21.projeto_hemaris_registro_inicial": {
+  "titulo": "Placa técnica dos Hortos",
+  "texto": "Uma placa relaciona cultivo e recuperação ao Projeto Hemaris. O registro comprova uma finalidade terapêutica/biológica inicial, sem esclarecer a operação completa do projeto."
+ },
+ "codex.fragment.varzeas.p22.transferencia": {
+  "titulo": "Registro técnico das Galerias",
+  "texto": "O termo Transferência aparece como função técnica. Os registros indicam que recursos biológicos externos podiam sustentar organismos em colapso, sem estabelecer a extensão da coerção ou os protocolos posteriores."
+ },
+ "codex.fragment.varzeas.s22.protocolos_sem_paciente": {
+  "titulo": "Rotinas sem paciente válido",
+  "texto": "As rotinas observadas continuavam preparando tratamento sem paciente válido. O registro descreve a ausência de contexto humano adequado sem estabelecer a origem ou o desfecho desses protocolos."
+ },
+ "codex.fragment.varzeas.s23.protocolos_emergencia": {
+  "titulo": "Registros de emergência",
+  "texto": "Marcações de emergência aparecem em linhas de transferência abertas fora do contexto normal. Os limites registrados foram reduzidos progressivamente; os documentos aqui reunidos ainda não identificam responsáveis políticos nem a cadeia integral dos acontecimentos."
+ },
+ "codex.fragment.varzeas.p23.custos_emergencia": {
+  "titulo": "Custos da emergência",
+  "texto": "Os registros recompõem Restituição, Persistência, Transferência e Emergência. As práticas de emergência admitiram coerção e o uso de vida externa como recurso."
+ },
+ "codex.fragment.varzeas.p23.origem_ancestral": {
+  "titulo": "Alterações herdadas",
+  "texto": "Evidências indicam alterações estáveis transmitidas por descendência em populações sobreviventes e sua contribuição aos ancestrais dos Hemários modernos. Hemários modernos não são experimentos, monstros, doença nem portadores de culpa coletiva; essa história não é prova de vampirismo."
+ },
+ "codex.fragment.varzeas.p24.queda_operacional_matriz_rubra": {
+  "titulo": "Estado pós-Ruptura",
+  "texto": "A Matriz Rubra era um sistema biológico central de regulação do Projeto Hemaris e continuou operando após a Ruptura. Os registros descrevem a sequência de protocolos e o uso de recursos biológicos externos, sem identificar responsáveis políticos nem explicar a cadeia completa da Ruptura."
+ },
+ "codex.fragment.varzeas.s24.quarentena_sem_supervisao": {
+  "titulo": "Registro do posto lacrado",
+  "texto": "Os registros indicam contenção biológica histórica, não punição moral. A observação não atribui culpa a Hemários modernos nem os trata como doença."
+ }
+}
