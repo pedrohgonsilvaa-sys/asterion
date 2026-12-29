@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.combat_names import guild_tags_of, tagged_label
 from asterion.application.equipment_configuration import load_equipment_configuration
+from asterion.application.fallen_xp import fallen_from
 from asterion.application.flagelos import GroupMember, RankingLine
 from asterion.application.world_event_veu import (
     CONSUMABLE_FAMILIES,
@@ -114,6 +115,7 @@ class FallView:
     self_id: UUID | None = None
     group: tuple[GroupMember, ...] = ()
     history: tuple[dict, ...] = ()
+    fallen_xp: int = 0  # XP que caiu com a derrota e volta com a vitória do evento
 
 
 @dataclass(frozen=True, slots=True)
@@ -536,6 +538,7 @@ class VeuEventViews:
                 character.id,
                 group,
                 history,
+                fallen_from(character, f"veu:{occurrence.id}") if kind == "defeat" else 0,
             )
 
     async def _rankings(self, session, occurrence_id: UUID) -> tuple[RankingLine, ...]:

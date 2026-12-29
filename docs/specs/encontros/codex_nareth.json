@@ -1,0 +1,86 @@
+{
+ "codex.fragment.nareth.p13.routes_initial": {
+  "titulo": "Rotas iniciais",
+  "texto": "As Campinas e o Posto foram conectados por uma rota usada por viajantes; dois marcos não apontam na mesma direção."
+ },
+ "codex.fragment.nareth.s13.references": {
+  "titulo": "Referências verificadas",
+  "texto": "Duas referências de passagem continuam úteis; a terceira não é confiável."
+ },
+ "codex.fragment.nareth.canais.entry": {
+  "titulo": "Canais Secos",
+  "texto": "O leito seco e a antiga infraestrutura de orientação foram registrados."
+ },
+ "codex.fragment.nareth.canais.p14_plate": {
+  "titulo": "Placa de medição",
+  "texto": "A placa de P14 registra termos de referência, desvio e estabilidade."
+ },
+ "codex.fragment.nareth.canais.s14_route": {
+  "titulo": "Passagem estável",
+  "texto": "A rota de suprimentos pelos Canais foi marcada como a mais estável."
+ },
+ "codex.fragment.nareth.campos.entry": {
+  "titulo": "Campos Invertidos",
+  "texto": "O Local foi alcançado para comparar referências e distâncias."
+ },
+ "codex.fragment.nareth.campos.p15_records": {
+  "titulo": "Registros incompatíveis",
+  "texto": "Registros históricos também divergiam após a Ruptura."
+ },
+ "codex.fragment.nareth.campos.s15_routes": {
+  "titulo": "Rotas de retorno",
+  "texto": "Os viajantes foram encontrados sem evidência de desaparecimento temporal ou duplicação."
+ },
+ "codex.fragment.nareth.observatory.entry": {
+  "titulo": "Observatório do Eixo",
+  "texto": "O Local contém uma plataforma de alinhamento e instrumentos mecânicos analógicos."
+ },
+ "codex.fragment.nareth.observatory.p16_protocol": {
+  "titulo": "Registro analógico",
+  "texto": "O registro usa repetidamente termos de referência, desvio e estabilidade."
+ },
+ "codex.fragment.nareth.observatory.s16_cartography": {
+  "titulo": "Cartografia do Erro",
+  "texto": "O mapa atual registra diferenças entre a cartografia antiga e o percurso observado."
+ },
+ "codex.fragment.nareth.observatory.s17_plumb_protocol": {
+  "titulo": "Leitura de prumo",
+  "texto": "Uma ala cedida preserva referências geométricas e uma peça de calibração sem valor econômico."
+ },
+ "codex.fragment.nareth.observatory.p17_anchor_custody": {
+  "titulo": "Custódia das Âncoras",
+  "texto": "Um registro institucional associa a custódia das Âncoras ao monitoramento da estabilidade regional."
+ },
+ "codex.fragment.nareth.chamber.incomplete_stability_record": {
+  "titulo": "Registro técnico incompleto",
+  "texto": "O registro relaciona as Âncoras à estabilização do Véu, mas permanece incompleto."
+ },
+ "codex.fragment.nareth.chamber.archon_identified": {
+  "titulo": "Arconte",
+  "texto": "O custódio é identificado como Arconte técnico-administrativo."
+ },
+ "codex.fragment.nareth.chamber.anchors_stabilized_veil": {
+  "titulo": "Estabilidade do Véu",
+  "texto": "As Âncoras estabilizavam o Véu na região."
+ },
+ "codex.fragment.nareth.chamber.regional_measurement": {
+  "titulo": "Medição regional",
+  "texto": "Nareth media e comparava referências para cumprir essa função regional."
+ },
+ "codex.fragment.nareth.chamber.continuity_crimson_direction": {
+  "titulo": "Continuidade logística",
+  "texto": "Registros apontam uma direção logística para as Várzeas Carmesins."
+ },
+ "codex.fragment.nareth.routes.s18_modern_route": {
+  "titulo": "Os Caminhos que Não Coincidem",
+  "texto": "Uma rota moderna foi traçada usando pontos verificados, sem resolver a causa das discrepâncias."
+ },
+ "codex.fragment.nareth.routes.s18_verified_points": {
+  "titulo": "Pontos verificados",
+  "texto": "A rota registrada parte de referências verificadas nos diferentes Locais de Nareth."
+ },
+ "codex.fragment.vales.continuidade_nareth": {
+  "titulo": "Indício de continuidade",
+  "texto": "Registros apontam indícios de continuidade da antiga rede em direção às Planícies de Nareth."
+ }
+}

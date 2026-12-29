@@ -94,6 +94,37 @@ def rewards(lines: Iterable[str]) -> str:
     return "\n".join([REWARDS_HEADING, "", *items]) if items else ""
 
 
+def fallen_xp_notice(amount: int, place: str | None) -> str | None:
+    """Aviso da derrota: quanto XP caiu e onde vencer para recuperar."""
+    if amount <= 0:
+        return None
+    articles = {"Terras": "nas", "Planícies": "nas", "Várzeas": "nas"}
+    articles |= {"Vales": "nos", "Altos": "nos", "Confins": "nos"}
+    article = articles.get((place or "").split(" ")[0], "em")  # Masmorra fica com "em"
+    where = f"{article} {place}" if place else "no mesmo lugar"
+    return narrative(
+        f"Você perdeu {number(amount)} XP, vença uma luta {where} para recuperar tudo. "
+        "Se cair de novo antes disso, esse XP se perde de vez."
+    )
+
+
+def event_xp_notice(amount: int) -> str:
+    """Aviso da queda num evento: só a primeira tira XP, e a vitória do grupo devolve."""
+    return narrative(
+        f"Você perdeu {number(amount)} XP, ajude a vencer este evento para recuperar tudo."
+    )
+
+
+def recovered_xp_line(amount: int) -> str:
+    """Recompensas: o XP Caído que voltou com a vitória."""
+    return reward_line("🔁", f"Recuperou {number(amount)} XP")
+
+
+def level_up_line(level: int | str) -> str:
+    """Recompensas: nível novo."""
+    return reward_line("⬆️", f"Subiu de Nível {level}!")
+
+
 def button(label: str, callback: str) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=label, callback_data=callback)
 

@@ -36,6 +36,7 @@ from asterion.application.story import StoryService
 from asterion.application.tdo_explore import TdoExploreService
 from asterion.application.warehouse import WarehouseRejected, WarehouseService
 from asterion.application.world import WorldService
+from asterion.bot.belt_ui import belt_item_id
 from asterion.bot.benefits_ui import community_invite_text, community_keyboard
 from asterion.bot.class_trial_ui import render_class_trial_view
 from asterion.bot.combat_ui import render_combat
@@ -991,6 +992,19 @@ def world_router(
         view = await inventory.consumable_detail(query.from_user.id, item_id)
         if view is not None:
             await present(query.message, render_inventory(view), images, edit=True)
+
+    @router.callback_query(F.data.regexp(r"^belt:item:\d+:\d+$"))
+    async def belt_item(query: CallbackQuery):
+        """A mesma ficha do frasco, aberta pelo Cinto: Retornar volta para ele."""
+        await query.answer()
+        if inventory is None or not isinstance(query.message, Message):
+            return
+        _, _, index, page = (query.data or "").split(":")
+        item_id = belt_item_id(index)
+        view = item_id and await inventory.consumable_detail(query.from_user.id, item_id)
+        if view:
+            screen = render_inventory(view, back=f"belt:root:{page}")
+            await present(query.message, screen, images, edit=True)
 
     @router.callback_query(F.data.startswith("inventory:material:"))
     async def inventory_material(query: CallbackQuery):
