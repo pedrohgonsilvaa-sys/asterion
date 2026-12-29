@@ -1,4 +1,4 @@
-"""Compra da Trilha Premium pelo botão: abre, recusa ativa/fechada e aceita o botão antigo."""
+"""Compra da Trilha da Crônica pelo botão: abre, recusa ativa/fechada e aceita o botão antigo."""
 
 from types import SimpleNamespace
 

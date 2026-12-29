@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from html import escape
 
@@ -107,13 +108,24 @@ def _number(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
+def _frameless(cosmetic_type: str, name: str) -> str:
+    # O emoji 🖼️ já diz que é Moldura: o nome vai sem a palavra.
+    if cosmetic_type == "frame":
+        return re.sub(r"^Moldura (?:das|da|do) ", "", name)
+    return name
+
+
+def _cosmetic_line(cosmetic_type: str, name: str) -> str:
+    return f"{_COSMETIC_EMOJI[cosmetic_type]} {_mono(_frameless(cosmetic_type, name))}"
+
+
 def reward_lines(reward: TrackReward) -> list[str]:
     """Recompensas de um Marco, uma por linha, com os materiais fixos dele."""
     bundle = Bundle(reward.crowns, reward.basics, reward.fragments)
     lines = bundle_lines(bundle, reward.region)
     if reward.cosmetic_id:
         cosmetic = CHRONICLE_COSMETICS_BY_ID[reward.cosmetic_id]
-        lines.append(f"{_COSMETIC_EMOJI[cosmetic.cosmetic_type]} {_mono(cosmetic.name)}")
+        lines.append(_cosmetic_line(cosmetic.cosmetic_type, cosmetic.name))
     return lines
 
 
@@ -469,7 +481,7 @@ TRAIL_TEXT = (
     "atividades da Crônica para ganhar pontos. A cada 100 pontos, você alcança um Marco."
 )
 PREMIUM_TEXT = (
-    "Os Marcos Gratuitos são de todos. A Trilha Premium libera também os Marcos Premium "
+    "Os Marcos Gratuitos são de todos. A Trilha da Crônica libera também os Marcos Premium "
     "desta Crônica, inclusive os já alcançados."
 )
 KEEPSAKE_TEXT = (
@@ -479,10 +491,10 @@ KEEPSAKE_TEXT = (
 FREE_TRACK_TEXT = (
     "A estrada cobra de todos, mas também devolve. A cada dois Marcos, a Crônica separa "
     "Coroas, materiais ou uma lembrança de quem esteve aqui quando as pedras voltaram a "
-    "falar. Não é preciso ter a Trilha Premium: basta seguir o Eco e somar pontos."
+    "falar. Não é preciso ter a Trilha da Crônica: basta seguir o Eco e somar pontos."
 )
 PREMIUM_TRACK_TEXT = (
-    "Nem todo Eco deixa só poeira. A cada quatro Marcos, quem tem a Trilha Premium recebe um "
+    "Nem todo Eco deixa só poeira. A cada quatro Marcos, quem tem a Trilha da Crônica recebe um "
     "Título, uma Moldura ou uma Aparência desta Crônica. São marcas de quem ouviu o pulso e "
     "seguiu em frente, sem nenhuma vantagem em combate."
 )
@@ -490,18 +502,22 @@ MILESTONES_PER_PAGE = 5
 _BUY = ("🛒 Comprar Trilha", "pay:t:chronicle_pass")
 
 
+def _points_bar(points: int) -> str:
+    filled = min(10, max(0, points) * 10 // MAX_POINTS)
+    return "🟦" * filled + "⬜️" * (10 - filled)
+
+
 def _progress(view: TrackView) -> str:
     return (
-        f"⭐ <b>Pontos</b> · {_mono(f'{_number(view.points)}/{_number(MAX_POINTS)}')}\n"
         f"🚩 <b>Marco</b> · {_mono(f'{view.milestones}/{MILESTONE_COUNT}')}\n"
-        f"🔁 <b>Repetíveis</b> · "
-        f"{_mono(f'{_number(view.repeatable_points)}/{_number(view.repeatable_cap)}')}"
+        f"⭐ <b>Pontos</b> · {_mono(f'{_number(view.points)}/{_number(MAX_POINTS)}')}\n"
+        f"{_points_bar(view.points)}"
     )
 
 
 def _premium_status(view: TrackView) -> str:
     emoji, status = ("🟢", "Ativo") if view.premium else ("🔴", "Inativo")
-    return f"{emoji} <b>Trilha Premium</b> · {_mono(status)}"
+    return f"{emoji} <b>Trilha da Crônica</b> · {_mono(status)}"
 
 
 def _premium_cosmetics() -> str:
@@ -510,7 +526,8 @@ def _premium_cosmetics() -> str:
         cosmetic = COSMETICS_BY_ID[reward.cosmetic_id]
         blocks.append(
             f"{_COSMETIC_EMOJI[cosmetic.cosmetic_type]} <b>Marco {milestone}</b>\n"
-            f"{RARITY_EMOJI[cosmetic.rarity]} {_mono(cosmetic.name)}"
+            f"{RARITY_EMOJI[cosmetic.rarity]} "
+            f"{_mono(_frameless(cosmetic.cosmetic_type, cosmetic.name))}"
         )
     return "\n\n".join(blocks)
 
@@ -518,7 +535,7 @@ def _premium_cosmetics() -> str:
 def _claimed_text(result: ClaimResult) -> str:
     kinds = {item.name: item.cosmetic_type for item in CHRONICLE_COSMETICS_BY_ID.values()}
     lines = granted_html(result.granted)
-    lines.extend(f"{_COSMETIC_EMOJI[kinds[name]]} {_mono(name)}" for name in result.cosmetics)
+    lines.extend(_cosmetic_line(kinds[name], name) for name in result.cosmetics)
     return "\n".join(["✅ <b>Recompensas Resgatadas</b>", *lines])
 
 

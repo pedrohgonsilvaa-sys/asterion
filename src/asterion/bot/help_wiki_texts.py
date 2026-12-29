@@ -180,7 +180,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🧪 Consumíveis em Combate",
              "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e não podem "
              "ser usados em dois turnos seguidos. Na luta só vale o que está no seu Cinto."),
-            ("🎒 Cinto",
+            ("👝 Cinto",
              "O Cinto fica no Inventário e começa com 3 espaços: 1 frasco em cada, do jeito "
              "que você quiser. Monte uma vez. Quando a luta termina, e também no Descansar, "
              "ele se enche de novo com o que há no Inventário; durante a luta, nunca. Se "
@@ -189,7 +189,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "mais fortes e exigem mais nível."),
             ("🎗️ Frasco Reforçado e Odre de Vigor",
              "Cada Frasco Reforçado abre mais 1 espaço no Cinto, até 10. O 4º e o 5º também "
-             "são vendidos nas lojas das duas primeiras Regiões; os outros, só o Alquimista faz. "
+             "são vendidos nas lojas das duas primeiras Regiões (Níveis 5 e 11); "
+             "os outros, só o Alquimista faz. "
              "O Odre de Vigor libera mais Poções de Vigor por dia, até 10. Use pelo Inventário, "
              "em ordem: a melhoria fica para sempre."),
             ("🧪 Misturas, Óleos e Frascos de Jogar",

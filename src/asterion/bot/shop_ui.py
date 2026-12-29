@@ -1,4 +1,4 @@
-"""Telegram screens for Apoiar Asterion: Patrono, Trilha Premium and orders (GDD §35)."""
+"""Telegram screens for Apoiar Asterion: Patrono, Trilha da Crônica and orders (GDD §35)."""
 
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ _IMAGE = "menu"
 _ERRORS = {
     "payments_disabled": "As compras ainda não estão disponíveis.",
     "terms_outdated": "Os termos mudaram. Abra a loja de novo e leia a versão atual.",
-    "chronicle_pass_closed": "A Crônica já terminou: a Trilha Premium não está mais à venda.",
-    "chronicle_pass_active": "Sua Trilha Premium já está ativa neste servidor.",
+    "chronicle_pass_closed": "A Crônica já terminou: a Trilha da Crônica não está mais à venda.",
+    "chronicle_pass_active": "Sua Trilha da Crônica já está ativa neste servidor.",
     "provider_unavailable": "O pagamento está indisponível agora. Tente de novo em instantes.",
     "unknown_product": "Este produto não existe.",
 }
@@ -93,7 +93,7 @@ PRESTIGE_TEXT = (
 )
 PASS_WAITING_TEXT = (
     "A Crônica ainda não começou; veja a data em Eventos › Crônica. Se você comprar agora, a "
-    "Trilha Premium fica guardada na sua conta e passa a valer quando ela começar."
+    "Trilha da Crônica fica guardada na sua conta e passa a valer quando ela começar."
 )
 ORDERS_EMPTY_TEXT = (
     "O livro de contas do Refúgio ainda não guarda nenhum pedido seu. Quando você fizer uma "
@@ -125,7 +125,7 @@ def _patron_text(price_cents: int | None) -> str:
 
 
 def render_shop(view: ShopView, notice: str | None = None) -> Screen:
-    """Patrono de Asterion: só o Patrono; a Trilha Premium fica na Trilha da Crônica."""
+    """Patrono de Asterion: só o Patrono; a Trilha da Crônica fica na Trilha da Crônica."""
     prestige = "\n\n".join(
         f"{_PRESTIGE_EMOJI.get(kind, '🏅')} <b>{days} dias</b>\n"
         f"{RARITY_EMOJI[COSMETICS_BY_ID[cosmetic_id].rarity]} {_m(name)}"
@@ -204,7 +204,7 @@ def render_checkout(order: OrderView) -> Screen:
         rows.append([InlineKeyboardButton(text="💳 Pagar", url=order.checkout_url)])
     rows.append([_button("🧾 Meus Pedidos", _ORDERS_DATA[order.product])])
     rows.extend(back_home(_PRODUCT_BACK[order.product]))
-    product = "do Patrono" if order.product == PATRON else "da Trilha Premium"
+    product = "do Patrono" if order.product == PATRON else "da Trilha da Crônica"
     return Screen(
         _html(
             f"🧾 <b>Pedido {product}</b>",
