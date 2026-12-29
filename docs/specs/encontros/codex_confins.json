@@ -1,0 +1,46 @@
+{
+ "codex.confins.regiao": {
+  "titulo": "Confins do Véu",
+  "texto": "A chegada à Marcha Nebulosa registra o bioma e a cultura local. As duas leituras da rota permanecem como observações, sem declarar qual delas prevalece."
+ },
+ "codex.confins.pegadas_incompativeis": {
+  "titulo": "Duas Vezes a Mesma Estrada",
+  "texto": "Três pontos físicos da mesma trilha preservam duas leituras plausíveis de pegadas, com quantidades distintas de passadas. Ambas permanecem registradas sem atribuir a diferença a cópias conscientes de criaturas ou pessoas."
+ },
+ "mission.confins.s33.nomes_ordem_errada": {
+  "titulo": "Nomes em Ordem Errada",
+  "texto": "Duas inscrições e duas listas preservam um erro simples de cópia que pode ser comprovado e uma discrepância material que permanece sem solução. As evidências são mantidas lado a lado; nem toda diferença é atribuída ao Avesso, e nenhuma pessoa duplicada é inferida."
+ },
+ "codex.confins.testemunha_ontem": {
+  "titulo": "A Testemunha de Ontem",
+  "texto": "O depoimento tem data anterior ao aparente evento de emissão. Duas marcas físicas e uma ficha com cadeia de custódia preservam uma ordem local verificável, mas não explicam integralmente a discrepância. O registro não afirma profecia, deslocamento temporal consciente, pessoa duplicada nem memória falsa comprovada."
+ },
+ "codex.confins.duas_ordens_oficiais": {
+  "titulo": "Ordens Discordantes",
+  "texto": "Duas ordens oficiais referentes ao mesmo intervalo administrativo são preservadas lado a lado. As origens dos dois lacres e a trilha de transmissão sustentam sua autenticidade, mas a divergência e as lacunas documentais permanecem sem conclusão definitiva."
+ },
+ "codex.confins.convergencia_reconstrucao": {
+  "titulo": "Convergência — Reconstrução",
+  "texto": "Registros de Custódia, Regência e oposição dos Desvelados, cruzados com a sequência técnica, sustentam a Convergência como operação coordenada de Âncoras acopladas. A interpretação é uma reconstrução histórica provável, não prova matemática absoluta; os minutos finais não preservados permanecem lacuna."
+ },
+ "codex.confins.cadeia_ruptura_documentada": {
+  "titulo": "Cadeia da Ruptura",
+  "texto": "A oposição inicial dos Desvelados foi legítima; Neris Olan e uma ala radical autorizaram sabotagem consciente para isolamento regional controlado apesar do risco catastrófico. A decisão de Cael Rhen também enfrentava riscos ao prosseguir ou interromper a operação em acoplamento excepcional. A Ruptura é reconstruída como cascata de fatores; não atribui culpa coletiva nem elimina lacunas documentais."
+ },
+ "codex.confins.regente_natureza": {
+  "titulo": "Regente Fraturado",
+  "texto": "A matéria observada e os registros pós-confronto descrevem uma manifestação composta de fragmentos de Cael Rhen, protocolos, registros e estados do Avesso. Não se trata de Cael vivo ou ressuscitado, e a evidência não afirma consciência própria nem reconstrói com certeza absoluta os minutos finais da Ruptura."
+ },
+ "codex.confins.protocolo_encerrado": {
+  "titulo": "Depois do Protocolo",
+  "texto": "O protocolo impossível foi encerrado nesta trajetória. O Véu não foi curado, as Fraturas permanecem e o Avesso não foi destruído."
+ },
+ "mission.confins.s32.casa_presente_ausente": {
+  "titulo": "A Casa que Não Chegou",
+  "texto": "As fichas de presença e ausência e a fundação material permanecem registradas lado a lado. A discrepância não prova viagem temporal, portal, dimensão adicional, duplicação de pessoas ou uma causa além do que foi observado."
+ },
+ "codex_cr01_herdeiros_confins": {
+  "titulo": "Eris Val",
+  "texto": "Eris Val também."
+ }
+}

@@ -43,7 +43,7 @@ async def test_solo_combat_screen_follows_the_desbravar_mold(database):
     assert screen.image_key == "creature:profanador_calcinado:map:cripta"
     assert screen.fallback_image_key == CRYPT
     labels = _labels(screen)
-    assert labels[0] == "⚔️ Atacar" and labels[-1] == "🚪 Abandonar"
+    assert labels[0] == "⚔️ Atacar" and labels[-1] == "🏃 Fugir"
     assert _callbacks(screen)[-1].startswith("dungeon:confirm:")
 
 

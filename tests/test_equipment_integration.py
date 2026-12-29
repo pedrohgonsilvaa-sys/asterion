@@ -537,7 +537,7 @@ async def test_level_consolidation_uses_current_equipped_contribution(database):
             EquipmentStatContribution(hp=Decimal(10)),
         )
         assert character.max_hp == expected.hp
-        assert character.hp == Decimal(30)
+        assert character.hp == expected.hp  # Subir de nível recupera tudo.
 
 
 @pytest.mark.asyncio

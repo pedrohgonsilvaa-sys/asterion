@@ -151,7 +151,9 @@ def test_consolidate_level_updates_max_vigor_on_level_up():
     assert consolidate_level(character) == 1
     assert character.level == 2
     assert character.max_vigor == max_vigor_for("sentinela", 2)
-    assert character.vigor == 10
+    # Subir de nível recupera tudo (decisão do Pedro, 2026-12-28).
+    assert character.vigor == character.max_vigor
+    assert character.hp == character.max_hp
 
 
 def test_spend_action_vigor_never_blocks_and_never_goes_below_zero():

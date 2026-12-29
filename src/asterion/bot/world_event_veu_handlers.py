@@ -181,7 +181,9 @@ def veu_event_router(
         seconds = 0
         if error.code == "reentry_pending":
             outcome = await _outcome(actor)
-            seconds = outcome.reentry_seconds if isinstance(outcome, FallView) else 0
+            seconds = (
+                outcome.reentry_seconds if isinstance(outcome, FallView) else error.seconds
+            )
         await query.answer(error_text(error.code, seconds), show_alert=True)
         if error.code in _STALE_ERRORS:
             try:
@@ -223,12 +225,14 @@ def veu_event_router(
 
     @router.callback_query(F.data.in_({"veu:leave", "veu:back"}))
     async def leave(query: CallbackQuery) -> None:
-        """🏃 Fugir: sai da luta sem punição e sem sair do Evento (§14.6)."""
+        """🏃 Fugir: sai da luta sem perder XP; a volta espera a recarga."""
         actor = query.from_user.id
         try:
             panel = await views.panel(actor)
             if panel.occurrence_id is not None and panel.current_nucleus is not None:
-                await service.leave_nucleus(panel.occurrence_id, await views.character_id(actor))
+                await service.leave_nucleus(
+                    panel.occurrence_id, await views.character_id(actor), fled=True
+                )
             view = await views.panel(actor)
         except VeuEventError as error:
             await fail(query, error)
