@@ -44,7 +44,7 @@ from asterion.domain.recipe_items import TITLE_PREFIX, is_recipe_item_title
 # Entregas, Armazém, Forja e Ofícios: até 6 itens por página.
 PAGE_SIZE = 6
 # v2.0: a lista do Inventário mostra até 8 itens por página (v1.31).
-INVENTORY_PAGE_SIZE = 8
+INVENTORY_PAGE_SIZE = 7
 
 RARITY_ICON = {
     "Comum": "⚪",
@@ -234,13 +234,19 @@ FILTER_BUTTONS = (
 
 
 def filter_rows(active: str) -> list[list[InlineKeyboardButton]]:
-    """Botões dos filtros que não estão ativos, reorganizados em duas colunas."""
-    buttons = [
+    """Filtros ativos ficam de fora, em duas colunas; Cinto sozinho; Entregas e Armazém juntos."""
+    filters = [
         InlineKeyboardButton(text=text, callback_data=data)
         for category, text, data in FILTER_BUTTONS
-        if category != active
+        if category is not None and category != active
     ]
-    return [buttons[start : start + 2] for start in range(0, len(buttons), 2)]
+    belt, *accesses = [
+        InlineKeyboardButton(text=text, callback_data=data)
+        for category, text, data in FILTER_BUTTONS
+        if category is None
+    ]
+    rows = [filters[start : start + 2] for start in range(0, len(filters), 2)]
+    return [*rows, [belt], accesses]
 
 
 def _entry_icon(entry: InventoryEntry) -> str:
