@@ -91,11 +91,11 @@ def test_hub_shows_exactly_three_categories_with_opening_phrase():
     assert "<b>🎨 Cosméticos</b>" in screen.text
     assert "<i>Antes que alguém conheça seu nome, verá suas vestes." in screen.text
     assert (
-        "👘 <b>Aparência:</b>\n\n🌒 <code>Viajante de Asterion</code>\n"
+        "👘 <b>Aparência:</b>\n🌒 <code>Viajante de Asterion</code>\n"
         "⚪️ <b>Raridade</b> · <code>Comum</code>"
         in screen.text
     )
-    assert "🖼️ <b>Moldura:</b>\n\n🚫 <b>Nenhuma</b>" in screen.text
+    assert "🖼️ <b>Moldura:</b>\n🚫 <b>Nenhuma</b>" in screen.text
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [
         "👘 Aparências",
         "🎖️ Títulos",
@@ -176,7 +176,7 @@ def test_frames_start_empty_without_default_frame_or_selection_button():
     """Parte IV §5: sem Moldura Padrão; sem Molduras, só o estado vazio e Retornar."""
     view = _view_stub()
     frames = render_cosmetic_category(view.categories[2], view)
-    assert "🚫 Você ainda não conquistou nenhuma Moldura." in frames.text
+    assert "<i>Seu retrato ainda não carrega nenhuma Moldura." in frames.text
     assert "Moldura Padrão" not in frames.text
     assert [b.text for row in frames.keyboard.inline_keyboard for b in row] == [
         "↩️ Retornar",

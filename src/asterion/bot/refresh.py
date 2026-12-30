@@ -38,7 +38,8 @@ REFRESH_LABEL = "🔄 Atualizar"
 # Somente telas de consulta: reabrir qualquer uma delas não muda nada no jogo.
 _VIEW_CALLBACK = re.compile(
     r"^(?:[a-z_]+:(?:root|hub)(?::[a-z0-9]+)*"
-    r"|flg:f:[a-z0-9_]+|flg:now|menu:back|character:professions|community:open|pvp:ref|pvp:vig|pvp:rank|gb:ref)$"
+    r"|flg:f:[a-z0-9_]+|flg:now|menu:back|character:professions|community:open|pvp:ref|pvp:vig|pvp:rank|gb:ref"
+    r"|kb:a|kb:ac:[0-9]+(?::[0-9]+)?|kb:ae:[a-z0-9]+|kb:cm:[0-9]+)$"
 )
 _REMEMBERED = 5000
 
@@ -102,8 +103,10 @@ class LastViewMiddleware(BaseMiddleware):
         if event.message is not None and event.data != REFRESH_CALLBACK:
             key = (event.message.chat.id, event.message.message_id)
             self._views.pop(key, None)
-            if _VIEW_CALLBACK.match(event.data or ""):
-                self._views[key] = event.data
+            # Depois de concluir um Feito, Atualizar reabre o detalhe dele.
+            opened = (event.data or "").replace("kb:cl:", "kb:ae:", 1)
+            if _VIEW_CALLBACK.match(opened):
+                self._views[key] = opened
                 while len(self._views) > _REMEMBERED:
                     self._views.popitem(last=False)
         return await handler(event, data)

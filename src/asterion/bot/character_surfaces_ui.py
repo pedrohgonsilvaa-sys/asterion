@@ -660,10 +660,77 @@ def render_achievement_root(view: KnowledgeView) -> Screen:
         for category, label in ACHIEVEMENT_CATEGORIES
     ]
     rows = [buttons[index : index + 2] for index in range(0, len(buttons), 2)]
+    if waiting := _claimable(view):
+        rows.append([_button(f"✅ Concluir Feitos ({len(waiting)})", "kb:cm:0")])
     # Feitos fica no Personagem (Contrato Mestre de Telas UI v1.0.0 §6).
     rows.extend(back_home("character:root"))
     return _achievement_screen(
         f"<b>{escape(ACHIEVEMENTS_TITLE)}</b>", f"<i>{escape(ACHIEVEMENTS_TEXT)}</i>", rows=rows
+    )
+
+
+def _claimable(view: KnowledgeView) -> list[AchievementView]:
+    """Feitos à espera de conclusão, na ordem do catálogo (a da progressão)."""
+    return [entry for entry in view.achievements if entry.claimable]
+
+
+def _achievement_status(entry: AchievementView) -> tuple[str, str]:
+    if entry.claimable:
+        return "🎁", "Resgatável"
+    return ("✅", "Concluído") if entry.completed else ("⏳", "Pendente")
+
+
+def _category_entries(view: KnowledgeView, category: str) -> list[AchievementView]:
+    """Resgatáveis primeiro, depois concluídos e por fim pendentes (ordem do catálogo)."""
+    return sorted(
+        (entry for entry in view.achievements if entry.category == category),
+        key=lambda entry: (not entry.claimable, not entry.completed),
+    )
+
+
+def _achievement_button(entry: AchievementView) -> InlineKeyboardButton:
+    return _button(
+        f"{_achievement_emoji(entry)} {entry.name}",
+        f"kb:ae:{_base36(ACHIEVEMENT_INDEX[entry.achievement_id])}",
+    )
+
+
+ACHIEVEMENT_CLAIMS_TEXT = (
+    "Feitos que a estrada já reconheceu. Abra um por vez para concluir e receber o que é seu."
+)
+ACHIEVEMENT_CLAIMED_TEXT = (
+    "A estrada reconheceu o que você fez. O que era seu agora está em suas mãos."
+)
+ACHIEVEMENT_CLAIMS_EMPTY = "Nenhum Feito à espera de conclusão."
+
+
+def render_achievement_claims(view: KnowledgeView, page: int = 0) -> Screen:
+    """Mesmo molde de Meus Contratos: lista paginada, um botão por Feito."""
+    from html import escape
+
+    waiting = _claimable(view)
+    pages = max(1, -(-len(waiting) // ACHIEVEMENTS_PER_PAGE))
+    page = min(max(page, 0), pages - 1)
+    shown = waiting[page * ACHIEVEMENTS_PER_PAGE : (page + 1) * ACHIEVEMENTS_PER_PAGE]
+    turn = []
+    if page > 0:
+        turn.append(_button("⬅️ Anterior", f"kb:cm:{page - 1}"))
+    if page < pages - 1:
+        turn.append(_button("➡️ Próxima", f"kb:cm:{page + 1}"))
+    listing = "\n\n".join(
+        f"{_achievement_emoji(entry)} <b>{escape(entry.name)}</b>\n🎁 <code>Resgatável</code>"
+        for entry in shown
+    )
+    return _achievement_screen(
+        "<b>✅ Concluir Feitos</b>",
+        f"<code>{page + 1}/{pages}</code>" if pages > 1 else None,
+        f"<i>{ACHIEVEMENT_CLAIMS_TEXT if waiting else ACHIEVEMENT_CLAIMS_EMPTY}</i>",
+        listing,
+        rows=[
+            *([_achievement_button(entry)] for entry in shown),
+            *([turn] if turn else []),
+            *back_home("kb:a"),
+        ],
     )
 
 
@@ -673,7 +740,7 @@ def render_achievement_category(view: KnowledgeView, category: str, page: int = 
     if category not in dict(ACHIEVEMENT_CATEGORIES):
         return render_achievement_root(view)
     emoji, name = _category_parts(category)
-    entries = [entry for entry in view.achievements if entry.category == category]
+    entries = _category_entries(view, category)
     pages = max(1, -(-len(entries) // ACHIEVEMENTS_PER_PAGE))
     page = min(max(page, 0), pages - 1)
     start = page * ACHIEVEMENTS_PER_PAGE
@@ -681,19 +748,11 @@ def render_achievement_category(view: KnowledgeView, category: str, page: int = 
     listing = []
     buttons = []
     for entry in shown:
-        state = "✅ Concluído" if entry.completed else "⏳ Pendente"
+        mark, state = _achievement_status(entry)
         listing.append(
-            f"{_achievement_emoji(entry)} <b>{escape(entry.name)}</b>\n"
-            f"{state[:1]} <code>{state[2:]}</code>"
+            f"{_achievement_emoji(entry)} <b>{escape(entry.name)}</b>\n{mark} <code>{state}</code>"
         )
-        buttons.append(
-            [
-                _button(
-                    f"{_achievement_emoji(entry)} {entry.name}",
-                    f"kb:ae:{_base36(ACHIEVEMENT_INDEX[entry.achievement_id])}",
-                )
-            ]
-        )
+        buttons.append([_achievement_button(entry)])
     key = ACHIEVEMENT_CATEGORY_KEYS[category]
     rows = list(buttons)
     if pages > 1:
@@ -724,10 +783,11 @@ def render_achievement_detail(view: KnowledgeView, achievement_id: str) -> Scree
     if entry is None:
         return render_achievement_root(view)
     metadata = []
-    if entry.origin:
+    done = entry.completed and not entry.claimable
+    if entry.origin and not done:
         metadata.append(f"🌐 <b>Origem</b> · <code>{escape(entry.origin)}</code>")
-    status = "✅ Concluído" if entry.completed else "⏳ Pendente"
-    metadata.append(f"{status[:1]} <b>Status</b> · <code>{status[2:]}</code>")
+    mark, status = _achievement_status(entry)
+    metadata.append(f"{mark} <b>Status</b> · <code>{status}</code>")
     reward_lines = []
     if (amounts := ACHIEVEMENT_REWARDS.get(achievement_id)) is not None:
         reward_lines.append(f"✨ <code>{number(amounts.xp)} XP</code>")
@@ -740,15 +800,20 @@ def render_achievement_detail(view: KnowledgeView, achievement_id: str) -> Scree
         if reward_emoji and reward_name:
             reward_lines.append(f"{reward_emoji} <code>{escape(reward_name)}</code>")
     reward = rewards(reward_lines)
-    category_entries = [item for item in view.achievements if item.category == entry.category]
+    category_entries = _category_entries(view, entry.category)
     page = category_entries.index(entry) // ACHIEVEMENTS_PER_PAGE
     back = f"kb:ac:{ACHIEVEMENT_CATEGORY_KEYS[entry.category]}"
+    description = ACHIEVEMENT_DESCRIPTIONS.get(achievement_id, entry.description)
+    claim = f"kb:cl:{_base36(ACHIEVEMENT_INDEX[achievement_id])}"
+    rows = back_home(f"{back}:{page}" if page else back)
+    if entry.claimable:
+        rows = [[_button("✅ Concluir", claim)], *rows]
     return _achievement_screen(
         f"<b>{_achievement_emoji(entry)} {escape(entry.name)}</b>",
-        f"<i>{escape(ACHIEVEMENT_DESCRIPTIONS.get(achievement_id, entry.description))}</i>",
+        f"<i>{escape(ACHIEVEMENT_CLAIMED_TEXT if done else description)}</i>",
         "\n".join(metadata),
         reward,
-        rows=back_home(f"{back}:{page}" if page else back),
+        rows=rows,
     )
 
 

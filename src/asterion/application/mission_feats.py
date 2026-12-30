@@ -14,7 +14,6 @@ from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.cosmetic_catalog import COSMETICS
 from asterion.infrastructure.db.models import (
     Achievement,
@@ -115,7 +114,6 @@ async def reconcile_mission_feats(session: AsyncSession, character: Character) -
         )
         if created is not None:
             earned.append(achievement_id)
-            await grant_achievement_rewards(session, character.id, achievement_id)
     await _grant_cosmetics(session, character)
     return tuple(earned)
 
@@ -123,7 +121,9 @@ async def reconcile_mission_feats(session: AsyncSession, character: Character) -
 async def _grant_cosmetics(session: AsyncSession, character: Character) -> None:
     owned = set(
         await session.scalars(
-            select(Achievement.achievement_id).where(Achievement.character_id == character.id)
+            select(Achievement.achievement_id).where(
+                Achievement.character_id == character.id, Achievement.claimed_at.is_not(None)
+            )
         )
     )
     rows = [

@@ -8,7 +8,7 @@ from aiogram.methods import EditMessageText, SendMessage
 from aiogram.types import Chat, User
 from aiogram.types import Message as TelegramMessage
 from alembic.config import Config
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from alembic import command
 from asterion.application.character_surfaces import CharacterSurfacesService
@@ -32,7 +32,6 @@ from asterion.bot.character_surfaces_handlers import character_surfaces_router
 from asterion.bot.cosmetics_handlers import cosmetics_router
 from asterion.bot.doctrines_handlers import doctrines_router
 from asterion.bot.doctrines_ui import b36, render_doctrine_detail
-from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from asterion.domain.arts import ART_IDS_BY_CLASS, DEVASTADOR_ART_IDS, VIGIA_ART_IDS
 from asterion.domain.economy import crowns_per_level, path_switch_cost
 from asterion.domain.equipment import assign_equipment_instance_id
@@ -58,8 +57,6 @@ from tests.helpers.weapon_metadata import add_compatible_weapon_for_arts
 from tests.test_character_surfaces_telegram import _button, _last_screen
 from tests.test_creation_ui import callback_update
 from tests.test_road_integration import _seed_road
-
-FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
 
 FEAT_IDS = {item.achievement_id for item in ACHIEVEMENTS if item.player_facing}
 TDO_FEAT_IDS = {item for item in FEAT_IDS if item.startswith("feat.tdo.")}
@@ -339,7 +336,10 @@ async def test_cosmetic_selection_is_owned_stale_safe_and_profile_only(database)
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         character_id = character.id
         session.add(
-            Achievement(character_id=character_id, achievement_id="feat.tdo.a_ultima_guarda")
+            Achievement(
+                character_id=character_id, achievement_id="feat.tdo.a_ultima_guarda",
+                claimed_at=func.now(),
+            )
         )
         version = character.combat_configuration_version
         hp = character.hp
@@ -370,8 +370,8 @@ async def test_cosmetic_selection_is_owned_stale_safe_and_profile_only(database)
             hp,
             max_hp,
         )
-        # O Perfil registra o Feito do Prólogo pendente e paga o XP dele (Fase C1).
-        assert (character.xp, character.crowns) == (xp + FEAT_XP, crowns)
+        # O Perfil registra o Feito do Prólogo, mas o XP só sai quando o jogador o conclui.
+        assert (character.xp, character.crowns) == (xp, crowns)
 
 
 @pytest.mark.asyncio
@@ -775,7 +775,10 @@ async def test_cosmetic_and_doctrine_telegram_flows_use_real_callbacks(database)
             session, character.id, (ART_IDS_BY_CLASS["sentinela"][0],)
         )
         session.add(
-            Achievement(character_id=character.id, achievement_id="feat.tdo.a_ultima_guarda")
+            Achievement(
+                character_id=character.id, achievement_id="feat.tdo.a_ultima_guarda",
+                claimed_at=func.now(),
+            )
         )
         await reconcile_tdo_feats(session, character)
 

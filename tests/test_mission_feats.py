@@ -1,17 +1,22 @@
 """Feitos e cosméticos ganhos com as Missões Principais e Secundárias."""
 
+from unittest.mock import AsyncMock
+
 import pytest
 from sqlalchemy import func, select
 
+from asterion.application.achievement_rewards import NOTICE_TOPIC, claim_achievement
 from asterion.application.cosmetic_catalog import COSMETICS, COSMETICS_BY_ID
 from asterion.application.cosmetics import CosmeticService
 from asterion.application.knowledge_catalog import ACHIEVEMENT_BY_ID
 from asterion.application.mission_feats import MISSION_FEATS, reconcile_mission_feats
+from asterion.bot.achievement_notice import register_achievement_notices
 from asterion.domain import side_missions, story
 from asterion.infrastructure.db.models import (
     Achievement,
     Character,
     CharacterCosmetic,
+    OutboxMessage,
     RewardEvent,
     Unlock,
 )
@@ -59,6 +64,10 @@ async def test_missions_grant_once(database):
         assert set(earned) == {
             "feat.varzeas.matriz_silenciada", "achievement.confins.cadeia_ruptura",
         }
+        for achievement_id in earned:
+            assert await claim_achievement(session, character_id, achievement_id)
+            assert not await claim_achievement(session, character_id, achievement_id)
+        await session.refresh(character)
         xp = character.xp
         assert await reconcile_mission_feats(session, character) == ()
         assert character.xp == xp
@@ -101,7 +110,12 @@ async def test_opening_cosmetics_delivers_what_was_missing(database):
             Unlock(character_id=character_id, unlock_id=feat.unlock)
             for feat in MISSION_FEATS.values() if feat.unlock
         )
-    view = await CosmeticService(database[1], server).view(actor)
+    cosmetics = CosmeticService(database[1], server)
+    await cosmetics.view(actor)  # registra os Feitos que faltavam
+    async with database[1].begin() as session:
+        for achievement_id in MISSION_FEATS:
+            assert await claim_achievement(session, character_id, achievement_id)
+    view = await cosmetics.view(actor)
     shown = {
         item.cosmetic_id
         for category in view.categories
@@ -120,3 +134,29 @@ async def test_opening_cosmetics_delivers_what_was_missing(database):
             )
         )
     assert total == len(MISSION_FEATS)
+
+
+@pytest.mark.asyncio
+async def test_claim_queues_one_group_notice_with_the_player_name(database):
+    character_id = await _character(database, 771209)
+    feat = "feat.varzeas.matriz_silenciada"
+    async with database[1].begin() as session:
+        session.add(Achievement(character_id=character_id, achievement_id=feat))
+        await session.flush()
+        assert await claim_achievement(session, character_id, feat)
+        assert not await claim_achievement(session, character_id, feat)
+    bot = AsyncMock()
+    deliver = register_achievement_notices(database[1], -100, 441)
+    async with database[1]() as session:
+        payload = await session.scalar(
+            select(OutboxMessage.payload).where(OutboxMessage.topic == NOTICE_TOPIC)
+        )
+        total = await session.scalar(
+            select(func.count()).select_from(OutboxMessage).where(
+                OutboxMessage.topic == NOTICE_TOPIC
+            )
+        )
+    assert total == 1
+    await deliver(payload, bot=bot)
+    sent = bot.send_message.await_args.kwargs
+    assert sent["message_thread_id"] == 441 and "Conquista Desbloqueada" in sent["text"]

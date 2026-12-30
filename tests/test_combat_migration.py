@@ -6,10 +6,9 @@ from sqlalchemy import text
 
 from alembic import command
 from asterion.application.world import WorldService
-from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from tests.test_prologue_persistence import character as seed_character
 
-FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
+FEAT_XP = 0  # O Feito só paga XP quando o jogador o conclui.
 
 
 async def test_v142_migration_adopts_intro_character_and_is_reversible(database):

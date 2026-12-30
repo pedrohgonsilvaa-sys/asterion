@@ -14,7 +14,6 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
-from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.belt import keep_belt, raise_for_gear, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
@@ -5370,7 +5369,6 @@ class DungeonService:
             return False
         session.add(Achievement(character_id=character_id, achievement_id=achievement_id))
         await session.flush()
-        await grant_achievement_rewards(session, character_id, achievement_id)
         return True
 
     async def _ensure_codex_entry(self, session, character_id, entry_id):

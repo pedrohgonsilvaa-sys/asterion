@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import func, select
 
 from asterion.application import story as story_app
+from asterion.application.achievement_rewards import claim_achievement
 from asterion.application.confins_feats import REGENT_FEAT
 from asterion.application.dungeons import DungeonService
 from asterion.application.story import StoryService
@@ -553,6 +554,9 @@ async def test_seeing_the_whole_fight_dominates_the_regent_and_grants_the_feat(d
 
     won = await _win_together(service, sessions, (ACTOR,), view)
     assert won.kind == "completed"
+    assert await _regent_records(sessions, character_id) == ("dominated", 1, 0, 0)
+    async with sessions.begin() as session:
+        assert await claim_achievement(session, character_id, REGENT_FEAT)
     assert await _regent_records(sessions, character_id) == ("dominated", 1, 1, 1)
 
 
@@ -570,4 +574,7 @@ async def test_the_regent_feat_is_paid_once_to_everyone_even_when_helping_again(
         won = await _win_together(service, sessions, ACTORS, fight)
         assert won.kind == "completed"
         for character_id in ids:
+            async with sessions.begin() as session:
+                claimed = await claim_achievement(session, character_id, REGENT_FEAT)
+                assert claimed is (turn == 0)
             assert (await _regent_records(sessions, character_id))[1:] == (1, 1, 1)

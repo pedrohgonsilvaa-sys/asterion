@@ -52,7 +52,6 @@ from asterion.bot.doctrines_ui import (
 )
 from asterion.bot.inventory_ui import render_material_detail
 from asterion.bot.item_lines import rarity_emoji
-from asterion.domain.achievement_texts import ACHIEVEMENT_DESCRIPTIONS
 from asterion.domain.art_texts import ART_DESCRIPTIONS
 from asterion.domain.arts import SENTINEL_ART_IDS, VIGIA_ART_IDS
 from asterion.domain.talent_texts import TALENT_EMOJI
@@ -405,8 +404,7 @@ def test_feat_category_and_detail_follow_the_feats_md():
     detail = render_achievement_detail(_knowledge(CINZAS), CINZAS.achievement_id)
     assert detail.text == (
         "<b>🧭 Cinzas na Estrada</b>\n\n"
-        f"<i>{ACHIEVEMENT_DESCRIPTIONS[CINZAS.achievement_id]}</i>\n\n"
-        "🌐 <b>Origem</b> · <code>Prólogo</code>\n"
+        "<i>A estrada reconheceu o que você fez. O que era seu agora está em suas mãos.</i>\n\n"
         "✅ <b>Status</b> · <code>Concluído</code>\n\n"
         "🎁 <b>Recompensas:</b>\n\n"
         "✨ <code>10 XP</code>\n"
@@ -851,6 +849,21 @@ async def test_feats_and_titles_reach_details_through_real_callbacks(database):
         bot, callback_update(_button(root, "🧭 Exploração").callback_data, actor=actor, update_id=2)
     )
     category = _last_screen(bot)
+    assert "🧭 <b>Cinzas na Estrada</b>\n🎁 <code>Resgatável</code>" in category.text
+    await dispatcher.feed_raw_update(bot, callback_update("kb:cm:0", actor=actor, update_id=20))
+    waiting = _last_screen(bot)
+    await dispatcher.feed_raw_update(
+        bot,
+        callback_update(
+            _button(waiting, "🧭 Cinzas na Estrada").callback_data, actor=actor, update_id=21
+        ),
+    )
+    claim = _button(_last_screen(bot), "✅ Concluir").callback_data
+    await dispatcher.feed_raw_update(bot, callback_update(claim, actor=actor, update_id=22))
+    assert "✅ <b>Status</b> · <code>Concluído</code>" in _last_screen(bot).text
+    again = _button(root, "🧭 Exploração").callback_data
+    await dispatcher.feed_raw_update(bot, callback_update(again, actor=actor, update_id=23))
+    category = _last_screen(bot)
     assert "🧭 <b>Cinzas na Estrada</b>\n✅ <code>Concluído</code>" in category.text
     await dispatcher.feed_raw_update(
         bot,
@@ -860,7 +873,7 @@ async def test_feats_and_titles_reach_details_through_real_callbacks(database):
     )
     detail = _last_screen(bot)
     assert "Raridade" not in detail.text
-    assert "🌐 <b>Origem</b> · <code>Prólogo</code>" in detail.text
+    assert "✅ <b>Status</b> · <code>Concluído</code>" in detail.text
     assert "✅ Equipar" not in _flat(detail)
 
 
