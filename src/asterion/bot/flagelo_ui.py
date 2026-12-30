@@ -581,6 +581,10 @@ def _with_history(blocks: list[str], heading: str, lines: list[str]) -> str:
         kept -= 1
 
 
+def _refresh_row() -> list[InlineKeyboardButton]:
+    return [_button("🔄 Atualizar", "flg:fight")]
+
+
 def render_combat(
     view: CombatScreen, names: dict[str, str] | None = None, page: int = 0
 ) -> Screen:
@@ -632,6 +636,7 @@ def render_combat(
         rows.extend(back_home(f"flg:f:{region.region_id}"))
     else:
         rows.append([_button(FLEE_LABEL, "flg:leave")])
+    rows.append(_refresh_row())
     # ``timer`` liga o vigia: a tela se redesenha sozinha quando alguém age ou o turno muda.
     return Screen(
         _with_history(blocks, heading, lines),
@@ -722,6 +727,7 @@ def render_outcome(view: OutcomeView) -> Screen:
         timer = f"flagelo:{view.event_id.hex}"
         blocks = ["🚪 <b>Combate Abandonado</b>", f"<i>{escape(lore.IDLE_TEXT)}</i>"]
         rows = [[_button(RETURN_LABEL, "flg:enter")], *back_home(f"flg:f:{view.region_id}")]
+    rows = [*rows, _refresh_row()]
     return Screen(
         "\n\n".join(block for block in blocks if block),
         flagelo_image_key(flagelo.flagelo_id),
@@ -813,13 +819,4 @@ def render_notice(kind: str, view: NoticeView) -> str:
             f"<i>{escape(f'{text} {lore.DEFEAT_NOTICE_END}')}</i>",
             *_ranking_blocks(view.rankings),
         ]
-        if view.reward:
-            lines = _reward_lines(view.reward)
-            if view.equipment is not None:
-                name, tag, item, rarity = view.equipment
-                lines.append(
-                    f"{RARITY_ICON.get(rarity, '🎁')} <code>{escape(item)}</code> entregue a "
-                    f"{escape(tagged_label(tag, name))}"
-                )
-            blocks.append(rewards_block(lines))
     return "\n\n".join(blocks)
