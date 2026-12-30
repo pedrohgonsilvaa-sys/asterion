@@ -235,6 +235,9 @@ def _competitor(row: RankingRow) -> str:
     )
 
 
+_MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
+
+
 def player_buttons(rows, origin: str) -> list[list[InlineKeyboardButton]]:
     """Só dos outros jogadores: #N abre o perfil, 👥 convida e 🤝/💔 mexe na amizade."""
     buttons = []
@@ -243,7 +246,11 @@ def player_buttons(rows, origin: str) -> list[list[InlineKeyboardButton]]:
             continue
         key = row.character_id.hex
         line = [
-            _button(f"#{row.position} {class_emoji(row.character_class)}", f"so:p:{key}:{origin}")
+            _button(
+                f"#{row.position}{_MEDALS.get(row.position, '')} "
+                f"{class_emoji(row.character_class)}",
+                f"so:p:{key}:{origin}",
+            )
         ]
         line.append(_button("👥", f"so:grp:{key}"))
         line.append(

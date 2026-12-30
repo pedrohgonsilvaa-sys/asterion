@@ -257,15 +257,12 @@ def _consumable_line(entry: Any) -> str:
 
 
 def level_line(required: int | None, character_level: int | None = None) -> str | None:
-    """``📈 Nível · 21`` de todo item que exige nível; quem está abaixo lê ``Requer nível 21``.
+    """``📈 Nível · 21`` de todo item que exige nível, também para quem está abaixo dele.
 
-    Regra única das telas de item (decisão do autor, 2026-12-28). ``character_level`` vazio
-    significa que a tela não sabe quem olha: só mostra o Nível.
+    Regra única das telas de item (decisão do autor, 2026-12-30).
     """
     if not required:
         return None
-    if character_level and character_level < required:
-        return f"🔒 <b>Requer nível {required}</b>"
     return f"📈 <b>Nível</b> · {mono(str(required))}"
 
 

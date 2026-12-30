@@ -231,7 +231,7 @@ def test_flask_strength_and_level_follow_the_region():
 
 def test_level_line_warns_who_is_below():
     assert level_line(21, 30) == level_line(21) == "📈 <b>Nível</b> · <code>21</code>"
-    assert level_line(21, 20) == "🔒 <b>Requer nível 21</b>"
+    assert level_line(21, 20) == "📈 <b>Nível</b> · <code>21</code>"
     assert level_line(None, 20) is None
     assert level_suffix(definition(HEAL_II).name) == " · Nv.11"
     assert level_suffix("Ferro de Fuligem") == ""
@@ -252,7 +252,8 @@ def test_belt_screen_pages_and_fits_telegram():
         assert len(screen.text) <= 4096
         for row in screen.keyboard.inline_keyboard:
             assert all(len(button.callback_data.encode()) <= 64 for button in row)
-    assert "🔒 <b>Requer nível 11</b>" in "".join(render_belt(view, n).text for n in range(pages))
+    shown = "".join(render_belt(view, n).text for n in range(pages))
+    assert "📈 <b>Nível</b> · <code>11</code>" in shown
 
 
 def test_belt_row_and_the_counts_of_each_flask():

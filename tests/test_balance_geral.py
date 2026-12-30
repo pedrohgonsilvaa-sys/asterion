@@ -21,11 +21,12 @@ from asterion.domain import (
     tdo_galleries,
     world_events,
 )
-from asterion.domain.combat import act, allowed_actions, contra_ataque_ready
+from asterion.domain.combat import Action, act, allowed_actions, contra_ataque_ready
 from asterion.domain.combat_math import CombatRng, enemy_stats
 from asterion.domain.consumables import HEALING_POTION_BY_REGION
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_stats import _enhanced_line
+from asterion.domain.gear_threat import shift_blows
 
 
 def test_new_event_gets_ready_stats_from_level_category_and_players():
@@ -271,3 +272,30 @@ def test_bosses_grow_with_the_belt_slots_the_level_opens():
     assert balance.belt_attack(5, "0.5") == D("1.01")
     healing = balance.belt_attack(60) / (1 + 7 * balance.BELT_SLOT_ATTACK)
     assert round(healing, 2) == D("1.18")
+
+
+def test_group_blows_shift_only_group_end_game_content() -> None:
+    """Grupo no fim do jogo: o golpe sem aviso sobe e o avisado desce; o resto não muda."""
+
+    def fight(level: int):
+        return SimpleNamespace(
+            fighters={"enemy": SimpleNamespace(character_class=None, level=level)},
+            enemy_actions={
+                "leve": Action("leve", "Leve", D("1.00")),
+                "forte": Action("forte", "Forte", D("2.00"), prepared=True),
+            },
+        )
+
+    for content, size, level, expected in (
+        ("juramento", 3, 58, (D("1.25"), D("1.20"))),
+        ("covil", 2, 60, (D("1.10"), D("1.20"))),
+        ("juramento", 1, 58, (D("1"), D("2"))),
+        ("juramento", 3, 40, (D("1"), D("2"))),
+        ("covil", 3, 60, (D("1"), D("2"))),
+        ("covil", 2, 50, (D("1"), D("2"))),
+        ("masmorra", 2, 60, (D("1"), D("2"))),
+    ):
+        combat = fight(level)
+        shift_blows(combat, content, size)
+        found = tuple(combat.enemy_actions[key].coefficient for key in ("leve", "forte"))
+        assert found == expected, (content, size, level)
