@@ -12,7 +12,7 @@ from asterion.application.contracts import ContractView
 from asterion.application.equipment_view import EquipmentDetailView
 from asterion.application.story import DiaryPage, StoryView
 from asterion.bot.asset_catalog import npc_key, story_art_key
-from asterion.bot.contracts_ui import mission_text, progress_lines
+from asterion.bot.contracts_ui import action_buttons, mission_text, progress_lines
 from asterion.bot.creation_ui import Screen
 from asterion.bot.dungeon_ui import family_key
 from asterion.bot.equipment_ui import render_equipment_detail
@@ -220,7 +220,7 @@ def render_diary_contracts(views: tuple[ContractView, ...], page: int = 0) -> Sc
         f"<i>{mission_text(view.definition)}</i>",
         progress_lines(view),
     ]
-    return _diary_screen(parts, rows)
+    return _diary_screen(parts, [*column(*action_buttons(view)), *rows])
 
 
 def render_story(view: StoryView) -> Screen:
