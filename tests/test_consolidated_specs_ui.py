@@ -326,7 +326,7 @@ def test_history_screen_and_input_state():
         "das cinzas, o que perdeu no caminho e o que ainda procura em Asterion.</i>\n\n"
         "<i>Nenhuma história escrita ainda.</i>"
     )
-    assert _labels(screen) == [["Escrever História"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert _labels(screen) == [["✍️ Escrever História"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert screen.image_key == "character"
     writing = render_history(empty, writing=True)
     assert writing.text == (
