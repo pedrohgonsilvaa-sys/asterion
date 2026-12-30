@@ -216,7 +216,7 @@ def test_chapter_line_tells_when_and_where():
     objective = OBJECTIVES_BY_ID["cap_04_obj_03"]
     upcoming = ActionView(objective, OCASO, False, event_at=_slot(24, 20))
     assert _action_line(upcoming) == (
-        "📍 Ressonância · Quinta 24/12 às 20:00 · Eventos Mundiais, versão Terras do Ocaso"
+        "📍 Ressonância · Quinta 24/12/2026 às 20:00 · Eventos Mundiais, versão Terras do Ocaso"
     )
     live = ActionView(objective, OCASO, False, event_at=_slot(22), event_live=True)
     assert "acontecendo agora, entrada até 13:00" in _action_line(live)

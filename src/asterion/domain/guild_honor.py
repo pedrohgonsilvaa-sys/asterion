@@ -35,25 +35,36 @@ LEVEL_THRESHOLDS = (0, 300, 900, 1800, 3000, 4500, 6300, 8500, 11200, 14500)
 GUILD_HONOR_COSMETICS: tuple[tuple[str, str, str, int], ...] = (
     ("cosmetic.title.honra.portador_do_estandarte", "title", "Portador do Estandarte", 2),
     ("cosmetic.frame.honra.juramento_de_ferro", "frame", "Juramento de Ferro", 5),
-    ("cosmetic.title.honra.lenda_da_bandeira", "title", "Lenda da Bandeira", 10),
-    ("cosmetic.frame.honra.coroa_das_cinzas", "frame", "Coroa das Cinzas", 10),
+    ("cosmetic.title.honra.lenda_da_bandeira", "title", "Lenda da Bandeira", 9),
+    ("cosmetic.frame.honra.coroa_das_cinzas", "frame", "Coroa das Cinzas", 9),
+    ("cosmetic.appearance.honra.traje_da_bandeira", "appearance", "Traje da Bandeira", 10),
 )
 RENAME_DISCOUNT_LEVEL = 6
 DISCOUNTED_RENAME_COST = 250
 DUNGEON_CROWN_BONUS_LEVEL = 7
 DUNGEON_CROWN_BONUS_PERCENT = 2
 
+# Etapa 3 (decisão do Pedro, 2026-12-30): mural, brasões, XP em Masmorra e aparência.
+SYMBOL_LEVEL = 4
+EXCLUSIVE_SYMBOLS = ("🔱", "🦇", "🕷️", "💎")
+MURAL_LEVEL = 3
+DUNGEON_XP_BONUS_LEVEL = 8
+DUNGEON_XP_BONUS_PERCENT = 2
+NOTE_MAX = 300
+MURAL_PAGE_SIZE = 4
+MURAL_DAYS = 7
+
 BENEFITS = (
     "Nível na Classificação",
     'Título "Portador do Estandarte"',
-    "Lema da Guilda",
+    "Mural da Guilda",
     "Símbolos exclusivos",
     'Moldura "Juramento de Ferro"',
     "Renomear por 250 Coroas",
     "+2% Coroas em Masmorra",
-    "Mural da Guilda",
-    "Aviso de vitória no grupo",
+    "+2% XP em Masmorra",
     'Título "Lenda da Bandeira" e moldura "Coroa das Cinzas"',
+    'Aparência "Traje da Bandeira"',
 )
 
 
@@ -67,6 +78,10 @@ def rename_cost(honor: int, full_cost: int) -> int:
 
 def dungeon_crown_percent(honor: int) -> int:
     return DUNGEON_CROWN_BONUS_PERCENT if level_for(honor) >= DUNGEON_CROWN_BONUS_LEVEL else 0
+
+
+def dungeon_xp_percent(honor: int) -> int:
+    return DUNGEON_XP_BONUS_PERCENT if level_for(honor) >= DUNGEON_XP_BONUS_LEVEL else 0
 
 
 def next_threshold(honor: int) -> int | None:

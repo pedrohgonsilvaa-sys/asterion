@@ -21,6 +21,7 @@ from asterion.domain.road import (
     create_creature_party_combat,
     road_enemy_stats,
 )
+from asterion.domain.rounding import game_ceil
 from asterion.infrastructure.db.combat_codec import decode, encode
 
 D = Decimal
@@ -82,7 +83,7 @@ def test_arconte_activates_three_persistent_axes_and_phase_three_does_not_recrea
         axis = state.fighters[key]
         assert axis.hp == axis.stats.hp
         common = Creature("common", "Comum", "common", "balanced", 30, 30, 0, (), ())
-        assert axis.stats.hp == road_enemy_stats(common, 30).hp * D("0.30")
+        assert axis.stats.hp == game_ceil(road_enemy_stats(common, 30).hp * D("0.30"))
         assert axis.takes_turn is False
         assert axis.required_for_victory is False
     assert tuple(aura.stat for aura in state.stat_auras) == ("attack", "defense", "agility")

@@ -161,7 +161,7 @@ HISTORY_EMPTY = "⚠️ Nenhuma história escrita ainda."
 HISTORY_WRITE = "✍️ Escrever História"
 HISTORY_REWRITE = "✍️ Reescrever História"
 HISTORY_SHARE = "📣 Divulgar História"
-HISTORY_WRITE_TITLE = "Escrever História"
+HISTORY_WRITE_TITLE = "✍️ Escrever História"
 HISTORY_TITLE_TEXT = (
     "Toda história começa por um nome. Escolha o título que vai abrir o relato do seu "
     "personagem."

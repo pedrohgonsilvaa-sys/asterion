@@ -184,7 +184,9 @@ async def test_choice_at_the_end_of_every_act(database, act):
     await service.take(ACTOR, offer.version, 2)
     async with sessions() as session:
         item = await session.scalar(
-            select(EquipmentItem).where(EquipmentItem.source_key == f"story:{act}:item")
+            select(EquipmentItem).where(
+                EquipmentItem.source_key == f"story:{act}:{character_id}:item"
+            )
         )
     assert item.item_name == offer.items[2].name and item.bound
     assert mission_effect_of(item.payload) in EFFECT_TEXT

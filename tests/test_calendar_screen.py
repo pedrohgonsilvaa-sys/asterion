@@ -74,8 +74,8 @@ NOW = datetime(2026, 11, 11, 15, 0, tzinfo=UTC)  # 12:00 in Sao Paulo, a wednesd
 
 def test_calendar_screen_without_day_one_still_shows_cycles():
     screen = render_calendar(_view(Phase.UNSCHEDULED, None), NOW)
-    assert "Reset diário · 12/11 às 06:00" in screen.text
-    assert "Nova Vigília · 16/11 às 06:00" in screen.text
+    assert "Reset diário · 12/11/2026 às 06:00" in screen.text
+    assert "Nova Vigília · 16/11/2026 às 06:00" in screen.text
     assert "Sem data ainda" in screen.text
 
 

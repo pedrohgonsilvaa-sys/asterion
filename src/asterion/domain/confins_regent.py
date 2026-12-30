@@ -132,7 +132,7 @@ def configure_regent_encounter(combat: Combat) -> Combat:
             name=f"Âncora de Registro {label}",
             level=60,
             stats=CombatStats(
-                hp=reference.hp * D("0.25"),
+                hp=game_ceil(reference.hp * D("0.25")),
                 attack=D(0),
                 defense=reference.defense,
                 agility=D(0),

@@ -100,7 +100,7 @@ def _hour(moment: datetime) -> str:
 
 
 def _when(moment: datetime) -> str:
-    return f"{moment.astimezone(EXPEDITION_TIMEZONE):%d/%m} às {_hour(moment)}"
+    return f"{moment.astimezone(EXPEDITION_TIMEZONE):%d/%m/%Y} às {_hour(moment)}"
 
 
 def _number(value: int) -> str:

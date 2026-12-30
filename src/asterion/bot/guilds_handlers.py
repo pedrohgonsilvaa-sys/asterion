@@ -39,6 +39,7 @@ from asterion.bot.guilds_ui import (
     render_application,
     render_browse,
     render_confirm,
+    render_crest,
     render_deposit,
     render_dissolve,
     render_donation,
@@ -57,7 +58,9 @@ from asterion.bot.guilds_ui import (
     render_material_deposit,
     render_material_quantity,
     render_members,
+    render_mural,
     render_my_applications,
+    render_note_write,
     render_obra,
     render_obras,
     render_public_page,
@@ -78,6 +81,7 @@ from asterion.bot.text_prompt import (
     consume_reply,
     show_on_prompt,
 )
+from asterion.domain.guild_honor import EXCLUSIVE_SYMBOLS
 from asterion.domain.guilds import (
     GUILD_SYMBOLS,
     GuildNameError,
@@ -449,6 +453,72 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             return
         await query.answer()
         await show(query, render_honor(view))
+
+    # ------------------------------------------------- Brasão e Mural (Honra)
+
+    @router.message(F.text, HasPrompt("guild:note"))
+    async def guild_note_text(message: Message, prompt: PendingPrompt) -> None:
+        actor = message.from_user.id
+        text = message.text or ""
+        await consume_reply(message)
+        PROMPTS.close(actor)
+        try:
+            await service.set_note(actor, text)
+        except GuildError as exc:
+            guild = await service.my_guild(actor)
+            if guild is None:
+                await show_on_prompt(message, prompt, render_guild_menu(None), images)
+                return
+            await reopen(message, prompt, render_note_write(guild, error=error_text(exc.code)))
+            return
+        await show_on_prompt(message, prompt, render_mural(await service.mural(actor)), images)
+
+    @router.callback_query(F.data.startswith("guild:crest:"))
+    async def guild_crest(query: CallbackQuery) -> None:
+        guild = await current_guild(query, _parts(query)[-1])
+        if guild is None:
+            await stale(query)
+            return
+        await query.answer()
+        await show(query, render_crest(guild))
+
+    @router.callback_query(F.data.startswith("guild:symc:"))
+    async def guild_crest_change(query: CallbackQuery) -> None:
+        try:
+            symbol = (GUILD_SYMBOLS + EXCLUSIVE_SYMBOLS)[int(_parts(query)[-1])]
+        except (IndexError, ValueError):
+            await stale(query)
+            return
+        try:
+            guild = await service.change_symbol(query.from_user.id, symbol)
+        except GuildError as exc:
+            await fail(query, exc)
+            return
+        await query.answer("Brasão trocado.")
+        await show(query, render_manage(guild))
+
+    @router.callback_query(F.data.startswith("guild:mural:"))
+    async def guild_mural(query: CallbackQuery) -> None:
+        parts = _parts(query)
+        guild = await current_guild(query, parts[-2])
+        if guild is None or not parts[-1].isdigit():
+            await stale(query)
+            return
+        view = await service.mural(query.from_user.id, page=int(parts[-1]))
+        if view is None:
+            await stale(query)
+            return
+        PROMPTS.close(query.from_user.id)
+        await query.answer()
+        await show(query, render_mural(view))
+
+    @router.callback_query(F.data.startswith("guild:notew:"))
+    async def guild_note_prompt(query: CallbackQuery) -> None:
+        guild = await current_guild(query, _parts(query)[-1])
+        if guild is None:
+            await stale(query)
+            return
+        await ask(query, "guild:note", render_note_write(guild))
 
     # -------------------------------------------------- Gerenciar (§9.3)
 

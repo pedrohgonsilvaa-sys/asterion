@@ -2635,6 +2635,7 @@ class Guild(Base):
     )
     # Decisão do autor 2026-11-26 §16: símbolo da lista controlada (NULL nas antigas).
     symbol: Mapped[str | None] = mapped_column(String(16))
+    leader_note: Mapped[str | None] = mapped_column(String(300))
     lodging_level: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )

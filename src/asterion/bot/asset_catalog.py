@@ -847,11 +847,14 @@ _VISUAL_FOLDERS = {
     "visual.varzeas.sobrevivente": "characters/regional skins/varzeas carmesins",
     "visual.chamado.arauto_de_asterion": "characters/special skins/arauto de asterion",
     "visual.patrono.manto_do_patrono": "characters/special skins/manto do patrono",
+    "visual.honra.traje_da_bandeira": "characters/special skins/traje da bandeira",
     "visual.cronica.itinerante_ecos": f"{_PASSE}/itinerante dos ecos",
     "visual.cronica.quem_respondeu": f"{_PASSE}/manto de quem respondeu",
     "visual.cronica.registrador_campo": f"{_PASSE}/registrador de campo",
     "visual.cronica.ultima_leitura": f"{_PASSE}/manto da ultima leitura",
 }
+# Aparências cuja arte o autor ainda vai gerar: sem o arquivo, sai o retrato normal.
+PENDING_VISUALS = frozenset({"visual.honra.traje_da_bandeira"})
 _GENDER_BY_LETTER = {gender[0]: gender for gender in GENDERS}
 _RACE_BY_CODE = {code: race for race, code in _RACE_CODE.items()}
 
