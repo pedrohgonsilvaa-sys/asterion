@@ -13,6 +13,7 @@ from decimal import Decimal
 from html import escape, unescape
 from re import sub
 from types import SimpleNamespace
+from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -651,7 +652,9 @@ def render_combat(
 # ------------------------------------------------------------------ fim da luta
 
 
-def _ranking_blocks(rankings: Sequence[RankingLine]) -> list[str]:
+def _ranking_blocks(
+    rankings: Sequence[RankingLine], viewer_id: UUID | None = None
+) -> list[str]:
     if not rankings:
         return []
     blocks = []
@@ -662,6 +665,7 @@ def _ranking_blocks(rankings: Sequence[RankingLine]) -> list[str]:
         blocks.append(
             f"{_CATEGORY[category]}\n"
             + "\n".join(
+                f"{'👉 ' if viewer_id and line.character_id == viewer_id else ''}"
                 f"#{line.position} {_MEDALS.get(line.position, '🏅')}"
                 f"{class_emoji(line.character_class)} "
                 f"<b>{escape(tagged_label(line.guild_tag, line.name))}</b> · "
