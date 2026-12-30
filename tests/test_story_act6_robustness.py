@@ -54,7 +54,7 @@ async def test_simultaneous_delivery_and_choice_give_one_item(database):
     assert (await _row(sessions, character_id)).node == "screen:4.1"
     async with sessions() as session:
         items = await session.scalar(
-            select(func.count(EquipmentItem.id)).where(EquipmentItem.source_key == "story:6:item")
+            select(func.count(EquipmentItem.id)).where(EquipmentItem.source_key.like("story:6:%:item"))
         )
         character = await session.get(Character, character_id)
         assert items == 1 and character.crowns == 200

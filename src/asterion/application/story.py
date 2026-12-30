@@ -380,13 +380,13 @@ class StoryService:
                 "equipment",
                 {
                     "id": str(item_id),
-                    "source_key": f"story:{state.act}:item",
+                    "source_key": f"story:{state.act}:{character.id}:item",
                     **{key: payload[key] for key in ("item_name", "rarity", "slot", "item_level")},
                     "bound": True,
                     "payload": payload,
                 },
                 1,
-                f"story:{state.act}:item",
+                f"story:{state.act}:{character.id}:item",
             )
             rewards = await self._pay(session, character, state.act, 3, payload)
             shown = await self._item_view(session, character, chosen)
