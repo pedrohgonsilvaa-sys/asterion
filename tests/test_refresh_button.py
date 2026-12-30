@@ -1,8 +1,9 @@
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from aiogram import Bot, Dispatcher, Router
+from aiogram.methods import AnswerCallbackQuery
 from aiogram.types import (
     CallbackQuery,
     Chat,
@@ -17,6 +18,8 @@ from asterion.bot.combat_timer import CombatTicker
 from asterion.bot.refresh import (
     _VIEW_CALLBACK,
     REFRESH_CALLBACK,
+    SHORTCUTS,
+    CommandTapMiddleware,
     LastViewMiddleware,
     refresh_router,
     with_refresh,
@@ -99,3 +102,61 @@ async def test_live_screen_survives_a_failed_read():
 
     await CombatTicker(sleep=sleep).watch(None, 1, 1, refresh, refresh)
     assert len(calls) == 2
+
+
+async def test_blue_menu_commands_act_like_the_main_menu_buttons():
+    road = SimpleNamespace(resume=AsyncMock(return_value=None))
+    bot = Bot(token="1:test")
+    dispatcher = Dispatcher(disable_fsm=True)
+    views = LastViewMiddleware()
+    dispatcher.callback_query.outer_middleware(views)
+    dispatcher.include_router(refresh_router(dispatcher, views, road, {}))
+    seen: list[str] = []
+    router = Router()
+
+    @router.callback_query()
+    async def screen(query: CallbackQuery) -> None:
+        seen.append(query.data)
+
+    @router.message()
+    async def menu(message: Message) -> None:
+        seen.append(message.text)
+
+    dispatcher.include_router(router)
+    user = User(id=7, is_bot=False, first_name="a")
+
+    async def send(text: str) -> None:
+        message = Message(
+            message_id=1,
+            date=datetime.now(UTC),
+            chat=Chat(id=7, type="private"),
+            from_user=user,
+            text=text,
+        )
+        await dispatcher.feed_update(bot, Update(update_id=1, message=message))
+
+    for command in SHORTCUTS:
+        await send(f"/{command}")
+    assert seen == list(SHORTCUTS.values())
+    seen.clear()
+    await send("/guilda")
+    await send("/atualizar")
+    assert seen == ["guild:root", "guild:root"]
+    seen.clear()
+    await send("oi")
+    await send("/atualizar")
+    assert seen == ["oi", "/menu"]
+    await bot.session.close()
+
+
+async def test_command_tap_popup_becomes_a_message():
+    bot = MagicMock()
+    bot.send_message = AsyncMock()
+    make_request = AsyncMock()
+    middleware = CommandTapMiddleware(LastViewMiddleware())
+
+    popup = AnswerCallbackQuery(callback_query_id="cmd:7:1", text="Aviso", show_alert=True)
+    assert await middleware(make_request, bot, popup) is True
+
+    make_request.assert_not_awaited()
+    bot.send_message.assert_awaited_once_with(7, "Aviso", parse_mode=None)
