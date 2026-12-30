@@ -74,7 +74,7 @@ def test_unscheduled_and_scheduled_screens():
     )
     assert "ainda não tem data" in render_chronicle(unscheduled).text
     scheduled = render_chronicle(_view(Phase.SCHEDULED)).text
-    assert "📅 <b>Começa em</b> · <code>01/12 às 06:00</code>" in scheduled
+    assert "📅 <b>Começa em</b> · <code>01/12/2026 às 06:00</code>" in scheduled
 
 
 def test_chronicle_lists_open_chapters_and_trilha():

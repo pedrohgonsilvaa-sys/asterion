@@ -2,19 +2,22 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from asterion.application.cosmetics import CosmeticService
 from asterion.application.guild_honor import grant_to_guild, grant_to_members, honor_total
+from asterion.application.guilds import GuildError
 from asterion.application.ranking import RankingService
-from asterion.bot.guilds_ui import render_honor
+from asterion.bot.guilds_ui import render_guild_menu, render_honor, render_mural
 from asterion.domain.guild_honor import (
     GUILD_HONOR_COSMETICS,
     HonorSource,
     dungeon_counts,
     dungeon_crown_percent,
+    dungeon_xp_percent,
     level_for,
     next_threshold,
     rename_cost,
@@ -88,6 +91,7 @@ async def test_guild_weekly_cap_and_no_guild(database):
 def test_level_benefits():
     assert (rename_cost(4499, 500), rename_cost(4500, 500)) == (500, 250)
     assert (dungeon_crown_percent(6299), dungeon_crown_percent(6300)) == (0, 2)
+    assert (dungeon_xp_percent(8499), dungeon_xp_percent(8500)) == (0, 2)
 
 
 @pytest.mark.asyncio
@@ -113,6 +117,56 @@ async def test_cosmetics_follow_guild_level_and_membership(database):
     async with database[1].begin() as session:
         await grant_to_guild(session, guild.guild_id, HonorSource.OATH, "seed", 3000, NOW)
     assert await owned() == ids[:2]
+    async with database[1].begin() as session:
+        await grant_to_guild(session, guild.guild_id, HonorSource.OATH, "top", 11500, NOW)
+    assert await owned() == ids
     await cosmetics.select(a["Bravo"], ids[0], None)
     await service.leave(a["Bravo"], now=NOW)
     assert await owned() == []
+
+
+@pytest.mark.asyncio
+async def test_crest_note_and_mural_follow_level_and_leader(database):
+    a = await _seed(database)
+    service = _service(database)
+    guild = await service.create_guild(a["Alpha"], "Vigilia", "VGL", now=NOW)
+    sessions = database[1]
+
+    async def honor(key, source, points, now=NOW):
+        async with sessions.begin() as session:
+            await grant_to_guild(session, guild.guild_id, source, key, points, now)
+
+    async def fails(code, call):
+        with pytest.raises(GuildError) as error:
+            await call
+        assert error.value.code == code
+
+    await fails("honor_level", service.set_note(a["Alpha"], "Cinzas", now=NOW))
+    assert await service.mural(a["Alpha"], now=NOW) is None
+
+    old = NOW - timedelta(days=8)
+    await honor("0" * 32, HonorSource.EXPEDITION, 50, old)
+    for day in range(5):
+        await honor(f"e{day}", HonorSource.EXPEDITION, 50, NOW - timedelta(hours=day + 1))
+    await honor("fail", HonorSource.EXPEDITION, 20)
+    await honor("o", HonorSource.OATH, 50)
+    await honor("seed", HonorSource.DUNGEON, 8500)
+
+    await fails("invalid_note", service.set_note(a["Alpha"], "x" * 301, now=NOW))
+    await fails("text_has_link", service.set_note(a["Alpha"], "veja t.me/abc", now=NOW))
+    await service.set_note(a["Alpha"], "x" * 300, now=NOW)
+    view = await service.change_symbol(a["Alpha"], "🕷️", now=NOW)
+    assert view.symbol == "🕷️"
+
+    menu = render_guild_menu(view).text
+    assert "Recado do Líder" in menu and len(re.sub(r"<[^>]+>", "", menu)) <= 1024
+
+    mural = await service.mural(a["Alpha"], now=NOW)
+    assert (mural.pages, len(mural.feats), mural.feats[0].mark) == (2, 4, 4)
+    assert len((await service.mural(a["Alpha"], page=1, now=NOW)).feats) == 2
+    text = render_mural(mural).text
+    assert "30/12/2026" in text and "Marco 4" in text and "1/2" in text
+
+    await _invite_in(service, a["Alpha"], a["Bravo"], "Bravo")
+    await fails("no_permission", service.set_note(a["Bravo"], "Outro", now=NOW))
+    assert await service.mural(999999, now=NOW) is None

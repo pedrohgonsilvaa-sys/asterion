@@ -98,6 +98,12 @@ VISUALS: tuple[VisualDefinition, ...] = (
         cosmetic_id="cosmetic.appearance.chamado.arauto_de_asterion",
     ),
     VisualDefinition(
+        "visual.honra.traje_da_bandeira",
+        "appearance",
+        "Traje da Bandeira",
+        cosmetic_id="cosmetic.appearance.honra.traje_da_bandeira",
+    ),
+    VisualDefinition(
         "visual.patrono.manto_do_patrono",
         "appearance",
         "Manto do Patrono",

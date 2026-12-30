@@ -99,7 +99,7 @@ def _keyboard(rows: list[list[InlineKeyboardButton]]) -> InlineKeyboardMarkup:
 
 
 def _when(moment: datetime) -> str:
-    return moment.astimezone(TIMEZONE).strftime("%d/%m às %H:%M")
+    return moment.astimezone(TIMEZONE).strftime("%d/%m/%Y às %H:%M")
 
 
 _BACK = [_button("← Crônica", "cr:root")]
@@ -274,7 +274,7 @@ def _event_when(action: ActionView) -> str:
     if action.event_live:
         closes = (action.event_at + ENTRY_WINDOW).astimezone(EVENT_TIMEZONE)
         return f"acontecendo agora, entrada até {closes:%H:%M}"
-    return f"{_WEEKDAYS[local.weekday()]} {local:%d/%m} às {local:%H:%M}"
+    return f"{_WEEKDAYS[local.weekday()]} {local:%d/%m/%Y} às {local:%H:%M}"
 
 
 def _action_line(action: ActionView) -> str:

@@ -26,6 +26,7 @@ Pending author review: on transfer or succession the old Leader becomes Officer.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
@@ -52,7 +53,20 @@ from asterion.application.guild_upkeep import (
     settle,
     start_cooldown,
 )
-from asterion.domain.guild_honor import rename_cost
+from asterion.domain.guild_honor import (
+    BATTLE_HONOR,
+    EXCLUSIVE_SYMBOLS,
+    EXPEDITION_SUCCESS_HONOR,
+    MURAL_DAYS,
+    MURAL_LEVEL,
+    MURAL_PAGE_SIZE,
+    NOTE_MAX,
+    OATH_HONOR_BY_TIER,
+    SYMBOL_LEVEL,
+    HonorSource,
+    level_for,
+    rename_cost,
+)
 from asterion.domain.guild_works import WORK_MATERIALS, work_material_quantity
 from asterion.domain.guilds import (
     DEFAULT_GUILD_SYMBOL,
@@ -87,10 +101,13 @@ from asterion.domain.guilds import (
     project_build_time,
     project_cost,
 )
+from asterion.domain.market import contains_link
 from asterion.infrastructure.db.models import (
     Character,
     Guild,
     GuildApplication,
+    GuildBattle,
+    GuildHonorEntry,
     GuildInvite,
     GuildMaterialStack,
     GuildMember,
@@ -162,6 +179,7 @@ class GuildView:
     leader_name: str | None = None
     viewer_crowns: int = 0
     honor: int = 0
+    leader_note: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,6 +196,26 @@ class PublicGuildView:
     symbol: str = DEFAULT_GUILD_SYMBOL
     leader_name: str | None = None
     honor: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class GuildFeat:
+    """Um feito do Mural: Batalha vencida, Expedição concluída ou Juramento."""
+
+    source: HonorSource
+    created_at: datetime
+    opponent: str | None = None
+    mark: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class GuildMuralView:
+    guild_id: UUID
+    viewer_role: GuildRole
+    note: str | None
+    feats: tuple[GuildFeat, ...]
+    page: int
+    pages: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -365,6 +403,101 @@ class GuildService:
                 await weekly_honor(session, now, guild_id=guild.guild_id),
                 await weekly_honor(session, now, character_id=guild.viewer_character_id),
             )
+
+    async def set_note(self, actor: int, text: str, *, now: datetime | None = None) -> GuildView:
+        note = _clean_note(text)
+        return await self._lead_change(actor, MURAL_LEVEL, "leader_note", note, "guild_note", now)
+
+    async def change_symbol(
+        self, actor: int, symbol: str, *, now: datetime | None = None
+    ) -> GuildView:
+        if symbol not in GUILD_SYMBOLS + EXCLUSIVE_SYMBOLS:
+            raise GuildError("invalid_symbol")
+        return await self._lead_change(actor, SYMBOL_LEVEL, "symbol", symbol, "guild_symbol", now)
+
+    async def _lead_change(
+        self,
+        actor: int,
+        level: int,
+        column: str,
+        value: str,
+        action: str,
+        now: datetime | None,
+    ) -> GuildView:
+        """Mudança do Líder liberada por um nível de Honra."""
+        now = _utcnow(now)
+        await self._maintain_actor(actor, now)
+        async with self.sessions.begin() as session:
+            character, guild, membership = await self._actor_guild(session, actor, now)
+            if membership.role != GuildRole.LEADER.value:
+                raise GuildError("no_permission")
+            _ensure_not_dissolving(guild)
+            if level_for(await honor_total(session, guild.id)) < level:
+                raise GuildError("honor_level")
+            setattr(guild, column, value)
+            guild.revision += 1
+            audit(session, guild.id, action, character.id, None, now, {"value": value})
+            await session.flush()
+            return await self._guild_view(session, guild, character.id)
+
+    async def mural(
+        self, actor: int, *, page: int = 0, now: datetime | None = None
+    ) -> GuildMuralView | None:
+        """Mural (nível 8): só para Membros; ``None`` sem Guilda ou sem o nível."""
+        now = _utcnow(now)
+        guild = await self.my_guild(actor, now=now)
+        if guild is None or level_for(guild.honor) < MURAL_LEVEL:
+            return None
+        async with self.sessions() as session:
+            entries = (
+                await session.scalars(
+                    select(GuildHonorEntry)
+                    .where(
+                        GuildHonorEntry.guild_id == guild.guild_id,
+                        GuildHonorEntry.created_at > now - timedelta(days=MURAL_DAYS),
+                        # Só feitos: Batalha vencida, Expedição concluída e Juramento.
+                        or_(
+                            and_(
+                                GuildHonorEntry.source == HonorSource.BATTLE.value,
+                                GuildHonorEntry.amount == BATTLE_HONOR["win"],
+                            ),
+                            and_(
+                                GuildHonorEntry.source == HonorSource.EXPEDITION.value,
+                                GuildHonorEntry.amount == EXPEDITION_SUCCESS_HONOR,
+                            ),
+                            GuildHonorEntry.source == HonorSource.OATH.value,
+                        ),
+                    )
+                    .order_by(GuildHonorEntry.created_at.desc(), GuildHonorEntry.id)
+                )
+            ).all()
+            pages = max(1, -(-len(entries) // MURAL_PAGE_SIZE))
+            page = min(max(page, 0), pages - 1)
+            first = page * MURAL_PAGE_SIZE
+            feats = [
+                await self._feat(session, guild.guild_id, entry)
+                for entry in entries[first : first + MURAL_PAGE_SIZE]
+            ]
+        return GuildMuralView(
+            guild.guild_id, guild.viewer_role, guild.leader_note, tuple(feats), page, pages
+        )
+
+    async def _feat(
+        self, session: AsyncSession, guild_id: UUID, entry: GuildHonorEntry
+    ) -> GuildFeat:
+        source = HonorSource(entry.source)
+        opponent, mark = None, 0
+        if source is HonorSource.BATTLE:
+            battle = await session.get(GuildBattle, UUID(entry.reference))
+            if battle is not None:
+                other_id = (
+                    battle.guild_b_id if battle.guild_a_id == guild_id else battle.guild_a_id
+                )
+                other = await session.get(Guild, other_id)
+                opponent = f"[{other.tag}] {other.name}"
+        elif source is HonorSource.OATH:
+            mark = OATH_HONOR_BY_TIER.index(entry.amount) + 1
+        return GuildFeat(source, entry.created_at, opponent, mark)
 
     async def search(self, query: str) -> tuple[PublicGuildView, ...]:
         """Exact search by official Name or TAG, restricted to this server."""
@@ -1844,6 +1977,7 @@ class GuildService:
             ),
             dissolution_due_at=guild.dissolution_due_at,
             symbol=guild.symbol or DEFAULT_GUILD_SYMBOL,
+            leader_note=guild.leader_note,
             leader_name=leader_name,
             viewer_crowns=next(
                 (character.crowns for member, character in rows if character.id == viewer_id), 0
@@ -1975,3 +2109,15 @@ def _utcnow(value: datetime | None) -> datetime:
     if value.tzinfo is None:
         raise ValueError("now must be timezone-aware")
     return value
+
+
+def _clean_note(raw_text: str) -> str:
+    normalized = unicodedata.normalize("NFC", raw_text)
+    text = "".join(
+        char for char in normalized if char == "\n" or unicodedata.category(char) != "Cc"
+    ).strip()
+    if not text or len(text) > NOTE_MAX:
+        raise GuildError("invalid_note")
+    if contains_link(text):
+        raise GuildError("text_has_link")
+    return text

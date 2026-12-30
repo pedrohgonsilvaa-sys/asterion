@@ -413,6 +413,7 @@ _RARITY_AND_EMOJI = {
     "Juramento de Ferro": ("Épico", "⛓️"),
     "Lenda da Bandeira": ("Lendário", "🏴"),
     "Coroa das Cinzas": ("Lendário", "👑"),
+    "Traje da Bandeira": ("Lendário", "🧍"),
 }
 _COSMETIC_DESCRIPTIONS = {
     "Marcos do Véu": (
@@ -674,6 +675,11 @@ _APPROVED_DESCRIPTIONS = {
     ),
     "Lenda da Bandeira": (
         "Um nome de quem carregou a bandeira até ela se tornar história contada em toda Asterion."
+    ),
+    "Traje da Bandeira": (
+        "Cada remendo lembra uma batalha, cada mancha de cinza, uma estrada vencida em "
+        "companhia. Só veste este traje quem ajudou a erguer a bandeira quando ela ainda "
+        "era pouco mais que um pano ao vento."
     ),
     "Coroa das Cinzas": (
         "Uma moldura coroada de brasas, reservada à Guilda que alcançou o topo da própria Honra."

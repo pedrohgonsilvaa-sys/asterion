@@ -22,9 +22,11 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.guilds import (
     CharacterCandidateView,
     GuildApplicationView,
+    GuildFeat,
     GuildHonorView,
     GuildInviteView,
     GuildMemberView,
+    GuildMuralView,
     GuildPage,
     GuildView,
     PublicGuildView,
@@ -42,13 +44,19 @@ from asterion.domain.guild_honor import (
     BATTLES_PER_WEEK,
     BENEFITS,
     DUNGEON_HONOR,
+    EXCLUSIVE_SYMBOLS,
     EXPEDITION_FAILURE_HONOR,
     EXPEDITION_SUCCESS_HONOR,
     FLAGELO_HONOR,
     GUILD_WEEKLY_CAP,
     LEVEL_THRESHOLDS,
     MEMBER_WEEKLY_CAP,
+    MURAL_DAYS,
+    MURAL_LEVEL,
+    NOTE_MAX,
     OATH_HONOR_BY_TIER,
+    SYMBOL_LEVEL,
+    HonorSource,
     level_for,
     next_threshold,
     rename_cost,
@@ -148,6 +156,18 @@ HONOR_TEXT = (
     "Cada Masmorra vencida, cada fera abatida e cada promessa cumprida ficam gravadas na "
     "bandeira. Quem parte deixa a Honra para trás, e o nome erguido continua com a Guilda."
 )
+CREST_TEXT = (
+    "Troque o símbolo que acompanha o nome da Guilda. Os brasões da Honra são das bandeiras "
+    "que já provaram o seu valor."
+)
+MURAL_TEXT = (
+    "Pregado à porta do salão, o mural guarda as ordens de hoje e as glórias que ninguém quer "
+    "esquecer."
+)
+NOTE_WRITE_TEXT = "Poucas ordens, bem claras. Todos os Membros vão ler ao entrar no salão."
+NOTE_WRITE_INPUT = (
+    f"Envie no chat o recado, com até {NOTE_MAX} caracteres e sem links ou menções."
+)
 APPLICATION_STATUS = {"pending": ("⏳", "Aguardando"), "rejected": ("❌", "Recusada")}
 
 # Obras: emoji e nome completo (listagem, botão e tela da Obra).
@@ -189,6 +209,9 @@ GUILD_ERROR_MESSAGES = {
     "invalid_name": "O Nome da Guilda precisa ter de 3 a 16 letras, sem espaços ou números.",
     "invalid_tag": "O acrônimo precisa ter exatamente 3 letras de A–Z.",
     "invalid_symbol": "Escolha um dos brasões da lista.",
+    "invalid_note": f"O recado precisa ter de 1 a {NOTE_MAX} caracteres.",
+    "text_has_link": "Não use links nem menções.",
+    "honor_level": "A Guilda ainda não tem o nível de Honra necessário.",
     "name_or_tag_taken": "Já existe uma Guilda com esse Nome ou essa TAG.",
     "already_in_guild": "Este personagem já está em uma Guilda.",
     "not_in_guild": "Você não está em uma Guilda.",
@@ -383,12 +406,14 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
             _field("🎖️", "Honra", honor_summary(guild.honor)),
         )
     )
+    level = level_for(guild.honor)
+    note = guild.leader_note if level >= MURAL_LEVEL else None
     return _screen(
         blocks(
             guild_title(guild.symbol, guild.tag, guild.name),
-            "🏰 <b>Guilda</b>",
             narrative(GUILD_TEXT),
             info,
+            blocks("📌 <b>Recado do Líder</b>", narrative(note)) if note else None,
         ),
         [
             [_button("👥 Gerenciar", f"guild:mgmt:{gid}"), _button("💰 Tesouraria", f"guild:works:{gid}")],  # noqa: E501
@@ -398,6 +423,7 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
                 _button("🎖️ Honra", f"guild:honor:{gid}"),
                 *([_button("🏪 Loja", "cshop:g")] if shop_open(GUILD) else []),
             ],
+            *([[_button("📜 Mural", f"guild:mural:{gid}:0")]] if level >= MURAL_LEVEL else []),
             home(),
         ],
     )
@@ -452,6 +478,71 @@ def render_honor(view: GuildHonorView) -> Screen:
     )
 
 
+# ------------------------------------------------------- Brasão e Mural (Honra)
+
+
+def render_crest(guild: GuildView) -> Screen:
+    buttons = [
+        _button(symbol, f"guild:symc:{index}")
+        for index, symbol in enumerate(GUILD_SYMBOLS + EXCLUSIVE_SYMBOLS)
+    ]
+    rows = [buttons[index : index + 4] for index in range(0, len(buttons), 4)]
+    return _screen(
+        blocks(f"{guild.symbol} <b>Brasão da Guilda</b>", narrative(CREST_TEXT)),
+        [*rows, _back(f"guild:mgmt:{pack(guild.guild_id)}"), home()],
+    )
+
+
+def _feat_block(feat: GuildFeat) -> str:
+    day = f"🗓️ <b>{_brasilia(feat.created_at):%d/%m/%Y}</b>"
+    if feat.source is HonorSource.OATH:
+        return f"{day}\n⚜️ <b>Juramento</b> · {mono(f'Marco {feat.mark}')}"
+    if feat.source is HonorSource.EXPEDITION:
+        return f"{day}\n{mono('🚩 Expedição Concluída')}"
+    versus = f" vs. {feat.opponent}" if feat.opponent else ""
+    return f"{day}\n{mono(f'⚔️ Vitória{versus}')}"
+
+
+def render_mural(view: GuildMuralView) -> Screen:
+    gid = pack(view.guild_id)
+    feats = [_feat_block(feat) for feat in view.feats]
+    paged = view.pages > 1
+    rows: list[list[InlineKeyboardButton]] = []
+    if paged:
+        rows.append(
+            _nav(
+                f"guild:mural:{gid}:{view.page - 1}" if view.page else None,
+                f"guild:mural:{gid}:{view.page + 1}" if view.page + 1 < view.pages else None,
+            )
+        )
+    if view.viewer_role is GuildRole.LEADER:
+        rows.append([_button("✍️ Escrever Recado", f"guild:notew:{gid}")])
+    return _screen(
+        blocks(
+            "📜 <b>Mural da Guilda</b>",
+            narrative(MURAL_TEXT),
+            "📌 <b>Recado do Líder</b>",
+            narrative(view.note or "Nenhum recado por enquanto."),
+            "🕯️ <b>Histórico</b>",
+            narrative(f"Os feitos da Guilda nos últimos {MURAL_DAYS} dias."),
+            f"📄 <b>Página</b> · {mono(f'{view.page + 1}/{view.pages}')}" if paged else None,
+            *(feats or [narrative("Nenhum feito por enquanto.")]),
+        ),
+        [*rows, _back("guild:root"), home()],
+    )
+
+
+def render_note_write(guild: GuildView, *, error: str | None = None) -> Screen:
+    return _screen(
+        blocks(
+            "📌 <b>Escrever Recado</b>",
+            narrative(NOTE_WRITE_TEXT),
+            _ask(narrative(NOTE_WRITE_INPUT), error),
+        ),
+        [_back(f"guild:mural:{pack(guild.guild_id)}:0"), home()],
+    )
+
+
 # ---------------------------------------------------------------------- §9.3
 
 
@@ -471,6 +562,8 @@ def render_manage(guild: GuildView) -> Screen:
             _button("✏️ Renomear", f"guild:ren:{gid}"),
             _button("🗑️ Dissolver", f"guild:diss:{gid}"),
         ]
+        if level_for(guild.honor) >= SYMBOL_LEVEL:
+            buttons.append(_button(f"{guild.symbol} Brasão", f"guild:crest:{gid}"))
     return _screen(
         blocks(
             "⚙️ <b>Gerenciar</b>",
@@ -1078,7 +1171,7 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
     parts.append("\n".join(lines))
     if project is not None and project.status == "building":
         done = (
-            _brasilia(project.completes_at).strftime("%d/%m às %H:%M")
+            _brasilia(project.completes_at).strftime("%d/%m/%Y às %H:%M")
             if project.completes_at
             else ""
         )
@@ -1307,7 +1400,9 @@ def render_public_page(
     rows.extend([_back(back), home()])
     return _screen(
         blocks(
-            guild_title(page.symbol, page.tag, page.name), narrative(PUBLIC_GUILD_TEXT), info
+            guild_title(page.symbol, page.tag, page.name),
+            narrative(PUBLIC_GUILD_TEXT),
+            info,
         ),
         rows,
     )
@@ -1565,4 +1660,4 @@ def render_expired() -> Screen:
 
 
 def when(value: datetime) -> str:
-    return value.strftime("%d/%m às %H:%M")
+    return value.strftime("%d/%m/%Y às %H:%M")

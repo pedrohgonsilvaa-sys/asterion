@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image
 
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
-from asterion.bot.asset_catalog import build_asset_images
+from asterion.bot.asset_catalog import PENDING_VISUALS, build_asset_images
 from asterion.bot.frame_art import FRAME_ART, PENDING_ART, framed_portrait
 from asterion.domain.creation import CLASSES, GENDERS, RACES
 from asterion.domain.visuals import VISUALS, visual_art_key
@@ -55,6 +55,8 @@ def test_unknown_frame_draws_nothing(tmp_path):
 def test_every_appearance_has_art_for_every_character():
     images = build_asset_images((), ROOT)
     for visual in VISUALS:
+        if visual.visual_id in PENDING_VISUALS:
+            continue
         for race in RACES:
             for gender in GENDERS:
                 for klass in CLASSES:

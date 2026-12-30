@@ -147,7 +147,7 @@ STANDINGS_PAGE = 50
 
 def _when(moment: datetime) -> str:
     local = moment.astimezone(GUILD_BATTLE_TIMEZONE)
-    return f"{_WEEKDAYS[local.weekday()]}, {local:%d/%m} às {local:%H:%M}"
+    return f"{_WEEKDAYS[local.weekday()]}, {local:%d/%m/%Y} às {local:%H:%M}"
 
 
 def _clock(moment: datetime) -> str:
@@ -430,7 +430,7 @@ def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
 
 def _short_when(moment: datetime) -> str:
     local = moment.astimezone(GUILD_BATTLE_TIMEZONE)
-    return f"{local:%d/%m} às {local:%H:%M}"
+    return f"{local:%d/%m/%Y} às {local:%H:%M}"
 
 
 def _plural(value: int, one: str, many: str) -> str:

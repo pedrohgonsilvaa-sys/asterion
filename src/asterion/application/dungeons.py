@@ -183,6 +183,7 @@ from asterion.domain.guild_honor import (
     HonorSource,
     dungeon_counts,
     dungeon_crown_percent,
+    dungeon_xp_percent,
 )
 from asterion.domain.guild_works import with_bonus
 from asterion.domain.item_names import consumable_emoji, rune_names_by_family
@@ -3217,13 +3218,18 @@ class DungeonService:
                 )
                 for row in raw_internal_rewards
             )
-            total_xp = vigor_scaled(internal_xp + completion_xp, penalized)
             base_crowns = (
                 family.crowns
                 if family.crowns is not None
                 else dungeon_crowns(run.reference_level)
             )
-            percent = dungeon_crown_percent(await member_honor(session, character.id) or 0)
+            honor_points = await member_honor(session, character.id) or 0
+            base_xp = internal_xp + completion_xp
+            total_xp = vigor_scaled(
+                with_bonus(base_xp, dungeon_xp_percent(honor_points)), penalized
+            )
+            guild_xp = total_xp - vigor_scaled(base_xp, penalized)
+            percent = dungeon_crown_percent(honor_points)
             crown_reward = vigor_scaled(with_bonus(base_crowns, percent), penalized)
             guild_crowns = crown_reward - vigor_scaled(base_crowns, penalized)
             character.xp += total_xp
@@ -3506,6 +3512,7 @@ class DungeonService:
                 family=family,
                 mixture=consumable_definition(mixture_id).name if mixture_id else None,
                 guild_crowns=guild_crowns,
+                guild_xp=guild_xp,
             )
             if dungeon_counts(run.reference_level, character.level):
                 honor_ids.append(character.id)
@@ -3579,9 +3586,12 @@ class DungeonService:
         family=None,
         mixture=None,
         guild_crowns=0,
+        guild_xp=0,
     ) -> tuple[str, ...]:
         family = family or DUNGEON_FAMILIES[CRYPT_FAMILY_ID]
         lines = [f"✨ XP · {xp:,}".replace(",", "."), f"🪙 Coroas · {crowns:,}".replace(",", ".")]
+        if guild_xp:
+            lines[0] += f" (+{guild_xp} da Guilda)"
         if guild_crowns:
             lines[1] += f" (+{guild_crowns} da Guilda)"
         labels = {

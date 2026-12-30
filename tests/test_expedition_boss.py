@@ -502,8 +502,8 @@ async def test_travel_screens(database):
     service = _service(database)
     view = await _pick(database, service, *ROSTER)
     text = render_expedition(view).text
-    assert "Partida</b> · <code>16/11 às 18:00" in text
-    assert "Final</b> · <code>19/11 às 20:00" in text
+    assert "Partida</b> · <code>16/11/2026 às 18:00" in text
+    assert "Final</b> · <code>19/11/2026 às 20:00" in text
     assert BOSS_ROUTE.boss.name not in text and "chefe" not in text.lower()
     expedition = await _launch(database, service, ())
     hub = await service.hub(LEADER, now=START)
