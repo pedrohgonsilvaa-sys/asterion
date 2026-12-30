@@ -350,3 +350,10 @@ Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida
 - Cada atalho age como o botão do Menu Principal, com as mesmas travas. O 🔄 Atualizar das telas continua.
 - No Quadro e no progresso, Contrato de Busca mostra "Encontrar o Alvo".
 - O aviso "⚠️ Limite" virou uma linha em itálico, sem emoji, abaixo do pedido ("Limite de 1 por dia.").
+
+## 2026-12-30 — v1.161: PvP nos níveis que faltavam e grupo no Nv.58
+
+- `PVP_PATH_DAMAGE` recalibrada nos níveis 20, 35, 40, 50 e 55, com e sem frascos juntos (`scripts/precisao_pvp.py --frascos 0,2`). Média dos dois casos: 40 a 60% por Caminho nos 9 níveis. Cada caso separado: 37 a 64%, diferença do tamanho da margem de sorte (3,4 pontos). Confrontos suspeitos remedidos com 400 lutas: no máximo 65% na média e 76% só com frascos.
+- PvP do Desbravar medido antes e depois: praticamente igual.
+- Grupo no fim do jogo (`gear_threat.GROUP_BLOWS`): o golpe sem aviso dói mais e o avisado menos. Juramento do Nv.51 em diante com 2 a 4 jogadores: ×1,25 e ×0,60. Covil do Regente com 2: ×1,10 e ×0,60. Iniciante "bom": Juramento de 84 a 91% para 69 a 74%; Covil de 2 de 78% para 66%. Iniciante "comum" igual dentro da margem de sorte (cerca de 5 pontos).
+- O autor decidiu não mexer no Covil de 3 e de 4 no Nv.58 (iniciante "bom" em 95 a 96%): baixar para a meta derrubava o "comum" de 27 a 38% para 15 a 19%.
