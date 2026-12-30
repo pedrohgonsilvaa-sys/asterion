@@ -246,10 +246,6 @@ DEFEAT_NOTICE_END = (
 
 # Textos comuns a todos os Flagelos (``{name}`` é o nome curto; ``{felt}``, o que se sentia).
 FELT = {"varkhenn": "o calor"}
-RANKING_TEXT = (
-    "Cada golpe, cada escudo erguido e cada ferida fechada pesou nesta queda. Estes são os nomes "
-    "que mais fizeram por ela."
-)
 NO_REWARD_TEXT = (
     "{name} caiu, mas foram outras mãos que decidiram a luta. Você esteve perto o bastante para "
     "sentir {felt}, não o bastante para deixar sua marca. Os restos do Flagelo ficam com quem "

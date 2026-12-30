@@ -69,9 +69,9 @@ FLEE_LABEL = "🏃 Fugir"  # mesmo botão do Desbravar
 RETURN_LABEL = "⚔️ Voltar à Luta"
 REVIVE_LABEL = "⚔️ Reerguer"
 _CATEGORY = {
-    "offensive": "🗡️ <b>Ofensivo:</b>",
-    "defensive": "🛡️ <b>Defensivo:</b>",
-    "support": "✨ <b>Suporte:</b>",
+    "offensive": "🗡️ <b>Maior Dano</b>",
+    "defensive": "🛡️ <b>Maior Proteção</b>",
+    "support": "✨ <b>Maior Suporte</b>",
 }
 _MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
 
@@ -654,15 +654,16 @@ def render_combat(
 def _ranking_blocks(rankings: Sequence[RankingLine]) -> list[str]:
     if not rankings:
         return []
-    blocks = ["🏆 <b>Ranking</b>", f"<i>{escape(lore.RANKING_TEXT)}</i>"]
+    blocks = []
     for category in fl.RANKING_CATEGORIES:
         entries = [line for line in rankings if line.category == category]
         if not entries:
             continue
-        blocks.append(_CATEGORY[category])
         blocks.append(
-            "\n".join(
-                f"{_MEDALS.get(line.position, '🏅')}{class_emoji(line.character_class)} "
+            f"{_CATEGORY[category]}\n"
+            + "\n".join(
+                f"#{line.position} {_MEDALS.get(line.position, '🏅')}"
+                f"{class_emoji(line.character_class)} "
                 f"<b>{escape(tagged_label(line.guild_tag, line.name))}</b> · "
                 f"<code>{_fmt(line.value)}</code>"
                 for line in entries

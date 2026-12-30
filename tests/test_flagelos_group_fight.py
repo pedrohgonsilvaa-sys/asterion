@@ -106,7 +106,7 @@ async def test_the_watched_screen_turns_into_the_victory_with_the_reward(service
 
     won = await _tick(service, ana, event.id)
     assert "<b>Flagelo Derrotado</b>" in won.screen.text and won.seconds is None
-    assert "🏆 <b>Ranking</b>" in won.screen.text and "🎁 <b>Recompensas:</b>" in won.screen.text
+    assert "<b>Maior Dano</b>" in won.screen.text and "🎁 <b>Recompensas:</b>" in won.screen.text
     # Quem participou pouco vê o porquê, sem Recompensas.
     little = await _tick(service, bia, event.id)
     assert "outras mãos" in little.screen.text and "Recompensas" not in little.screen.text
