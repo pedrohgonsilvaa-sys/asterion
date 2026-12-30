@@ -980,6 +980,8 @@ class Achievement(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     character_id: Mapped[UUID] = mapped_column(ForeignKey("characters.id"), nullable=False)
     achievement_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Vazio = Feito conquistado que o jogador ainda não concluiu (sem recompensa entregue).
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class CharacterCosmetic(Base):

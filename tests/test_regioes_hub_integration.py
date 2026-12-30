@@ -194,8 +194,12 @@ async def test_two_players_of_the_region_meet_in_desbravar(database, monkeypatch
 
 @pytest.mark.parametrize("key", OTHERS)
 @pytest.mark.asyncio
-async def test_level_one_explores_and_loses_inside_the_region(database, key):
+async def test_level_one_explores_and_loses_inside_the_region(database, monkeypatch, key):
     """Qualquer nível desbrava em qualquer Região; a queda termina no Braseiro do refúgio."""
+    import asterion.application.road as road_module
+
+    # Braseiro achado no sorteio mudaria o lugar da volta depois da queda.
+    monkeypatch.setattr(road_module, "brazier_find_percent", lambda known: 0)
     hub = REGION_HUBS[key]
     characters, road = await _seed_hunters(database, 1)
     await _travel(database, road, characters, ACTOR, key)

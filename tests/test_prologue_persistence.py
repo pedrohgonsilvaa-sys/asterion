@@ -9,7 +9,6 @@ from sqlalchemy.exc import IntegrityError
 
 from asterion.application.prologue import PrologueService
 from asterion.application.world import WorldService
-from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from asterion.domain.creation import PROLOGUE
 from asterion.domain.creation import RULESET as CHARACTER_RULESET
 from asterion.domain.prologue import (
@@ -36,7 +35,7 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 
-FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
+FEAT_XP = 0  # O Feito só paga XP quando o jogador o conclui.
 
 
 @pytest.fixture
