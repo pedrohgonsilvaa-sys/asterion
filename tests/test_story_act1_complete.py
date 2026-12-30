@@ -212,7 +212,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
             await session.scalars(
                 select(EquipmentItem).where(
                     EquipmentItem.character_id == character_id,
-                    EquipmentItem.source_key == "story:1:item",
+                    EquipmentItem.source_key.like("story:1:%:item"),
                 )
             )
         ).all()
