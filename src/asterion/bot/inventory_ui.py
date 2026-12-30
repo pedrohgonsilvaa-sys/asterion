@@ -186,15 +186,15 @@ INVENTORY_TEXT = (
     "espaço ocupado é uma escolha: o que você precisa agora ou o que pode fazer falta "
     "quando a estrada cobrar seu preço."
 )
-# Filtro vazio: um aviso só, sem negrito (molde C1 §3).
+# Filtro vazio: um parágrafo só, em itálico e sem emoji.
 EMPTY_FILTER_WARNINGS = {
-    "all": "⚠️ Sua bolsa está vazia. O que você encontrar pela estrada aparece aqui.",
-    "equipment": "⚠️ Você não carrega nenhum Equipamento fora do corpo.",
-    "consumables": "⚠️ Você não carrega nenhum Consumível agora.",
-    "materials": "⚠️ Você não carrega nenhum Material agora.",
-    "runes": "⚠️ Você não carrega nenhuma Runa agora.",
-    "enchantments": "⚠️ Você não carrega nenhum Encantamento agora.",
-    "recipes": "⚠️ Você não carrega nenhuma Receita agora.",
+    "all": "Sua bolsa está vazia. O que você encontrar pela estrada aparece aqui.",
+    "equipment": "Você não carrega nenhum Equipamento fora do corpo.",
+    "consumables": "Você não carrega nenhum Consumível agora.",
+    "materials": "Você não carrega nenhum Material agora.",
+    "runes": "Você não carrega nenhuma Runa agora.",
+    "enchantments": "Você não carrega nenhum Encantamento agora.",
+    "recipes": "Você não carrega nenhuma Receita agora.",
 }
 PENDING_TITLE = "📦 Entregas Pendentes"
 PENDING_TEXT = (
@@ -227,7 +227,7 @@ FILTER_BUTTONS = (
     ("runes", "🔷 Runas", "inventory:category:runes"),
     ("enchantments", "✨ Encantamentos", "inventory:category:enchantments"),
     ("recipes", "📖 Receitas", "inventory:category:recipes"),
-    (None, "👝 Cinto", "belt:root"),
+    (None, "👝 Cinto de Frascos", "belt:root"),
     (None, "📦 Entregas", "pending:root"),
     (None, "🗄️ Armazém", "warehouse:root"),
 )
@@ -605,7 +605,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
             for entry in entries
         )
         if entries
-        else EMPTY_FILTER_WARNINGS[category]
+        else f"<i>{escape(EMPTY_FILTER_WARNINGS[category])}</i>"
     )
     # v2.12: linha em branco entre a Página e o Filtro/Espaço.
     header = "\n\n".join(
@@ -794,7 +794,7 @@ def _render_consumable_detail(view: InventoryView, back: str = INVENTORY_BACK) -
         use = f"consumable:use:{entry.key}"
         rows.append([InlineKeyboardButton(text="Usar", callback_data=use)])
     if from_inventory and family not in CONSUMABLE_USE_LINES:
-        rows.append([InlineKeyboardButton(text="👝 Cinto", callback_data="belt:root")])
+        rows.append([InlineKeyboardButton(text="👝 Cinto de Frascos", callback_data="belt:root")])
     if from_inventory and (stack_id := material_source(entry)):
         rows.append([discard_button("consumable", stack_id)])
     rows.extend(back_home(back))
