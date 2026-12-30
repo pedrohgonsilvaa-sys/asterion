@@ -672,6 +672,38 @@ def _ranking_blocks(rankings: Sequence[RankingLine]) -> list[str]:
     return blocks
 
 
+def _ranked_players(rankings: Sequence[RankingLine]) -> list[RankingLine]:
+    """Um por jogador, mesmo que apareça em mais de uma categoria."""
+    return list({line.character_id: line for line in rankings if line.character_id}.values())
+
+
+def _player_row(line: RankingLine, *, friend: bool = False, url: str | None = None):
+    """Como na Classificação: perfil, 👥 convida para o Grupo e 🤝/💔 amizade.
+
+    No grupo da comunidade o perfil é um link que abre o privado do bot.
+    """
+    key = line.character_id.hex
+    label = f"{class_emoji(line.character_class)} {line.name}"
+    profile = (
+        InlineKeyboardButton(text=label, url=url)
+        if url
+        else _button(label, f"so:p:{key}:v")
+    )
+    friendship = _button("💔", f"so:ux:{key}") if friend else _button("🤝", f"so:sr:{key}")
+    return [profile, _button("👥", f"so:grp:{key}"), friendship]
+
+
+def notice_keyboard(view: NoticeView, bot_username: str) -> InlineKeyboardMarkup | None:
+    rows = [
+        _player_row(
+            line,
+            url=f"https://t.me/{bot_username}?start=perfil_{line.character_id.hex}",
+        )
+        for line in _ranked_players(view.rankings)
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
+
+
 def _reward_lines(reward: dict) -> list[str]:
     lines = []
     if reward.get("xp"):
@@ -722,7 +754,12 @@ def render_outcome(view: OutcomeView) -> Screen:
         blocks.extend(_ranking_blocks(view.rankings))
         if view.reward:
             blocks.append(rewards_block(_reward_lines(view.reward)))
-        rows = back_home("flg:hub")
+        players = [
+            _player_row(line, friend=line.character_id in view.friends)
+            for line in _ranked_players(view.rankings)
+            if line.character_id != view.viewer_id
+        ]
+        rows = [*players, *back_home("flg:hub")]
     else:
         # Continua vigiada: se o Flagelo cair durante a espera, vira Flagelo Derrotado.
         timer = f"flagelo:{view.event_id.hex}"

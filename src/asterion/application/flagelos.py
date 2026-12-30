@@ -81,6 +81,7 @@ from asterion.application.guild_honor import grant_to_members
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import grant_recipe_item
+from asterion.application.social import SocialService
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import consumables as cons
@@ -328,6 +329,7 @@ class RankingLine:
     value: int
     guild_tag: str | None = None
     character_class: str | None = None
+    character_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -440,6 +442,9 @@ class OutcomeView:
     rankings: tuple[RankingLine, ...] = ()
     # None: participou pouco e não recebeu recompensa.
     reward: dict | None = None
+    # Só para os botões de perfil do ranking: quem olha e os amigos dele.
+    viewer_id: UUID | None = None
+    friends: frozenset[UUID] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -827,6 +832,7 @@ class FlageloService:
                         entry["value"],
                         tags.get(UUID(entry_id)) if entry_id else None,
                         classes.get(UUID(entry_id)) if entry_id else None,
+                        UUID(entry_id) if entry_id else None,
                     )
                 )
         return tuple(lines)
@@ -2238,6 +2244,8 @@ class FlageloService:
                 event.max_hp,
                 await self._ranking_lines(session, event),
                 dict(participant.reward or {}) if participant.eligible else None,
+                character_id,
+                await SocialService(self.sessions, self.server_id).friend_ids(actor),
             )
 
     async def art_target_mode(self, actor: int, slot: int) -> str | None:

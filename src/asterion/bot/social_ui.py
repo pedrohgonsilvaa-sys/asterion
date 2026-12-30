@@ -274,6 +274,7 @@ _ORIGINS = {
     "c": "so:recents",
     "s": "so:search",
     "j": "oath:hub",
+    "v": "flg:fight",  # ranking do Flagelo Derrotado
     "k": "pvp:rank",
     "h": "pvp:hall",
     # Classificação: Nível, Elo, Abates e cada Classe e Raça.

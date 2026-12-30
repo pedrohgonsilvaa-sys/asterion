@@ -27,6 +27,7 @@ from asterion.bot.flagelo_ui import (
     CAPTION_LIMIT,
     error_text,
     history_lines,
+    notice_keyboard,
     render_ally_targets,
     render_combat,
     render_flagelo,
@@ -418,6 +419,22 @@ def test_outcome_screens_for_every_flagelo():
         assert "Recompensas" not in nothing.text and "outras mãos" in nothing.text
         idle = render_outcome(view("idle"))
         assert idle.text.startswith("🚪 <b>Combate Abandonado</b>") and "⏳" not in idle.text
+
+
+def test_ranking_has_profile_buttons_like_the_classification():
+    me, other = uuid4(), uuid4()
+    ranks = (
+        RankingLine("offensive", 1, "Ana", 9, character_id=me),
+        RankingLine("offensive", 2, "Bia", 5, character_id=other),
+        RankingLine("support", 1, "Bia", 3, character_id=other),
+    )
+    notice = notice_keyboard(NoticeView("tdo", 2, ranks), "bot").inline_keyboard
+    assert len(notice) == 2
+    assert notice[1][0].url == f"https://t.me/bot?start=perfil_{other.hex}"
+    won = render_outcome(OutcomeView("victory", uuid4(), "tdo", 0, 1, ranks, None, me))
+    assert _callbacks(won)[:3] == [
+        f"so:p:{other.hex}:v", f"so:grp:{other.hex}", f"so:sr:{other.hex}"
+    ]
 
 
 def test_reentry_popup_tells_minutes_and_seconds():
