@@ -20,6 +20,7 @@ from asterion.domain.road import (
     CATEGORY,
     creature_for,
 )
+from asterion.domain.rounding import game_ceil
 
 D = Decimal
 P30_HEALING_POTION = "consumable.heal.varzeas.iv"
@@ -128,7 +129,7 @@ def test_p30_colossus_phase_machine_matches_final_escora_contract():
     for key, element_id in zip(ESCORA_KEYS, ESCORA_IDS, strict=True):
         escora = combat.fighters[key]
         assert escora.id == element_id
-        assert escora.stats.hp == reference.hp * D("0.25")
+        assert escora.stats.hp == game_ceil(reference.hp * D("0.25"))
         assert escora.stats.defense == reference.defense * D("0.80")
         assert escora.hp == 0 and escora.encounter_hidden
         assert not escora.takes_turn and escora.required_for_victory is False

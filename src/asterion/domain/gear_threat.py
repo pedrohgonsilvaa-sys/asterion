@@ -14,6 +14,7 @@ from decimal import Decimal
 
 from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
+from asterion.domain.rounding import game_ceil
 
 D = Decimal
 
@@ -86,7 +87,7 @@ def raise_enemies(
         full = fighter.hp >= fighter.stats.hp
         fighter.stats = replace(
             fighter.stats,
-            hp=fighter.stats.hp * (1 + extra),
+            hp=game_ceil(fighter.stats.hp * (1 + extra)),
             attack=fighter.stats.attack * (1 + extra),
         )
         if full:

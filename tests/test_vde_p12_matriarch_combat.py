@@ -17,6 +17,7 @@ from asterion.domain.road import (
     create_creature_party_combat,
     road_enemy_stats,
 )
+from asterion.domain.rounding import game_ceil
 from asterion.domain.vde_matriarch import (
     CONNECTION_KEYS,
     PHASE_II_ID,
@@ -91,7 +92,7 @@ def test_phase_two_activates_three_optional_persistent_connections():
     )
     for key in CONNECTION_KEYS:
         connection = state.fighters[key]
-        assert connection.hp == reference.hp * D("0.30")
+        assert connection.hp == game_ceil(reference.hp * D("0.30"))
         assert connection.stats.defense == reference.defense * D("0.90")
         assert connection.stats.attack == 0
         assert connection.takes_turn is False
