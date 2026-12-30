@@ -55,7 +55,8 @@ _opening: ContextVar[str | None] = ContextVar("opening_shortcut", default=None)
 # Somente telas de consulta: reabrir qualquer uma delas não muda nada no jogo.
 _VIEW_CALLBACK = re.compile(
     r"^(?:[a-z_]+:(?:root|hub)(?::[a-z0-9]+)*"
-    r"|flg:f:[a-z0-9_]+|flg:now|menu:back|character:professions|community:open|pvp:ref|pvp:vig|pvp:rank|gb:ref)$"
+    r"|flg:f:[a-z0-9_]+|flg:now|menu:back|character:professions|community:open|pvp:ref|pvp:vig|pvp:rank|gb:ref"
+    r"|kb:a|kb:ac:[0-9]+(?::[0-9]+)?|kb:ae:[a-z0-9]+|kb:cm:[0-9]+)$"
 )
 _REMEMBERED = 5000
 
@@ -133,9 +134,11 @@ class LastViewMiddleware(BaseMiddleware):
             chat_id = event.message.chat.id
             self._views.pop((chat_id, event.message.message_id), None)
             self.forget_latest(chat_id)
-            if _VIEW_CALLBACK.match(event.data or ""):
-                self.remember(chat_id, event.message.message_id, event.data)
-                self._latest[chat_id] = event.data
+            # Depois de concluir um Feito, Atualizar reabre o detalhe dele.
+            opened = (event.data or "").replace("kb:cl:", "kb:ae:", 1)
+            if _VIEW_CALLBACK.match(opened):
+                self.remember(chat_id, event.message.message_id, opened)
+                self._latest[chat_id] = opened
                 while len(self._latest) > _REMEMBERED:
                     self._latest.popitem(last=False)
         return await handler(event, data)

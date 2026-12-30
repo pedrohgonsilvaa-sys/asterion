@@ -28,7 +28,6 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import aliased
 
-from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.combat_names import guild_tags_of
 from asterion.application.competitive_cycle import advisory_key, current_cycle_started_at
 from asterion.application.conquest_shop import earn_arena_season
@@ -921,14 +920,11 @@ class ChronicleService:
             )
         ).all()
         for character_id in characters:
-            inserted = await session.scalar(
+            await session.execute(
                 insert(Achievement)
                 .values(id=uuid4(), character_id=character_id, achievement_id=ANSWER_FEAT)
                 .on_conflict_do_nothing()
-                .returning(Achievement.id)
             )
-            if inserted is not None:
-                await grant_achievement_rewards(session, character_id, ANSWER_FEAT)
 
     async def _round_votes(self, session, cycle, round_: str, electorate) -> list[Outcome]:
         if not electorate:

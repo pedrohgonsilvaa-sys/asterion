@@ -1,7 +1,7 @@
 """Entrega de XP e materiais dos Feitos e contagem das Masmorras concluídas (Fase C1).
 
-Só quem conclui o Feito depois desta mudança recebe XP e materiais: os pontos que gravam
-um Feito novo chamam ``grant_achievement_rewards`` logo depois de inserir a linha. A
+Conquistar o Feito só grava a linha; XP, materiais e cosmético saem quando o jogador o
+conclui (``claim_achievement``). A
 entrega é idempotente por ``RewardEvent`` (uma por personagem e Feito).
 """
 
@@ -14,18 +14,21 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from asterion.application.cosmetic_catalog import COSMETIC_BY_ACHIEVEMENT
+from asterion.application.cosmetic_catalog import COSMETICS
 from asterion.application.item_escrow import return_to_owner
 from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS, reward_materials
 from asterion.infrastructure.db.models import (
+    Achievement,
     Character,
     CharacterCosmetic,
     DungeonRun,
     DungeonRunMember,
+    OutboxMessage,
     RewardComponent,
     RewardEvent,
 )
 
+NOTICE_TOPIC = "achievement.community_notice"
 # Feitos de repetição (Fase C1 §10.5): concluir as duas Masmorras da Região 10 vezes cada.
 REPEATED_CLEARS_REQUIRED = 10
 
@@ -37,34 +40,63 @@ def _source_id(character_id: UUID, achievement_id: str) -> str:
     return f"achievement:{character_id}:{sha256(achievement_id.encode()).hexdigest()[:40]}"
 
 
-async def grant_altos_cosmetic(
+async def _grant_cosmetic(
     session: AsyncSession, character_id: UUID, achievement_id: str
 ) -> None:
-    """Concede o cosmético ligado a um Feito dos Altos ou dos Confins (idempotente)."""
-    cosmetic = COSMETIC_BY_ACHIEVEMENT.get(achievement_id)
-    if cosmetic is None or not achievement_id.startswith(
-        ("achievement.altos.", "achievement.confins.")
-    ):
-        return
-    await session.execute(
-        pg_insert(CharacterCosmetic)
-        .values(
-            character_id=character_id,
-            cosmetic_id=cosmetic.cosmetic_id,
-            cosmetic_type=cosmetic.cosmetic_type,
-            source_achievement_id=achievement_id,
+    """Concede os cosméticos ligados ao Feito (idempotente)."""
+    for cosmetic in COSMETICS:
+        if cosmetic.achievement_id != achievement_id:
+            continue
+        await session.execute(
+            pg_insert(CharacterCosmetic)
+            .values(
+                character_id=character_id,
+                cosmetic_id=cosmetic.cosmetic_id,
+                cosmetic_type=cosmetic.cosmetic_type,
+                source_achievement_id=achievement_id,
+            )
+            .on_conflict_do_nothing(
+                index_elements=[CharacterCosmetic.character_id, CharacterCosmetic.cosmetic_id]
+            )
         )
-        .on_conflict_do_nothing(
-            index_elements=[CharacterCosmetic.character_id, CharacterCosmetic.cosmetic_id]
+
+
+async def claim_achievement(
+    session: AsyncSession, character_id: UUID, achievement_id: str
+) -> bool:
+    """Conclui um Feito conquistado; ``False`` se não há o que concluir."""
+    row = await session.scalar(
+        select(Achievement)
+        .where(
+            Achievement.character_id == character_id,
+            Achievement.achievement_id == achievement_id,
+        )
+        .with_for_update()
+    )
+    if row is None or row.claimed_at is not None:
+        return False
+    row.claimed_at = func.now()
+    await grant_achievement_rewards(session, character_id, achievement_id)
+    # Aviso no grupo só dos Feitos que dão Título, Aparência ou Moldura (menos ruído).
+    # Mesma transação da conclusão (Outbox), uma vez por Feito.
+    if not any(item.achievement_id == achievement_id for item in COSMETICS):
+        return True
+    session.add(
+        OutboxMessage(
+            topic=NOTICE_TOPIC,
+            dedup_key=f"achievement:{row.id}",
+            aggregate_key=f"achievement:{character_id}",
+            payload={"character_id": str(character_id), "achievement_id": achievement_id},
         )
     )
+    return True
 
 
 async def grant_achievement_rewards(
     session: AsyncSession, character_id: UUID, achievement_id: str
 ) -> bool:
-    """Entrega XP e materiais de um Feito recém-concluído; ``False`` se não há o que dar."""
-    await grant_altos_cosmetic(session, character_id, achievement_id)
+    """Entrega cosmético, XP e materiais; ``False`` se não há XP a dar."""
+    await _grant_cosmetic(session, character_id, achievement_id)
     reward = ACHIEVEMENT_REWARDS.get(achievement_id)
     if reward is None:
         return False

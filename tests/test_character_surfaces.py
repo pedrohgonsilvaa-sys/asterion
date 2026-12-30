@@ -13,7 +13,6 @@ from asterion.application.equipment_configuration import (
     resolve_character_combat_stats,
 )
 from asterion.application.knowledge_catalog import CODEX_BY_ID
-from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from asterion.domain.equipment import EquipmentSlot, assign_equipment_instance_id
 from asterion.domain.equipment_modifications import (
     enchantment_potency_for,
@@ -32,7 +31,7 @@ from asterion.infrastructure.db.models import (
 )
 from tests.test_road_integration import _seed_road
 
-FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
+FEAT_XP = 0  # O Feito só paga XP quando o jogador o conclui.
 
 
 @pytest.mark.asyncio

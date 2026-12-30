@@ -988,7 +988,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🏆 Feitos e Títulos",
              "Feitos registram marcos da jornada, em categorias como Exploração, Combate, "
              "Guilda, Arena e Eventos, entre outras. Cada Feito diz como foi desbloqueado. "
-             "Alguns concedem um Título, que você escolhe exibir."),
+             "Alguns concedem um Título, que você escolhe exibir. Feito conquistado fica em "
+             "Concluir Feitos, e a recompensa só chega quando você o conclui."),
             ("🎭 Cosméticos",
              "Aparência, Título e Moldura são só visuais. Raridade e descrição só aparecem "
              "quando a fonte define uma."),

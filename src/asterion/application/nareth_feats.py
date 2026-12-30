@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from asterion.application.achievement_rewards import grant_achievement_rewards, repeated_clears_done
+from asterion.application.achievement_rewards import repeated_clears_done
 from asterion.application.cosmetic_catalog import COSMETIC_BY_ACHIEVEMENT
 from asterion.domain.nareth_dungeons import NARETH_GALLERIES_FAMILY_ID, NARETH_OBSERVATORY_FAMILY_ID
 from asterion.infrastructure.db.models import (
@@ -218,9 +218,13 @@ async def reconcile_nareth_feats(
         )
         existing.add(achievement_id)
         newly_earned_ids.append(achievement_id)
-        await grant_achievement_rewards(session, character_id, achievement_id)
     newly_earned = tuple(newly_earned_ids)
-    for achievement_id in existing:
+    claimed = await session.scalars(
+        select(Achievement.achievement_id).where(
+            Achievement.character_id == character_id, Achievement.claimed_at.is_not(None)
+        )
+    )
+    for achievement_id in claimed.all():
         cosmetic = COSMETIC_BY_ACHIEVEMENT.get(achievement_id)
         if cosmetic is None:
             continue

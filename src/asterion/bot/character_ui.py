@@ -47,7 +47,7 @@ CHARACTER_BUTTONS = (
     ("🎨 Cosméticos", "character:cosmetics"),
     ("📖 História", "character:profile"),
     ("🏆 Feitos", "kb:a"),
-    ("⚒️ Ofícios", "character:professions"),
+    ("⚒️ Ofícios", "character:crafts"),
 )
 # Só com a história ligada (decisão do autor 2026-12-26: o Diário saiu do Oren).
 DIARY_BUTTON = ("📖 Diário", "story:diary")
