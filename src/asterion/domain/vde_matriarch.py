@@ -131,7 +131,7 @@ def configure_matriarch_combat(combat: Combat, *, shared: bool) -> Combat:
     )
     for key, label in zip(CONNECTION_KEYS, labels, strict=True):
         stats = CombatStats(
-            common_stats.hp * D("0.30"),
+            game_ceil(common_stats.hp * D("0.30")),
             D(0),
             common_stats.defense * D("0.90"),
             D(0),
