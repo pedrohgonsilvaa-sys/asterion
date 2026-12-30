@@ -93,7 +93,7 @@ def render_belt(view: BeltView, page: int = 0) -> Screen:
     )
     return Screen(
         blocks(
-            f"{BELT_EMOJI} <b>Cinto</b>",
+            f"{BELT_EMOJI} <b>Cinto de Frascos</b>",
             f"<i>{escape(BELT_TEXT if view.configured else f'{BELT_TEXT} {AUTOMATIC_TEXT}')}</i>",
             field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None,
             "\n".join(

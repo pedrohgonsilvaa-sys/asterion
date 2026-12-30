@@ -397,7 +397,7 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
         ["🛡️ Equipamentos", "🧪 Consumíveis"],
         ["🧱 Materiais", "🔷 Runas"],
         ["✨ Encantamentos", "📖 Receitas"],
-        ["👝 Cinto"],
+        ["👝 Cinto de Frascos"],
         ["📦 Entregas", "🗄️ Armazém"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
