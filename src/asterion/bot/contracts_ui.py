@@ -203,9 +203,8 @@ def mission_text(definition: ContractDefinition) -> str:
     )
 
 
-def _search_goal(definition: ContractDefinition) -> str:
-    region = definition.region
-    return f"Desbravar {_REGION_PREPOSITIONS[region]} {REGION_NAMES[region]}"
+# Busca e Narrativo têm o mesmo objetivo na tela (decisão do Pedro em 30/12/2026).
+SEARCH_GOAL = "Encontrar o Alvo"
 
 
 def _goals(definition: ContractDefinition) -> tuple[str, ...]:
@@ -215,10 +214,8 @@ def _goals(definition: ContractDefinition) -> tuple[str, ...]:
             f"{cfg.PAIR_TARGET_EACH} {creature_plural(creature_for(key).name)}"
             for key in definition.creatures
         )
-    if definition.contract_type == cfg.SEARCH:
-        return (_search_goal(definition),)
-    if definition.contract_type == cfg.STORY:
-        return ("Encontrar o Alvo",)
+    if definition.contract_type in (cfg.SEARCH, cfg.STORY):
+        return (SEARCH_GOAL,)
     return (f"{definition.target} {definition.target_name}",)
 
 
@@ -231,7 +228,7 @@ def progress_lines(view: ContractView) -> str:
     """Progresso do contrato (Meus Contratos e Diário). A Caça mista tem uma linha por espécie."""
     definition = view.definition
     name = (
-        _search_goal(definition)
+        SEARCH_GOAL
         if definition.contract_type == cfg.SEARCH
         else definition.creature_name
     )
@@ -268,8 +265,8 @@ def _contract_screen(view: ContractView, *actions: InlineKeyboardButton) -> Scre
         f"📜 <b>{escape(definition.name)}</b>",
         f"<i>{escape(definition.description)}</i>",
         f"<i>{mission_text(definition)}</i>",
+        f"<i>Limite de {cap} por dia.</i>" if cap else None,
         _rewards(view),
-        field("⚠️", "Limite", f"{cap} por dia") if cap else None,
     )
     return _screen(text, [*column(*actions), *back_home("ctr:b")], definition.region)
 
