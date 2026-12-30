@@ -20,11 +20,13 @@ from asterion.bot.world_handlers import world_router
 from asterion.domain.leveling import boss_milestone_xp
 from asterion.domain.story import StoryError
 from asterion.domain.story_lair import ARCONTE_LAIR_ID
+from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Achievement,
     Brazier,
     Character,
     CodexEntry,
+    CombatRecord,
     EquipmentItem,
     MaterialStack,
     RewardComponent,
@@ -62,6 +64,15 @@ FIGHTING = {
     "As Linhas": "📏 Parar na Linha",
     "A Verdade": "📣 Falar na Praça",
 }
+
+
+async def _heal_fighter(sessions, view):
+    async with sessions.begin() as session:
+        record = await session.get(CombatRecord, view.encounter_id)
+        state = decode(record.snapshot, record.id, view.combat.ruleset, view.combat.version)
+        player = state.fighters["player"]
+        player.hp = player.stats.hp
+        record.snapshot = encode(state)
 
 
 @pytest.fixture(autouse=True)
@@ -139,6 +150,8 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
                     character.hp = character.max_hp
                 shown.append(render_road(await road.resume(ACTOR)))
             elif (view := await dungeons.resume(ACTOR)) is not None and view.kind == "combat":
+                # Como na estrada: a Vida não se acumula entre salas, ou o sorteio derrota.
+                await _heal_fighter(sessions, view)
                 won = await _win_current_encounter(dungeons, sessions, ACTOR, view)
                 shown.append(render_dungeons(won))
 
