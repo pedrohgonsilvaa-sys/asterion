@@ -143,7 +143,9 @@ async def test_side_missions_pay_potion_or_rare(database, mission):
         )
         items = (
             await session.scalars(
-                select(EquipmentItem).where(EquipmentItem.source_key == f"side:{mission}")
+                select(EquipmentItem).where(
+                    EquipmentItem.source_key == f"side:{mission}:{character_id}"
+                )
             )
         ).all()
     if mission.endswith("3"):
