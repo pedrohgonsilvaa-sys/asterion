@@ -1,7 +1,7 @@
 """Classificação: Abates do Desbravar, Guildas e os botões de cada jogador."""
 
 import importlib.util
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -13,13 +13,17 @@ from asterion.application.pvp import RankingView
 from asterion.application.ranking import GuildBoardView, LevelBoardView, RankingService
 from asterion.bot.ranking_ui import (
     render_elo_board,
+    render_flagelo_board,
     render_guild_board,
     render_kills_board,
     render_level_board,
 )
 from asterion.bot.social_ui import _ORIGINS
+from asterion.domain import flagelos as fl
+from asterion.domain.flagelo_lore import FLAGELO_EMOJI
 from asterion.infrastructure.db.models import (
     Character,
+    FlageloEvent,
     Guild,
     GuildApplication,
     GuildBattleProfile,
@@ -115,7 +119,7 @@ async def test_guild_board_order_and_buttons(database):
     screen = render_guild_board(view)
     assert "🎖️ <b>Nível 1</b> · <code>0 Honra</code>" in screen.text
     assert "Vitória" not in screen.text and "Coroa" not in screen.text
-    assert "#1 🏰 <b>[RSN] Rosas</b>\n" in screen.text
+    assert "#1🥇 🏰 <b>[RSN] Rosas</b>\n" in screen.text
     assert screen.keyboard.inline_keyboard[0][1].text == "📨"
     rows = _callbacks(screen)
     assert all(len(data) <= 64 for row in rows for data in row)
@@ -175,3 +179,75 @@ async def test_migration_counts_the_fights_already_won(database):
     async with database[1]() as session:
         assert (await session.get(Character, ids[ANA])).road_kills == 4
         assert (await session.get(Character, ids[BEA])).road_kills == 0
+
+
+@pytest.mark.asyncio
+async def test_flagelo_board_lists_the_last_defeated_participants(database):
+    ids = await _seed(database)
+    service = RankingService(database[1], SERVER)
+    assert "ainda chegou" in render_flagelo_board(await service.flagelo_board(ANA)).text
+    region = fl.REGIONS[0]
+    async with database[1].begin() as session:
+        session.add(
+            FlageloEvent(
+                server_id=SERVER,
+                region_id=region.region_id,
+                flagelo_id=region.flagelo.flagelo_id,
+                cycle=1,
+                status="defeated",
+                spawned_at=NOW,
+                defeated_at=NOW,
+                base_hp=1,
+                base_atq=1,
+                base_def=1,
+                base_agi=1,
+                max_hp=1,
+                attack=1,
+                hp_current=0,
+                hp_scaling_bonus=0,
+                atq_scaling_bonus=0,
+                rankings={
+                    "offensive": [
+                        {"position": 1, "character_id": str(ids[BEA]), "name": "Bea", "value": 90}
+                    ]
+                },
+            )
+        )
+    screen = render_flagelo_board(await service.flagelo_board(ANA))
+    assert region.flagelo.name in screen.text and "<b>Bea</b> · <code>90</code>" in screen.text
+    assert _callbacks(screen)[0][0] == f"so:p:{ids[BEA].hex}:f2"
+    assert _ORIGINS["f2"] == "rk:f"
+    assert screen.keyboard.inline_keyboard[0][0].text.startswith("#1🥇 ")
+    other = fl.REGIONS[1]
+    async with database[1].begin() as session:
+        session.add(
+            FlageloEvent(
+                server_id=SERVER,
+                region_id=other.region_id,
+                flagelo_id=other.flagelo.flagelo_id,
+                cycle=1,
+                status="defeated",
+                spawned_at=NOW,
+                defeated_at=NOW + timedelta(hours=1),
+                base_hp=1,
+                base_atq=1,
+                base_def=1,
+                base_agi=1,
+                max_hp=1,
+                attack=1,
+                hp_current=0,
+                hp_scaling_bonus=0,
+                atq_scaling_bonus=0,
+                rankings={
+                    "offensive": [
+                        {"position": 1, "character_id": str(ids[CAI]), "name": "Cai", "value": 7}
+                    ]
+                },
+            )
+        )
+    first = render_flagelo_board(await service.flagelo_board(ANA))
+    assert "<code>1/2</code>" in first.text and other.flagelo.name in first.text
+    assert ["rk:f:1"] in _callbacks(first)
+    assert f"{FLAGELO_EMOJI[other.flagelo.flagelo_id]} <b>{other.flagelo.name}" in first.text
+    second = render_flagelo_board(await service.flagelo_board(ANA, page=1))
+    assert "<code>2/2</code>" in second.text and region.flagelo.name in second.text

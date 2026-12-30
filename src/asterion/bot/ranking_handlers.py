@@ -12,7 +12,7 @@ from asterion.bot.ranking_ui import (
     render_class_picker,
     render_dungeon_board,
     render_elo_board,
-    render_empty_category,
+    render_flagelo_board,
     render_guild_board,
     render_kills_board,
     render_level_board,
@@ -69,7 +69,9 @@ def ranking_router(
             view = await service.dungeon_board(actor, page=page)
             await show(query, render_dungeon_board(view))
         elif kind == "f":
-            await show(query, render_empty_category(kind))
+            page = _page(parts[1] if len(parts) > 1 else None)
+            view = await service.flagelo_board(actor, page=page)
+            await show(query, render_flagelo_board(view))
         elif kind == "e":
             try:
                 view = await pvp.ranking(actor, page=_page(parts[1] if len(parts) > 1 else None))

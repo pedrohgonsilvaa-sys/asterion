@@ -789,6 +789,34 @@ class FlageloService:
                 event is not None and event.region_id == region.region_id,
             )
 
+    async def ranking_history(self, page: int):
+        """Um Flagelo derrotado por página, o mais recente primeiro.
+
+        Devolve (linhas, nome do Flagelo, página, total de páginas, id do Flagelo).
+        """
+        where = (
+            FlageloEvent.server_id == self.server_id,
+            FlageloEvent.status.in_(("defeated", "settled")),
+            FlageloEvent.rankings != {},
+        )
+        async with self.sessions() as session:
+            count = select(func.count()).select_from(FlageloEvent).where(*where)
+            total = await session.scalar(count)
+            pages = max(1, total)
+            page = min(max(0, page), pages - 1)
+            event = await session.scalar(
+                select(FlageloEvent)
+                .where(*where)
+                .order_by(FlageloEvent.defeated_at.desc(), FlageloEvent.id)
+                .offset(page)
+                .limit(1)
+            )
+            if event is None:
+                return (), None, 0, 1, None
+            lines = await self._ranking_lines(session, event)
+            name = fl.region(event.region_id).flagelo.name
+            return lines, name, page, pages, event.flagelo_id
+
     async def _last_rankings(self, session, character_id: UUID | None = None):
         event = await session.scalar(
             select(FlageloEvent)

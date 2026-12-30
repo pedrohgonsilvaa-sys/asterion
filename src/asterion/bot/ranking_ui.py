@@ -1,15 +1,20 @@
 """Classificação (auditoria visual, Fase C3 §24, seção O e 2ª revisão §7).
 
 Listas com dados: Nível, Classe, Raça, Elo (Classificação da Vigília), Abates (Desbravar)
-e Guildas (Ranking de Batalhas). Flagelos e Masmorras ainda mostram só o molde vazio.
+e Guildas (Ranking de Batalhas). Flagelos mostra o último derrotado.
 """
 
 from __future__ import annotations
 
 from html import escape
+from types import SimpleNamespace
 
 from asterion.application.pvp import RankingView
-from asterion.application.ranking import GuildBoardView, LevelBoardView
+from asterion.application.ranking import (
+    FlageloBoardView,
+    GuildBoardView,
+    LevelBoardView,
+)
 from asterion.bot.creation_ui import RACE_CONTENT, Screen
 from asterion.bot.guilds_ui import pack
 from asterion.bot.ui_format import (
@@ -40,11 +45,17 @@ ROOT_TEXT = (
 )
 # Molde 24: Legado em algarismos romanos (Legado I a V).
 _ROMAN = ("", "I", "II", "III", "IV", "V")
+_MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
 # Molde 25: listas sem dados ainda; cada uma mostra o texto do molde, em itálico.
 EMPTY_CATEGORIES = {
     "m": ("🗝️", "Masmorras"),
     "f": ("🐉", "Flagelos"),
 }
+FLAGELOS_TITLE = "🐉 Classificação de Flagelos"
+FLAGELOS_TEXT = (
+    "Os que ficaram de pé diante do último Flagelo derrotado. Cada nome aqui ajudou a "
+    "derrubá-lo, no golpe, na guarda ou no socorro."
+)
 EMPTY_CATEGORY_TEXT = (
     "Nenhum aventureiro ainda chegou até aqui. O ranking permanece vazio, aguardando os "
     "primeiros feitos que darão nome aos seus lugares."
@@ -220,19 +231,24 @@ def _page_line(page: int, pages: int) -> str | None:
     return field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None
 
 
-def _name_line(position: int, emoji: str, name: str, tag: str | None) -> str:
+def _name_line(
+    position: int, emoji: str, name: str, tag: str | None, own: bool = False
+) -> str:
     shown = f"[{tag}] {name}" if tag else name
-    return f"#{position} {emoji} <b>{escape(shown)}</b>"
+    medal = _MEDALS.get(position, "")
+    return f"{'👉 ' if own else ''}#{position}{medal} {emoji} <b>{escape(shown)}</b>"
 
 
-def _character_lines(row, *, progress: str | None = None) -> list[str]:
-    """#N, Classe e nome; abaixo o Nível e, se houver, o Legado."""
+def _character_lines(row, *, xp: int | None = None, own: bool | None = None) -> list[str]:
+    """#N, Classe e nome; abaixo o Legado, se houver, e o Nível."""
     emoji = CLASS_EMOJI.get(row.character_class, "👤")
-    lines = [_name_line(row.position, emoji, row.name, row.guild_tag)]
-    if row.level:
-        lines.append(f"✨ {mono(progress or f'Nv. {row.level}')}")
+    own = getattr(row, "is_self", False) if own is None else own
+    lines = [_name_line(row.position, emoji, row.name, row.guild_tag, own)]
     if row.legacy_level:
         lines.append(f"🏛️ Legado {_roman(row.legacy_level)}")
+    if row.level:
+        total = f" ({number(xp)} XP)" if xp is not None else ""
+        lines.append(f"✨ {mono(f'Nv. {row.level}')}{total}")
     return lines
 
 
@@ -257,19 +273,14 @@ def render_level_board(
         origin = "l"
     listing = []
     for row in view.rows:
-        progress = f"Nv. {row.level} · {number(row.total_xp)} XP"
-        listing.append("\n".join(_character_lines(row, progress=progress)))
+        listing.append("\n".join(_character_lines(row, xp=row.total_xp)))
     page_info = _page_line(view.page, view.pages)
-    position_info = (
-        field("📍", "Sua Posição", f"#{view.own_position}") if view.own_position else None
-    )
     nav = page_nav(view.page, view.pages, lambda page: f"{callback}:{page}")
     return _screen(
         blocks(
             f"<b>{escape(heading)}</b>",
             narrative(text),
             page_info,
-            position_info,
             "\n\n".join(listing) if listing else narrative(EMPTY),
         ),
         [*player_buttons(view.rows, origin), nav, *back_home(parent)],
@@ -294,7 +305,6 @@ def render_kills_board(view: LevelBoardView) -> Screen:
             f"<b>{escape(KILLS_TITLE)}</b>",
             narrative(KILLS_TEXT),
             _page_line(view.page, view.pages),
-            field("📍", "Sua Posição", f"#{view.own_position}") if view.own_position else None,
             "\n\n".join(listing) if listing else narrative(EMPTY_KILLS),
         ),
         [
@@ -329,7 +339,6 @@ def render_dungeon_board(view: LevelBoardView) -> Screen:
             f"<b>{escape(DUNGEONS_TITLE)}</b>",
             narrative(DUNGEONS_TEXT),
             _page_line(view.page, view.pages),
-            field("📍", "Sua Posição", f"#{view.own_position}") if view.own_position else None,
             "\n\n".join(listing),
         ),
         [
@@ -345,12 +354,13 @@ def render_guild_board(view: GuildBoardView) -> Screen:
     listing, buttons = [], []
     for row in view.rows:
         listing.append(
-            f"{_name_line(row.position, row.symbol, row.name, row.tag)}\n"
+            f"{_name_line(row.position, row.symbol, row.name, row.tag, row.is_own)}\n"
             f"🎖️ <b>Nível {level_for(row.honor)}</b> · {mono(f'{number(row.honor)} Honra')}\n"
             f"👥 {mono(_plural(row.member_count, 'Membro', 'Membros'))}"
         )
         key = pack(row.guild_id)
-        line = [button(f"#{row.position} {row.symbol}", f"guild:page:{key}:r")]
+        label = f"#{row.position}{_MEDALS.get(row.position, '')} {row.symbol}"
+        line = [button(label, f"guild:page:{key}:r")]
         if row.is_own:
             line.append(button("🚪", f"guild:leave:{key}"))
         elif row.pending_application is not None:
@@ -364,12 +374,52 @@ def render_guild_board(view: GuildBoardView) -> Screen:
             f"<b>{escape(GUILDS_TITLE)}</b>",
             narrative(GUILDS_TEXT),
             _page_line(view.page, view.pages),
-            field("📍", "Sua Guilda", f"#{view.own_position}") if view.own_position else None,
             "\n\n".join(listing) if listing else narrative(EMPTY_GUILDS),
         ),
         [
             *buttons,
             page_nav(view.page, view.pages, lambda page: f"rk:g:{page}"),
+            *back_home("rk:root"),
+        ],
+    )
+
+
+def _flagelo_players(view: FlageloBoardView) -> list[SimpleNamespace]:
+    """Um botão por jogador, com a melhor posição dele entre as categorias."""
+    best = {}
+    for line in sorted(view.rankings, key=lambda line: line.position):
+        if line.character_id:
+            best.setdefault(line.character_id, line)
+    return [
+        SimpleNamespace(
+            position=line.position,
+            character_class=line.character_class,
+            character_id=line.character_id,
+            is_self=line.character_id == view.viewer_id,
+            is_friend=line.character_id in view.friends,
+        )
+        for line in best.values()
+    ]
+
+
+def render_flagelo_board(view: FlageloBoardView) -> Screen:
+    """Um Flagelo derrotado por página, com as três categorias."""
+    from asterion.bot.flagelo_ui import _ranking_blocks
+    from asterion.bot.pvp_ui import player_buttons
+
+    if not view.rankings:
+        return render_empty_category("f")
+    return _screen(
+        blocks(
+            f"<b>{escape(FLAGELOS_TITLE)}</b>",
+            narrative(FLAGELOS_TEXT),
+            _page_line(view.page, view.pages),
+            f"{view.flagelo_emoji} <b>{escape(view.flagelo_name)}</b>",
+            *_ranking_blocks(view.rankings, view.viewer_id),
+        ),
+        [
+            *player_buttons(_flagelo_players(view), "f2"),
+            page_nav(view.page, view.pages, lambda page: f"rk:f:{page}"),
             *back_home("rk:root"),
         ],
     )
@@ -382,27 +432,19 @@ def render_elo_board(view: RankingView) -> Screen:
     listing = [
         "\n".join(
             (
-                *_character_lines(row),
+                *_character_lines(row, own=bool(view.own) and row.position == view.own.position),
                 f"{elo_emoji(row.elo) or '🔥'} {mono(row.elo)}",
                 f"⭐ {mono(f'{number(row.renome)} Renome')}",
             )
         )
         for row in view.highlights
     ]
-    info = "\n".join(
-        line
-        for line in (
-            _page_line(view.page, view.pages),
-            field("📍", "Sua Posição", f"#{view.own.position}") if view.own else None,
-        )
-        if line
-    )
     nav = page_nav(view.page, view.pages, lambda page: f"rk:e:{page}")
     return _screen(
         blocks(
             f"<b>{escape(ELO_TITLE)}</b>",
             narrative(ELO_TEXT),
-            info,
+            _page_line(view.page, view.pages),
             "\n\n".join(listing) if listing else narrative(EMPTY_ELO),
         ),
         [*player_buttons(view.highlights, "e"), nav, *back_home("rk:root")],
