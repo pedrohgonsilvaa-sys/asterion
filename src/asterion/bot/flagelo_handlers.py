@@ -38,7 +38,7 @@ from asterion.bot.flagelo_ui import (
     CAPTION_LIMIT,
     error_text,
     flagelo_image_key,
-    notice_keyboard,
+    profile_keyboard,
     recharge_notice,
     render_ally_targets,
     render_combat,
@@ -472,7 +472,7 @@ def register_flagelo_notices(
         media = await community_media(images().get(flagelo_image_key(flagelo_id)), event_id)
         keyboard = None
         if any(line.character_id for line in view.rankings):
-            keyboard = notice_keyboard(view, (await bot.me()).username)
+            keyboard = profile_keyboard(view.rankings, (await bot.me()).username)
         await send_community_notice(bot, text, media, chat_id, topic_id, keyboard)
 
     OUTBOX_HANDLERS[NOTICE_TOPIC] = deliver

@@ -677,7 +677,7 @@ def _ranked_players(rankings: Sequence[RankingLine]) -> list[RankingLine]:
     return list({line.character_id: line for line in rankings if line.character_id}.values())
 
 
-def _player_row(line: RankingLine, *, friend: bool = False, url: str | None = None):
+def _player_row(line, origin: str, *, friend: bool = False, url: str | None = None):
     """Como na Classificação: perfil, 👥 convida para o Grupo e 🤝/💔 amizade.
 
     No grupo da comunidade o perfil é um link que abre o privado do bot.
@@ -687,19 +687,28 @@ def _player_row(line: RankingLine, *, friend: bool = False, url: str | None = No
     profile = (
         InlineKeyboardButton(text=label, url=url)
         if url
-        else _button(label, f"so:p:{key}:v")
+        else _button(label, f"so:p:{key}:{origin}")
     )
     friendship = _button("💔", f"so:ux:{key}") if friend else _button("🤝", f"so:sr:{key}")
     return [profile, _button("👥", f"so:grp:{key}"), friendship]
 
 
-def notice_keyboard(view: NoticeView, bot_username: str) -> InlineKeyboardMarkup | None:
+def ranking_rows(view, origin: str) -> list[list[InlineKeyboardButton]]:
+    """Botões dos outros jogadores do ranking, dentro do jogo."""
+    return [
+        _player_row(line, origin, friend=line.character_id in view.friends)
+        for line in _ranked_players(view.rankings)
+        if line.character_id != view.viewer_id
+    ]
+
+
+def profile_keyboard(players, bot_username: str) -> InlineKeyboardMarkup | None:
+    """Botões de um aviso do grupo: um jogador por linha, sem repetir."""
     rows = [
         _player_row(
-            line,
-            url=f"https://t.me/{bot_username}?start=perfil_{line.character_id.hex}",
+            line, "", url=f"https://t.me/{bot_username}?start=perfil_{line.character_id.hex}"
         )
-        for line in _ranked_players(view.rankings)
+        for line in _ranked_players(players)
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
 
@@ -754,12 +763,7 @@ def render_outcome(view: OutcomeView) -> Screen:
         blocks.extend(_ranking_blocks(view.rankings))
         if view.reward:
             blocks.append(rewards_block(_reward_lines(view.reward)))
-        players = [
-            _player_row(line, friend=line.character_id in view.friends)
-            for line in _ranked_players(view.rankings)
-            if line.character_id != view.viewer_id
-        ]
-        rows = [*players, *back_home("flg:hub")]
+        rows = [*ranking_rows(view, "v"), *back_home("flg:hub")]
     else:
         # Continua vigiada: se o Flagelo cair durante a espera, vira Flagelo Derrotado.
         timer = f"flagelo:{view.event_id.hex}"

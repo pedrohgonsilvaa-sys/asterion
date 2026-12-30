@@ -275,6 +275,7 @@ _ORIGINS = {
     "s": "so:search",
     "j": "oath:hub",
     "v": "flg:fight",  # ranking do Flagelo Derrotado
+    "w": "veu:hub",  # ranking da Ruptura Contida
     "k": "pvp:rank",
     "h": "pvp:hall",
     # Classificação: Nível, Elo, Abates e cada Classe e Raça.

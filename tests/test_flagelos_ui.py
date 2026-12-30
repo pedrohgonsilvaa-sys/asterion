@@ -27,7 +27,7 @@ from asterion.bot.flagelo_ui import (
     CAPTION_LIMIT,
     error_text,
     history_lines,
-    notice_keyboard,
+    profile_keyboard,
     render_ally_targets,
     render_combat,
     render_flagelo,
@@ -428,7 +428,7 @@ def test_ranking_has_profile_buttons_like_the_classification():
         RankingLine("offensive", 2, "Bia", 5, character_id=other),
         RankingLine("support", 1, "Bia", 3, character_id=other),
     )
-    notice = notice_keyboard(NoticeView("tdo", 2, ranks), "bot").inline_keyboard
+    notice = profile_keyboard(ranks, "bot").inline_keyboard
     assert len(notice) == 2
     assert notice[1][0].url == f"https://t.me/bot?start=perfil_{other.hex}"
     won = render_outcome(OutcomeView("victory", uuid4(), "tdo", 0, 1, ranks, None, me))
