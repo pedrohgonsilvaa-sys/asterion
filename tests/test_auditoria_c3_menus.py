@@ -180,7 +180,7 @@ def test_level_board_shows_legacy_only_when_present():
         None,
     )
     text = render_level_board(view).text
-    assert "<b>Malethra</b>\n✨ <code>Nv. 60 · 32.600 XP</code>\n🏛️ Legado I" in text
+    assert "<b>Malethra</b>\n🏛️ Legado I\n✨ <code>Nv. 60</code> (32.600 XP)" in text
     plain = LevelBoardView((LevelBoardRow(2, "Dasto", "vigia", 12, 2371, None),), 0, 1, None)
     assert "Legado" not in render_level_board(plain).text
 
@@ -200,14 +200,14 @@ def test_level_board_uses_one_block_per_adventurer():
         "<b>📈 Classificação de Nível</b>\n\n<i>Os aventureiros que mais longe chegaram na "
         "estrada. Cada nível aqui custou noites mal dormidas, feridas mal fechadas e muita "
         "cinza no caminho. Os nomes do topo são os que o Refúgio mais ouve contar.</i>\n\n"
-        "📄 <b>Página</b> · <code>1/10</code>\n\n📍 <b>Sua Posição</b> · <code>#42</code>\n\n"
-        "#1 🛡️ <b>[RSN] Cael</b>\n✨ <code>Nv. 34 · 412.880 XP</code>\n\n"
-        "#2 🗡️ <b>Lyra</b>\n✨ <code>Nv. 33 · 398.120 XP</code>"
+        "📄 <b>Página</b> · <code>1/10</code>\n\n"
+        "#1🥇 🛡️ <b>[RSN] Cael</b>\n✨ <code>Nv. 34</code> (412.880 XP)\n\n"
+        "#2🥈 🗡️ <b>Lyra</b>\n✨ <code>Nv. 33</code> (398.120 XP)"
     )
     assert _labels(screen) == [["▶️ Próxima"], *HOME]
     single = render_level_board(LevelBoardView((), 0, 1, None), character_class="vigia")
     assert single.text.startswith("<b>🏹 Classificação dos Vigias</b>")
-    assert "Página" not in single.text and "Sua Posição" not in single.text
+    assert "Página" not in single.text and "Ranking Pessoal" not in single.text
 
 
 def test_total_xp_adds_every_passed_level():
