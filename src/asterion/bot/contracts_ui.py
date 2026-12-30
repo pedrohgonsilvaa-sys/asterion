@@ -237,7 +237,7 @@ def progress_lines(view: ContractView) -> str:
     )
     rows = view.counts or ((name, view.progress, view.target),)
     return "\n".join(
-        f"🎯 {escape(name)} · {mono(f'{done}/{target}')}" for name, done, target in rows
+        f"🎯 <b>{escape(name)}</b> · {mono(f'{done}/{target}')}" for name, done, target in rows
     )
 
 
