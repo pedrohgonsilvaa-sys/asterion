@@ -74,8 +74,8 @@ class Settings(BaseSettings):
     community_guild_battle_topic_id: int | None = None
     # §32.3 public invite link of the Comunidade Oficial; o padrão é o link do autor.
     community_url: str | None = "https://t.me/+KyZfdLBys4A0YjYx"
-    # Comunidade (auditoria visual, Fase C3 §R): botão sem link configurado não aparece.
-    community_instagram_url: str | None = None
+    # Comunidade (auditoria visual, Fase C3 §R): o Instagram padrão é o link do autor.
+    community_instagram_url: str | None = "https://www.instagram.com/asterionmmo"
     community_twitter_url: str | None = None
     community_reddit_url: str | None = None
     # Operation metrics and alerts (B6). Not game rules: technical thresholds.
