@@ -158,7 +158,7 @@ HISTORY_TEXT = (
     "no caminho e o que ainda procura em Asterion."
 )
 HISTORY_EMPTY = "⚠️ Nenhuma história escrita ainda."
-HISTORY_WRITE = "Escrever História"
+HISTORY_WRITE = "✍️ Escrever História"
 HISTORY_REWRITE = "✍️ Reescrever História"
 HISTORY_SHARE = "📣 Divulgar História"
 HISTORY_WRITE_TITLE = "Escrever História"

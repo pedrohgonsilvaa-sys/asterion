@@ -49,6 +49,7 @@ from asterion.infrastructure.db.models import (
     BestiaryEntry,
     BestiaryEvidence,
     Character,
+    CharacterAccountInput,
     CharacterCosmeticSelection,
     CharacterDoctrineInput,
     CharacterPendingInput,
@@ -362,6 +363,14 @@ class CharacterSurfacesService:
                 await session.execute(
                     delete(CharacterDoctrineInput).where(
                         CharacterDoctrineInput.character_id == character.id
+                    )
+                )
+                lease.input_kind = "history"
+            elif lease is not None and lease.input_kind == "rename":
+                # Troca de nome abandonada não pode travar a História: o pedido novo vence.
+                await session.execute(
+                    delete(CharacterAccountInput).where(
+                        CharacterAccountInput.character_id == character.id
                     )
                 )
                 lease.input_kind = "history"
