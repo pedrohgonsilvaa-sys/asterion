@@ -343,3 +343,10 @@ Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida
 - `PVP_PATH_DAMAGE` recalibrada nos níveis 10, 30, 45 e 60, com e sem frascos juntos. Vitória por Caminho: 41 a 57% com frascos e 42 a 61% sem; nenhum confronto acima de 80%.
 - Texto aprovado "Chefes e Equipamento" na ajuda de combate.
 - Fora da meta, para depois: PvP com frascos nos níveis 20, 35 e 40 (Caminhos de 38 a 70%, confrontos até 88%; já era assim), níveis 50 e 55 não medidos, e iniciante "bom" em grupo no Nv.58 com 75 a 96% (meta 60 a 70%).
+
+## 2026-12-30 — v1.160: atalhos no botão Menu do Telegram e Contratos mais limpos
+
+- O botão azul "Menu" lista, nesta ordem: Atualizar, Menu Principal, Personagem, Aventura, Arena, Guilda e Mercado. `/start` segue funcionando, fora da lista.
+- Cada atalho age como o botão do Menu Principal, com as mesmas travas. O 🔄 Atualizar das telas continua.
+- No Quadro e no progresso, Contrato de Busca mostra "Encontrar o Alvo".
+- O aviso "⚠️ Limite" virou uma linha em itálico, sem emoji, abaixo do pedido ("Limite de 1 por dia.").
