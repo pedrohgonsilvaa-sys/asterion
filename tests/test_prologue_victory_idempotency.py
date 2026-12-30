@@ -29,7 +29,6 @@ from asterion.bot.prologue_ui import (
     render_scene,
 )
 from asterion.bot.world_ui import render_adventure
-from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from asterion.domain.prologue import POST_COMBAT_STAGE, PROFILE, REWARD_XP
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
@@ -43,7 +42,7 @@ from asterion.infrastructure.db.models import (
 from tests.test_creation_ui import callback_update, message_update
 from tests.test_prologue_persistence import character, lose, prepare_defeat_snapshot
 
-FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
+FEAT_XP = 0  # O Feito só paga XP quando o jogador o conclui.
 
 
 @pytest.fixture

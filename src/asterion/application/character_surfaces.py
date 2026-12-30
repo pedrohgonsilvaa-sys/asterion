@@ -11,6 +11,7 @@ from decimal import Decimal
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.achievement_rewards import claim_achievement
 from asterion.application.bestiary import BESTIARY_STAGE_LABELS
 from asterion.application.chronicle_codex import sync_chronicle_codex
 from asterion.application.combat_names import combat_display_name
@@ -187,6 +188,8 @@ class AchievementView:
     reward: str | None
     origin: str | None = None
     completed: bool = True
+    # Conquistado, à espera do jogador concluir (sem recompensa entregue ainda).
+    claimable: bool = False
 
 
 # Origem de um Feito sem Origem própria na Fonte: a Região do seu identificador.
@@ -520,6 +523,13 @@ class CharacterSurfacesService:
             return HistoryInputResult.STALE
         return profile
 
+    async def claim_achievement(self, actor_id: int, achievement_id: str) -> bool:
+        async with self.sessions.begin() as session:
+            character = await self._character(session, actor_id, lock=True)
+            if character is None:
+                return False
+            return await claim_achievement(session, character.id, achievement_id)
+
     async def knowledge(self, actor_id: int) -> KnowledgeView | None:
         async with self.sessions.begin() as session:
             character = await self._character(session, actor_id)
@@ -575,10 +585,10 @@ class CharacterSurfacesService:
                     )
                 ).all()
             )
-            achievement_rows = list(
+            achievement_rows = dict(
                 (
-                    await session.scalars(
-                        select(Achievement.achievement_id).where(
+                    await session.execute(
+                        select(Achievement.achievement_id, Achievement.claimed_at).where(
                             Achievement.character_id == character_id
                         )
                     )
@@ -693,6 +703,8 @@ class CharacterSurfacesService:
                         definition.reward,
                         achievement_origin(definition),
                         definition.achievement_id in completed_ids,
+                        definition.achievement_id in completed_ids
+                        and achievement_rows[definition.achievement_id] is None,
                     )
                 )
 

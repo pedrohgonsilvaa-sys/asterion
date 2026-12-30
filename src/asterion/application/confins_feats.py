@@ -6,7 +6,6 @@ Só o Feito do Regente: os outros da fonte (Confins §18) dependem de Missões q
 from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.domain.confins_regent import REGENT_ID
 from asterion.domain.story_lair import REGENCIA_LAIR_ID
 from asterion.infrastructure.db.models import Achievement, BestiaryEvidence, RewardEvent
@@ -40,13 +39,10 @@ async def reconcile_confins_feats(session, character) -> None:
     )
     if not won:
         return
-    created = await session.scalar(
+    await session.execute(
         pg_insert(Achievement)
         .values(character_id=character.id, achievement_id=REGENT_FEAT)
         .on_conflict_do_nothing(
             index_elements=[Achievement.character_id, Achievement.achievement_id]
         )
-        .returning(Achievement.id)
     )
-    if created is not None:
-        await grant_achievement_rewards(session, character.id, REGENT_FEAT)

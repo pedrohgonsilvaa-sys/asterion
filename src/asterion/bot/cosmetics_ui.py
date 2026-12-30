@@ -71,7 +71,10 @@ STATUS_LABELS = {
     "title": ("Equipado", "Desbloqueado"),
     "frame": ("Equipado", "Desbloqueado"),
 }
-FRAMES_EMPTY = "🚫 Você ainda não conquistou nenhuma Moldura."
+FRAMES_EMPTY = (
+    "Seu retrato ainda não carrega nenhuma Moldura. Elas não se compram com pressa: "
+    "cada uma é a lembrança de um feito que a estrada reconheceu como seu."
+)
 COSMETIC_INDEX = {}
 COSMETIC_BY_INDEX = {}
 
@@ -177,9 +180,9 @@ def _current_line(view: CosmeticsView, kind: str, label: str) -> str:
     current = next((entry for entry in _entries(view, kind) if entry[4]), None)
     head = f"{CATEGORY_EMOJI[kind]} {_bold(label + ':')}"
     if current is None:
-        return f"{head}\n\n🚫 {_bold('Nenhuma')}"
+        return f"{head}\n🚫 {_bold('Nenhuma')}"
     emoji, name, _, rarity, _ = current
-    lines = [head, "", f"{emoji} <code>{escape(name)}</code>"]
+    lines = [head, f"{emoji} <code>{escape(name)}</code>"]
     if rarity in RARITY_EMOJI:
         lines.append(f"{RARITY_EMOJI[rarity]} <b>Raridade</b> · <code>{escape(rarity)}</code>")
     return "\n".join(lines)
@@ -234,7 +237,7 @@ def render_cosmetic_category(
         for emoji, name, _, rarity, equipped in shown
     ]
     # Sem Moldura conquistada: só o estado vazio, sem botão de seleção.
-    listing = "\n\n".join(lines) if lines else (escape(FRAMES_EMPTY) if kind == "frame" else None)
+    listing = "\n\n".join(lines) if lines else (_italic(FRAMES_EMPTY) if kind == "frame" else None)
     buttons = [[_button(f"{entry[0]} {entry[1]}", f"cos:d:{entry[2]}")] for entry in shown]
     code = TYPE_CODES[kind]
     return _screen(

@@ -25,7 +25,6 @@ from asterion.application.road import (
     VDE_VIGILIA,
     RoadService,
 )
-from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS, reward_materials
 from asterion.domain.arts import FIRST_CLASS_ART_IDS, SENTINEL_ART_IDS, VIGIA_ART_IDS
 from asterion.domain.combat import act, action_target_ids, allowed_actions
 from asterion.domain.combat_math import resolve_combat_stats
@@ -63,8 +62,8 @@ from asterion.infrastructure.db.models import (
 from tests.helpers.pvpve import start_hunt
 from tests.helpers.weapon_metadata import add_compatible_weapon_for_arts, all_proficiency_rows
 
-FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
-FEAT_STACKS = len(reward_materials("feat.tdo.cinzas_na_estrada"))
+FEAT_XP = 0  # O Feito só paga XP quando o jogador o conclui.
+FEAT_STACKS = 0
 
 def _weak_enemy(monkeypatch) -> None:
     """Fixa a luta como vitória: HP 1 para o inimigo (nível, categoria e recompensa ficam).
