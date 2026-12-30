@@ -73,13 +73,14 @@ def test_unscheduled_and_scheduled_screens():
         Phase.UNSCHEDULED, None, 0, False, (), 0, 0, 0, None, None, frozenset()
     )
     assert "ainda não tem data" in render_chronicle(unscheduled).text
-    assert "Começa em 01/12 às 06:00" in render_chronicle(_view(Phase.SCHEDULED)).text
+    scheduled = render_chronicle(_view(Phase.SCHEDULED)).text
+    assert "📅 <b>Começa em</b> · <code>01/12 às 06:00</code>" in scheduled
 
 
 def test_chronicle_lists_open_chapters_and_trilha():
     screen = render_chronicle(_view(chapters=[_chapter(1, {"cap_01_conclusao"})]))
     assert "CONVERGÊNCIA" in screen.text
-    assert "🎁 2 recompensa(s)" in screen.text
+    assert "🎁 <b>Para resgatar</b> · <code>2</code>" in screen.text
     assert {"cr:ch:1", "cr:trail", "wev:hub"} <= set(_buttons(screen))
 
 
@@ -143,7 +144,8 @@ def test_trail_screen_and_claim_result():
 def test_free_milestones_show_state_pages_and_rewards():
     view = _track(claimed=[("free", 2)], claimable=(("free", 4),))
     screen = render_milestones(view, "free")
-    assert "📄 <b>Página</b> · <code>1/4</code>\n\n✅ <b>Marco 2</b>" in screen.text
+    assert "📄 <b>Página</b> · <code>1/4</code>\n\n🚩 <b>Marco</b>" in screen.text
+    assert "✅ <b>Marco 2</b>" in screen.text
     assert "🟨 <b>Marco 4</b> · <code>400/4.000</code>\n🧲 <code>1 Ferro de" in screen.text
     assert "Materiais Básicos" not in screen.text and "Não alcançado" not in screen.text
     assert "⬜️ <b>Marco 6</b> · <code>600/4.000</code>\n✨ <code>2 Pós de Têm" in screen.text

@@ -7,6 +7,7 @@ from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from asterion.application import road
 from asterion.application.account import (
     RENAME_COOLDOWN,
     RENAME_COST,
@@ -14,6 +15,7 @@ from asterion.application.account import (
     NotificationPreferenceView,
     RenameInputView,
 )
+from asterion.bot.asset_catalog import location_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.help_wiki_texts import HELP_PAGES, HELP_TOPICS, PAGE_INTRO
 from asterion.bot.ui_format import back_home, field, home, number
@@ -94,7 +96,7 @@ def render_notifications(views: dict[str, NotificationPreferenceView]) -> Screen
         if view is None:
             continue
         mark, state = ("✅", "Ativas") if view.enabled else ("🚫", "Silenciadas")
-        lines.append(f"{mark} {emoji} <b>{escape(label)}</b> · <code>{state}</code>")
+        lines.append(f"{mark}{emoji} <b>{escape(label)}</b> · <code>{state}</code>")
         action = "🔕" if view.enabled else "🔔"
         rows.append(
             [
@@ -128,29 +130,49 @@ def render_help_root() -> Screen:
     )
 
 
+# Arte de cada assunto da Ajuda (chave do catálogo de imagens).
+HELP_ART = {
+    "start": "intro",
+    "combat": "menu.pvp",
+    "explore": location_key(road.CHARNECA),
+    "dungeon": "menu.masmorras",
+    "character": "character",
+    "attributes": "character",
+    "equipment": "menu.forja",
+    "arts": "class",
+    "talents": "menu.cronica",
+    "path": "menu.juramento",
+    "proficiencies": "menu.salao_vigilia",
+    "professions": "menu.loja_pessoal",
+    "market": "menu.mercado",
+    "guild": "menu.guilda",
+    "arena": "menu.arena_vigilia",
+    "events": "menu.eventos",
+    "group": "menu.grupo",
+    "benefits": "menu.beneficios",
+    "codex": "menu.codice",
+    "account": "menu.configuracoes",
+}
+
+
+def help_blocks(key: str) -> list[tuple[str, str]]:
+    """Uma seção por página: cabe na legenda da foto (1024 caracteres)."""
+    return [block for page in HELP_PAGES[key] for block in page if block[0]]
+
+
 def render_help_topic(key: str, page: int = 1) -> Screen:
     topic = next((item for item in HELP_TOPICS if item[0] == key), None)
     if topic is None:
         return render_help_root()
     _key, emoji, title, body = topic
-    pages = HELP_PAGES.get(key) or ((("", body),),)
-    total = len(pages)
+    blocks = help_blocks(key)
+    total = len(blocks)
     page = min(max(page, 1), total)
-    parts = [f"{emoji} <b>{escape(title)}</b>"]
-    intro = PAGE_INTRO.get(key)
-    blocks = list(pages[page - 1])
-    if intro:
-        parts.append(f"<i>{escape(intro)}</i>")
-    elif blocks and not blocks[0][0]:
-        # A descrição do assunto abre a tela, antes da paginação.
-        parts.append(f"<i>{escape(blocks.pop(0)[1])}</i>")
+    subtitle, text = blocks[page - 1]
+    parts = [f"{emoji} <b>{escape(title)}</b>", f"<i>{escape(PAGE_INTRO.get(key, body))}</i>"]
     if total > 1:
         parts.append(f"📄 <b>Página</b> · <code>{page}/{total}</code>")
-    for subtitle, text in blocks:
-        if subtitle:
-            parts.append(f"<b>{escape(subtitle)}</b>\n\n<i>{escape(text)}</i>")
-        else:
-            parts.append(f"<i>{escape(text)}</i>")
+    parts.append(f"<b>{escape(subtitle)}</b>\n\n<i>{escape(text)}</i>")
     rows: list[list[InlineKeyboardButton]] = []
     if total > 1:
         nav = []
@@ -161,9 +183,10 @@ def render_help_topic(key: str, page: int = 1) -> Screen:
         rows.append(nav)
     return Screen(
         _html(*parts),
-        "menu",
+        HELP_ART[key],
         _keyboard([*rows, _back("help:root"), home()]),
         parse_mode="HTML",
+        fallback_image_key="menu",
     )
 
 

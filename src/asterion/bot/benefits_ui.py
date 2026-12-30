@@ -142,9 +142,12 @@ CODES_TEXT = (
     "outro aventureiro pode resgatar no seu lugar."
 )
 COMMUNITY_TEXT = (
-    "Fora da estrada também há fogueira. No Chat Global os aventureiros trocam notícias, "
-    "divulgam Lojas, formam Guildas e avisam quando um Flagelo desperta."
+    "Asterion não acontece só na estrada. É na Comunidade que os aventureiros se encontram: "
+    "montam Grupos, erguem Guildas, negociam no Mercado e contam o que viram pelo caminho. "
+    "O jogo também acontece ali."
 )
+COMMUNITY_JOIN_TEXT = "Entre no grupo do Telegram e siga o Instagram pelos botões abaixo."
+INSTAGRAM_PENDING_TEXT = "O Instagram de Asterion ainda não foi configurado."
 
 
 def _warning(error: str | None) -> str | None:
@@ -356,20 +359,20 @@ def render_community(
     url: str | None,
     *,
     instagram: str | None = None,
-    twitter: str | None = None,
-    reddit: str | None = None,
+    back: list[InlineKeyboardButton] | None = None,
 ) -> Screen:
-    """Comunidade (Fase C3 §32 e seção R): botão sem link configurado não aparece."""
-    links = (
-        ("💬 Chat Global", url),
-        ("📸 Instagram", instagram),
-        ("🐦 Twitter", twitter),
-        ("👽 Reddit", reddit),
+    """Comunidade: Telegram e Instagram; sem link, o Instagram só avisa que falta configurar."""
+    rows = [[InlineKeyboardButton(text="💬 Telegram", url=url)]] if url else []
+    rows.append(
+        [InlineKeyboardButton(text="📸 Instagram", url=instagram)]
+        if instagram
+        else [_button("📸 Instagram", "community:instagram")]
     )
-    rows = [[InlineKeyboardButton(text=label, url=link)] for label, link in links if link]
-    rows.append(home())
+    rows.append(back or home())
     return Screen(
-        _html("🌐 <b>Comunidade</b>", f"<i>{escape(COMMUNITY_TEXT)}</i>"),
+        _html(
+            "🌐 <b>Comunidade</b>", f"<i>{escape(COMMUNITY_TEXT + ' ' + COMMUNITY_JOIN_TEXT)}</i>"
+        ),
         "menu.comunidade",
         _keyboard(rows),
         "HTML",

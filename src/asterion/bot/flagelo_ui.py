@@ -674,6 +674,8 @@ def _reward_lines(reward: dict) -> list[str]:
         lines.append(recovered_xp_line(int(reward["recovered_xp"])))
     if reward.get("crowns"):
         lines.append(f"🪙 <code>{_fmt(int(reward['crowns']))} Coroas</code>")
+    if reward.get("honor"):
+        lines.append(f"🎖️ <code>+{int(reward['honor'])} de Honra da Guilda</code>")
     totals: dict[str, int] = {}
     levels: dict[str, int | None] = {}
     for item in reward.get("items", ()):

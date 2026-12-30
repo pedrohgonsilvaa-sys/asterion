@@ -22,6 +22,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.guilds import (
     CharacterCandidateView,
     GuildApplicationView,
+    GuildHonorView,
     GuildInviteView,
     GuildMemberView,
     GuildPage,
@@ -36,6 +37,22 @@ from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL
 from asterion.domain import conquest_shop
 from asterion.domain.approved_texts import MATERIAL_TEXTS
 from asterion.domain.conquest_shop import GUILD, shop_open
+from asterion.domain.guild_honor import (
+    BATTLE_HONOR,
+    BATTLES_PER_WEEK,
+    BENEFITS,
+    DUNGEON_HONOR,
+    EXPEDITION_FAILURE_HONOR,
+    EXPEDITION_SUCCESS_HONOR,
+    FLAGELO_HONOR,
+    GUILD_WEEKLY_CAP,
+    LEVEL_THRESHOLDS,
+    MEMBER_WEEKLY_CAP,
+    OATH_HONOR_BY_TIER,
+    level_for,
+    next_threshold,
+    rename_cost,
+)
 from asterion.domain.guild_works import (
     FORGE_ENHANCEMENT_DISCOUNT_PERCENT,
     HUNTERS_POST_CROWN_BONUS_PERCENT,
@@ -53,6 +70,7 @@ from asterion.domain.guilds import (
     LODGING_CAPACITY,
     MAX_PROJECT_LEVEL,
     REJECTED_APPLICATION_VISIBLE,
+    RENAME_COST,
     GuildRole,
     ProjectKind,
     Recruitment,
@@ -125,6 +143,10 @@ OBRAS_TEXT = (
     f"até {MAX_PROJECT_LEVEL} níveis, e cada nível traz um benefício maior para todos os "
     f"Membros. Escolha uma Obra para ver o que ela oferece e quanto custa o próximo nível. "
     f"Quem deixa a Guilda perde os benefícios das Obras."
+)
+HONOR_TEXT = (
+    "Cada Masmorra vencida, cada fera abatida e cada promessa cumprida ficam gravadas na "
+    "bandeira. Quem parte deixa a Honra para trás, e o nome erguido continua com a Guilda."
 )
 APPLICATION_STATUS = {"pending": ("⏳", "Aguardando"), "rejected": ("❌", "Recusada")}
 
@@ -358,6 +380,7 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
             _members(guild.member_count, guild.capacity),
             _field("🚪", "Recrutamento", _recruitment_label(guild.recruitment)),
             _field("🪙", "Tesouraria", coins(guild.treasury_crowns)),
+            _field("🎖️", "Honra", honor_summary(guild.honor)),
         )
     )
     return _screen(
@@ -371,9 +394,61 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
             [_button("👥 Gerenciar", f"guild:mgmt:{gid}"), _button("💰 Tesouraria", f"guild:works:{gid}")],  # noqa: E501
             [_button("🏗️ Obras", f"guild:obras:{gid}"), _button("⚔️ Batalha", "gb:hub")],
             [_button("⚜️ Juramento", "oath:hub"), _button("🚩 Expedição", "exp:hub")],
-            *([[_button("🏪 Loja", "cshop:g")]] if shop_open(GUILD) else []),
+            [
+                _button("🎖️ Honra", f"guild:honor:{gid}"),
+                *([_button("🏪 Loja", "cshop:g")] if shop_open(GUILD) else []),
+            ],
             home(),
         ],
+    )
+
+
+def honor_summary(honor: int) -> str:
+    needed = next_threshold(honor)
+    progress = f"{coins(honor)}/{coins(needed)}" if needed else coins(honor)
+    return f"Nível {level_for(honor)} ({progress})"
+
+
+def render_honor(view: GuildHonorView) -> Screen:
+    needed = next_threshold(view.total)
+    level = level_for(view.total)
+    total = [
+        _field("📊", "Nível", str(level)),
+        _field("🎖️", "Honra", coins(view.total)),
+    ]
+    if needed:
+        total.append(_field("⬆️", f"Nível {level + 1}", f"faltam {coins(needed - view.total)}"))
+    week = (
+        _b("📅 Nesta semana"),
+        _field("🏰", "Guilda", f"{view.guild_week}/{GUILD_WEEKLY_CAP}"),
+        _field("👤", "Você", f"{view.member_week}/{MEMBER_WEEKLY_CAP}"),
+    )
+    benefits = [_b("🎁 Benefícios")]
+    pairs = zip(BENEFITS, LEVEL_THRESHOLDS, strict=True)
+    for position, (benefit, threshold) in enumerate(pairs, start=1):
+        unlocked = position <= level
+        suffix = "" if unlocked else f" ({coins(threshold)})"
+        benefits.append(f"{'✅' if unlocked else '🔒'} {position}. {escape(benefit)}{suffix}")
+    battle = BATTLE_HONOR
+    sources = (
+        _b("📜 Como ganhar"),
+        f"🗝️ Masmorra da sua faixa: {DUNGEON_HONOR}",
+        f"🔥 Flagelo e Ruptura: {FLAGELO_HONOR}",
+        f"⚔️ Batalha: vitória {battle['win']}, empate {battle['draw']}, derrota "
+        f"{battle['loss']} ({BATTLES_PER_WEEK} por semana)",
+        f"🚩 Expedição: sucesso {EXPEDITION_SUCCESS_HONOR}, fracasso {EXPEDITION_FAILURE_HONOR}",
+        f"⚜️ Juramento: marcos 1 a 4 valem {', '.join(map(str, OATH_HONOR_BY_TIER))}",
+    )
+    return _screen(
+        blocks(
+            "🎖️ <b>Honra da Guilda</b>",
+            narrative(HONOR_TEXT),
+            "\n".join(total),
+            "\n".join(week),
+            "\n".join(benefits),
+            "\n".join(sources),
+        ),
+        [_back("guild:root"), home()],
     )
 
 
@@ -1099,7 +1174,17 @@ def render_rename_confirm(guild: GuildView, new_name: str, new_tag: str) -> Scre
     return _screen(
         blocks(
             "✏️ <b>Renomear Guilda</b>",
-            "\n".join((_field("🏰", "Nome", new_name), _field("🏷️", "TAG", new_tag))),
+            "\n".join(
+                (
+                    _field("🏰", "Nome", new_name),
+                    _field("🏷️", "TAG", new_tag),
+                    _field(
+                        "🪙",
+                        "Custo",
+                        f"{coins(rename_cost(guild.honor, RENAME_COST))} Coroas da Tesouraria",
+                    ),
+                )
+            ),
             narrative(
                 "Confira os novos dados da Guilda antes de confirmar a alteração. Depois da "
                 "confirmação, o novo Nome e a nova TAG passam a valer para todos os Membros, "
@@ -1210,6 +1295,7 @@ def render_public_page(
             _leader(page.leader_name),
             _members(page.member_count, page.capacity),
             _field("🚪", "Recrutamento", _recruitment_label(page.recruitment)),
+            _field("🎖️", "Honra", f"Nível {level_for(page.honor)}"),
         )
         if line
     )

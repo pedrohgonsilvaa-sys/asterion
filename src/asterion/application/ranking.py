@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import String, case, cast, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.progression import level_xp
@@ -24,9 +24,12 @@ from asterion.domain.guilds import (
 )
 from asterion.infrastructure.db.models import (
     Character,
+    DungeonRun,
+    DungeonRunMember,
     Guild,
     GuildApplication,
     GuildBattleProfile,
+    GuildHonor,
     GuildMember,
 )
 
@@ -47,6 +50,7 @@ class LevelBoardRow:
     is_friend: bool = False
     is_self: bool = False
     kills: int = 0
+    dungeons: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +75,7 @@ class GuildBoardRow:
     is_own: bool = False
     can_apply: bool = False
     pending_application: UUID | None = None
+    honor: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,7 +135,34 @@ class RankingService:
         )
         return await self._character_board(actor, [Character.road_kills > 0], order, page)
 
-    async def _character_board(self, actor: int, filters, order, page: int) -> LevelBoardView:
+    async def dungeon_board(self, actor: int, *, page: int = 0) -> LevelBoardView:
+        """Masmorras concluídas com recompensa; Legado e Nível desempatam."""
+        done = (
+            select(func.count())
+            .select_from(DungeonRunMember)
+            .join(DungeonRun, DungeonRun.id == DungeonRunMember.run_id)
+            .where(
+                DungeonRunMember.character_id == Character.id,
+                DungeonRun.status == "completed",
+                DungeonRun.progress["reward_lines_by_character"].has_key(
+                    cast(Character.id, String)
+                ),
+            )
+            .correlate(Character)
+            .scalar_subquery()
+        )
+        order = (
+            done.desc(),
+            Character.legacy_level.desc(),
+            Character.level.desc(),
+            Character.xp.desc(),
+            Character.id,
+        )
+        return await self._character_board(actor, [done > 0], order, page, dungeons=done)
+
+    async def _character_board(
+        self, actor: int, filters, order, page: int, *, dungeons=None
+    ) -> LevelBoardView:
         filters = [Character.server_id == self.server_id, *filters]
         async with self.sessions() as session:
             total = int(
@@ -141,14 +173,14 @@ class RankingService:
             page = min(max(0, page), pages - 1)
             found = (
                 await session.execute(
-                    select(Character)
+                    select(Character, literal(0) if dungeons is None else dungeons)
                     .where(*filters)
                     .order_by(*order)
                     .offset(page * RANKING_PAGE_SIZE)
                     .limit(RANKING_PAGE_SIZE)
                 )
-            ).scalars().all()
-            tags = await _guild_tags(session, [character.id for character in found])
+            ).all()
+            tags = await _guild_tags(session, [character.id for character, _ in found])
             me = await session.scalar(
                 select(Character.id).where(
                     Character.telegram_id == actor, Character.server_id == self.server_id
@@ -179,15 +211,17 @@ class RankingService:
                 character.id in friends,
                 character.id == me,
                 character.road_kills,
+                completed,
             )
-            for index, character in enumerate(found, start=1)
+            for index, (character, completed) in enumerate(found, start=1)
         )
         return LevelBoardView(rows, page, pages, int(own) if own is not None else None)
 
     async def guild_board(self, actor: int, *, page: int = 0) -> GuildBoardView:
-        """Guildas ativas: primeiro a ordem do Ranking de Batalhas (pontos, depois rating).
+        """Guildas ativas por Honra; no empate, a ordem do Ranking de Batalhas.
 
-        Guilda que ainda não batalhou vem depois, por número de Membros e nome.
+        Empatadas em Honra, quem batalhou vem antes (pontos, depois rating), e as demais por
+        número de Membros e nome.
         """
         counts = (
             select(GuildMember.guild_id, func.count().label("members"))
@@ -196,7 +230,9 @@ class RankingService:
         )
         members = func.coalesce(counts.c.members, 0)
         fought = func.coalesce(GuildBattleProfile.real_battles, 0) > 0
+        honor = func.coalesce(GuildHonor.total, 0)
         order = (
+            honor.desc(),
             case((fought, 0), else_=1),
             case((fought, GuildBattleProfile.points), else_=0).desc(),
             case((fought, GuildBattleProfile.rating), else_=0).desc(),
@@ -212,9 +248,10 @@ class RankingService:
             pages = max(1, -(-total // RANKING_PAGE_SIZE))
             page = min(max(0, page), pages - 1)
             joined = (
-                select(Guild, members, GuildBattleProfile)
+                select(Guild, members, GuildBattleProfile, honor)
                 .outerjoin(counts, counts.c.guild_id == Guild.id)
                 .outerjoin(GuildBattleProfile, GuildBattleProfile.guild_id == Guild.id)
+                .outerjoin(GuildHonor, GuildHonor.guild_id == Guild.id)
                 .where(*active)
             )
             found = (
@@ -248,6 +285,7 @@ class RankingService:
                 select(Guild.id.label("id"), func.row_number().over(order_by=order).label("n"))
                 .outerjoin(counts, counts.c.guild_id == Guild.id)
                 .outerjoin(GuildBattleProfile, GuildBattleProfile.guild_id == Guild.id)
+                .outerjoin(GuildHonor, GuildHonor.guild_id == Guild.id)
                 .where(*active)
                 .subquery()
             )
@@ -269,8 +307,9 @@ class RankingService:
                 and guild.recruitment == Recruitment.OPEN.value
                 and accepts_entry(int(count), LODGING_CAPACITY[guild.lodging_level]),
                 pending.get(guild.id),
+                int(total_honor),
             )
-            for index, (guild, count, profile) in enumerate(found, start=1)
+            for index, (guild, count, profile, total_honor) in enumerate(found, start=1)
         )
         return GuildBoardView(rows, page, pages, int(own) if own is not None else None)
 

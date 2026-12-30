@@ -6,7 +6,7 @@ from PIL import Image
 
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.bot.asset_catalog import build_asset_images
-from asterion.bot.frame_art import FRAME_ART, framed_portrait
+from asterion.bot.frame_art import FRAME_ART, PENDING_ART, framed_portrait
 from asterion.domain.creation import CLASSES, GENDERS, RACES
 from asterion.domain.visuals import VISUALS, visual_art_key
 
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1] / "assets"
 def test_every_frame_points_to_a_real_frame_cosmetic_and_file():
     for cosmetic_id, rel in FRAME_ART.items():
         assert cosmetic_id in COSMETICS_BY_ID, cosmetic_id
-        assert (ROOT / rel).is_file(), rel
+        assert cosmetic_id in PENDING_ART or (ROOT / rel).is_file(), rel
 
 
 def test_frame_is_drawn_over_the_portrait(tmp_path):

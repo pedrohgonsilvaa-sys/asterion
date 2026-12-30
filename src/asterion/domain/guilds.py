@@ -147,7 +147,7 @@ PROJECT_LEVEL_BUILD_TIMES = (
 MAX_PROJECT_LEVEL = 5
 MAX_ACTIVE_PROJECTS = 2
 
-RENAME_COST = 1_000
+RENAME_COST = 500
 RENAME_COOLDOWN = timedelta(days=30)
 # The GDD retains the old Name/TAG without a period; the author chose 30 days.
 OLD_NAME_RETENTION = timedelta(days=30)

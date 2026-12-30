@@ -2900,6 +2900,35 @@ class GuildTreasuryEntry(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class GuildHonor(Base):
+    """Honra total da Guilda. Sem chave estrangeira: ver application/guild_honor.py."""
+
+    __tablename__ = "guild_honor"
+    __table_args__ = (CheckConstraint("total >= 0", name="ck_guild_honor_total"),)
+
+    guild_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    total: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+
+
+class GuildHonorEntry(Base):
+    __tablename__ = "guild_honor_entries"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_guild_honor_entry_amount"),
+        UniqueConstraint("guild_id", "source", "reference", name="uq_guild_honor_entry"),
+        Index("ix_guild_honor_guild_week", "guild_id", "week_start"),
+        Index("ix_guild_honor_character_week", "character_id", "week_start"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    guild_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    character_id: Mapped[UUID | None] = mapped_column(Uuid)
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    reference: Mapped[str] = mapped_column(String(128), nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    week_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class GuildNameHistory(Base):
     """Rename history; the old Name/TAG stays reserved until `reserved_until`."""
 

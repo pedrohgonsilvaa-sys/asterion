@@ -3,13 +3,15 @@
 import pytest
 
 from asterion.bot import account_ui
+from asterion.bot.asset_catalog import build_asset_images
+from asterion.bot.creation_handlers import _caption_too_long
 
 
 @pytest.fixture
 def two_pages(monkeypatch):
     pages = (
-        (("Primeiro", "texto um"), ("Segundo", "texto dois")),
-        (("Terceiro", "texto três"),),
+        (("", "descrição"), ("Primeiro", "texto um")),
+        (("Segundo", "texto dois"),),
     )
     monkeypatch.setitem(account_ui.HELP_PAGES, "combat", pages)
 
@@ -18,7 +20,8 @@ def _buttons(screen):
     return [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
 
 
-def test_single_page_topic_keeps_its_plain_text():
+def test_single_page_topic_has_no_counter(monkeypatch):
+    monkeypatch.setitem(account_ui.HELP_PAGES, "account", ((("Único", "texto"),),))
     screen = account_ui.render_help_topic("account")
     assert "📄" not in screen.text
     assert _buttons(screen) == [("↩️ Retornar", "help:root"), ("🏠 Menu Principal", "menu:back")]
@@ -27,7 +30,7 @@ def test_single_page_topic_keeps_its_plain_text():
 def test_first_page_shows_counter_and_next(two_pages):
     screen = account_ui.render_help_topic("combat", 1)
     assert "📄 <b>Página</b> · <code>1/2</code>" in screen.text
-    assert "<b>Primeiro</b>" in screen.text and "Terceiro" not in screen.text
+    assert "<b>Primeiro</b>" in screen.text and "Segundo" not in screen.text
     assert _buttons(screen) == [
         ("▶️ Próxima", "help:combat:2"),
         ("↩️ Retornar", "help:root"),
@@ -63,8 +66,16 @@ def test_all_twenty_topics_have_approved_pages():
                 assert "CONFIRMAR" not in text and "PERGUNTAR" not in text and "`" not in text
 
 
-def test_every_page_renders_under_telegram_limit():
+def test_every_topic_art_exists_in_assets():
+    images = build_asset_images(())
+    for key, art in account_ui.HELP_ART.items():
+        # "character" é o retrato do próprio jogador, resolvido na hora.
+        assert art == "character" or art in images, (key, art)
+
+
+def test_every_page_fits_photo_caption_and_has_art():
     for key, *_ in account_ui.HELP_TOPICS:
-        for number in range(1, len(account_ui.HELP_PAGES[key]) + 1):
-            text = account_ui.render_help_topic(key, number).text
-            assert 0 < len(text) < 4096, (key, number, len(text))
+        for number in range(1, len(account_ui.help_blocks(key)) + 1):
+            screen = account_ui.render_help_topic(key, number)
+            assert not _caption_too_long(screen), (key, number)
+            assert screen.image_key == account_ui.HELP_ART[key]

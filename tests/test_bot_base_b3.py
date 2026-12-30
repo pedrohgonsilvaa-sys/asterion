@@ -399,8 +399,8 @@ async def test_settings_commands_navigation_and_no_noop_buttons(database):
         bot, callback_update(toggle.callback_data, actor=actor, update_id=update_id)
     )
     screen = _last_screen(bot)
-    assert "🚫 🌌 <b>Eventos</b> · <code>Silenciadas</code>" in screen.text
-    assert "✅ 🏆 <b>Competitivo</b> · <code>Ativas</code>" in screen.text
+    assert "🚫🌌 <b>Eventos</b> · <code>Silenciadas</code>" in screen.text
+    assert "✅🏆 <b>Competitivo</b> · <code>Ativas</code>" in screen.text
     assert _button(screen, "🔔 Eventos") is not None
     update_id += 1
     await dispatcher.feed_raw_update(

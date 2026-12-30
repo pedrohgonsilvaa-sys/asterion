@@ -94,6 +94,9 @@ FRAME_FILES: tuple[tuple[str, str, str], ...] = (
     ("cosmetic.frame.chamado.laco_das_cinzas", "recrutamento", "laco_das_cinzas"),
     ("cosmetic.frame.gvg.estandarte_invicto", "guilda", "estandarte_invicto"),
     ("cosmetic.frame.gvg.frente_firme", "guilda", "frente_firme"),
+    # Honra da Guilda: artes a caminho; sem o arquivo, o retrato sai sem moldura.
+    ("cosmetic.frame.honra.juramento_de_ferro", "guilda", "juramento_de_ferro"),
+    ("cosmetic.frame.honra.coroa_das_cinzas", "guilda", "coroa_das_cinzas"),
 )
 
 # Caminho (relativo a ``assets/``) da moldura de cada cosmético de moldura.
@@ -101,6 +104,12 @@ FRAME_ART: dict[str, str] = {
     cosmetic_id: f"overlays/{folder}/moldura_{stem}.png"
     for cosmetic_id, folder, stem in FRAME_FILES
 }
+
+
+# Molduras já cadastradas cujo arquivo o autor ainda vai gerar.
+PENDING_ART = frozenset(
+    {"cosmetic.frame.honra.juramento_de_ferro", "cosmetic.frame.honra.coroa_das_cinzas"}
+)
 
 
 def framed_cache_dir() -> Path:

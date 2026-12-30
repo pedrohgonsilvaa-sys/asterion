@@ -33,6 +33,7 @@ from asterion.application.fallen_xp import (
     recover_fallen_xp,
 )
 from asterion.application.flagelo_contributions import record_contribution
+from asterion.application.guild_honor import grant_to_members, member_honor
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import grant_recipe_item
 from asterion.application.road import (
@@ -176,6 +177,14 @@ from asterion.domain.dungeons import (
 from asterion.domain.equipment_stats import (
     equipment_configuration_from_data,
 )
+from asterion.domain.guild_honor import (
+    DUNGEON_HONOR,
+    MEMBER_WEEKLY_CAP,
+    HonorSource,
+    dungeon_counts,
+    dungeon_crown_percent,
+)
+from asterion.domain.guild_works import with_bonus
 from asterion.domain.item_names import consumable_emoji, rune_names_by_family
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.leveling import boss_milestone_xp
@@ -3130,6 +3139,7 @@ class DungeonService:
         raw_internal_rewards = tuple(progress.get("internal_rewards", ()))
         # PowerlevelFactor individual (GDD 3795): gap para o maior nível do Grupo.
         top_level = max(character_by_id[row.character_id].level for row in members)
+        honor_ids: list[UUID] = []
         for member in members:
             character = character_by_id[member.character_id]
             participation = self._participation_factor(member, members)
@@ -3208,12 +3218,14 @@ class DungeonService:
                 for row in raw_internal_rewards
             )
             total_xp = vigor_scaled(internal_xp + completion_xp, penalized)
-            crown_reward = vigor_scaled(
+            base_crowns = (
                 family.crowns
                 if family.crowns is not None
-                else dungeon_crowns(run.reference_level),
-                penalized,
+                else dungeon_crowns(run.reference_level)
             )
+            percent = dungeon_crown_percent(await member_honor(session, character.id) or 0)
+            crown_reward = vigor_scaled(with_bonus(base_crowns, percent), penalized)
+            guild_crowns = crown_reward - vigor_scaled(base_crowns, penalized)
             character.xp += total_xp
             character.crowns += crown_reward
             event = RewardEvent(character_id=character.id, source_id=source)
@@ -3493,7 +3505,10 @@ class DungeonService:
                 RECIPE_BY_ID[recipe_unlock].name if recipe_revealed else None,
                 family=family,
                 mixture=consumable_definition(mixture_id).name if mixture_id else None,
+                guild_crowns=guild_crowns,
             )
+            if dungeon_counts(run.reference_level, character.level):
+                honor_ids.append(character.id)
             await consolidate_character_level(session, character)
             from asterion.application.nareth_feats import reconcile_nareth_feats
             from asterion.application.tdo_feats import reconcile_tdo_feats
@@ -3505,6 +3520,20 @@ class DungeonService:
             from asterion.application.varzeas_feats import reconcile_varzeas_feats
 
             await reconcile_varzeas_feats(session, character)
+        honor = await grant_to_members(
+            session,
+            honor_ids,
+            HonorSource.DUNGEON,
+            run.id.hex,
+            DUNGEON_HONOR,
+            datetime.now(UTC),
+        )
+        for character_id, grant in honor.items():
+            reward_lines_by_character[str(character_id)] = [
+                *reward_lines_by_character[str(character_id)],
+                f"🎖️ Honra da Guilda · +{grant.amount} "
+                f"({grant.member_week}/{MEMBER_WEEKLY_CAP})",
+            ]
         progress.update(
             internal_xp=0,
             internal_rewards=[],
@@ -3539,10 +3568,22 @@ class DungeonService:
         }
 
     def _reward_lines(
-        self, xp, crowns, materials, equipment, rune, recipe, *, family=None, mixture=None
+        self,
+        xp,
+        crowns,
+        materials,
+        equipment,
+        rune,
+        recipe,
+        *,
+        family=None,
+        mixture=None,
+        guild_crowns=0,
     ) -> tuple[str, ...]:
         family = family or DUNGEON_FAMILIES[CRYPT_FAMILY_ID]
         lines = [f"✨ XP · {xp:,}".replace(",", "."), f"🪙 Coroas · {crowns:,}".replace(",", ".")]
+        if guild_crowns:
+            lines[1] += f" (+{guild_crowns} da Guilda)"
         labels = {
             "material.tdo.ferro_de_fuligem": "Ferro de Fuligem",
             "material.tdo.couro_escoriado": "Couro Escoriado",

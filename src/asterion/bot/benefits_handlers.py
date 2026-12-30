@@ -12,6 +12,7 @@ from asterion.application.engagement import DailyGiftService, EngagementError
 from asterion.application.promo_codes import PromoCodeService
 from asterion.application.recruitment import RecruitmentService
 from asterion.bot.benefits_ui import (
+    INSTAGRAM_PENDING_TEXT,
     error_text,
     parse_ref,
     render_benefits,
@@ -96,6 +97,10 @@ def benefits_router(
     async def community(query: CallbackQuery) -> None:
         await show(query, render_community(community_url, **(community_links or {})))
         await query.answer()
+
+    @router.callback_query(F.data == "community:instagram")
+    async def instagram(query: CallbackQuery) -> None:
+        await query.answer(INSTAGRAM_PENDING_TEXT, show_alert=True)
 
     @router.callback_query(F.data.startswith("bn:"))
     async def callback(query: CallbackQuery) -> None:

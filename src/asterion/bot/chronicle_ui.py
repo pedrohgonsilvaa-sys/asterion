@@ -24,7 +24,15 @@ from asterion.bot.benefits_ui import bundle_lines, granted_html
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.flavor_ui import with_flavor
-from asterion.bot.ui_format import back_home, page_bounds, page_nav, points_text
+from asterion.bot.ui_format import (
+    back_home,
+    blocks,
+    field,
+    narrative,
+    page_bounds,
+    page_nav,
+    points_text,
+)
 from asterion.domain.calendar_cycles import next_daily_reset, next_new_vigil
 from asterion.domain.chronicle import (
     CHAPTER_COUNT,
@@ -183,46 +191,49 @@ def render_calendar(view: ChronicleView, now: datetime) -> Screen:
 
 
 def render_chronicle(view: ChronicleView) -> Screen:
-    lines = [f"🌌 Crônica I · {CHRONICLE_NAME}", ""]
+    parts: list[str] = [f"<b>🌌 Crônica I · {escape(CHRONICLE_NAME)}</b>"]
     rows: list[list[InlineKeyboardButton]] = []
     if view.phase is Phase.UNSCHEDULED or view.calendar is None:
-        lines.append("A Crônica ainda não tem data. Ela abre quando o Dia 1 for anunciado.")
+        parts.append(
+            narrative("A Crônica ainda não tem data. Ela abre quando o Dia 1 for anunciado.")
+        )
     elif view.phase is Phase.SCHEDULED:
-        lines.append(f"Começa em {_when(view.calendar.starts_at)}.")
+        parts.append(field("📅", "Começa em", _when(view.calendar.starts_at)))
     else:
-        lines.extend([OPENING_TEXT, ""])
+        parts.append(narrative(OPENING_TEXT))
         if view.phase is Phase.ACTIVE:
-            lines.append(
-                f"Capítulos liberados · {view.chapters_open}/{CHAPTER_COUNT} · "
-                f"termina em {_when(view.calendar.end_at)}"
+            parts.append(
+                field("📖", "Capítulos liberados", f"{view.chapters_open}/{CHAPTER_COUNT}")
+                + "\n"
+                + field("⏳", "Termina em", _when(view.calendar.end_at))
             )
         elif view.phase in (Phase.CLOSING, Phase.RESCUE):
-            lines.append(
-                f"A Crônica terminou. Resgate da Trilha até {_when(view.calendar.rescue_ends_at)}."
+            parts.append(
+                "A Crônica terminou. Resgate da Trilha até "
+                f"{_when(view.calendar.rescue_ends_at)}."
             )
         else:
-            lines.append(ARCHIVED_TEXT)
+            parts.append(narrative(ARCHIVED_TEXT))
         if not view.gate_ok and view.phase is Phase.ACTIVE:
-            lines.extend(["", "A Crônica ainda não está disponível."])
+            parts.append("A Crônica ainda não está disponível.")
         for chapter in view.chapters:
             mark = "✅" if chapter.concluded else "▫️"
             label = f"{mark} {chapter.number} · {chapter.title}"
             rows.append([_button(label, f"cr:ch:{chapter.number}")])
         if view.outcome is not None:
-            lines.extend(["", "📜 O Que Foi Respondido", EPILOGUES[view.outcome]])
+            parts.append(f"📜 <b>O Que Foi Respondido</b>\n{escape(EPILOGUES[view.outcome])}")
         if view.vote is not None and view.vote.round is not None:
             rows.append([_button("🗳️ Votação final", "cr:vote")])
-    lines.extend(
-        [
-            "",
-            f"🧭 Trilha · {view.points} pontos · Marco {view.milestones}/{MILESTONE_COUNT}",
-        ]
-    )
+    trail = [
+        field("🧭", "Trilha", f"{view.points} pontos"),
+        field("🚩", "Marco", f"{view.milestones}/{MILESTONE_COUNT}"),
+    ]
     if view.claimable:
-        lines.append(f"🎁 {view.claimable} recompensa(s) para resgatar")
-    rows.append([_button("Trilha da Crônica", "cr:trail")])
-    rows.append([_button("← Eventos", "wev:hub")])
-    return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
+        trail.append(field("🎁", "Para resgatar", str(view.claimable)))
+    parts.append("\n".join(trail))
+    rows.append([_button("📜 Trilha da Crônica", "cr:trail")])
+    rows.extend(back_home("wev:hub"))
+    return Screen(blocks(*parts), _IMAGE, _keyboard(rows), parse_mode="HTML")
 
 
 def _objective_line(item, archived: bool = False) -> str:
@@ -592,9 +603,9 @@ def render_milestones(view: TrackView, track: str, page: int = 0) -> Screen:
     parts = [
         title,
         f"<i>{escape(FREE_TRACK_TEXT if free else PREMIUM_TRACK_TEXT)}</i>",
+        f"📄 <b>Página</b> · {_mono(f'{page + 1}/{pages}')}",
         _progress(view),
         _premium_status(view),
-        f"📄 <b>Página</b> · {_mono(f'{page + 1}/{pages}')}",
         *blocks,
     ]
     rows = [page_nav(page, pages, lambda number: f"cr:trail:{track}:{number}")]

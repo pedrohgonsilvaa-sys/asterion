@@ -77,6 +77,7 @@ from asterion.application.flagelo_combat import (
     FlageloRoundSimulator,
     next_boss_state,
 )
+from asterion.application.guild_honor import grant_to_members
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import grant_recipe_item
@@ -91,6 +92,7 @@ from asterion.domain.balance import flagelo_hp_factor
 from asterion.domain.combat import Effect
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.engagement import Bundle, bundle_materials, material_name
+from asterion.domain.guild_honor import FLAGELO_HONOR, HonorSource
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import materialize_equipment
 from asterion.domain.rounding import game_ceil
@@ -1814,6 +1816,16 @@ class FlageloService:
                     )
                     reward["crowns"] = granted.crowns
                     reward["xp"] = xp
+                    honor = await grant_to_members(
+                        session,
+                        [character.id],
+                        HonorSource.FLAGELO,
+                        event.id.hex,
+                        FLAGELO_HONOR,
+                        now,
+                    )
+                    if character.id in honor:
+                        reward["honor"] = honor[character.id].amount
                     reward["items"].extend(
                         {"name": item.name, "quantity": item.quantity} for item in granted.items
                     )

@@ -39,6 +39,7 @@ from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.combat_names import combat_display_name
 from asterion.application.conquest_shop import earn_guild_contribution
 from asterion.application.guild_battle_locks import character_roster_locked
+from asterion.application.guild_honor import honor_total, sync_cosmetics, weekly_honor
 from asterion.application.guild_upkeep import (
     ACTIVE_PROJECT_STATES,
     audit,
@@ -51,6 +52,7 @@ from asterion.application.guild_upkeep import (
     settle,
     start_cooldown,
 )
+from asterion.domain.guild_honor import rename_cost
 from asterion.domain.guild_works import WORK_MATERIALS, work_material_quantity
 from asterion.domain.guilds import (
     DEFAULT_GUILD_SYMBOL,
@@ -159,6 +161,7 @@ class GuildView:
     symbol: str = DEFAULT_GUILD_SYMBOL
     leader_name: str | None = None
     viewer_crowns: int = 0
+    honor: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,6 +177,15 @@ class PublicGuildView:
     accepts_applications: bool
     symbol: str = DEFAULT_GUILD_SYMBOL
     leader_name: str | None = None
+    honor: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class GuildHonorView:
+    guild_id: UUID
+    total: int
+    guild_week: int
+    member_week: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -339,6 +351,19 @@ class GuildService:
                 return None
             return await self._public_view_with_leader(
                 session, guild, await self._member_count(session, guild.id)
+            )
+
+    async def honor(self, actor: int, *, now: datetime | None = None) -> GuildHonorView | None:
+        now = _utcnow(now)
+        guild = await self.my_guild(actor, now=now)
+        if guild is None:
+            return None
+        async with self.sessions() as session:
+            return GuildHonorView(
+                guild.guild_id,
+                guild.honor,
+                await weekly_honor(session, now, guild_id=guild.guild_id),
+                await weekly_honor(session, now, character_id=guild.viewer_character_id),
             )
 
     async def search(self, query: str) -> tuple[PublicGuildView, ...]:
@@ -934,6 +959,7 @@ class GuildService:
             if await character_roster_locked(session, target_character_id):
                 raise GuildError("guild_battle_roster_locked")
             await session.delete(target)
+            await sync_cosmetics(session, target.character_id)
             if target_character is not None:
                 await start_cooldown(
                     session, target_character.telegram_id, target_character.server_id, now
@@ -956,6 +982,7 @@ class GuildService:
             if await character_roster_locked(session, character.id):
                 raise GuildError("guild_battle_roster_locked")
             await session.delete(membership)
+            await sync_cosmetics(session, character.id)
             await start_cooldown(session, character.telegram_id, character.server_id, now)
             guild.revision += 1
             audit(session, guild.id, "member_left", character.id, None, now)
@@ -1330,7 +1357,8 @@ class GuildService:
                     and now < guild.last_renamed_at + RENAME_COOLDOWN
                 ):
                     raise GuildError("rename_cooldown")
-                if guild.treasury_crowns < RENAME_COST:
+                cost = rename_cost(await honor_total(session, guild.id), RENAME_COST)
+                if guild.treasury_crowns < cost:
                     raise GuildError("treasury_insufficient")
                 await self._check_name_free(
                     session, final_name, final_tag, now, own_guild_id=guild.id
@@ -1349,7 +1377,7 @@ class GuildService:
                     )
                 )
                 record_treasury(
-                    session, guild, "rename", -RENAME_COST, now, character_id=character.id
+                    session, guild, "rename", -cost, now, character_id=character.id
                 )
                 audit(
                     session, guild.id, "guild_renamed", character.id, None, now,
@@ -1820,6 +1848,7 @@ class GuildService:
             viewer_crowns=next(
                 (character.crowns for member, character in rows if character.id == viewer_id), 0
             ),
+            honor=await honor_total(session, guild.id),
         )
 
     async def _leader_name(self, session: AsyncSession, guild_id: UUID) -> str | None:
@@ -1835,7 +1864,11 @@ class GuildService:
         self, session: AsyncSession, guild: Guild, member_count: int
     ) -> PublicGuildView:
         view = self._public_view(guild, member_count)
-        return replace(view, leader_name=await self._leader_name(session, guild.id))
+        return replace(
+            view,
+            leader_name=await self._leader_name(session, guild.id),
+            honor=await honor_total(session, guild.id),
+        )
 
     def _public_view(self, guild: Guild, member_count: int) -> PublicGuildView:
         capacity = _capacity(guild)
