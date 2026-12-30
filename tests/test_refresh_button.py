@@ -13,6 +13,7 @@ from aiogram.types import (
     User,
 )
 
+from asterion.bot.combat_timer import CombatTicker
 from asterion.bot.refresh import (
     _VIEW_CALLBACK,
     REFRESH_CALLBACK,
@@ -82,3 +83,19 @@ async def test_tap_reopens_the_last_view_and_never_repeats_an_action():
         await tap(REFRESH_CALLBACK)
     assert seen == ["trd:add", "/menu"]
     await bot.session.close()
+
+
+async def test_live_screen_survives_a_failed_read():
+    calls: list[int] = []
+
+    async def refresh():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("banco indisponível")
+        return None
+
+    async def sleep(_seconds: float) -> None:
+        return None
+
+    await CombatTicker(sleep=sleep).watch(None, 1, 1, refresh, refresh)
+    assert len(calls) == 2
