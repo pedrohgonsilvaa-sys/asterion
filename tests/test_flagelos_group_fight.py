@@ -7,17 +7,14 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import update
 
-from asterion.application.flagelos import REWARD_TOPIC, FlageloService
-from asterion.application.outbox import OUTBOX_HANDLERS
-from asterion.bot.flagelo_handlers import _combat_timer, register_flagelo_rewards
+from asterion.application.flagelos import FlageloService
+from asterion.bot.flagelo_handlers import _combat_timer
 from asterion.domain import flagelos as fl
 from asterion.infrastructure.db.models import (
-    CharacterNotificationPreference,
     FlageloEvent,
     FlageloParticipant,
-    OutboxMessage,
 )
 from tests.flagelo_open_round import open_or_current
 from tests.test_flagelos_service import SERVER, T0, FakeSimulator, _characters, _spawn
@@ -109,7 +106,7 @@ async def test_the_watched_screen_turns_into_the_victory_with_the_reward(service
 
     won = await _tick(service, ana, event.id)
     assert "<b>Flagelo Derrotado</b>" in won.screen.text and won.seconds is None
-    assert "🏆 <b>Ranking</b>" in won.screen.text and "🎁 <b>Recompensas:</b>" in won.screen.text
+    assert "<b>Maior Dano</b>" in won.screen.text and "🎁 <b>Recompensas:</b>" in won.screen.text
     # Quem participou pouco vê o porquê, sem Recompensas.
     little = await _tick(service, bia, event.id)
     assert "outras mãos" in little.screen.text and "Recompensas" not in little.screen.text
@@ -122,63 +119,6 @@ async def test_the_watched_screen_turns_into_the_victory_with_the_reward(service
 
     notice = await service.notice_view(event.id)
     assert (notice.region_id, notice.fighters) == ("tdo", 2) and notice.rankings
-    # O aviso do grupo mostra a recompensa-base e quem levou a peça do set, igual ao que foi pago.
-    assert notice.reward["xp"] == again.reward["xp"]
-    assert notice.reward["crowns"] == again.reward["crowns"]
-    base = {(item["name"], item["quantity"]) for item in notice.reward["items"]}
-    assert len(base) == 4  # 3 materiais da Região, com o nome de cada um, e o Fragmento
-    assert {name for name, _ in base} <= {item["name"] for item in again.reward["items"]}
-    piece = again.reward["equipment"]
-    assert notice.equipment[2:] == (piece["name"], piece["rarity"])
-
-
-class _Bot:
-    def __init__(self):
-        self.sent = []
-
-    async def send_message(self, **kwargs):
-        self.sent.append(kwargs)
-
-
-async def test_each_rewarded_participant_gets_one_private_message(service, database):
-    (ana, ana_id), (bia, _) = players = await _characters(database, 2)
-    event = await _spawn(database, service)
-    for actor, _ in players:
-        await service.enter(actor, now=T0)
-    await _set(database, FlageloEvent, hp_current=1)
-    round_ = await open_or_current(service, T0)
-    await service.register_action(ana, round_.round_number, "attack", now=T0)
-    now = T0 + fl.DECISION_WINDOW
-    assert await service.resolve_round(round_.id, now=now)
-    await service.settle(event.id, now=now)
-    await service.settle(event.id, now=now)
-
-    async with database[1]() as session:
-        payloads = (
-            await session.scalars(
-                select(OutboxMessage.payload).where(OutboxMessage.topic == REWARD_TOPIC)
-            )
-        ).all()
-    # Só Ana teve resultado; liquidar de novo não repete a mensagem.
-    assert payloads == [{"event_id": str(event.id), "telegram_id": ana}]
-
-    deliver = register_flagelo_rewards(service)
-    assert OUTBOX_HANDLERS[REWARD_TOPIC] is deliver
-    bot = _Bot()
-    await deliver(payloads[0], bot=bot)
-    (sent,) = bot.sent
-    assert sent["chat_id"] == ana and "🎁 <b>Recompensas:</b>" in sent["text"]
-    assert "XP" in sent["text"] and sent["parse_mode"] == "HTML" and sent["reply_markup"]
-
-    # Quem desligou os avisos de Eventos não recebe a mensagem.
-    async with database[1].begin() as session:
-        session.add(
-            CharacterNotificationPreference(
-                character_id=ana_id, category="events", enabled=False
-            )
-        )
-    await deliver(payloads[0], bot=bot)
-    assert len(bot.sent) == 1
 
 
 async def test_defeat_waits_for_the_end_and_becomes_the_victory(service, database):

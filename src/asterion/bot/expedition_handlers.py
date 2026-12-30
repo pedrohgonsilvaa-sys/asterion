@@ -40,6 +40,7 @@ from asterion.bot.flagelo_handlers import (
     community_target,
     send_community_notice,
 )
+from asterion.bot.flagelo_ui import profile_keyboard
 from asterion.bot.guilds_ui import unpack
 from asterion.bot.telegram_outbox import TelegramOutbox, enqueue_notices
 
@@ -105,7 +106,11 @@ def register_expedition_notices(
 
             bot = get_bot_runtime().bot
         media = await community_media(community_image(images(), view.route_id), expedition_id)
-        await send_community_notice(bot, render_community_notice(view), media, chat_id, topic_id)
+        keyboard = None
+        if view.members:
+            keyboard = profile_keyboard(view.members, (await bot.me()).username)
+        text = render_community_notice(view)
+        await send_community_notice(bot, text, media, chat_id, topic_id, keyboard)
 
     OUTBOX_HANDLERS[NOTICE_TOPIC] = deliver
     return deliver

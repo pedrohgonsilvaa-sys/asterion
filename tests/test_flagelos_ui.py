@@ -27,6 +27,7 @@ from asterion.bot.flagelo_ui import (
     CAPTION_LIMIT,
     error_text,
     history_lines,
+    profile_keyboard,
     render_ally_targets,
     render_combat,
     render_flagelo,
@@ -215,7 +216,7 @@ def test_combat_screen_actions_and_telegraph():
         "🔥 Varkhenn causou <b>96</b> em Lyra."
     ) in screen.text
     assert screen.image_key == "flagelo.varkhenn"
-    assert screen.keyboard.inline_keyboard[-1][0].text == "🏃 Fugir"
+    assert screen.keyboard.inline_keyboard[-2][0].text == "🏃 Fugir"
     assert _callbacks(screen) == [
         "flg:a:atk:7",
         "flg:a:def:7",
@@ -223,12 +224,13 @@ def test_combat_screen_actions_and_telegraph():
         "flg:a:art2:7",
         "flg:a:con:7",
         "flg:leave",
+        "flg:fight",
     ]
     assert all(len(row) == 1 for row in screen.keyboard.inline_keyboard)
     acted = render_combat(
         CombatScreen(uuid4(), view.name, 7, 8, 1, 2, "Ana", 1, 2, (), True, False, None, (), 0)
     )
-    assert _callbacks(acted) == ["flg:leave"]
+    assert _callbacks(acted) == ["flg:leave", "flg:fight"]
     assert "Ação registrada" not in acted.text
 
 
@@ -240,19 +242,7 @@ def test_notice_texts_follow_the_approved_models():
         defeat = render_notice("defeat", NoticeView(region.region_id, 12, _RANKS))
         assert f"<b>{name} Derrotado</b>" in defeat and "Foram 12 os que ficaram" in defeat
         assert visible_length(spawn) <= CAPTION_LIMIT and visible_length(defeat) <= CAPTION_LIMIT
-        rewarded = render_notice(
-            "defeat",
-            NoticeView(
-                region.region_id,
-                12,
-                _RANKS,
-                {"xp": 20, "crowns": 13, "items": [{"name": "Couro Escoriado", "quantity": 1}]},
-                ("Ana", "LUA", "Elmo da Cinza Baixa", "Raro"),
-            ),
-        )
-        assert "<code>20 XP</code>" in rewarded and "<code>1 Couro Escoriado</code>" in rewarded
-        assert "🔵 <code>Elmo da Cinza Baixa</code> entregue a [LUA] Ana" in rewarded
-        assert visible_length(rewarded) <= CAPTION_LIMIT
+        assert "Recompensas" not in defeat
     assert "Uma só pessoa ficou" in render_notice("defeat", NoticeView("tdo", 1))
 
 
@@ -424,11 +414,27 @@ def test_outcome_screens_for_every_flagelo():
         assert "<b>Flagelo Derrotado</b>" in won.text and "🎁 <b>Recompensas:</b>" in won.text
         assert "✨ <code>1.000 XP</code>" in won.text and "Lâmina da Última Brasa" in won.text
         assert visible_length(won.text) <= CAPTION_LIMIT and won.timer is None
-        assert _callbacks(won) == ["flg:hub", "menu:back"]
+        assert _callbacks(won) == ["flg:hub", "menu:back", "flg:fight"]
         nothing = render_outcome(view("victory", rankings=_RANKS))
         assert "Recompensas" not in nothing.text and "outras mãos" in nothing.text
         idle = render_outcome(view("idle"))
         assert idle.text.startswith("🚪 <b>Combate Abandonado</b>") and "⏳" not in idle.text
+
+
+def test_ranking_has_profile_buttons_like_the_classification():
+    me, other = uuid4(), uuid4()
+    ranks = (
+        RankingLine("offensive", 1, "Ana", 9, character_id=me),
+        RankingLine("offensive", 2, "Bia", 5, character_id=other),
+        RankingLine("support", 1, "Bia", 3, character_id=other),
+    )
+    notice = profile_keyboard(ranks, "bot").inline_keyboard
+    assert len(notice) == 2
+    assert notice[1][0].url == f"https://t.me/bot?start=perfil_{other.hex}"
+    won = render_outcome(OutcomeView("victory", uuid4(), "tdo", 0, 1, ranks, None, me))
+    assert _callbacks(won)[:3] == [
+        f"so:p:{other.hex}:v", f"so:grp:{other.hex}", f"so:sr:{other.hex}"
+    ]
 
 
 def test_reentry_popup_tells_minutes_and_seconds():

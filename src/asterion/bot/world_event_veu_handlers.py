@@ -29,7 +29,7 @@ from asterion.bot.combat_timer import register as register_timer
 from asterion.bot.creation_handlers import _local_file_media, edit_screen, present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.flagelo_handlers import community_target
-from asterion.bot.flagelo_ui import CAPTION_LIMIT, recharge_notice, visible_length
+from asterion.bot.flagelo_ui import CAPTION_LIMIT, profile_keyboard, recharge_notice, visible_length
 from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.bot.media import resolve_asset_file
 from asterion.bot.world_event_veu_ui import (
@@ -467,6 +467,8 @@ def register_veu_community_notices(
             bot = get_bot_runtime().bot
         screen = render_community_notice(str(payload["kind"]), view)
         kwargs: dict[str, Any] = {"chat_id": chat_id, "parse_mode": "HTML"}
+        if payload["kind"] == "victory" and any(line.character_id for line in view.rankings):
+            kwargs["reply_markup"] = profile_keyboard(view.rankings, (await bot.me()).username)
         if topic_id is not None:
             kwargs["message_thread_id"] = topic_id
         media = await media_for(screen, occurrence_id)

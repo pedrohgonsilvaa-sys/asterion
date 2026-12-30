@@ -69,9 +69,9 @@ FLEE_LABEL = "🏃 Fugir"  # mesmo botão do Desbravar
 RETURN_LABEL = "⚔️ Voltar à Luta"
 REVIVE_LABEL = "⚔️ Reerguer"
 _CATEGORY = {
-    "offensive": "🗡️ <b>Ofensivo:</b>",
-    "defensive": "🛡️ <b>Defensivo:</b>",
-    "support": "✨ <b>Suporte:</b>",
+    "offensive": "🗡️ <b>Maior Dano</b>",
+    "defensive": "🛡️ <b>Maior Proteção</b>",
+    "support": "✨ <b>Maior Suporte</b>",
 }
 _MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
 
@@ -581,6 +581,10 @@ def _with_history(blocks: list[str], heading: str, lines: list[str]) -> str:
         kept -= 1
 
 
+def _refresh_row() -> list[InlineKeyboardButton]:
+    return [_button("🔄 Atualizar", "flg:fight")]
+
+
 def render_combat(
     view: CombatScreen, names: dict[str, str] | None = None, page: int = 0
 ) -> Screen:
@@ -632,6 +636,7 @@ def render_combat(
         rows.extend(back_home(f"flg:f:{region.region_id}"))
     else:
         rows.append([_button(FLEE_LABEL, "flg:leave")])
+    rows.append(_refresh_row())
     # ``timer`` liga o vigia: a tela se redesenha sozinha quando alguém age ou o turno muda.
     return Screen(
         _with_history(blocks, heading, lines),
@@ -649,21 +654,63 @@ def render_combat(
 def _ranking_blocks(rankings: Sequence[RankingLine]) -> list[str]:
     if not rankings:
         return []
-    blocks = ["🏆 <b>Ranking</b>", f"<i>{escape(lore.RANKING_TEXT)}</i>"]
+    blocks = []
     for category in fl.RANKING_CATEGORIES:
         entries = [line for line in rankings if line.category == category]
         if not entries:
             continue
-        blocks.append(_CATEGORY[category])
         blocks.append(
-            "\n".join(
-                f"{_MEDALS.get(line.position, '🏅')}{class_emoji(line.character_class)} "
+            f"{_CATEGORY[category]}\n"
+            + "\n".join(
+                f"#{line.position} {_MEDALS.get(line.position, '🏅')}"
+                f"{class_emoji(line.character_class)} "
                 f"<b>{escape(tagged_label(line.guild_tag, line.name))}</b> · "
                 f"<code>{_fmt(line.value)}</code>"
                 for line in entries
             )
         )
     return blocks
+
+
+def _ranked_players(rankings: Sequence[RankingLine]) -> list[RankingLine]:
+    """Um por jogador, mesmo que apareça em mais de uma categoria."""
+    return list({line.character_id: line for line in rankings if line.character_id}.values())
+
+
+def _player_row(line, origin: str, *, friend: bool = False, url: str | None = None):
+    """Como na Classificação: perfil, 👥 convida para o Grupo e 🤝/💔 amizade.
+
+    No grupo da comunidade o perfil é um link que abre o privado do bot.
+    """
+    key = line.character_id.hex
+    label = f"{class_emoji(line.character_class)} {line.name}"
+    profile = (
+        InlineKeyboardButton(text=label, url=url)
+        if url
+        else _button(label, f"so:p:{key}:{origin}")
+    )
+    friendship = _button("💔", f"so:ux:{key}") if friend else _button("🤝", f"so:sr:{key}")
+    return [profile, _button("👥", f"so:grp:{key}"), friendship]
+
+
+def ranking_rows(view, origin: str) -> list[list[InlineKeyboardButton]]:
+    """Botões dos outros jogadores do ranking, dentro do jogo."""
+    return [
+        _player_row(line, origin, friend=line.character_id in view.friends)
+        for line in _ranked_players(view.rankings)
+        if line.character_id != view.viewer_id
+    ]
+
+
+def profile_keyboard(players, bot_username: str) -> InlineKeyboardMarkup | None:
+    """Botões de um aviso do grupo: um jogador por linha, sem repetir."""
+    rows = [
+        _player_row(
+            line, "", url=f"https://t.me/{bot_username}?start=perfil_{line.character_id.hex}"
+        )
+        for line in _ranked_players(players)
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
 
 
 def _reward_lines(reward: dict) -> list[str]:
@@ -716,12 +763,13 @@ def render_outcome(view: OutcomeView) -> Screen:
         blocks.extend(_ranking_blocks(view.rankings))
         if view.reward:
             blocks.append(rewards_block(_reward_lines(view.reward)))
-        rows = back_home("flg:hub")
+        rows = [*ranking_rows(view, "v"), *back_home("flg:hub")]
     else:
         # Continua vigiada: se o Flagelo cair durante a espera, vira Flagelo Derrotado.
         timer = f"flagelo:{view.event_id.hex}"
         blocks = ["🚪 <b>Combate Abandonado</b>", f"<i>{escape(lore.IDLE_TEXT)}</i>"]
         rows = [[_button(RETURN_LABEL, "flg:enter")], *back_home(f"flg:f:{view.region_id}")]
+    rows = [*rows, _refresh_row()]
     return Screen(
         "\n\n".join(block for block in blocks if block),
         flagelo_image_key(flagelo.flagelo_id),
@@ -813,13 +861,4 @@ def render_notice(kind: str, view: NoticeView) -> str:
             f"<i>{escape(f'{text} {lore.DEFEAT_NOTICE_END}')}</i>",
             *_ranking_blocks(view.rankings),
         ]
-        if view.reward:
-            lines = _reward_lines(view.reward)
-            if view.equipment is not None:
-                name, tag, item, rarity = view.equipment
-                lines.append(
-                    f"{RARITY_ICON.get(rarity, '🎁')} <code>{escape(item)}</code> entregue a "
-                    f"{escape(tagged_label(tag, name))}"
-                )
-            blocks.append(rewards_block(lines))
     return "\n\n".join(blocks)
