@@ -133,7 +133,9 @@ def test_consolidated_spec_screens_have_no_flavor_line(name, fixed_clock):
     assert entry is None or escape(entry.text, quote=False) not in screen.text
     # Só a descrição fechada da tela; Ofícios não tem descrição (sem NPC).
     assert name != "oficios" or screen.image_key == "character"
-    assert screen.text.count("<i>") == (0 if name == "oficios" else 1)
+    # Inventário vazio tem um segundo parágrafo em itálico: o aviso.
+    italics = {"oficios": 0, "inventario": 2}.get(name, 1)
+    assert screen.text.count("<i>") == italics
 
 
 def test_flavor_is_stable_inside_the_window_and_changes_screen_only_by_text():

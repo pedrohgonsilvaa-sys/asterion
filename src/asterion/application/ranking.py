@@ -33,7 +33,7 @@ from asterion.infrastructure.db.models import (
     GuildMember,
 )
 
-RANKING_PAGE_SIZE = 5
+RANKING_PAGE_SIZE = 8
 
 
 @dataclass(frozen=True, slots=True)

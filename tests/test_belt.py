@@ -261,7 +261,7 @@ def test_belt_row_and_the_counts_of_each_flask():
         BeltEntry(PURE, definition(PURE).name, 1, 1, 0, 1, 0),
     )
     screen = render_belt(BeltView(3, 1, True, False, entries))
-    assert "👝 <b>Cinto</b>" in screen.text and "🧪 <b>Cinto" not in screen.text
+    assert "👝 <b>Cinto de Frascos</b>" in screen.text and "🧪 <b>Cinto" not in screen.text
     assert "🗳️ <b>Espaços</b> · <code>3/3</code>" in screen.text
     assert "🎒 <b>Cinto</b> · <code>2/2</code>" in screen.text
     assert "📦 <b>Inventário</b> · <code>5</code>" in screen.text
