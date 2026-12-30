@@ -38,7 +38,7 @@ REFRESH_LABEL = "🔄 Atualizar"
 # Somente telas de consulta: reabrir qualquer uma delas não muda nada no jogo.
 _VIEW_CALLBACK = re.compile(
     r"^(?:[a-z_]+:(?:root|hub)(?::[a-z0-9]+)*"
-    r"|menu:back|character:professions|community:open|pvp:ref|pvp:vig|pvp:rank|gb:ref)$"
+    r"|flg:f:[a-z0-9_]+|flg:now|menu:back|character:professions|community:open|pvp:ref|pvp:vig|pvp:rank|gb:ref)$"
 )
 _REMEMBERED = 5000
 

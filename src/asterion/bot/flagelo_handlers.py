@@ -21,12 +21,10 @@ from aiogram.exceptions import (
     TelegramRetryAfter,
 )
 from aiogram.filters import CommandStart
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 
-from asterion.application.account import private_notice_allowed
 from asterion.application.flagelos import (
     NOTICE_TOPIC,
-    REWARD_TOPIC,
     CombatScreen,
     FlageloError,
     FlageloService,
@@ -40,6 +38,7 @@ from asterion.bot.flagelo_ui import (
     CAPTION_LIMIT,
     error_text,
     flagelo_image_key,
+    profile_keyboard,
     recharge_notice,
     render_ally_targets,
     render_combat,
@@ -52,7 +51,6 @@ from asterion.bot.flagelo_ui import (
 )
 from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.bot.media import resolve_asset_file
-from asterion.bot.telegram_outbox import OutboundTelegram, send_outbox_message
 from asterion.domain import flagelos as fl
 
 logger = logging.getLogger(__name__)
@@ -416,12 +414,19 @@ async def community_media(image: str | None, selection_key: str):
 
 
 async def send_community_notice(
-    bot: Any, text: str, media: Any, chat_id: int, topic_id: int | None
+    bot: Any,
+    text: str,
+    media: Any,
+    chat_id: int,
+    topic_id: int | None,
+    keyboard: InlineKeyboardMarkup | None = None,
 ) -> None:
     """Envia ao grupo com foto quando couber na legenda; falhas seguem as regras do Outbox."""
     kwargs: dict[str, Any] = {"chat_id": chat_id, "parse_mode": "HTML"}
     if topic_id is not None:
         kwargs["message_thread_id"] = topic_id
+    if keyboard is not None:
+        kwargs["reply_markup"] = keyboard
     try:
         if media is not None and visible_length(text) <= CAPTION_LIMIT:
             try:
@@ -465,36 +470,12 @@ def register_flagelo_notices(
         text = render_notice(str(payload["kind"]), view)
         flagelo_id = fl.REGIONS_BY_ID[view.region_id].flagelo.flagelo_id
         media = await community_media(images().get(flagelo_image_key(flagelo_id)), event_id)
-        await send_community_notice(bot, text, media, chat_id, topic_id)
+        keyboard = None
+        if any(line.character_id for line in view.rankings):
+            keyboard = profile_keyboard(view.rankings, (await bot.me()).username)
+        await send_community_notice(bot, text, media, chat_id, topic_id, keyboard)
 
     OUTBOX_HANDLERS[NOTICE_TOPIC] = deliver
-    return deliver
-
-
-def register_flagelo_rewards(service: FlageloService):
-    """Liga ``flagelo.reward_notice``: a tela Flagelo Derrotado chega como mensagem privada.
-
-    Vai para todo participante pago, com a tela da luta aberta ou não. Respeita a preferência
-    de avisos de Eventos do jogador.
-    """
-
-    async def deliver(payload: Mapping[str, Any], *, bot: Any = None) -> None:
-        actor = int(payload["telegram_id"])
-        if not await private_notice_allowed(service.sessions, service.server_id, actor, "events"):
-            return
-        try:
-            outcome = await service.outcome(actor, UUID(str(payload["event_id"])))
-        except FlageloError as error:  # personagem apagado depois da luta
-            raise PermanentOutboxError(f"flagelo reward: {error.code}") from error
-        if outcome is None or not outcome.reward:
-            return
-        screen = render_outcome(outcome)
-        message = OutboundTelegram(
-            actor, screen.text, "", reply_markup=screen.keyboard, parse_mode=screen.parse_mode
-        )
-        await send_outbox_message(message.payload(), bot=bot)
-
-    OUTBOX_HANDLERS[REWARD_TOPIC] = deliver
     return deliver
 
 
@@ -503,5 +484,4 @@ __all__ = [
     "flagelo_router",
     "notice_target",
     "register_flagelo_notices",
-    "register_flagelo_rewards",
 ]

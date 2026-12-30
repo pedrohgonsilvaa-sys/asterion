@@ -507,6 +507,8 @@ def render_fight(view: OathCombatView, skin: FightSkin = _OATH_SKIN) -> Screen:
     keyboard = screen.keyboard
     if info.down:
         keyboard = _keyboard([[_button("🏳️ Abandonar Luta", skin.leave)], _HOME])
+    refresh = [_button("🔄 Atualizar", skin.resume)]
+    keyboard = _keyboard([*(keyboard.inline_keyboard if keyboard else []), refresh])
     return replace(screen, text=text(), keyboard=keyboard, timer=timer)
 
 

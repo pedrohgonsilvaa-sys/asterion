@@ -136,5 +136,6 @@ def test_screen_fits_the_photo_caption_with_four_players():
     assert screen.text.count("🟩") >= 4 and "🐺" not in screen.text
     assert screen.text.count("prepara um golpe pesado") <= 1
     done = render_oath(_view(combat, acted=True, acted_keys=frozenset({"p1"})))
-    assert "Ação registrada" not in done.text and done.keyboard is None
+    assert "Ação registrada" not in done.text
+    assert [row[0].callback_data for row in done.keyboard.inline_keyboard] == ["oath:go"]
     assert "✅" in done.text
