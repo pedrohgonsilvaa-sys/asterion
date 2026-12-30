@@ -41,6 +41,8 @@ TIMEOUT_ACTION = "timeout"
 MAX_TICKS = 600
 # Tentativas de uma mesma edição quando o Telegram pede espera ou a rede falha.
 EDIT_TRIES = 3
+# Espera antes de repetir uma volta do relógio que falhou.
+RETRY_SECONDS = 1.0
 _SETTLE = 0.05
 # Returned by ``CombatTicker.write`` when the render was not sent (identical to the
 # last one, or superseded by a newer read of the combat).
@@ -181,40 +183,44 @@ class CombatTicker:
     ) -> None:
         caption = True
         for index in range(MAX_TICKS):
-            ticket = self.begin()
-            tick = await refresh()
-            if tick is None:
-                return
-            left = tick.seconds if tick.combat is None else _seconds(tick.combat)
-            if index == 0 and not redraw_first:
-                # The screen was just presented (it may be a sub-screen of the turn,
-                # such as Consumíveis): redrawing the HUD now would close it.
-                if left is None:
+            try:
+                ticket = self.begin()
+                tick = await refresh()
+                if tick is None:
                     return
-                if left > 0:
-                    await self._sleep(left + _SETTLE)
+                left = tick.seconds if tick.combat is None else _seconds(tick.combat)
+                if index == 0 and not redraw_first:
+                    # The screen was just presented (it may be a sub-screen of the turn,
+                    # such as Consumíveis): redrawing the HUD now would close it.
+                    if left is None:
+                        return
+                    if left > 0:
+                        await self._sleep(left + _SETTLE)
+                        continue
+
+                async def edit(screen=tick.screen, mode=caption, redraw=tick.redraw):
+                    if redraw is not None:
+                        return await self._redraw(redraw, bot, chat_id, message_id, screen)
+                    return await self._edit(bot, chat_id, message_id, screen, mode)
+
+                result = await self.write(chat_id, message_id, ticket, tick.screen, edit)
+                if result is None:
+                    return
+                if result is not SKIPPED:
+                    caption = result
+                if left is None:
+                    # Combat over or no timed turn open: nothing left to count.
+                    return
+                if left <= 0:
+                    # Deadline reached: the existing server-side timeout rule spends it.
+                    await self._sleep(_SETTLE)
+                    await expire()
                     continue
-
-            async def edit(screen=tick.screen, mode=caption, redraw=tick.redraw):
-                if redraw is not None:
-                    return await self._redraw(redraw, bot, chat_id, message_id, screen)
-                return await self._edit(bot, chat_id, message_id, screen, mode)
-
-            result = await self.write(chat_id, message_id, ticket, tick.screen, edit)
-            if result is None:
-                return
-            if result is not SKIPPED:
-                caption = result
-            if left is None:
-                # Combat over or no timed turn open: nothing left to count.
-                return
-            if left <= 0:
-                # Deadline reached: the existing server-side timeout rule spends it.
-                await self._sleep(_SETTLE)
-                await expire()
-                continue
-            # Nothing is displayed per second: sleep straight to the deadline.
-            await self._sleep(left + _SETTLE)
+                # Nothing is displayed per second: sleep straight to the deadline.
+                await self._sleep(left + _SETTLE)
+            except Exception:  # noqa: BLE001 - uma falha passageira não pode congelar a tela
+                logger.exception("combat timer tick failed; it will be repeated")
+                await self._sleep(RETRY_SECONDS)
 
     async def _redraw(self, redraw: Redraw, bot, chat_id, message_id, screen: Screen):
         try:
@@ -233,6 +239,7 @@ class CombatTicker:
         old turn on screen, with nothing left to update it.
         """
         attempt, switched = caption, False
+        failure: Exception | None = None
         for _ in range(EDIT_TRIES + 1):
             try:
                 if attempt:
@@ -253,8 +260,10 @@ class CombatTicker:
                     )
                 return attempt
             except TelegramRetryAfter as exc:
+                failure = exc
                 await self._sleep(float(exc.retry_after))
             except (TelegramNetworkError, TelegramServerError) as exc:
+                failure = exc
                 logger.info("combat timer edit will be repeated: %s", exc)
                 await self._sleep(1.0)
             except TelegramBadRequest as exc:
@@ -266,6 +275,9 @@ class CombatTicker:
                     continue
                 logger.info("combat timer stopped: %s", exc.message)
                 return None
+        if failure is not None:
+            # O Telegram continua recusando: o relógio segue vivo e tenta na próxima volta.
+            raise failure
         return None
 
 

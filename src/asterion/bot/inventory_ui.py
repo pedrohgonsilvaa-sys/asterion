@@ -273,6 +273,7 @@ def item_line(
     blocked: bool = False,
     with_type: bool = False,
     character_level: int | None = None,
+    attributes: bool = True,
 ) -> str:
     """Bloco de um item no Inventário, nas Entregas e no Armazém (mesmo formato).
 
@@ -289,13 +290,17 @@ def item_line(
     head = f"{warning}{_entry_icon(entry)} <b>{name}</b>"
     quantity = _field("📦", "Quantidade", f"{entry.quantity}")
     type_part = (type_line(entry),) if with_type else ()
-    return "\n".join((head, *item_extra_lines(entry, character_level), quantity, *type_part))
+    extra = item_extra_lines(entry, character_level, attributes=attributes)
+    return "\n".join((head, *extra, quantity, *type_part))
 
 
 def inventory_line(
     entry: InventoryEntry, *, with_type: bool = False, character_level: int | None = None
 ) -> str:
-    return item_line(entry, with_type=with_type, character_level=character_level)
+    # Na lista do Inventário os atributos saem: ficam Nível, Quantidade e Tipo.
+    return item_line(
+        entry, with_type=with_type, character_level=character_level, attributes=False
+    )
 
 
 def inventory_item_buttons(
@@ -430,7 +435,9 @@ def _recipe_profession(entry: InventoryEntry) -> tuple[str, str] | None:
     return profession.emoji, profession.name
 
 
-def item_extra_lines(entry: InventoryEntry, character_level: int | None = None) -> list[str]:
+def item_extra_lines(
+    entry: InventoryEntry, character_level: int | None = None, *, attributes: bool = True
+) -> list[str]:
     """Linhas sob o nome do item na lista: atributos, Nível, Grau, Região, Ofício (v3.0)."""
     from asterion.bot.item_lines import (
         consumable_level,
@@ -451,7 +458,7 @@ def item_extra_lines(entry: InventoryEntry, character_level: int | None = None) 
             item_id=entry.key, slot=entry.slot, rarity=entry.rarity, payload=entry.payload
         )
         return [
-            *(_field(icon, label, value) for icon, label, value in stats),
+            *(_field(icon, label, value) for icon, label, value in stats if attributes),
             *([level] if level else []),
             *([passive] if passive else []),
         ]
