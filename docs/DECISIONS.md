@@ -350,3 +350,9 @@ Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida
 - Cada atalho age como o botão do Menu Principal, com as mesmas travas. O 🔄 Atualizar das telas continua.
 - No Quadro e no progresso, Contrato de Busca mostra "Encontrar o Alvo".
 - O aviso "⚠️ Limite" virou uma linha em itálico, sem emoji, abaixo do pedido ("Limite de 1 por dia.").
+
+## 2026-12-30 — v1.162: compras padronizadas e Tipo nos itens
+
+- Item que exige nível mostra sempre "📈 Nível · N", mesmo para quem está abaixo dele.
+- Mercado, Sila e Mercador usam a mesma tela de confirmação, com Preço, Total, "👛 Carteira" e Cancelar.
+- Telas de compra dizem "Preço" (venda continua "Valor"). Artefato, Acessório, equipamento e Runa mostram o Tipo.
