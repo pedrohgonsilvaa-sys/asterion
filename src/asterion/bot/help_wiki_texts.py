@@ -175,6 +175,12 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Algumas criaturas anunciam um golpe forte antes de executá-lo: o aviso aparece"
              " num turno e o golpe cai depois que você teve pelo menos uma oportunidade "
              "normal de agir. Use esse turno para Defender, curar ou se afastar do pior."),
+            ("👑 Chefes e Equipamento",
+             "Em Covil, Juramento, Expedição e Masmorra, o Chefe e os inimigos ficam mais "
+             "fortes conforme o equipamento do grupo: passivas, Runas, Encantamentos, mais de "
+             "3 frascos no Cinto e misturas. Vale a média do grupo, contada no começo da luta. "
+             "Seu equipamento continua valendo a pena: você ganha mais do que o Chefe. Grupo "
+             "sem nada disso enfrenta o Chefe normal."),
         ),
         (
             ("🧪 Consumíveis em Combate",
