@@ -27,6 +27,7 @@ from asterion.bot.region_npcs import REFUGES
 from asterion.bot.road_combat_text import creature_emoji_for_name
 from asterion.bot.ui_format import back_home, blocks, column, field, mono, narrative, number
 from asterion.domain import contracts_config as cfg
+from asterion.domain import story
 from asterion.domain.contracts_catalog import ContractDefinition, creature_plural
 from asterion.domain.contracts_config import MAX_BUTTONS, REGION_NAMES
 from asterion.domain.flagelos import REGIONS_BY_CONTRACT
@@ -131,8 +132,17 @@ def _heading(view: ContractView) -> str:
 
 
 def _status(view: ContractView) -> str:
-    done = view.state in (COMPLETED, CLAIMED)
-    return f"🟩 {mono('Concluído')}" if done else f"⬜ {mono('Incompleto')}"
+    if view.state == CLAIMED:
+        return f"✅ {mono('Contrato Finalizado')}"
+    if view.state == COMPLETED:
+        return f"🎁 {mono('Conclua o Contrato')}"
+    return f"⬜️ {mono('Contrato em Andamento')}"
+
+
+def _region_line(view: ContractView) -> str:
+    region = view.definition.region
+    emoji = story.ACTS[int(region[1:])].region_emoji  # "R1".."R6"
+    return f"{emoji} {escape(REGION_NAMES[region])}"
 
 
 def _entry_button(view: ContractView, action: str) -> InlineKeyboardButton:
@@ -193,25 +203,41 @@ def mission_text(definition: ContractDefinition) -> str:
     )
 
 
-def _goal(definition: ContractDefinition) -> str:
-    """Linha curta do Quadro."""
+def _search_goal(definition: ContractDefinition) -> str:
+    region = definition.region
+    return f"Desbravar {_REGION_PREPOSITIONS[region]} {REGION_NAMES[region]}"
+
+
+def _goals(definition: ContractDefinition) -> tuple[str, ...]:
+    """Linhas curtas do Quadro: um alvo por linha."""
     if definition.contract_type == cfg.PAIR:
-        return " · ".join(
+        return tuple(
             f"{cfg.PAIR_TARGET_EACH} {creature_plural(creature_for(key).name)}"
             for key in definition.creatures
         )
     if definition.contract_type == cfg.SEARCH:
-        return definition.objective[0].upper() + definition.objective[1:]
+        return (_search_goal(definition),)
     if definition.contract_type == cfg.STORY:
-        return "Encontrar o Alvo"
-    return f"{definition.target} {definition.target_name}"
+        return ("Encontrar o Alvo",)
+    return (f"{definition.target} {definition.target_name}",)
+
+
+def _offer(view: ContractView) -> str:
+    goals = "\n".join(f"🎯 {mono(goal)}" for goal in _goals(view.definition))
+    return f"{_heading(view)}\n{goals}"
 
 
 def progress_lines(view: ContractView) -> str:
     """Progresso do contrato (Meus Contratos e Diário). A Caça mista tem uma linha por espécie."""
-    rows = view.counts or ((view.definition.creature_name, view.progress, view.target),)
+    definition = view.definition
+    name = (
+        _search_goal(definition)
+        if definition.contract_type == cfg.SEARCH
+        else definition.creature_name
+    )
+    rows = view.counts or ((name, view.progress, view.target),)
     return "\n".join(
-        f"🎯 {escape(name)} · {mono(f'{done}/{target}')}" for name, done, target in rows
+        f"🎯 <b>{escape(name)}</b> · {mono(f'{done}/{target}')}" for name, done, target in rows
     )
 
 
@@ -222,7 +248,7 @@ def render_board(board: BoardView) -> Screen:
         "📜 <b>Contratos</b>",
         narrative(BOARD_TEXT if board.offers else BOARD_EMPTY_TEXT),
         accepted,
-        *(f"{_heading(offer)}\n🎯 {mono(_goal(offer.definition))}" for offer in board.offers),
+        *(_offer(offer) for offer in board.offers),
     )
     return _screen(
         text,
@@ -249,19 +275,25 @@ def _contract_screen(view: ContractView, *actions: InlineKeyboardButton) -> Scre
 
 
 def render_detail(view: ContractView) -> Screen:
-    return _contract_screen(view, _button("✅ Aceitar", f"ctr:a:{_ref(view)}"))
+    return _contract_screen(view, _button("✍️ Aceitar Missão", f"ctr:a:{_ref(view)}"))
+
+
+def action_buttons(view: ContractView) -> list[InlineKeyboardButton]:
+    """Concluir ou Abandonar um contrato aceito; depois de pago, nenhum."""
+    if view.state == COMPLETED:
+        return [_button("✅ Concluir", f"ctr:c:{_ref(view)}")]
+    if view.state == CLAIMED:
+        return []
+    return [_button("❌ Abandonar", f"ctr:x:{_ref(view)}")]
 
 
 def render_contract(view: ContractView) -> Screen:
     if view.state in (COMPLETED, CLAIMED):
         text = blocks(_heading(view), narrative(view.definition.description), _rewards(view))
-        actions = (
-            [_button("✅ Concluir", f"ctr:c:{_ref(view)}")] if view.state == COMPLETED else []
-        )
         return _screen(
-            text, [*column(*actions), *back_home("ctr:m")], view.definition.region
+            text, [*column(*action_buttons(view)), *back_home("ctr:m")], view.definition.region
         )
-    return _contract_screen(view, _button("❌ Abandonar", f"ctr:x:{_ref(view)}"))
+    return _contract_screen(view, *action_buttons(view))
 
 
 def render_mine(views: tuple[ContractView, ...], page: int = 0) -> Screen:
@@ -280,7 +312,10 @@ def render_mine(views: tuple[ContractView, ...], page: int = 0) -> Screen:
         "📜 <b>Meus Contratos</b>",
         mono(f"{page + 1}/{pages}") if paged else None,
         narrative(MINE_TEXT if views else MINE_EMPTY_TEXT),
-        *(f"{_heading(view)}\n{progress_lines(view)}\n{_status(view)}" for view in shown),
+        *(
+            f"{_heading(view)}\n{_region_line(view)}\n{progress_lines(view)}\n{_status(view)}"
+            for view in shown
+        ),
     )
     return _screen(
         text,

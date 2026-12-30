@@ -11,7 +11,7 @@ from html import escape
 from asterion.application.pvp import RankingView
 from asterion.application.ranking import GuildBoardView, LevelBoardView
 from asterion.bot.creation_ui import RACE_CONTENT, Screen
-from asterion.bot.guilds_ui import coins, pack
+from asterion.bot.guilds_ui import pack
 from asterion.bot.ui_format import (
     back_home,
     blocks,
@@ -225,11 +225,12 @@ def _name_line(position: int, emoji: str, name: str, tag: str | None) -> str:
     return f"#{position} {emoji} <b>{escape(shown)}</b>"
 
 
-def _character_lines(row, *, level: bool = True) -> list[str]:
-    """Mesmo molde do Social: #N, Classe, nome e Nível; o Legado, se houver, vem abaixo."""
+def _character_lines(row, *, progress: str | None = None) -> list[str]:
+    """#N, Classe e nome; abaixo o Nível e, se houver, o Legado."""
     emoji = CLASS_EMOJI.get(row.character_class, "👤")
-    name = _name_line(row.position, emoji, row.name, row.guild_tag)
-    lines = [f"{name} · {mono(f'Nv. {row.level}')}" if level else name]
+    lines = [_name_line(row.position, emoji, row.name, row.guild_tag)]
+    if row.level:
+        lines.append(f"✨ {mono(progress or f'Nv. {row.level}')}")
     if row.legacy_level:
         lines.append(f"🏛️ Legado {_roman(row.legacy_level)}")
     return lines
@@ -256,9 +257,8 @@ def render_level_board(
         origin = "l"
     listing = []
     for row in view.rows:
-        name, *legacy = _character_lines(row, level=False)
-        progress = f"✨ {mono(f'Nv. {row.level} · {number(row.total_xp)} XP')}"
-        listing.append("\n".join((name, progress, *legacy)))
+        progress = f"Nv. {row.level} · {number(row.total_xp)} XP"
+        listing.append("\n".join(_character_lines(row, progress=progress)))
     page_info = _page_line(view.page, view.pages)
     position_info = (
         field("📍", "Sua Posição", f"#{view.own_position}") if view.own_position else None
@@ -346,11 +346,8 @@ def render_guild_board(view: GuildBoardView) -> Screen:
     for row in view.rows:
         listing.append(
             f"{_name_line(row.position, row.symbol, row.name, row.tag)}\n"
-            f"🎖️ {mono(f'Nível {level_for(row.honor)} · {coins(row.honor)} Honra')}\n"
-            f"👥 {mono(_plural(row.member_count, 'Membro', 'Membros'))}\n"
-            f"🏆 {mono(_plural(row.wins, 'Vitória', 'Vitórias'))}\n"
-            f"🤝 {mono(_plural(row.draws, 'Empate', 'Empates'))}\n"
-            f"❌ {mono(_plural(row.losses, 'Derrota', 'Derrotas'))}"
+            f"🎖️ <b>Nível {level_for(row.honor)}</b> · {mono(f'{number(row.honor)} Honra')}\n"
+            f"👥 {mono(_plural(row.member_count, 'Membro', 'Membros'))}"
         )
         key = pack(row.guild_id)
         line = [button(f"#{row.position} {row.symbol}", f"guild:page:{key}:r")]
@@ -358,7 +355,8 @@ def render_guild_board(view: GuildBoardView) -> Screen:
             line.append(button("🚪", f"guild:leave:{key}"))
         elif row.pending_application is not None:
             line.append(button("🗑️", f"guild:cancelapp:{pack(row.pending_application)}"))
-        elif row.can_apply:
+        else:
+            # Sempre aparece: se não der para entrar, o toque explica o motivo.
             line.append(button("📨", f"guild:apply:{key}"))
         buttons.append(line)
     return _screen(
@@ -384,12 +382,7 @@ def render_elo_board(view: RankingView) -> Screen:
     listing = [
         "\n".join(
             (
-                _name_line(
-                    row.position,
-                    CLASS_EMOJI.get(row.character_class, "👤"),
-                    row.name,
-                    row.guild_tag,
-                ),
+                *_character_lines(row),
                 f"{elo_emoji(row.elo) or '🔥'} {mono(row.elo)}",
                 f"⭐ {mono(f'{number(row.renome)} Renome')}",
             )

@@ -144,7 +144,8 @@ def test_trail_screen_and_claim_result():
 def test_free_milestones_show_state_pages_and_rewards():
     view = _track(claimed=[("free", 2)], claimable=(("free", 4),))
     screen = render_milestones(view, "free")
-    assert "📄 <b>Página</b> · <code>1/4</code>\n\n✅ <b>Marco 2</b>" in screen.text
+    assert "📄 <b>Página</b> · <code>1/4</code>\n\n🚩 <b>Marco</b>" in screen.text
+    assert "✅ <b>Marco 2</b>" in screen.text
     assert "🟨 <b>Marco 4</b> · <code>400/4.000</code>\n🧲 <code>1 Ferro de" in screen.text
     assert "Materiais Básicos" not in screen.text and "Não alcançado" not in screen.text
     assert "⬜️ <b>Marco 6</b> · <code>600/4.000</code>\n✨ <code>2 Pós de Têm" in screen.text

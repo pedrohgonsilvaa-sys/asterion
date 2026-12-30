@@ -255,6 +255,17 @@ def spend(belt: Counter, intent) -> None:
     belt[code] -= 1
 
 
+def threatened(combat, key: str) -> bool:
+    """O golpe avisado pega ``key``: é o alvo dele, ou o golpe acerta o grupo todo."""
+    action = combat.enemy_actions.get(combat.prepared_action or "")
+    if action is None:
+        return bool(combat.prepared_action)
+    return (
+        action.target_mode == "all_opponents"
+        or combat.prepared_target == combat.fighters[key].id
+    )
+
+
 def choose(combat, key, keys, policy: str, belt: Counter):
     """Devolve (intenção, combate resultante) para o personagem da vez."""
     combat.fighters[key]
@@ -266,7 +277,7 @@ def choose(combat, key, keys, policy: str, belt: Counter):
     foe = min(foes, key=lambda k: combat.fighters[k].hp) if foes else ENEMY
     allowed = allowed_actions(combat, key)
     low = D("0.50") if policy == "bom" else D("0.45")
-    if policy == "bom" and combat.prepared_action and "defend" in allowed:
+    if policy == "bom" and threatened(combat, key) and "defend" in allowed:
         after = act(combat, "defend", target_id=key, actor_key=key)
         if after is combat:
             after = act(combat, "defend", target_id=foe, actor_key=key)

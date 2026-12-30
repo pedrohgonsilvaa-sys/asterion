@@ -18,6 +18,7 @@ from asterion.application.combat_names import (
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.fallen_xp import fallen_from
 from asterion.application.flagelos import GroupMember, RankingLine
+from asterion.application.social import SocialService
 from asterion.application.world_event_veu import (
     CONSUMABLE_FAMILIES,
     VeuEventError,
@@ -67,6 +68,9 @@ class PanelView:
     eligible: bool | None = None
     rankings: tuple[RankingLine, ...] = ()
     first_nucleus: bool = True  # nenhum Núcleo caiu ainda
+    # Só para os botões de perfil do ranking: quem olha e os amigos dele.
+    viewer_id: UUID | None = None
+    friends: frozenset[UUID] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,6 +253,10 @@ class VeuEventViews:
             reward=dict(participant.reward) if participant else None,
             eligible=participant.eligible if participant else None,
             rankings=await self._rankings(session, occurrence.id) if victory else (),
+            viewer_id=character.id,
+            friends=await SocialService(self.sessions, self.service.server_id).friend_ids(
+                character.telegram_id
+            ),
         )
 
     async def _nuclei_lines(self, session, occurrence) -> tuple[NucleusLine, ...]:
@@ -582,6 +590,7 @@ class VeuEventViews:
                     totals[key][position],
                     names[key][0] or None,
                     classes.get(UUID(key)),
+                    UUID(key),
                 )
                 for place, key in enumerate(ranked[:RANKING_TOP], start=1)
             )

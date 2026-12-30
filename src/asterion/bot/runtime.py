@@ -111,6 +111,7 @@ from asterion.bot.proximo_evento_handlers import proximo_evento_router
 from asterion.bot.pvp_handlers import pvp_router
 from asterion.bot.pvpve_handlers import pvpve_router
 from asterion.bot.ranking_handlers import ranking_router
+from asterion.bot.refresh import LastViewMiddleware, RefreshButtonMiddleware, refresh_router
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.settings_handlers import settings_router
 from asterion.bot.shop_handlers import shop_router
@@ -202,6 +203,8 @@ def get_bot_runtime() -> BotRuntime:
     dispatcher.update.outer_middleware(SuspensionMiddleware(SanctionService(SessionFactory)))
     # Prompts de texto temporários: qualquer botão encerra o pedido aberto (2026-11-26 §2).
     dispatcher.callback_query.outer_middleware(PromptResetMiddleware())
+    last_views = LastViewMiddleware()
+    dispatcher.callback_query.outer_middleware(last_views)
     prologue = PrologueService(SessionFactory, settings.server_id, PROFILE)
     world = WorldService(SessionFactory, settings.server_id)
     legacy = LegacyService(SessionFactory, settings.server_id)
@@ -245,6 +248,9 @@ def get_bot_runtime() -> BotRuntime:
     )
     # First on purpose: /start and /menu must resume a PvP activity (39.4).
     pvp_service = PvpService(SessionFactory, settings.server_id)
+    dispatcher.include_router(
+        refresh_router(dispatcher, last_views, road, settings.creation_images)
+    )
     dispatcher.include_router(proximo_evento_router())
     dispatcher.include_router(pvp_router(pvp_service, settings.creation_images))
     dispatcher.include_router(
@@ -556,4 +562,6 @@ def get_bot_runtime() -> BotRuntime:
     bot.session.middleware(TdoReturnLabelMiddleware(_character_region))
     # v3.0: nenhum pop-up do Telegram leva emoji.
     bot.session.middleware(PopupPlainTextMiddleware())
+    # Depois do Menu Principal, para o Atualizar ficar na última linha.
+    bot.session.middleware(RefreshButtonMiddleware())
     return BotRuntime(bot=bot, dispatcher=dispatcher)

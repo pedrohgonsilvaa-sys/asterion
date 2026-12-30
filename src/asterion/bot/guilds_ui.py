@@ -431,7 +431,7 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
 
 def honor_summary(honor: int) -> str:
     needed = next_threshold(honor)
-    progress = f"{coins(honor)}/{coins(needed)}" if needed else coins(honor)
+    progress = f"{_crowns(honor)}/{_crowns(needed)}" if needed else _crowns(honor)
     return f"Nível {level_for(honor)} ({progress})"
 
 
@@ -440,10 +440,10 @@ def render_honor(view: GuildHonorView) -> Screen:
     level = level_for(view.total)
     total = [
         _field("📊", "Nível", str(level)),
-        _field("🎖️", "Honra", coins(view.total)),
+        _field("🎖️", "Honra", _crowns(view.total)),
     ]
     if needed:
-        total.append(_field("⬆️", f"Nível {level + 1}", f"faltam {coins(needed - view.total)}"))
+        total.append(_field("⬆️", f"Nível {level + 1}", f"faltam {_crowns(needed - view.total)}"))
     week = (
         _b("📅 Nesta semana"),
         _field("🏰", "Guilda", f"{view.guild_week}/{GUILD_WEEKLY_CAP}"),
@@ -453,7 +453,7 @@ def render_honor(view: GuildHonorView) -> Screen:
     pairs = zip(BENEFITS, LEVEL_THRESHOLDS, strict=True)
     for position, (benefit, threshold) in enumerate(pairs, start=1):
         unlocked = position <= level
-        suffix = "" if unlocked else f" ({coins(threshold)})"
+        suffix = "" if unlocked else f" ({_crowns(threshold)})"
         benefits.append(f"{'✅' if unlocked else '🔒'} {position}. {escape(benefit)}{suffix}")
     battle = BATTLE_HONOR
     sources = (

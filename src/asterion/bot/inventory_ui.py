@@ -44,7 +44,7 @@ from asterion.domain.recipe_items import TITLE_PREFIX, is_recipe_item_title
 # Entregas, Armazém, Forja e Ofícios: até 6 itens por página.
 PAGE_SIZE = 6
 # v2.0: a lista do Inventário mostra até 8 itens por página (v1.31).
-INVENTORY_PAGE_SIZE = 8
+INVENTORY_PAGE_SIZE = 7
 
 RARITY_ICON = {
     "Comum": "⚪",
@@ -186,15 +186,15 @@ INVENTORY_TEXT = (
     "espaço ocupado é uma escolha: o que você precisa agora ou o que pode fazer falta "
     "quando a estrada cobrar seu preço."
 )
-# Filtro vazio: um aviso só, sem negrito (molde C1 §3).
+# Filtro vazio: um parágrafo só, em itálico e sem emoji.
 EMPTY_FILTER_WARNINGS = {
-    "all": "⚠️ Sua bolsa está vazia. O que você encontrar pela estrada aparece aqui.",
-    "equipment": "⚠️ Você não carrega nenhum Equipamento fora do corpo.",
-    "consumables": "⚠️ Você não carrega nenhum Consumível agora.",
-    "materials": "⚠️ Você não carrega nenhum Material agora.",
-    "runes": "⚠️ Você não carrega nenhuma Runa agora.",
-    "enchantments": "⚠️ Você não carrega nenhum Encantamento agora.",
-    "recipes": "⚠️ Você não carrega nenhuma Receita agora.",
+    "all": "Sua bolsa está vazia. O que você encontrar pela estrada aparece aqui.",
+    "equipment": "Você não carrega nenhum Equipamento fora do corpo.",
+    "consumables": "Você não carrega nenhum Consumível agora.",
+    "materials": "Você não carrega nenhum Material agora.",
+    "runes": "Você não carrega nenhuma Runa agora.",
+    "enchantments": "Você não carrega nenhum Encantamento agora.",
+    "recipes": "Você não carrega nenhuma Receita agora.",
 }
 PENDING_TITLE = "📦 Entregas Pendentes"
 PENDING_TEXT = (
@@ -227,20 +227,26 @@ FILTER_BUTTONS = (
     ("runes", "🔷 Runas", "inventory:category:runes"),
     ("enchantments", "✨ Encantamentos", "inventory:category:enchantments"),
     ("recipes", "📖 Receitas", "inventory:category:recipes"),
-    (None, "👝 Cinto", "belt:root"),
+    (None, "👝 Cinto de Frascos", "belt:root"),
     (None, "📦 Entregas", "pending:root"),
     (None, "🗄️ Armazém", "warehouse:root"),
 )
 
 
 def filter_rows(active: str) -> list[list[InlineKeyboardButton]]:
-    """Botões dos filtros que não estão ativos, reorganizados em duas colunas."""
-    buttons = [
+    """Filtros ativos ficam de fora, em duas colunas; Cinto sozinho; Entregas e Armazém juntos."""
+    filters = [
         InlineKeyboardButton(text=text, callback_data=data)
         for category, text, data in FILTER_BUTTONS
-        if category != active
+        if category is not None and category != active
     ]
-    return [buttons[start : start + 2] for start in range(0, len(buttons), 2)]
+    belt, *accesses = [
+        InlineKeyboardButton(text=text, callback_data=data)
+        for category, text, data in FILTER_BUTTONS
+        if category is None
+    ]
+    rows = [filters[start : start + 2] for start in range(0, len(filters), 2)]
+    return [*rows, [belt], accesses]
 
 
 def _entry_icon(entry: InventoryEntry) -> str:
@@ -267,6 +273,7 @@ def item_line(
     blocked: bool = False,
     with_type: bool = False,
     character_level: int | None = None,
+    attributes: bool = True,
 ) -> str:
     """Bloco de um item no Inventário, nas Entregas e no Armazém (mesmo formato).
 
@@ -283,13 +290,17 @@ def item_line(
     head = f"{warning}{_entry_icon(entry)} <b>{name}</b>"
     quantity = _field("📦", "Quantidade", f"{entry.quantity}")
     type_part = (type_line(entry),) if with_type else ()
-    return "\n".join((head, *item_extra_lines(entry, character_level), quantity, *type_part))
+    extra = item_extra_lines(entry, character_level, attributes=attributes)
+    return "\n".join((head, *extra, quantity, *type_part))
 
 
 def inventory_line(
     entry: InventoryEntry, *, with_type: bool = False, character_level: int | None = None
 ) -> str:
-    return item_line(entry, with_type=with_type, character_level=character_level)
+    # Na lista do Inventário os atributos saem: ficam Nível, Quantidade e Tipo.
+    return item_line(
+        entry, with_type=with_type, character_level=character_level, attributes=False
+    )
 
 
 def inventory_item_buttons(
@@ -424,7 +435,9 @@ def _recipe_profession(entry: InventoryEntry) -> tuple[str, str] | None:
     return profession.emoji, profession.name
 
 
-def item_extra_lines(entry: InventoryEntry, character_level: int | None = None) -> list[str]:
+def item_extra_lines(
+    entry: InventoryEntry, character_level: int | None = None, *, attributes: bool = True
+) -> list[str]:
     """Linhas sob o nome do item na lista: atributos, Nível, Grau, Região, Ofício (v3.0)."""
     from asterion.bot.item_lines import (
         consumable_level,
@@ -445,7 +458,7 @@ def item_extra_lines(entry: InventoryEntry, character_level: int | None = None) 
             item_id=entry.key, slot=entry.slot, rarity=entry.rarity, payload=entry.payload
         )
         return [
-            *(_field(icon, label, value) for icon, label, value in stats),
+            *(_field(icon, label, value) for icon, label, value in stats if attributes),
             *([level] if level else []),
             *([passive] if passive else []),
         ]
@@ -592,7 +605,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
             for entry in entries
         )
         if entries
-        else EMPTY_FILTER_WARNINGS[category]
+        else f"<i>{escape(EMPTY_FILTER_WARNINGS[category])}</i>"
     )
     # v2.12: linha em branco entre a Página e o Filtro/Espaço.
     header = "\n\n".join(
@@ -781,7 +794,7 @@ def _render_consumable_detail(view: InventoryView, back: str = INVENTORY_BACK) -
         use = f"consumable:use:{entry.key}"
         rows.append([InlineKeyboardButton(text="Usar", callback_data=use)])
     if from_inventory and family not in CONSUMABLE_USE_LINES:
-        rows.append([InlineKeyboardButton(text="👝 Cinto", callback_data="belt:root")])
+        rows.append([InlineKeyboardButton(text="👝 Cinto de Frascos", callback_data="belt:root")])
     if from_inventory and (stack_id := material_source(entry)):
         rows.append([discard_button("consumable", stack_id)])
     rows.extend(back_home(back))

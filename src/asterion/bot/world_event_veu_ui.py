@@ -40,6 +40,7 @@ from asterion.bot.flagelo_ui import (
     _with_history,
     action_rows,
     group_pages,
+    ranking_rows,
 )
 from asterion.bot.prologue_ui import class_emoji
 from asterion.bot.ui_format import (
@@ -324,7 +325,13 @@ def _render_final(view: PanelView) -> Screen:
     return Screen(
         "\n\n".join(block for block in blocks if block),
         "menu.ruptura",
-        InlineKeyboardMarkup(inline_keyboard=back_home("wev:hub")),
+        InlineKeyboardMarkup(
+            inline_keyboard=[
+                *ranking_rows(view, "w"),
+                *back_home("wev:hub"),
+                [_button("🔄 Atualizar", "veu:hub")],
+            ]
+        ),
         "HTML",
     )
 
@@ -509,6 +516,7 @@ def render_fight(
             nav.append(_button(NEXT_LABEL, f"veu:pg:{page + 1}"))
         rows.append(nav)
     rows.append([_button(FLEE_LABEL, "veu:leave")])
+    rows.append([_button("🔄 Atualizar", "veu:fight")])
     return Screen(
         text=_with_history(blocks, heading, lines),
         keyboard=InlineKeyboardMarkup(inline_keyboard=rows),

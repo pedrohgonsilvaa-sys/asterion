@@ -245,6 +245,8 @@ class RankingRow:
     character_id: UUID | None = None
     is_friend: bool = False
     is_self: bool = False
+    level: int = 0
+    legacy_level: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -444,7 +446,13 @@ class PvpService:
             page = min(max(0, page), pages - 1)
             rows = (
                 await session.execute(
-                    select(ArenaProfile, Character.name, Character.character_class)
+                    select(
+                        ArenaProfile,
+                        Character.name,
+                        Character.character_class,
+                        Character.level,
+                        Character.legacy_level,
+                    )
                     .join(Character, Character.id == ArenaProfile.character_id)
                     .where(*placed)
                     .order_by(ArenaProfile.renome.desc(), ArenaProfile.character_id)
@@ -452,7 +460,7 @@ class PvpService:
                     .limit(min(RANK_PAGE_SIZE, max(0, total - page * RANK_PAGE_SIZE)))
                 )
             ).all()
-            tags = await guild_tags_of(session, [profile.character_id for profile, _, _ in rows])
+            tags = await guild_tags_of(session, [row[0].character_id for row in rows])
             friends = await friend_ids(session, character.id)
             highlights = tuple(
                 RankingRow(
@@ -465,8 +473,12 @@ class PvpService:
                     profile.character_id,
                     profile.character_id in friends,
                     profile.character_id == character.id,
+                    level,
+                    legacy,
                 )
-                for index, (profile, name, character_class) in enumerate(rows, start=1)
+                for index, (profile, name, character_class, level, legacy) in enumerate(
+                    rows, start=1
+                )
             )
             has_more = page + 1 < pages
             mine = await session.get(ArenaProfile, character.id)

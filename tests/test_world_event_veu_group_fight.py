@@ -113,7 +113,7 @@ async def test_everyone_fights_together_and_the_last_click_resolves_with_damage(
     code = _callbacks(targets)[0]
     assert code.startswith("veu:t:atk:A:1:VEU-")
     acted = await bot.press(actors[0], code)
-    assert "✅" in acted.text and _callbacks(acted) == ["veu:leave"]
+    assert "✅" in acted.text and _callbacks(acted) == ["veu:leave", "veu:fight"]
     await bot.press(actors[1], code)
     assert await svc.nucleus_enemy_state(occurrence, "A") == before  # falta um
     await bot.press(actors[2], code)
@@ -209,7 +209,8 @@ async def test_victory_ranks_rewards_and_queues_one_notice_per_fact(database, mo
         ).all()
     assert sorted(row.payload["kind"] for row in rows) == ["open", "phase2", "phase3", "victory"]
     deliver = handlers.register_veu_community_notices(bot.views, -100, 7)
-    sender = SimpleNamespace(send_message=AsyncMock(), send_photo=AsyncMock())
+    me = AsyncMock(return_value=SimpleNamespace(username="bot"))
+    sender = SimpleNamespace(send_message=AsyncMock(), send_photo=AsyncMock(), me=me)
     for row in rows:
         await deliver(row.payload, bot=sender)
     assert sender.send_message.await_count == 4

@@ -81,6 +81,7 @@ from asterion.application.guild_honor import grant_to_members
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import grant_recipe_item
+from asterion.application.social import SocialService
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import consumables as cons
@@ -91,7 +92,7 @@ from asterion.domain import veu_combat as vc
 from asterion.domain.balance import flagelo_hp_factor
 from asterion.domain.combat import Effect
 from asterion.domain.combat_math import CombatStats
-from asterion.domain.engagement import Bundle, bundle_materials, material_name
+from asterion.domain.engagement import Bundle
 from asterion.domain.guild_honor import FLAGELO_HONOR, HonorSource
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import materialize_equipment
@@ -144,7 +145,6 @@ CONSUMABLE_FAMILIES = (
 )
 NOTICE_TOPIC = "flagelo.community_notice"
 # Mensagem privada com a recompensa, uma por participante pago.
-REWARD_TOPIC = "flagelo.reward_notice"
 OPEN, RESOLVING, RESOLVED = "OPEN", "RESOLVING", "RESOLVED"
 
 
@@ -329,6 +329,7 @@ class RankingLine:
     value: int
     guild_tag: str | None = None
     character_class: str | None = None
+    character_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -441,6 +442,9 @@ class OutcomeView:
     rankings: tuple[RankingLine, ...] = ()
     # None: participou pouco e não recebeu recompensa.
     reward: dict | None = None
+    # Só para os botões de perfil do ranking: quem olha e os amigos dele.
+    viewer_id: UUID | None = None
+    friends: frozenset[UUID] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -450,10 +454,6 @@ class NoticeView:
     region_id: str
     fighters: int
     rankings: tuple[RankingLine, ...] = ()
-    # Recompensa-base de cada elegível (mesmo formato da recompensa pessoal); None: sem elegíveis.
-    reward: dict | None = None
-    # Quem levou o equipamento da morte: (nome, tag da guilda, item, raridade).
-    equipment: tuple[str, str | None, str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -832,6 +832,7 @@ class FlageloService:
                         entry["value"],
                         tags.get(UUID(entry_id)) if entry_id else None,
                         classes.get(UUID(entry_id)) if entry_id else None,
+                        UUID(entry_id) if entry_id else None,
                     )
                 )
         return tuple(lines)
@@ -1873,18 +1874,6 @@ class FlageloService:
                 await self._recipe(session, event, character, definition, reward)
                 await consolidate_character_level(session, character)
                 await self._knowledge(session, character, definition)
-            if paid:
-                session.add(
-                    OutboxMessage(
-                        topic=REWARD_TOPIC,
-                        dedup_key=f"flagelo:reward:{event.id}:{character.id}",
-                        aggregate_key=f"flagelo:reward:{character.id}",
-                        payload={
-                            "event_id": str(event.id),
-                            "telegram_id": character.telegram_id,
-                        },
-                    )
-                )
             participant.eligible = eligible
             if paid or not eligible:
                 participant.reward = reward if eligible else {}
@@ -2255,6 +2244,8 @@ class FlageloService:
                 event.max_hp,
                 await self._ranking_lines(session, event),
                 dict(participant.reward or {}) if participant.eligible else None,
+                character_id,
+                await SocialService(self.sessions, self.server_id).friend_ids(actor),
             )
 
     async def art_target_mode(self, actor: int, slot: int) -> str | None:
@@ -2371,7 +2362,7 @@ class FlageloService:
         )
 
     async def notice_view(self, event_id: UUID) -> NoticeView | None:
-        """Região, quantos lutaram, ranking e recompensas, para o aviso da comunidade.
+        """Região, quantos lutaram e ranking, para o aviso da comunidade.
 
         Calculado do evento, sem esperar a liquidação: o aviso pode sair antes dela.
         """
@@ -2385,39 +2376,4 @@ class FlageloService:
                 .where(FlageloParticipant.flagelo_id == event.id)
             )
             rankings = await self._ranking_lines(session, event)
-            winner_id = event.equipment_winner_id
-            if winner_id is None:  # sem elegíveis não há recompensa nem equipamento
-                return NoticeView(event.region_id, int(fighters or 0), rankings)
-            region = fl.region(event.region_id)
-            definition = region.flagelo
-            bundle = fl.reward_bundle(region.reference_level)
-            template = catalog.TEMPLATES_BY_ID[
-                fl.equipment_template(str(event.id), definition.flagelo_id)
-            ]
-            winner = await session.get(Character, winner_id)
-            tags = await guild_tags_of(session, [winner_id])
-            return NoticeView(
-                event.region_id,
-                int(fighters or 0),
-                rankings,
-                {
-                    "xp": fl.reward_xp(level_xp(region.reference_level)),
-                    "crowns": bundle.crowns,
-                    "items": [
-                        *(
-                            {"name": material_name(material_id), "quantity": quantity}
-                            for material_id, quantity in sorted(
-                                bundle_materials(bundle, region.region).items()
-                            )
-                        ),
-                        {
-                            "name": definition.fragment_name,
-                            "quantity": fl.REWARD_FLAGELO_FRAGMENTS,
-                        },
-                    ],
-                },
-                None
-                if winner is None
-                else (winner.name, tags.get(winner_id), template.name,
-                      fl.equipment_rarity(str(event.id), definition.flagelo_id)),
-            )
+            return NoticeView(event.region_id, int(fighters or 0), rankings)
