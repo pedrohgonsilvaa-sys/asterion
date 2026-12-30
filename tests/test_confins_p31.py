@@ -84,8 +84,8 @@ def test_confins_catalog_and_activity_pools_match_the_opening_contract():
             "explore.confins.marcha.caderno_marcha",
         )
     } == {
-        "explore.confins.marcha.duas_balizas": 12_744,
-        "explore.confins.marcha.caderno_marcha": 3_983,
+        "explore.confins.marcha.duas_balizas": 71,
+        "explore.confins.marcha.caderno_marcha": 22,
     }
     assert len(CONFINS_CARTOGRAPHER_UNIQUE_IDS) == 11
     assert CONFINS_CARTOGRAPHER_UNIQUE_IDS[:2] == tuple(

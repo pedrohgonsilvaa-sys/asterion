@@ -279,8 +279,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Depois de uma vitória, você pode desbravar de novo ou voltar. Depois de uma "
              "derrota só resta Descansar, que leva você de volta ao Braseiro. Encontrar e "
              "vencer criaturas também alimenta o Bestiário. As Coroas de um resultado variam"
-             " de 0,10 a 0,25 vezes C, conforme o resultado; C é 120 no Nv. 1, 550 no Nv. 30"
-             " e 1.000 no Nv. 60."),
+             " de 0,10 a 0,25 vezes C, conforme o resultado; C é 11,5 no Nv. 1, 55 no Nv. 30"
+             " e 100 no Nv. 60."),
             ("🤝 Outros Aventureiros",
              "Em metade das lutas do Desbravar, a trilha pode se cruzar com a de outro "
              "aventureiro da mesma Região e a luta vira um encontro entre jogadores (PvPvE)."
@@ -350,7 +350,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("",
              "Tudo o que define quem você é em Asterion."),
             ("📈 Nível e XP",
-             "O nível máximo é 60. Subir do Nv. 1 para o Nv. 2 exige 4.800 XP, e cada nível "
+             "O nível máximo é 60. Subir do Nv. 1 para o Nv. 2 exige 120 XP, e cada nível "
              "seguinte pede mais. O XP que passa do Nv. 60 se perde, e não fica guardado "
              "para o Legado. O nível só muda ao fim do combate, nunca no meio dele."),
             ("🧬 Classe e Raça",
@@ -397,16 +397,15 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "HP é a vida. ATQ multiplica o dano e a Cura. DEF reduz o dano que você recebe."
              " AGI define quem age primeiro e, contra monstros, também a força do golpe que você "
              "recebe: mais ágil que o normal do seu nível, até 12% menos dano; mais lento, até "
-             "6% a mais. Todos fecham em número inteiro, arredondado para cima a partir de "
-             "0,5, depois de somar todas as fontes."),
+             "6% a mais. Todos fecham em número inteiro, arredondado para cima, "
+             "depois de somar todas as fontes."),
             ("📈 Crescimento",
-             "Cada Classe tem valores próprios, que crescem cerca de 2,38% por nível. No Nv."
-             " 1 você tem 25% do valor do Nv. 60. HP / ATQ / DEF / AGI no Nv. 1 e no Nv. 60:"
-             " Sentinela 702 / 92 / 81 / 69 e 2.808 / 368 / 324 / 276; Errante 618 / 106 / "
-             "71 / 83 e 2.470 / 424 / 282 / 330; Vigia 631 / 105 / 72 / 80 e 2.522 / 420 / "
-             "288 / 321; Tecelão 605 / 109 / 68 / 75 e 2.418 / 436 / 273 / 300; Oráculo 644 "
-             "/ 100 / 73 / 77 e 2.574 / 400 / 291 / 309; Luminar 670 / 96 / 77 / 72 e 2.678 "
-             "/ 384 / 309 / 288."),
+             "Cada Classe tem valores próprios, que crescem cerca de 4,8% por nível. No Nv."
+             " 1 você tem um dezesseis avos do valor do Nv. 60. HP / ATQ / DEF / AGI no Nv. "
+             "1 e no Nv. 60: Sentinela 44 / 7 / 6 / 5 e 698 / 109 / 89 / 73; Errante 39 / 8 "
+             "/ 5 / 6 e 614 / 126 / 77 / 87; Vigia 40 / 8 / 5 / 6 e 627 / 125 / 79 / 85; "
+             "Tecelão 38 / 9 / 5 / 5 e 601 / 130 / 75 / 79; Oráculo 40 / 8 / 5 / 6 e 639 / "
+             "119 / 80 / 82; Luminar 42 / 8 / 6 / 5 e 665 / 114 / 84 / 76."),
             ("🧮 Como Tudo Se Soma",
              "Ordem: Classe, ajuste do Caminho, Talentos, equipamento, secundários, "
              "Aprimoramento, Runas, Encantamentos, Raça e, por fim, efeitos temporários de "
