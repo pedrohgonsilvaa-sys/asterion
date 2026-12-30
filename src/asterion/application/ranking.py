@@ -13,9 +13,11 @@ from uuid import UUID
 from sqlalchemy import String, case, cast, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.flagelos import FlageloService, RankingLine
 from asterion.application.progression import level_xp
 from asterion.application.pvp import friend_ids
 from asterion.domain.creation import CLASSES, RACES
+from asterion.domain.flagelo_lore import FLAGELO_EMOJI
 from asterion.domain.guilds import (
     DEFAULT_GUILD_SYMBOL,
     LODGING_CAPACITY,
@@ -91,12 +93,36 @@ def total_xp(level: int, xp: int) -> int:
     return sum(level_xp(value) for value in range(1, level)) + xp
 
 
+@dataclass(frozen=True, slots=True)
+class FlageloBoardView:
+    rankings: tuple[RankingLine, ...]
+    flagelo_name: str | None
+    viewer_id: UUID | None
+    friends: frozenset[UUID]
+    page: int = 0
+    pages: int = 1
+    flagelo_emoji: str = "🐉"
+
+
 class RankingService:
     def __init__(self, sessions: async_sessionmaker[AsyncSession], server_id: str):
         if not server_id or len(server_id) > 64:
             raise ValueError("server_id must contain 1..64 characters")
         self.sessions = sessions
         self.server_id = server_id
+
+    async def flagelo_board(self, actor: int, *, page: int = 0) -> FlageloBoardView:
+        async with self.sessions() as session:
+            me = await session.scalar(
+                select(Character.id).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            friends = set() if me is None else await friend_ids(session, me)
+        flagelos = FlageloService(self.sessions, self.server_id)
+        lines, name, page, pages, flagelo_id = await flagelos.ranking_history(page)
+        emoji = FLAGELO_EMOJI.get(flagelo_id, "🐉")
+        return FlageloBoardView(lines, name, me, frozenset(friends), page, pages, emoji)
 
     async def level_board(
         self,

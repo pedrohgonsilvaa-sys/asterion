@@ -302,11 +302,11 @@ class SideMissionService:
     @staticmethod
     async def _give_extra(session, character: Character, mission: str, event_id):
         """A 3ª dá 1 Raro vinculado; as outras, 1 Poção de Cura da Região (autor, 2026-12-28)."""
-        source = f"side:{mission}"
+        source = f"side:{mission}:{character.id}"
         if side.order(mission) == 3:
             item_id, payload = equipment_instance_payload(
                 side_reward_item(
-                    f"{source}:{character.id}",
+                    source,
                     side.region_number(mission),
                     side.region_key(mission),
                     character.character_class,

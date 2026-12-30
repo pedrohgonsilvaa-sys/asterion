@@ -22,6 +22,7 @@ from asterion.bot.character_surfaces_ui import (
     HISTORY_SHARE_DAILY,
     history_post_text,
     render_achievement_category,
+    render_achievement_claims,
     render_achievement_detail,
     render_achievement_root,
     render_attributes,
@@ -179,6 +180,8 @@ def character_surfaces_router(
             )
         elif screen == "achievements":
             rendered = render_achievement_root(view)
+        elif screen == "achievement_claims":
+            rendered = render_achievement_claims(view, page)
         elif screen == "achievement_category":
             rendered = render_achievement_category(
                 view, ACHIEVEMENT_CATEGORY_BY_KEY.get(key or "", ""), page
@@ -415,6 +418,19 @@ def character_surfaces_router(
         if len(parts) == 4 and parts[1] == "ac" and parts[3].isdecimal():
             await query.answer()
             await show_knowledge(query, "achievement_category", parts[2], int(parts[3]))
+            return
+        if len(parts) == 3 and parts[1] == "cm" and parts[2].isdecimal():
+            await query.answer()
+            await show_knowledge(query, "achievement_claims", page=int(parts[2]))
+            return
+        if len(parts) == 3 and parts[1] == "cl":
+            try:
+                achievement_id = ACHIEVEMENTS[int(parts[2], 36)].achievement_id
+            except (ValueError, IndexError):
+                achievement_id = ""
+            done = await service.claim_achievement(query.from_user.id, achievement_id)
+            await query.answer("Feito concluído!" if done else "A tela foi atualizada.")
+            await show_knowledge(query, "achievement", parts[2])
             return
         if len(parts) != 3:
             await query.answer("A tela foi atualizada.")

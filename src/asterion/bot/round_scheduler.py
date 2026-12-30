@@ -25,6 +25,7 @@ from asterion.application.trades import TradeService
 from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
+from asterion.bot.achievement_notice import achievement_target, register_achievement_notices
 from asterion.bot.expedition_handlers import (
     deliver_expedition_notices,
     expedition_notice_target,
@@ -205,6 +206,11 @@ def build_round_scheduler() -> AsyncIOScheduler:
         max_instances=1,
         coalesce=True,
         replace_existing=True,
+    )
+    register_achievement_notices(
+        SessionFactory,
+        *achievement_target(settings),
+        lambda: get_settings().creation_images,
     )
     # Crônica: vote close and snapshot, runoff, finalization (Renome soft reset,
     # Salão da Vigília, new Batalha de Guildas standings) and the T+14d liquidation.

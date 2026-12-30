@@ -47,6 +47,10 @@ from asterion.bot.thorin_ui import (
 from asterion.domain.professions import PROFESSION_IDS, RECIPE_DEFINITIONS, ProfessionSlot
 
 STALE = "A tela foi atualizada."
+CHOOSE_AT_REFUGE = (
+    "Você ainda não escolheu seus Ofícios. Vá ao Refúgio, fale com o mestre de "
+    "treinamento e escolha. Depois eles aparecem aqui."
+)
 SLOT_BY_CODE = {"p": ProfessionSlot.PRIMARY.value, "s": ProfessionSlot.SECONDARY.value}
 
 
@@ -151,6 +155,16 @@ def profession_router(
 
     @router.callback_query(F.data.in_({"character:professions", "prof:root", "craft:root"}))
     async def open_professions(query: CallbackQuery):
+        await query.answer()
+        await show_home(query)
+
+    @router.callback_query(F.data == "character:crafts")
+    async def open_from_character(query: CallbackQuery):
+        """Pelo menu Personagem, sem Ofícios escolhidos, só avisa onde escolher."""
+        view = await professions.view(query.from_user.id)
+        if view is not None and not view.configured:
+            await query.answer(CHOOSE_AT_REFUGE, show_alert=True)
+            return
         await query.answer()
         await show_home(query)
 

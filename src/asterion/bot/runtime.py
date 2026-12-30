@@ -111,7 +111,12 @@ from asterion.bot.proximo_evento_handlers import proximo_evento_router
 from asterion.bot.pvp_handlers import pvp_router
 from asterion.bot.pvpve_handlers import pvpve_router
 from asterion.bot.ranking_handlers import ranking_router
-from asterion.bot.refresh import LastViewMiddleware, RefreshButtonMiddleware, refresh_router
+from asterion.bot.refresh import (
+    CommandTapMiddleware,
+    LastViewMiddleware,
+    RefreshButtonMiddleware,
+    refresh_router,
+)
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.settings_handlers import settings_router
 from asterion.bot.shop_handlers import shop_router
@@ -564,4 +569,6 @@ def get_bot_runtime() -> BotRuntime:
     bot.session.middleware(PopupPlainTextMiddleware())
     # Depois do Menu Principal, para o Atualizar ficar na última linha.
     bot.session.middleware(RefreshButtonMiddleware())
+    # Atalhos do botão azul "Menu" do Telegram.
+    bot.session.middleware(CommandTapMiddleware(last_views))
     return BotRuntime(bot=bot, dispatcher=dispatcher)

@@ -10,10 +10,16 @@ from asterion.bot.runtime import get_bot_runtime
 from asterion.config import get_settings
 from asterion.infrastructure.db.session import SessionFactory, engine
 
-# Commands shown in Telegram's native Menu button. /start resumes the player's current
-# persistent state (menu, combat, PvP, dungeon...); it never forces the main menu.
+# Lista do botão azul "Menu" do Telegram, na ordem pedida pelo Pedro. /start continua
+# funcionando digitado, só não aparece mais na lista.
 BOT_COMMANDS = [
-    BotCommand(command="start", description="Abrir o Asterion"),
+    BotCommand(command="atualizar", description="🔄 Atualizar"),
+    BotCommand(command="menu", description="🏠 Menu Principal"),
+    BotCommand(command="personagem", description="👤 Personagem"),
+    BotCommand(command="aventura", description="⛰️ Aventura"),
+    BotCommand(command="arena", description="🏟️ Arena"),
+    BotCommand(command="guilda", description="🏰 Guilda"),
+    BotCommand(command="mercado", description="🏪 Mercado"),
 ]
 
 

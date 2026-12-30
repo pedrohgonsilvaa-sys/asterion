@@ -13,7 +13,6 @@ from asterion.application.prologue import (
     PrologueService,
 )
 from asterion.bot.prologue_ui import SCENE_IDS, render_brazier, render_scene
-from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from asterion.domain.creation import PROLOGUE
 from asterion.domain.prologue import PROFILE, REWARD_XP, RULESET
 from asterion.infrastructure.db.models import (
@@ -24,7 +23,7 @@ from asterion.infrastructure.db.models import (
     RewardEvent,
 )
 
-FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
+FEAT_XP = 0  # O Feito só paga XP quando o jogador o conclui.
 
 
 async def _character(database, actor=1):

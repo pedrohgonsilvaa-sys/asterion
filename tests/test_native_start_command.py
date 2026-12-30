@@ -5,13 +5,19 @@ from asterion.bot import polling
 from asterion.bot.polling import BOT_COMMANDS, register_bot_commands
 
 
-def test_start_is_the_only_native_command_with_friendly_description():
-    assert [(c.command, c.description) for c in BOT_COMMANDS] == [
-        ("start", "Abrir o Asterion")
+def test_native_menu_lists_refresh_menu_and_shortcuts_in_order():
+    assert [c.command for c in BOT_COMMANDS] == [
+        "atualizar",
+        "menu",
+        "personagem",
+        "aventura",
+        "arena",
+        "guilda",
+        "mercado",
     ]
 
 
-async def test_register_bot_commands_publishes_start_to_native_menu():
+async def test_register_bot_commands_publishes_commands_to_native_menu():
     bot = MagicMock()
     bot.set_my_commands = AsyncMock()
 

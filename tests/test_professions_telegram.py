@@ -553,3 +553,15 @@ async def test_telegram_porto_alchemy_preview_confirmation_and_duplicate_callbac
         )
         assert character.crowns == 41303
         assert potion is not None and potion.quantity == 1
+
+
+@pytest.mark.asyncio
+async def test_character_menu_without_professions_only_warns(database):
+    """Pelo menu Personagem, sem Ofícios escolhidos, nada abre: a tela anterior fica."""
+    driver = await _setup(database, 841190)
+    await driver.dispatcher.feed_raw_update(
+        driver.bot, callback_update("character:crafts", update_id=1, actor=841190)
+    )
+    calls = [call.args[1] for call in driver.bot.session.make_request.await_args_list]
+    assert [type(call).__name__ for call in calls] == ["AnswerCallbackQuery"]
+    assert calls[0].show_alert and "Você ainda não escolheu seus Ofícios." in calls[0].text
