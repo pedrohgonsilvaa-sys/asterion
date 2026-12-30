@@ -23,7 +23,9 @@ from asterion.domain.road import materialize_equipment
 from asterion.domain.talents import TALENTS_BY_CLASS
 from asterion.infrastructure.db.models import (
     Character,
+    CharacterAccountInput,
     CharacterEquipmentSlot,
+    CharacterPendingInput,
     CharacterProfile,
     CharacterTalentChoice,
     EquipmentItem,
@@ -168,6 +170,35 @@ async def test_profile_history_is_optional_persistent_escaped_and_prompt_version
         assert profile.history == ("A versão atual " * 45).strip()
         assert profile.history_prompt_message_id is None
         assert profile.revision == 2
+
+
+@pytest.mark.asyncio
+async def test_abandoned_rename_request_does_not_block_history(database):
+    actor, _ = await _seed_road(database, actor=890106)
+    async with database[1].begin() as session:
+        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
+        session.add(
+            CharacterPendingInput(
+                character_id=character.id, input_kind="rename", prompt_message_id=10
+            )
+        )
+        session.add(
+            CharacterAccountInput(
+                character_id=character.id,
+                status="awaiting",
+                prompt_message_id=10,
+                current_name=character.name,
+                revision=0,
+            )
+        )
+    service = CharacterSurfacesService(database[1], "ocaso")
+
+    assert await service.begin_history_input(actor, 0, 11)
+
+    async with database[1]() as session:
+        lease = await session.get(CharacterPendingInput, character.id)
+        assert lease.input_kind == "history" and lease.prompt_message_id == 11
+        assert await session.get(CharacterAccountInput, character.id) is None
 
 
 @pytest.mark.asyncio
