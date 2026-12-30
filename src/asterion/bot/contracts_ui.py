@@ -27,6 +27,7 @@ from asterion.bot.region_npcs import REFUGES
 from asterion.bot.road_combat_text import creature_emoji_for_name
 from asterion.bot.ui_format import back_home, blocks, column, field, mono, narrative, number
 from asterion.domain import contracts_config as cfg
+from asterion.domain import story
 from asterion.domain.contracts_catalog import ContractDefinition, creature_plural
 from asterion.domain.contracts_config import MAX_BUTTONS, REGION_NAMES
 from asterion.domain.flagelos import REGIONS_BY_CONTRACT
@@ -132,10 +133,16 @@ def _heading(view: ContractView) -> str:
 
 def _status(view: ContractView) -> str:
     if view.state == CLAIMED:
-        return f"🟩 {mono('Recompensa recebida')}"
+        return f"✅ {mono('Contrato Finalizado')}"
     if view.state == COMPLETED:
-        return f"🎁 {mono('Concluído: receba a recompensa')}"
-    return f"⬜ {mono('Incompleto')}"
+        return f"🎁 {mono('Conclua o Contrato')}"
+    return f"⬜️ {mono('Contrato em Andamento')}"
+
+
+def _region_line(view: ContractView) -> str:
+    region = view.definition.region
+    emoji = story.ACTS[int(region[1:])].region_emoji  # "R1".."R6"
+    return f"{emoji} {escape(REGION_NAMES[region])}"
 
 
 def _entry_button(view: ContractView, action: str) -> InlineKeyboardButton:
@@ -305,7 +312,10 @@ def render_mine(views: tuple[ContractView, ...], page: int = 0) -> Screen:
         "📜 <b>Meus Contratos</b>",
         mono(f"{page + 1}/{pages}") if paged else None,
         narrative(MINE_TEXT if views else MINE_EMPTY_TEXT),
-        *(f"{_heading(view)}\n{progress_lines(view)}\n{_status(view)}" for view in shown),
+        *(
+            f"{_heading(view)}\n{_region_line(view)}\n{progress_lines(view)}\n{_status(view)}"
+            for view in shown
+        ),
     )
     return _screen(
         text,
