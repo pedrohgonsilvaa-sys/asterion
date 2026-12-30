@@ -157,7 +157,7 @@ def _number(value: int) -> str:
 
 
 def _when(moment: datetime) -> str:
-    return moment.strftime("%d/%m %H:%M UTC")
+    return moment.strftime("%d/%m/%Y %H:%M UTC")
 
 
 def _button(text: str, data: str) -> InlineKeyboardButton:

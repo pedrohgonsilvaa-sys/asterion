@@ -285,7 +285,7 @@ def test_detail_in_cooldown_hides_remove_and_shows_availability():
     view = _marks(legacy=1, active=(LegacyMarkId.BOLSA_FUNDA,), respec_at=NOW)
     screen = render_legacy_mark_detail(view, "bolsa_funda")
     text = plain(screen.text)
-    assert "Disponível em · 09/12 00:00 UTC" in text
+    assert "Disponível em · 09/12/2026 00:00 UTC" in text
     assert "❌ Remover Marca" not in _labels(screen)
 
 

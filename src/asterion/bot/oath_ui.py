@@ -137,7 +137,7 @@ def _button(text: str, callback: str) -> InlineKeyboardButton:
 
 def _when(moment: datetime) -> str:
     local = moment.astimezone(OATH_TIMEZONE)
-    return f"{local:%d/%m} às {local:%H:%M}"
+    return f"{local:%d/%m/%Y} às {local:%H:%M}"
 
 
 def _crowns(value: int) -> str:
