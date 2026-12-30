@@ -61,5 +61,6 @@ def test_geared_group_raises_enemy_hp_and_attack_only():
     assert enemies and players
     for fighter, (hp, attack, defense) in zip(enemies, before, strict=True):
         assert fighter.stats.hp > hp and fighter.hp == fighter.stats.hp
+        assert fighter.stats.hp % 1 == 0
         assert fighter.stats.attack > attack and fighter.stats.defense == defense
     assert [f.stats for f in combat.fighters.values() if f.character_class] == players

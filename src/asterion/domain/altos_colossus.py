@@ -28,8 +28,6 @@ def _add_escoras(
     combat: Combat,
     hp_fraction: Decimal,
     reduction: Decimal,
-    *,
-    round_hp: bool = False,
 ) -> None:
     """As 3 Escoras, escondidas até a virada, e a proteção que dão ao Colosso."""
     reference = enemy_stats(50, CATEGORY["common"], ARCHETYPE["balanced"])
@@ -40,7 +38,7 @@ def _add_escoras(
             name=f"Escora de Sustentação {suffix}",
             level=50,
             stats=CombatStats(
-                hp=game_ceil(hp) if round_hp else hp,
+                hp=game_ceil(hp),
                 attack=D(0),
                 defense=reference.defense * D("0.80"),
                 agility=D(0),
@@ -74,7 +72,7 @@ def configure_colossus_lair(combat: Combat) -> Combat:
     Não muda o modo da luta, como nos outros covis.
     """
     _add_escoras(
-        combat, COLOSSUS_LAIR_ESCORA_HP, COLOSSUS_LAIR_ESCORA_REDUCTION, round_hp=True
+        combat, COLOSSUS_LAIR_ESCORA_HP, COLOSSUS_LAIR_ESCORA_REDUCTION
     )
     actions = combat.enemy_actions
     actions["marca_carga"] = replace(

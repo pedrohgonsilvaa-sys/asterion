@@ -123,7 +123,7 @@ def _configure_archon(combat: Combat) -> None:
         strict=True,
     ):
         stats = CombatStats(
-            common_stats.hp * D("0.30"), D(0), common_stats.defense * D("0.90"), D(0)
+            game_ceil(common_stats.hp * D("0.30")), D(0), common_stats.defense * D("0.90"), D(0)
         )
         combat.fighters[key] = Fighter(
             id=key, name=label, level=30, stats=stats, hp=D(0), side="enemy",
