@@ -38,6 +38,28 @@ CONTENT_SCALE: dict[str, tuple[Decimal, ...]] = {
     "masmorra": (D("0.23"), D("0.23"), D("0.23"), D("0.23")),
 }
 
+# Grupo no conteúdo do fim do jogo (decisão do autor, 2026-12-30): o golpe sem aviso dói mais e o
+# avisado menos: o iniciante que Defende deixa de vencer quase sempre, sem piorar o que não Defende.
+# ``(conteúdo, jogadores): (nível mínimo do inimigo, sem aviso, avisado)``. O Covil de 3 e de 4
+# ficou como estava: não há fator que cumpra as duas coisas.
+GROUP_BLOWS: dict[tuple[str, int], tuple[int, Decimal, Decimal]] = {
+    ("covil", 2): (60, D("1.10"), D("0.60")),  # só o Covil do Regente (Ato 6)
+    **{("juramento", size): (51, D("1.25"), D("0.60")) for size in (2, 3, 4)},
+}
+
+
+def shift_blows(combat, content: str, size: int) -> None:
+    """Passa parte do dano do golpe avisado para o golpe comum. Chamar ao criar a luta."""
+    rule = GROUP_BLOWS.get((content, size))
+    if rule is None:
+        return
+    level, common, warned = rule
+    if max(f.level for f in combat.fighters.values() if not f.character_class) < level:
+        return
+    for key, action in list(combat.enemy_actions.items()):
+        factor = warned if action.prepared else common
+        combat.enemy_actions[key] = replace(action, coefficient=action.coefficient * factor)
+
 
 def member_threat(
     equipment: EquipmentConfigurationSnapshot, belt: Mapping[str, int]
@@ -74,9 +96,12 @@ def raise_enemies(
 ) -> None:
     """Sobe HP e ATQ de quem não é jogador, pela ameaça média do grupo. Chamar ao criar a luta.
 
+    Também aplica ``shift_blows``, que não depende do equipamento.
+
     ``members`` é ``(equipamento, cinto)`` de cada jogador.
     """
     members = tuple(members)
+    shift_blows(combat, content, len(members))
     threat = sum((member_threat(gear, belt) for gear, belt in members), D(0)) / len(members)
     scale = CONTENT_SCALE[content]
     extra = scale[min(len(members), len(scale)) - 1] * threat
