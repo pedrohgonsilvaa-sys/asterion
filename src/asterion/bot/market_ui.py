@@ -28,7 +28,7 @@ from asterion.application.trades import TradeItemView, TradeView
 from asterion.bot.craft_service_ui import public_service_block, service_block, service_emoji
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
-from asterion.bot.item_lines import ARMOR_TYPE_LABELS, rarity_emoji, stat_parts
+from asterion.bot.item_lines import rarity_emoji, stat_parts
 from asterion.bot.ui_format import back_home, field, home, narrative, page_bounds, page_nav, roman
 from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
 from asterion.domain.consumables import definition as consumable_definition
@@ -57,7 +57,6 @@ from asterion.domain.market import (
     SHOP_NAME_MAX,
 )
 from asterion.domain.recipe_items import is_recipe_item_title
-from asterion.domain.regional_equipment import armor_class_of
 from asterion.domain.weapon_metadata import (
     resolve_weapon_metadata,
     weapon_definition,
@@ -253,7 +252,7 @@ def item_description(kind: str, title: str, snapshot: dict | None) -> str | None
     return None
 
 
-def listing_type(row: ListingView) -> str | None:
+def listing_type(row: ListingView | PurchasePreview) -> str | None:
     """Tipo do equipamento: forma da arma (``Espada``) ou classe da armadura (``Leve``)."""
     if row.kind != "equipment":
         return None
@@ -262,24 +261,29 @@ def listing_type(row: ListingView) -> str | None:
     assignment = assignment_for_item_slot(item_slot)
     if assignment is None:
         return None
+    return _equipment_type(snapshot, row.title)
+
+
+def _equipment_type(snapshot: dict, title: str) -> str:
+    """Mesmo Tipo da Mochila; Acessório e Artefato mostram o nome do slot."""
+    from asterion.bot.item_lines import equipment_type_label
+
     payload = snapshot.get("payload") or {}
-    if assignment.slot in {EquipmentSlot.PRINCIPAL, EquipmentSlot.SECUNDARIA}:
-        weapon = resolve_weapon_metadata(payload).definition or weapon_definition(
-            weapon_type_id_for_reward_source(snapshot.get("source_key"))
-        )
-        return weapon.form_label if weapon else None
-    armor_class = payload.get("armor_class") or armor_class_of(
-        slot=item_slot,
+    weapon = _snapshot_weapon(snapshot)
+    if weapon:
+        return weapon.form_label
+    return equipment_type_label(
+        slot=str(snapshot.get("slot") or ""),
         template_id=payload.get("template_id"),
-        item_name=payload.get("item_name") or row.title,
+        name=payload.get("item_name") or title,
+        payload=payload,
     )
-    return ARMOR_TYPE_LABELS.get(armor_class or "")
 
 
 KIND_TYPE_LABELS = {"consumable": "Consumível", "rune": "Runa", "material": "Material"}
 
 
-def _type_lines(row: ListingView) -> list[str]:
+def _type_lines(row: ListingView | PurchasePreview) -> list[str]:
     # v1.49: Consumível, Runa e Material também mostram o Tipo, como o Equipamento.
     label = listing_type(row) or KIND_TYPE_LABELS.get(row.kind)
     return [field("🏷️", "Tipo", label)] if label else []
@@ -303,7 +307,11 @@ def quantity_field(quantity: int, label: str = "Quantidade") -> str:
 
 
 def _equipment_facts(
-    snapshot: dict, rarity: str | None, quantity_line: str | None, viewer_level: int = 0
+    snapshot: dict,
+    title: str,
+    rarity: str | None,
+    quantity_line: str | None,
+    viewer_level: int = 0,
 ) -> list[str]:
     from asterion.bot.equipment_ui import HANDS_LABELS
     from asterion.bot.item_lines import level_line, rarity_name
@@ -312,6 +320,8 @@ def _equipment_facts(
 
     label = rarity_name(rarity) or "Comum"
     facts = []
+    if assignment_for_item_slot(str(snapshot.get("slot") or "")):
+        facts.append(field("🏷️", "Tipo", _equipment_type(snapshot, title)))
     level = snapshot.get("item_level")
     if isinstance(level, int) and 1 <= level <= 60:
         facts.append(level_line(level, viewer_level))
@@ -364,7 +374,7 @@ def item_card(
     effect = None
     qty = quantity_field(quantity, quantity_label) if quantity_in_card else None
     if kind == "equipment":
-        facts = _equipment_facts(snapshot, rarity, qty, viewer_level)
+        facts = _equipment_facts(snapshot, title, rarity, qty, viewer_level)
     elif kind == "consumable":
         from asterion.bot.inventory_ui import (
             COMBAT_USE_LINE,
@@ -409,6 +419,11 @@ def item_card(
             *([qty] if qty else []),
             *([field("🏷️", "Tipo", "Encantamento")] if is_enchantment_name(title) else []),
             *([field("🏷️", "Tipo", "Receita")] if is_recipe_item_title(title) else []),
+            *(
+                []
+                if is_enchantment_name(title) or is_recipe_item_title(title)
+                else [field("🏷️", "Tipo", "Runa")]
+            ),
             *_recipe_detail_lines(rune),
         ]
     description = item_description(kind, title, snapshot)
@@ -597,10 +612,14 @@ def render_purchase_preview(preview: PurchasePreview) -> Screen:
             narrative(CONFIRM_PURCHASE_TEXT),
             "\n".join(
                 (
-                    f"{icon} {_b(preview.title)} · <code>{preview.quantity}</code>",
+                    f"{icon} {_b(preview.title)}",
+                    *_type_lines(preview),
+                    *_level_lines(preview.kind, preview.item_snapshot),
+                    quantity_field(preview.quantity),
                     field("🪙", "Preço", _unit(preview.unit_price)),
                     field("💰", "Total", _crowns(preview.total)),
-                    field("👛", "Sua Carteira", _crowns(preview.wallet)),
+                    "",
+                    field("👛", "Carteira", _crowns(preview.wallet)),
                 )
             ),
         ),
