@@ -531,6 +531,7 @@ async def test_contract_progress_reaches_the_victory_screen(database, monkeypatc
 
 async def test_screens_render_for_every_state(database):
     from asterion.bot import contracts_ui as ui
+    from asterion.bot.story_ui import render_diary_contracts
 
     await _seed(database, A)
     service = _service(database)
@@ -542,6 +543,7 @@ async def test_screens_render_for_every_state(database):
     for each in board.offers:
         assert f"🎯 <code>{each.target} {each.definition.target_name}</code>" in screen.text
     detail = ui.render_detail(offer)
+    assert detail.keyboard.inline_keyboard[0][0].text == "✍️ Aceitar Missão"
     assert offer.definition.target_name in detail.text
     view = await service.accept(A, offer.instance_id, offer.version, now=NOW)
     taken = ui.render_contract(view)
@@ -554,7 +556,11 @@ async def test_screens_render_for_every_state(database):
     assert f"<b>{done.definition.name}</b>" in finished.text
     assert finished.keyboard.inline_keyboard[0][0].text == "✅ Concluir"
     listed = ui.render_mine((done,))
-    assert "🟩 <code>Concluído</code>" in listed.text
+    assert "🎁 <code>Concluído: receba a recompensa</code>" in listed.text
+    diary = render_diary_contracts((done,))
+    assert diary.keyboard.inline_keyboard[0][0].callback_data.startswith("ctr:c:")
+    open_diary = render_diary_contracts((view,))
+    assert open_diary.keyboard.inline_keyboard[0][0].callback_data.startswith("ctr:x:")
     assert "✅" not in listed.keyboard.inline_keyboard[0][0].text
     assert "⬜ <code>Incompleto</code>" in ui.render_mine((view,)).text
     empty = ui.render_mine(())
