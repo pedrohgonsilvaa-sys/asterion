@@ -362,6 +362,11 @@ def stack_buyback_price(family: str, rarity: str, grade: int) -> int | None:
     wanted = _RARITY_KEY.get(rarity)
     learned = recipe_for_item_family(family)
     if learned is not None:
+        # Importado aqui: ``recipe_gate`` usa os preços deste módulo.
+        from asterion.domain.recipe_gate import NO_BUYBACK_TIERS, rarity_tier
+
+        if rarity_tier(learned) in NO_BUYBACK_TIERS:
+            return None
         if learned.output_kind == "equipment":
             if learned.rarity is None or learned.output_slot is None:
                 return None

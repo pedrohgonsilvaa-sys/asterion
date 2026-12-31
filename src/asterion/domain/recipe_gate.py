@@ -17,10 +17,24 @@ from asterion.domain.npc_shop import (
     potion_price,
     shop_equipment_price,
 )
-from asterion.domain.professions import RECIPE_DEFINITIONS, RecipeDefinition, is_mastery
+from asterion.domain.professions import (
+    LEGENDARY_RECIPES_BY_REGION,
+    RECIPE_DEFINITIONS,
+    RecipeDefinition,
+    is_mastery,
+)
 from asterion.domain.rounding import ceil_int
 
 SHOP_RECIPE_MULTIPLIER = 3
+
+# Pesquisa nos Ofícios e receitas de missão (aprovado pelo autor em 31/12/2026).
+RESEARCH_CHANCE = {"Comum": 40, "Raro": 45, "Épico": 14, "Lendário": 1}  # em %
+RESEARCH_MATERIALS = 10
+RESEARCH_PRICE_MULTIPLIER = 2
+# Receita da 3ª missão secundária de cada Região (a chave é o número da Região).
+MISSION_RECIPE_TIER = {1: "Raro", 2: "Raro", 3: "Épico", 4: "Épico", 5: "Épico", 6: "Lendário"}
+# Receitas que Sila não recompra.
+NO_BUYBACK_TIERS = ("Épico", "Lendário", "Mítico")
 
 _TIER = {"Rara": "Raro", "Épica": "Épico", "Lendária": "Lendário", "Mítica": "Mítico"}
 
@@ -115,3 +129,41 @@ def recipe_drop_tier(source: str, draw: int) -> str | None:
         if draw < limit:
             return tier
     return None
+
+
+@cache
+def learnable(region_key: str, tier: str) -> tuple[RecipeDefinition, ...]:
+    """Receitas que a Pesquisa e as missões podem revelar: as de ``drop_pool`` e as
+    Lendárias regionais de peça (antigas de Chefe). Receita de Flagelo fica de fora."""
+    legendary = set(LEGENDARY_RECIPES_BY_REGION.get(region_key, ()))
+    special = tuple(
+        recipe
+        for recipe in RECIPE_DEFINITIONS
+        if recipe.unlock_id in legendary and rarity_tier(recipe) == tier
+    )
+    return drop_pool(region_key, tier) + special
+
+
+def pick_tier(options: dict[str, list], rolled: str) -> str | None:
+    """Raridade sem opção passa para a de baixo; se não houver, sobe até a Épica.
+    Lendária só sai quando é a sorteada."""
+    order = ("Comum", "Raro", "Épico", "Lendário")
+    index = order.index(rolled)
+    for tier in order[index::-1] + order[index + 1 : 3]:
+        if options.get(tier):
+            return tier
+    return None
+
+
+def research_tier(draw: int) -> str:
+    """``draw`` em [0, 100)."""
+    limit = 0
+    for tier, chance in RESEARCH_CHANCE.items():
+        limit += chance
+        if draw < limit:
+            return tier
+    raise ValueError(draw)
+
+
+def research_price(region_key: str) -> int:
+    return RESEARCH_PRICE_MULTIPLIER * shop_equipment_price(region_key, "Cabeça")

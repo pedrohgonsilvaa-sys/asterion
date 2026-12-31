@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -9,9 +10,28 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.inventory_capacity import pending_capacity
 from asterion.application.item_escrow import deliver_to_inventory
-from asterion.domain.recipe_gate import drop_pool, knowledge_id, recipe_drop_tier
-from asterion.domain.recipe_items import recipe_for_item_family, recipe_item_payload
-from asterion.infrastructure.db.models import Character, PendingItem, RuneStack, Unlock
+from asterion.domain.professions import PROFESSION_IDS
+from asterion.domain.recipe_gate import (
+    MISSION_RECIPE_TIER,
+    drop_pool,
+    knowledge_id,
+    learnable,
+    pick_tier,
+    recipe_drop_tier,
+)
+from asterion.domain.recipe_items import (
+    recipe_for_item_family,
+    recipe_item_family,
+    recipe_item_payload,
+    recipe_item_title,
+)
+from asterion.infrastructure.db.models import (
+    Character,
+    CharacterProfession,
+    PendingItem,
+    RuneStack,
+    Unlock,
+)
 
 
 async def grant_recipe_item(
@@ -86,6 +106,60 @@ async def drop_recipe(
     found = options[pick % len(options)]
     await grant_recipe_item(session, character_id, found, source_key)
     return found
+
+
+async def unknown_recipes(
+    session: AsyncSession, character_id: UUID, region_key: str, professions, levels=None
+) -> dict[str, list]:
+    """Por raridade, as Receitas reveláveis que o personagem não sabe nem carrega.
+
+    ``levels`` (Ofício: nível) limita às que o nível já permite.
+    """
+    known = set(
+        await session.scalars(select(Unlock.unlock_id).where(Unlock.character_id == character_id))
+    )
+    families = set(
+        await session.scalars(
+            select(RuneStack.family).where(RuneStack.character_id == character_id)
+        )
+    )
+    options: dict[str, list] = {}
+    for tier in ("Comum", "Raro", "Épico", "Lendário"):
+        for recipe in learnable(region_key, tier):
+            gate = knowledge_id(recipe)
+            if recipe.profession_id not in professions or gate in known:
+                continue
+            if levels is not None and recipe.required_level > levels[recipe.profession_id]:
+                continue
+            if recipe_item_family(gate) in families:
+                continue
+            options.setdefault(tier, []).append(recipe)
+    return options
+
+
+async def grant_mission_recipe(
+    session: AsyncSession, character_id: UUID, number: int, region_key: str, source_key: str
+) -> str | None:
+    """Receita da 3ª secundária: de um Ofício do personagem (sem Ofício, de qualquer um).
+
+    Devolve o título do item entregue ou ``None`` se não sobra Receita.
+    """
+    professions = set(
+        await session.scalars(
+            select(CharacterProfession.profession_id).where(
+                CharacterProfession.character_id == character_id
+            )
+        )
+    ) or set(PROFESSION_IDS)
+    options = await unknown_recipes(session, character_id, region_key, professions)
+    tier = pick_tier(options, MISSION_RECIPE_TIER[number])
+    if tier is None:
+        return None
+    pick = int.from_bytes(sha256(source_key.encode()).digest()[:8], "big")
+    recipe = options[tier][pick % len(options[tier])]
+    gate = knowledge_id(recipe)
+    await grant_recipe_item(session, character_id, gate, source_key)
+    return recipe_item_title(recipe_item_family(gate))
 
 
 class RecipeLearnError(ValueError):
