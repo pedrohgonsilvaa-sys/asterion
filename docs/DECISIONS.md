@@ -363,3 +363,10 @@ Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida
 - Item que exige nível mostra sempre "📈 Nível · N", mesmo para quem está abaixo dele.
 - Mercado, Sila e Mercador usam a mesma tela de confirmação, com Preço, Total, "👛 Carteira" e Cancelar.
 - Telas de compra dizem "Preço" (venda continua "Valor"). Artefato, Acessório, equipamento e Runa mostram o Tipo.
+
+## 2026-12-30 — v1.163: início do Desbravar solo menos frustrante
+
+- Os jogadores relataram dificuldade nos níveis iniciais. O autor pediu: desafiador, sem frustrar, só no Desbravar solo.
+- Meta: quem só ataca, com o kit do nível, perde cerca de 30% (antes: 31% no Nv.2, 47% no Nv.3, 67% no Nv.5; depois: 27 a 35% do Nv.2 ao Nv.10).
+- `balance.early_solo_factors`: ATQ e HP do inimigo menores do Nv.2 ao Nv.10, pelo nível do jogador. Nv.1, Nv.11 em diante, grupo, Masmorra e Chefes não mudam.
+- Com o kit inicial (sem trocar peças), quem só ataca ainda perde 36 a 51% do Nv.2 ao Nv.10.

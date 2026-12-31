@@ -116,6 +116,23 @@ def field_hp_factor(level: int) -> Decimal:
     return _by_level(FIELD_HP, FIELD_LEVELS, level)
 
 
+# --- Início do Desbravar solo ----------------------------------------------------------------
+# Do Nv.2 ao Nv.10 o inimigo de quem está sozinho bate menos (ATQ pelo fator inteiro, HP pela
+# metade do alívio). Meta: quem só ataca, com o kit do nível, perde cerca de 30% das lutas.
+# Grupo, Masmorra e Chefes não mudam. Medir com ``scripts/sim_desbravar.py`` (jogador básico).
+EARLY_LEVELS = (1, 2, 3, 4, 5, 8, 9, 10, 11)
+EARLY_RELIEF = (
+    D("1.00"), D("0.98"), D("0.93"), D("0.92"), D("0.78"),
+    D("0.77"), D("0.83"), D("0.95"), D("1.00"),
+)
+
+
+def early_solo_factors(level: int) -> tuple[Decimal, Decimal]:
+    """(HP, ATQ) do inimigo do Desbravar solo para um jogador deste nível."""
+    relief = _by_level(EARLY_RELIEF, EARLY_LEVELS, level)
+    return (1 + relief) / 2, relief
+
+
 # --- Leitura do golpe avisado --------------------------------------------------------------
 # Defender um golpe Preparado abre a guarda do inimigo: o próximo golpe sai mais forte.
 CONTRA_ATAQUE_BONUS = D("0.60")

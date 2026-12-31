@@ -299,3 +299,11 @@ def test_group_blows_shift_only_group_end_game_content() -> None:
         shift_blows(combat, content, size)
         found = tuple(combat.enemy_actions[key].coefficient for key in ("leve", "forte"))
         assert found == expected, (content, size, level)
+
+
+def test_early_solo_desbravar_relief_only_between_levels_2_and_10() -> None:
+    for level in (1, 11, 30, 60):
+        assert balance.early_solo_factors(level) == (1, 1)
+    for level in range(2, 11):
+        hp, attack = balance.early_solo_factors(level)
+        assert attack < hp < 1
