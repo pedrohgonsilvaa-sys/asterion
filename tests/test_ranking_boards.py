@@ -6,7 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from asterion.application.contracts import count_defeated
 from asterion.application.pvp import RankingView
@@ -24,6 +24,7 @@ from asterion.domain.flagelo_lore import FLAGELO_EMOJI
 from asterion.infrastructure.db.models import (
     Character,
     FlageloEvent,
+    FlageloParticipant,
     Guild,
     GuildApplication,
     GuildBattleProfile,
@@ -119,7 +120,7 @@ async def test_guild_board_order_and_buttons(database):
     screen = render_guild_board(view)
     assert "🎖️ <b>Nível 1</b> · <code>0 Honra</code>" in screen.text
     assert "Vitória" not in screen.text and "Coroa" not in screen.text
-    assert "#1🥇 🏰 <b>[RSN] Rosas</b>\n" in screen.text
+    assert "#1 🥇🏰 <b>[RSN] Rosas</b>\n" in screen.text
     assert screen.keyboard.inline_keyboard[0][1].text == "📨"
     rows = _callbacks(screen)
     assert all(len(data) <= 64 for row in rows for data in row)
@@ -213,11 +214,23 @@ async def test_flagelo_board_lists_the_last_defeated_participants(database):
                 },
             )
         )
+        await session.flush()
+        event = await session.scalar(
+            select(FlageloEvent).order_by(FlageloEvent.defeated_at.desc())
+        )
+        session.add(
+            FlageloParticipant(
+                flagelo_id=event.id,
+                character_id=ids[BEA],
+                joined_at=NOW,
+                effective_damage=90,
+            )
+        )
     screen = render_flagelo_board(await service.flagelo_board(ANA))
     assert region.flagelo.name in screen.text and "<b>Bea</b> · <code>90</code>" in screen.text
     assert _callbacks(screen)[0][0] == f"so:p:{ids[BEA].hex}:f2"
     assert _ORIGINS["f2"] == "rk:f"
-    assert screen.keyboard.inline_keyboard[0][0].text.startswith("#1🥇 ")
+    assert screen.keyboard.inline_keyboard[0][0].text.startswith("#1 🥇")
     other = fl.REGIONS[1]
     async with database[1].begin() as session:
         session.add(
@@ -245,9 +258,40 @@ async def test_flagelo_board_lists_the_last_defeated_participants(database):
                 },
             )
         )
+        await session.flush()
+        event = await session.scalar(
+            select(FlageloEvent).order_by(FlageloEvent.defeated_at.desc())
+        )
+        session.add(
+            FlageloParticipant(
+                flagelo_id=event.id,
+                character_id=ids[CAI],
+                joined_at=NOW,
+                effective_damage=7,
+            )
+        )
     first = render_flagelo_board(await service.flagelo_board(ANA))
     assert "<code>1/2</code>" in first.text and other.flagelo.name in first.text
     assert ["rk:f:1"] in _callbacks(first)
     assert f"{FLAGELO_EMOJI[other.flagelo.flagelo_id]} <b>{other.flagelo.name}" in first.text
     second = render_flagelo_board(await service.flagelo_board(ANA, page=1))
     assert "<code>2/2</code>" in second.text and region.flagelo.name in second.text
+    # Outra derrota do mesmo Flagelo não vira outra página.
+    async with database[1].begin() as session:
+        old = await session.scalar(
+            select(FlageloEvent).where(FlageloEvent.flagelo_id == region.flagelo.flagelo_id)
+        )
+        values = {c.key: getattr(old, c.key) for c in FlageloEvent.__table__.columns}
+        values |= {"id": uuid4(), "cycle": 2, "defeated_at": NOW - timedelta(days=1)}
+        session.add(FlageloEvent(**values))
+    again = await service.flagelo_board(ANA)
+    assert again.pages == 2
+
+
+def test_flagelo_board_shows_five_while_rewards_stay_top_three():
+    entries = [
+        fl.RankingEntry(number, fl.ParticipationMetrics(effective_damage=number), None)
+        for number in range(1, 8)
+    ]
+    assert len(fl.rank("offensive", entries)) == 3
+    assert len(fl.rank("offensive", entries, fl.BOARD_SIZE)) == 5
