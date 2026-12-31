@@ -65,9 +65,11 @@ from asterion.domain.arena import (
     renome_after_match,
 )
 from asterion.domain.combat import (
+    CONSUMABLE_ACTION,
     Combat,
     choice_state,
     resolve_simultaneous_round,
+    use_flask_now,
     withdraw_fighter,
 )
 from asterion.domain.road import (
@@ -1069,6 +1071,42 @@ class PvpService:
                 )
             if intent is None:
                 return current
+            if intent[0].startswith(CONSUMABLE_ACTION):
+                # O frasco vale na hora; a ação da rodada continua aberta.
+                updated = use_flask_now(
+                    combat,
+                    member.actor_key,
+                    intent[0].removeprefix(CONSUMABLE_ACTION),
+                    intent[1],
+                    intent[2] if len(intent) > 2 else None,
+                    pending_turn=True,
+                )
+                if updated is None:
+                    return current
+                await spend_used(
+                    session, character.id, member.actor_key, updated.events[len(combat.events) :]
+                )
+                member.consecutive_timeouts = 0
+                if updated.result:
+                    for row in members:
+                        row.pending_choice = None
+                    return await self._advance(
+                        session, match, members, by_id, updated, now, actor
+                    )
+                updated.turn_deadline = None
+                match.combat_snapshot = encode(updated)
+                await session.flush()
+                return PvpOutcome(
+                    self._combat_view(
+                        character,
+                        member.game_activity_id,
+                        match,
+                        member,
+                        updated,
+                        now,
+                        opponent_telegram_id=_opponent_telegram_id(members, by_id, member),
+                    )
+                )
             member.pending_choice = {"action": intent[0], "target": intent[1]}
             if len(intent) > 2 and intent[2] is not None:
                 member.pending_choice = {**member.pending_choice, "effect": intent[2]}

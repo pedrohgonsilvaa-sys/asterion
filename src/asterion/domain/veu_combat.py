@@ -16,6 +16,7 @@ Decisões técnicas (a fonte não define; comportamento existente mais próximo)
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
@@ -628,13 +629,17 @@ def resolve_batch(
     # Ação de cada jogador na rodada (só apresentação): vai à frente do histórico.
     support_items: dict[int, dict] = {}
     action_items = []
+    # Quem usa frasco e age tem duas linhas: o dano do golpe não se repete na do frasco.
+    twice = Counter(intent.character_id for intent in intents)
     for intent in sorted(intents, key=lambda i: str(i.character_id)):
         item = {
             "kind": "player_action",
             "character": str(intent.character_id),
             "action": intent.kind,  # attack | defend | art | consumable
             "label": intent.label,
-            "damage": outcome.damage_by_character.get(intent.character_id, 0),
+            "damage": 0
+            if intent.kind == "consumable" and twice[intent.character_id] > 1
+            else outcome.damage_by_character.get(intent.character_id, 0),
             "effects": sorted({result.kind for result in intent.support}),
         }
         if intent.critical:

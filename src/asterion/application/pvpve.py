@@ -40,11 +40,13 @@ from asterion.domain.arena import (
     AFK_TOTAL_TIMEOUTS,
 )
 from asterion.domain.combat import (
+    CONSUMABLE_ACTION,
     Combat,
     action_target_ids,
     allowed_actions,
     choice_state,
     resolve_simultaneous_round,
+    use_flask_now,
     withdraw_fighter,
 )
 from asterion.domain.economy import ceil_crowns
@@ -626,6 +628,33 @@ class PvpveService:
                     session, character, activity, collision, member, combat, meta
                 )
             now = _utcnow()
+            if choice[0].startswith(CONSUMABLE_ACTION):
+                # O frasco vale na hora; a ação da rodada continua aberta.
+                updated = use_flask_now(
+                    combat,
+                    member.actor_key,
+                    choice[0].removeprefix(CONSUMABLE_ACTION),
+                    choice[1],
+                    choice[2] if len(choice) > 2 else None,
+                    pending_turn=True,
+                )
+                if updated is not None:
+                    await spend_used(
+                        session, character.id, member.actor_key,
+                        updated.events[len(combat.events) :],
+                    )
+                    combat = updated
+                    member.contributed = True
+                    if combat.result:
+                        await self._advance(
+                            session, collision, members, char_by_id, activity_by_id,
+                            combat, meta, now,
+                        )
+                    else:
+                        character.hp = combat.fighters[member.actor_key].hp
+                        _store_round(collision, combat, meta)
+                    await session.flush()
+                return True, await self._view_after_resolution(session, character, activity)
             missed = dict(meta.get("missed") or {})
             missed[member.actor_key] = [0, (missed.get(member.actor_key) or [0, 0])[1]]
             meta = {

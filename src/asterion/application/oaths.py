@@ -49,6 +49,7 @@ from asterion.application.prologue import CombatView
 from asterion.domain.combat import (
     Combat,
     combat_consumable_options,
+    use_flask_now,
 )
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.engagement import material_name
@@ -1190,21 +1191,13 @@ class OathService:
             return False
         seen = viewer_combat(combat, member.actor_key, can_act=True)
         if consumable is not None:
-            item_id, target_id, effect_id = consumable
-            owned = await session.scalar(
-                select(ConsumableStack.belt_quantity).where(
-                    ConsumableStack.character_id == character.id,
-                    ConsumableStack.consumable_id == item_id,
-                )
+            return await self._use_flask(
+                session, character, attempt, members, member, combat, consumable, now
             )
-            if not owned:
-                return False
-            intent = {"item": item_id, "target": target_id, "effect": effect_id}
-        else:
-            chosen = campaign_action_intent(seen, member.actor_key, *action)
-            if chosen is None:
-                return False
-            intent = {"action": chosen[0], "target": chosen[1]}
+        chosen = campaign_action_intent(seen, member.actor_key, *action)
+        if chosen is None:
+            return False
+        intent = {"action": chosen[0], "target": chosen[1]}
         # Ensaio na cópia: uma escolha que o motor recusaria nem chega a ser registrada.
         tried = apply_intent(seen, member.actor_key, intent)
         if tried.version == seen.version:
@@ -1219,6 +1212,51 @@ class OathService:
             and combat.fighters[row.actor_key].hp > 0
             for row in members
         ):
+            return False
+        await self._close_round(session, attempt, members, now)
+        return True
+
+    async def _use_flask(
+        self, session, character, attempt, members, member, combat, consumable, now
+    ) -> bool:
+        """O frasco vale na hora, sem fechar a escolha; ``True`` se ele encerrou a luta."""
+        item_id, target_id, effect_id = consumable
+        stack = await session.scalar(
+            select(ConsumableStack)
+            .where(
+                ConsumableStack.character_id == character.id,
+                ConsumableStack.consumable_id == item_id,
+                ConsumableStack.belt_quantity > 0,
+            )
+            .with_for_update()
+        )
+        if stack is None:
+            return False
+        updated = use_flask_now(
+            combat, member.actor_key, item_id, target_id, effect_id, pending_turn=True
+        )
+        if updated is None:
+            return False
+        stack.belt_quantity -= 1
+        member.consumable_uses += 1
+        member.stats = add_stats(
+            member.stats,
+            round_stats(
+                updated,
+                member.actor_key,
+                events_from=len(combat.events),
+                mechanics_from=len(combat.mechanic_events),
+            ),
+        )
+        self._mark_acted(member, updated, len(combat.events), attempt.stage)
+        member.hp = updated.fighters[member.actor_key].hp
+        if attempt.round_deadline is None:
+            attempt.round_deadline = now + ROUND_WINDOW
+        attempt.last_action_at = now
+        updated.turn_deadline = None
+        attempt.combat_snapshot = encode(updated)
+        attempt.state_version = updated.version
+        if not updated.result:
             return False
         await self._close_round(session, attempt, members, now)
         return True

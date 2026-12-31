@@ -185,8 +185,12 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         ),
         (
             ("🧪 Consumíveis em Combate",
-             "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e não podem "
-             "ser usados em dois turnos seguidos. Na luta só vale o que está no seu Cinto."),
+             "Usar um consumível NÃO gasta o seu turno: beba ou jogue o frasco e, no mesmo "
+             "turno, ainda Ataque, Defenda ou use uma Arte. Vale contra criaturas e contra "
+             "jogadores. Cada uso gasta 1 unidade, só cabe 1 por turno e não há uso em dois "
+             "turnos seguidos. Na luta só vale o que está no seu Cinto. Nos Flagelos e na "
+             "Ruptura do Véu, escolha o frasco antes ou depois da ação, dentro do tempo da "
+             "rodada."),
             ("👝 Cinto",
              "O Cinto fica no Inventário e começa com 3 espaços: 1 frasco em cada, do jeito "
              "que você quiser. Monte uma vez. Quando a luta termina, e também no Descansar, "
