@@ -62,14 +62,6 @@ def test_group_hunt_scaling_is_exact_and_only_changes_hp_attack(
         group_hunt_scaling(1)
 
 
-@pytest.fixture(autouse=True)
-def _one_enemy(monkeypatch):
-    """Estes testes medem a luta contra um monstro só; o bando é sorteado à parte."""
-    monkeypatch.setattr(
-        "asterion.application.group_hunts.group_hunt_pack_size", lambda *_args: 1
-    )
-
-
 async def _seed_hunters(database, count: int = 2):
     sessions = database[1]
     ids = {}
