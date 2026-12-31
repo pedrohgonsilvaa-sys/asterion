@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from aiogram import Bot, Dispatcher, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.methods import AnswerCallbackQuery
 from aiogram.types import (
     CallbackQuery,
@@ -13,6 +14,8 @@ from aiogram.types import (
 )
 
 from asterion.bot.combat_timer import CombatTicker
+from asterion.bot.creation_handlers import _present
+from asterion.bot.creation_ui import Screen
 from asterion.bot.refresh import (
     _VIEW_CALLBACK,
     REFRESH_CALLBACK,
@@ -183,3 +186,21 @@ async def test_command_tap_popup_becomes_a_message():
 
     make_request.assert_not_awaited()
     bot.send_message.assert_awaited_once_with(7, "Aviso", parse_mode=None)
+
+
+async def test_shortcut_screen_with_art_is_sent_as_new_message():
+    """A mensagem do atalho é do jogador: o Telegram não deixa trocar a mídia dela."""
+    refused = TelegramBadRequest(
+        method=MagicMock(), message="Bad Request: message media can't be edited"
+    )
+    message = MagicMock(photo=None, chat=Chat(id=7, type="private"), message_id=1)
+    message.edit_media = AsyncMock(side_effect=refused)
+    message.answer_photo = AsyncMock(return_value=MagicMock(message_id=2, photo=[]))
+
+    with patch(
+        "asterion.bot.creation_handlers._screen_media",
+        AsyncMock(return_value=("file-id", None, None)),
+    ):
+        assert await _present(message, Screen("t", "menu", None), {}, edit=True) == 2
+
+    message.answer_photo.assert_awaited_once()
