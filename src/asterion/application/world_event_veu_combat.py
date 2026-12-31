@@ -249,9 +249,14 @@ class EngineRoundSimulator:
 
     @staticmethod
     def _after_strike(ctx, intent, updated) -> tuple[vc.SupportResult, ...]:
-        """Sede e Ímpeto, que saem do golpe já medido."""
+        """Fome Hemária, Sede e Ímpeto, que saem do golpe já medido."""
         who, unit = ctx.character.id, ctx.unit
         results = []
+        if updated is not None:
+            # A instância do golpe é descartada: a cura do próprio golpe precisa sair daqui.
+            healed = sum(int(event.healed) for event in updated.events if event.actor == _ACTOR)
+            if healed > 0:
+                results.append(vc.SupportResult(who, who, "heal", healed, credited=False))
         if thirst := unit.passive(passives.SEDE):
             heal = intent.damage * thirst * unit.heal_received()
             if (amount := int(heal.quantize(Decimal(1), ROUND_HALF_UP))) > 0:

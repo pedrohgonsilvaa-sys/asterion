@@ -1007,6 +1007,10 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             f"🔰 {target_name} recebeu <b>{number(event.barrier_value)} de Barreira</b> "
             f"{turns_paren(event.barrier_duration)}."
         )
+    # Vampirismo (Fome Hemária e ações de criatura): a cura vem junto do golpe.
+    stolen = event.healed - event.effective_healing
+    if (is_art or plain_attack) and stolen > 0:
+        lines.append(f"🩸 {actor_name} recuperou <b>{number(stolen)} de HP</b>.")
     if (
         event.effective_healing
         and action is not None
