@@ -42,7 +42,11 @@ from uuid import NAMESPACE_URL, uuid5
 from sim_desbravar import CLASSES, RACE, region_of, road, value
 from sim_jogador_real import loadout, pick_arts, stats_of
 
-from asterion.application.group_hunts import group_hunt_scaling
+from asterion.application.group_hunts import (
+    group_hunt_enemies,
+    group_hunt_pack_size,
+    pack_escort,
+)
 from asterion.domain import (
     altos_bastilha_dungeon,
     altos_pedreira_dungeon,
@@ -433,11 +437,23 @@ def group(size, level, policy, index, gear):
     enemy_level = road.hunt_enemy_level(profile, creature, level, seed=seed)
     specs = party_specs(size, level, policy, index, gear=gear)
     keys = [s.fighter_key for s in specs]
-    enemy = road.CreatureCombatantSpec(
-        creature, enemy_level, ENEMY, road.select_variant(seed, creature, profile=profile),
-        stat_multipliers=group_hunt_scaling(size) if size > 1 else None,
-    )
-    combat = build(f"{seed}:{size}", specs, (enemy,), level, field=True)
+    variant = road.select_variant(seed, creature, profile=profile)
+    if size > 1:
+        # SIM_BANDO fixa o número de monstros, para medir cada caso.
+        count = int(os.environ.get("SIM_BANDO", 0)) or group_hunt_pack_size(
+            seed, size, creature.category
+        )
+        escort = None
+        if count > 1 and creature.category == "elite":
+            add = pack_escort(seed, level, profile, [level] * size)
+            if add is None:
+                count = 1
+            else:
+                escort = (add, road.hunt_enemy_level(profile, add, level, seed=seed))
+        enemies = group_hunt_enemies(creature, enemy_level, variant, size, count, escort)
+    else:
+        enemies = (road.CreatureCombatantSpec(creature, enemy_level, ENEMY, variant),)
+    combat = build(f"{seed}:{size}", specs, enemies, level, field=True)
     combat, rounds = fight_turns(combat, keys, policy, belts(specs))
     return summary(combat, keys, combat.result == "victory", rounds)
 

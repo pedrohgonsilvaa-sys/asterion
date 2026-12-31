@@ -61,6 +61,14 @@ def test_recover_only_in_same_scope_and_level_is_kept():
     assert zero.fallen_xp == 0
 
 
+@pytest.fixture(autouse=True)
+def _one_enemy(monkeypatch):
+    """Estes testes medem a luta contra um monstro só; o bando é sorteado à parte."""
+    monkeypatch.setattr(
+        "asterion.application.group_hunts.group_hunt_pack_size", lambda *_args: 1
+    )
+
+
 async def _prepare(database, monkeypatch, *, enemy_hp=None, player_hp=None):
     road, actors, ids, encounter_id = await _start_weak_pve_hunt(database, monkeypatch)
     async with database[1].begin() as session:

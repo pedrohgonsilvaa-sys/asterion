@@ -58,6 +58,14 @@ TDO_PROFILES = (ESTRADA_PROFILE, CHARNECA_PROFILE, BOSQUE_PROFILE, RUINS_PROFILE
 # ---- criterio 14: nivel do inimigo = nivel do Local ------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _one_enemy(monkeypatch):
+    """Estes testes medem a luta contra um monstro só; o bando é sorteado à parte."""
+    monkeypatch.setattr(
+        "asterion.application.group_hunts.group_hunt_pack_size", lambda *_args: 1
+    )
+
+
 @pytest.mark.parametrize("profile", TDO_PROFILES)
 def test_tdo_enemy_level_is_clamp_of_player_plus_k_seeded(profile):
     """§2.3: jogador + k (k de 0 a 2), sem passar do limite acima do jogador."""

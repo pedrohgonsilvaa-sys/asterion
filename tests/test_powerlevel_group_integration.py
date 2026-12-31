@@ -30,6 +30,14 @@ from tests.test_group_hunt_integration import (
 HUNT_CREATURE = "cervo_ferrugem"  # Nv.37, comum, com tabela de materiais
 
 
+@pytest.fixture(autouse=True)
+def _one_enemy(monkeypatch):
+    """Estes testes medem a luta contra um monstro só; o bando é sorteado à parte."""
+    monkeypatch.setattr(
+        "asterion.application.group_hunts.group_hunt_pack_size", lambda *_args: 1
+    )
+
+
 async def _xp_component(session, character_id, source_prefix):
     event = await session.scalar(
         select(RewardEvent).where(
