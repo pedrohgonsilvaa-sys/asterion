@@ -404,6 +404,15 @@ def class_trial_target_ids(
     return action_target_ids(state, action_id, actor_key=actor_key)
 
 
+def _art_order(action_id: str) -> tuple[int, str]:
+    """Ordem das Artes igual à do snapshot lido do banco (JSONB: tamanho, depois nome).
+
+    O botão guarda o índice da Arte. Sem ordem fixa, o combate recém-criado e o relido
+    do banco numeram diferente, e o toque usa outra Arte.
+    """
+    return len(action_id), action_id
+
+
 def class_trial_action_ids(
     state: Combat, *, actor_key: str | None = None
 ) -> tuple[str, ...]:
@@ -419,7 +428,7 @@ def class_trial_action_ids(
         all_targets = action_target_ids(state, action_id, actor_key=actor_key)
         if all_targets:
             available.append(action_id)
-    return tuple(available)
+    return tuple(sorted(available, key=_art_order))
 
 
 class CombatConsumableCallback(CallbackData, prefix="cu"):
@@ -2598,6 +2607,8 @@ def _render_combat(view: CombatView) -> Screen:
     )
     buttons = []
     target_button_rows = []
+    # O Desbravar escolhe a Arte pelo espaço (a1, a2, a3), não pelo índice: fica como está.
+    art_position = (lambda key: ()) if view.context == "road" else _art_order
     # Prólogo §12: Atacar, Defender e depois as Artes, uma por linha.
     basics_first = {"attack": 0, "defend": 1}
     if view.context in _COOLDOWN_BUTTON_CONTEXTS and available:
@@ -2610,7 +2621,7 @@ def _render_combat(view: CombatView) -> Screen:
             and key not in available
             and player.cooldowns.get(key, 0) > player.opportunity
         ]
-        order = {key: index for index, key in enumerate(player_actions)}
+        order = {key: index for index, key in enumerate(sorted(player_actions, key=art_position))}
         # Defender usado na oportunidade anterior: continua visível como recarga (1).
         defend_cooldown = (
             ["defend"] if "defend" not in available and player.last_action == "defend" else []
@@ -2620,7 +2631,9 @@ def _render_combat(view: CombatView) -> Screen:
             key=lambda key: (basics_first.get(key, 2), order.get(key, len(order))),
         )
     else:
-        available = sorted(available, key=lambda key: basics_first.get(key, 2))
+        available = sorted(
+            available, key=lambda key: (basics_first.get(key, 2), art_position(key))
+        )
     for action in available:
         if action == "attack":
             label, hint = "⚔️ Atacar", ""

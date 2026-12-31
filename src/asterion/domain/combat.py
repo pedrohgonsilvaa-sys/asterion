@@ -2918,6 +2918,18 @@ def _cooldown_deadline(
     return actor.opportunity + action.blocked_opportunities + 1
 
 
+def _hasten_arts_on_defend(state: Combat, actor_key: str) -> None:
+    """Defender adianta em 1 turno a recarga das Artes."""
+    if not _is_player_turn_actor(state, actor_key):
+        return
+    actor = state.fighters[actor_key]
+    actions = player_actions_for(state, actor_key)
+    for key, deadline in actor.cooldowns.items():
+        action = actions.get(key)
+        if action is not None and _is_art_action(key, action) and deadline > actor.opportunity:
+            actor.cooldowns[key] = deadline - 1
+
+
 def _has_talent(actor: Fighter, slug: str) -> bool:
     return f"talent.{actor.character_class}.{slug}" in actor.talent_ids
 
@@ -5495,6 +5507,7 @@ def _perform(
                 "expires_opportunity": actor.opportunity + 1
             }
         _arm_guard_integrity(state, actor_id)
+        _hasten_arts_on_defend(state, actor_id)
         state.events.append(
             CombatEvent(
                 len(state.events),
