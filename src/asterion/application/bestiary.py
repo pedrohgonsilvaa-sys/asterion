@@ -1,5 +1,6 @@
 """Shared persistence rules for creature discovery and Bestiary evidence."""
 
+import re
 from decimal import Decimal
 from hashlib import sha256
 
@@ -969,9 +970,17 @@ class BestiaryRecorder:
             return set()
         new_evidence_ids = set()
         for event in combat.events:
-            if event.actor != "enemy":
+            # "pack_N": monstros extras da Caçada em Grupo, da mesma criatura.
+            if event.actor != "enemy" and not event.actor.startswith("pack_"):
                 continue
-            action_id = event.action.removeprefix("prepare:")
+            # Quem acompanha um Elite é outra criatura: não entra no registro dele.
+            fighter = combat.fighters.get(event.actor)
+            if event.actor.startswith("pack_") and (
+                fighter is None or f":{creature_id}:" not in fighter.id
+            ):
+                continue
+            # Com vários inimigos o motor prefixa a ação com "eN_".
+            action_id = re.sub(r"^e\d+_", "", event.action.removeprefix("prepare:"))
             if await self.add_evidence(
                 session,
                 entry,

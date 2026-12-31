@@ -512,7 +512,11 @@ def creature_image_key(
 
 def _creature_id_for_fighter(fighter, key: str) -> str | None:
     known_ids = set(_CREATURES_BY_ID) | set(CREATURE_PRESENTATION)
-    for candidate in (getattr(fighter, "id", ""), getattr(fighter, "name", ""), key):
+    # "dungeon:<criatura>:<n>": vários inimigos, com nomes numerados.
+    fighter_id = str(getattr(fighter, "id", ""))
+    if fighter_id.startswith("dungeon:"):
+        fighter_id = fighter_id.split(":")[1]
+    for candidate in (fighter_id, getattr(fighter, "name", ""), key):
         if candidate in known_ids:
             return candidate
         slug = _slug(candidate) if candidate else ""
@@ -582,6 +586,12 @@ def with_creature_art(
             return replace(
                 screen,
                 media_seed=_combat_media_seed(screen, combat),
+                # Bando da Caçada em Grupo: a arte troca de variante a cada turno.
+                media_variant=(
+                    int(getattr(combat, "round", 1) or 1)
+                    if any(name.startswith("pack_") for name in fighters)
+                    else screen.media_variant
+                ),
                 image_key=creature_image_key(
                     creature_id,
                     location,

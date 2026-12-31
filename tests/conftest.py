@@ -102,6 +102,14 @@ def _no_desbravar_pvpve_encounter(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _one_group_hunt_enemy(monkeypatch):
+    """A Caçada em Grupo sorteia um bando; os testes fixam 1 monstro salvo override."""
+    monkeypatch.setattr(
+        "asterion.application.group_hunts.group_hunt_pack_size", lambda *_args: 1
+    )
+
+
+@pytest.fixture(autouse=True)
 def _no_creature_rarity(monkeypatch):
     """v1.0: Raridade de criatura sai por sorteio; os testes fixam Comum salvo override."""
     monkeypatch.setattr("asterion.application.road.select_rarity", lambda seed: None)
