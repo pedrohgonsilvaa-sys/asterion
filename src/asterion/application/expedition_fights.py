@@ -380,7 +380,8 @@ class ExpeditionFights:
         seen.consumable_uses = member.consumable_uses
         quantities: tuple[tuple[str, int], ...] = ()
         options = ()
-        if not acted and not down:
+        # O frasco vale mesmo depois de escolher a ação, enquanto a rodada não fecha.
+        if not down:
             stacks = await session.scalars(
                 select(ConsumableStack)
                 .where(
@@ -390,7 +391,7 @@ class ExpeditionFights:
             )
             quantities = tuple((row.consumable_id, row.belt_quantity) for row in stacks.all())
             options = combat_consumable_options(
-                seen,
+                viewer_combat(combat, member.actor_key, can_act=True),
                 tuple(item for item, _ in quantities),
                 actor_key=member.actor_key,
             )
@@ -526,7 +527,7 @@ class ExpeditionFights:
         combat = _decode(fight)
         if (
             version != fight.state_version
-            or member.pending_action
+            or (member.pending_action and consumable is None)
             or combat.fighters[member.actor_key].hp <= 0
         ):
             return

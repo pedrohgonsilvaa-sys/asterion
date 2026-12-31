@@ -13,12 +13,12 @@ from asterion.bot.combat_ui import consumable_block, consumable_choice_name
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import button, keyboard
 from asterion.domain.combat import Combat
-from asterion.domain.consumables import PVP_CONSUMABLE_LIMIT, PVP_HEALING_LIMIT, definition
+from asterion.domain.consumables import PVP_CONSUMABLE_LIMIT, definition
 from asterion.domain.item_names import consumable_emoji, consumable_short_name
 
 NO_FLASK = "Nenhum frasco do seu cinto pode ser usado agora."
 FLASK_LABEL = "🧪 Consumíveis"
-FLASK_QUEUED = "🧪 Frasco separado, sem gastar sua ação. Agora Ataque, Defenda ou use uma Arte."
+FLASK_QUEUED = "🧪 Frasco separado, sem gastar sua ação."
 
 
 def render_flasks(
@@ -37,8 +37,8 @@ def render_flasks(
         "🧪 <i>Seus dedos correm pelos frascos do cinto. No meio do duelo só dá tempo de abrir "
         "um, e sua ação da rodada continua livre.</i>",
         "",
-        f"⚔️ <b>Entre jogadores</b> · até <code>{PVP_CONSUMABLE_LIMIT}</code> frascos por luta, "
-        f"só <code>{PVP_HEALING_LIMIT}</code> de cura. Cura e Barreira valem a metade.",
+        f"⚔️ <b>Entre jogadores</b> · até <code>{PVP_CONSUMABLE_LIMIT}</code> frascos por luta. "
+        "Cura e Barreira valem a metade.",
         "",
     ]
     rows = []

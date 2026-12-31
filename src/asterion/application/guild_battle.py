@@ -591,7 +591,7 @@ class GuildBattleService:
             if (
                 member.withdrawn_at is not None
                 or version != fight.state_version
-                or key in choices
+                or (key in choices and action_index != FLASK_ACTION)
                 or key not in standing(combat)
             ):
                 return current

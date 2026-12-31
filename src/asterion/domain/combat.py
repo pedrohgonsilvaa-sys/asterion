@@ -73,7 +73,6 @@ from asterion.domain.consumables import (
     MIXTURE_TURNS,
     OIL_HITS,
     PVP_CONSUMABLE_LIMIT,
-    PVP_HEALING_LIMIT,
     ConsumableDefinition,
     ConsumableFamily,
     UseContext,
@@ -8013,25 +8012,17 @@ def _remaining_effect_stack_count(
 CONSUMABLE_ACTION = "consumable:"
 
 
-def consumables_used(state: Combat, actor_key: str) -> tuple[int, int]:
-    """``(frascos, frascos que curam)`` que o combatente já usou nesta luta."""
-    used = [
-        definition(event.action.removeprefix(CONSUMABLE_ACTION))
+def consumables_used(state: Combat, actor_key: str) -> int:
+    """Frascos que o combatente já usou nesta luta."""
+    return sum(
+        event.actor == actor_key and event.action.startswith(CONSUMABLE_ACTION)
         for event in state.events
-        if event.actor == actor_key and event.action.startswith(CONSUMABLE_ACTION)
-    ]
-    return len(used), sum(1 for item in used if item is not None and item.is_healing)
-
-
-def pvp_consumable_blocked(state: Combat, item_id: str, actor_key: str) -> bool:
-    """PvP: no máximo 3 frascos por luta, e só 1 que cura (decisão do autor, 2026-12-28)."""
-    if not state.pvp_mode:
-        return False
-    used, healing = consumables_used(state, actor_key)
-    item = definition(item_id)
-    return used >= PVP_CONSUMABLE_LIMIT or bool(
-        item is not None and item.is_healing and healing >= PVP_HEALING_LIMIT
     )
+
+
+def pvp_consumable_blocked(state: Combat, actor_key: str) -> bool:
+    """PvP: no máximo 3 frascos por luta, de qualquer tipo (decisão do autor, 2026-12-31)."""
+    return state.pvp_mode and consumables_used(state, actor_key) >= PVP_CONSUMABLE_LIMIT
 
 
 def combat_consumable_usable(
@@ -8056,7 +8047,7 @@ def combat_consumable_usable(
         or not _is_player_turn_actor(state, actor_key)
         or actor.hp <= 0
         or (budget_limit is not None and state.consumable_uses >= budget_limit)
-        or pvp_consumable_blocked(state, item_id, actor_key)
+        or pvp_consumable_blocked(state, actor_key)
     ):
         return False
     if item.family == ConsumableFamily.HEALING:

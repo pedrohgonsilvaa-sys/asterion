@@ -770,6 +770,16 @@ async def test_consumable_is_spent_at_once_and_keeps_the_choice(database):
     await _choose(service, database, A, "defend", now=now)
     await _choose(service, database, B, "defend", now=now)
     assert await left() == 1
+    # Depois de escolher a ação, o frasco continua na tela (outra rodada, sem recarga).
+    for _ in range(2):
+        await _choose(service, database, A, "attack", now=now)
+        await _choose(service, database, B, "attack", now=now)
+    await _edit_combat(database, hurt)
+    await _choose(service, database, A, "attack", now=now)
+    chosen = await service.foreground(A)
+    assert chosen.round.acted and chosen.consumable_options
+    labels = [b.text for row in render_oath(chosen).keyboard.inline_keyboard for b in row]
+    assert any("Consumível" in label for label in labels), labels
     async with database[1]() as session:
         uses = (await session.scalars(select(OathAttemptMember.consumable_uses))).all()
     assert sorted(uses) == [0, 1]
