@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from asterion.application.npc_shop import NpcShopService, ShopRejected
-from asterion.domain.npc_shop import shop_equipment, shop_materials
+from asterion.domain.npc_shop import shop_components, shop_equipment, shop_materials
 from asterion.infrastructure.db.models import (
     Account,
     Character,
@@ -214,3 +214,13 @@ async def test_material_purchase_respects_daily_limit_and_crowns(database):
     assert poor.reason == ShopRejected.NOT_ENOUGH_CROWNS
     other = await shop.buy_material(910090, "material.nareth.bronze_de_marco", 1, now=NOW)
     assert other.reason == ShopRejected.UNKNOWN_ITEM
+
+
+async def test_component_is_sold_once_a_day(database):
+    await _seed(database, 910091, crowns=1000)
+    shop = NpcShopService(database[1], "ocaso")
+    alloy = shop_components("tdo")[0].material_id
+    bought = await shop.buy_material(910091, alloy, 1, now=NOW)
+    assert bought.ok and bought.crowns_delta == -400
+    assert (await shop.buy_material(910091, alloy, 1, now=NOW)).reason == ShopRejected.DAILY_LIMIT
+    assert (await shop.view(910091, now=NOW)).materials_bought[alloy] == 1

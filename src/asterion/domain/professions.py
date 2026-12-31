@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from enum import StrEnum
@@ -2035,6 +2036,54 @@ def _regional_legendary_recipes() -> list[RecipeDefinition]:
     return recipes
 
 
+def region_core_ids(region_key: str) -> tuple[str, ...]:
+    """Os 3 Núcleos de Masmorra da Região, na ordem em que a elevação gasta."""
+    first = flagelo_catalog.NUCLEUS_IDS[region_key]
+    spare, other = _OTHER_CORES[region_key]
+    return (spare, other, first)
+
+
+_OTHER_CORES = {
+    "tdo": (CRYPT_CORE, VIGIA_CORE),
+    "vde": (FOSSO_CORE, MATRIARCH_CORE),
+    "nareth": (NARETH_GALLERIES_CORE, NARETH_ARCHON_CORE),
+    "varzeas": (VARZEAS_INFIRMARY_CORE, VARZEAS_MATRIX_CORE),
+    "altos": (ALTOS_PEDREIRA_CORE, ALTOS_COLOSSUS_CORE),
+    "confins": (
+        "material.special.confins.core.arquivo_retorno",
+        "material.special.confins.core.regente_fraturado",
+    ),
+}
+
+
+def split_region_cores(
+    materials: tuple[MaterialRequirement, ...], owned: Mapping[str, int]
+) -> tuple[MaterialRequirement, ...]:
+    """Na elevação, o Núcleo pedido aceita qualquer Núcleo de Masmorra da mesma Região.
+
+    Gasta primeiro os que têm menos uso; o que faltar fica na linha do Núcleo original.
+    """
+    result: list[MaterialRequirement] = []
+    for line in materials:
+        region = _REGION_BY_CORE.get(line.material_id)
+        if region is None:
+            result.append(line)
+            continue
+        missing = line.quantity
+        taken: dict[str, int] = {}
+        for core in region_core_ids(region):
+            if quantity := min(missing, owned.get(core, 0)):
+                taken[core] = quantity
+                missing -= quantity
+        if missing:
+            taken[line.material_id] = taken.get(line.material_id, 0) + missing
+        result.extend(replace(line, material_id=c, quantity=q) for c, q in taken.items())
+    return tuple(result)
+
+
+_REGION_BY_CORE = {core: region for region, core in flagelo_catalog.NUCLEUS_IDS.items()}
+
+
 def is_mastery(recipe: RecipeDefinition) -> bool:
     return recipe.recipe_id.startswith(MASTERY_PREFIX)
 
@@ -2283,15 +2332,17 @@ def profession_grade(level: int) -> int:
     )
 
 
+PXP_FLOOR = 20
+PXP_FLOOR_BELOW = 12
+
+
 def recipe_pxp_multiplier(current_level: int, recipe_grade: int) -> int:
     distance = profession_grade(current_level) - recipe_grade
-    if distance <= 0:
-        return 100
-    if distance == 1:
-        return 50
-    if distance == 2:
-        return 20
-    return 0
+    multiplier = 100 if distance <= 0 else 50 if distance == 1 else 20 if distance == 2 else 0
+    # Autor, 2026-12-31: até o Ofício 12, toda Receita dá no mínimo 20% (senão o Grau I para no 9).
+    if current_level < PXP_FLOOR_BELOW:
+        multiplier = max(multiplier, PXP_FLOOR)
+    return multiplier
 
 
 def recipe_pxp(recipe_level: int, current_level: int, recipe_grade: int = 1) -> int:

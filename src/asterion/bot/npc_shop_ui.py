@@ -69,6 +69,7 @@ from asterion.domain.npc_shop import (
     REGION_MAX_LEVEL,
     ShopConsumable,
     consumable_buyback_price,
+    shop_components,
     shop_consumables,
     shop_equipment,
     shop_materials,
@@ -407,6 +408,58 @@ def render_shop_material_confirm(view: ShopView, index: int, quantity: int) -> S
             button("❌ Cancelar", "shop:m"),
         ],
         back_to="shop:m",
+    )
+
+
+COMPONENTS_INTRO = (
+    "Darian abre um baú de peças prontas, feitas por outras mãos. São poucas, e ele não "
+    "tem pressa de vendê-las."
+)
+COMPONENTS_BACK = "prof:root"
+DARIAN_IMAGE = npc_key("darian veyr")
+
+
+def render_shop_components(view: ShopView, notice: str | None = None) -> Screen:
+    """Componentes de Ofício vendidos por Darian: 1 de cada por dia."""
+    entries = shop_components(view.region_key)
+    text = blocks(
+        _notice(notice),
+        "🧩 <b>Componentes</b>",
+        narrative(COMPONENTS_INTRO),
+        "\n".join([_inventory_line(view), crowns_line(view)]),
+        "\n\n".join(_material_offer(view, entry) for entry in entries),
+    )
+    buttons = [
+        button(f"{material_emoji(entry.name)} {entry.name}", f"shop:kc:{index}")
+        for index, entry in enumerate(entries)
+    ]
+    return Screen(
+        text,
+        DARIAN_IMAGE,
+        keyboard(*column(*buttons), back(COMPONENTS_BACK), home()),
+        "HTML",
+    )
+
+
+def render_shop_component_confirm(view: ShopView, index: int) -> Screen:
+    entry = shop_components(view.region_key)[index]
+    text = blocks(
+        "🧾 <b>Confirmar Compra</b>",
+        _material_offer(view, entry),
+        crowns_line(view),
+    )
+    return Screen(
+        text,
+        DARIAN_IMAGE,
+        keyboard(
+            [
+                button("✅ Confirmar", f"shop:kb:{index}:{view.region_key}"),
+                button("❌ Cancelar", "shop:k"),
+            ],
+            back("shop:k"),
+            home(),
+        ),
+        "HTML",
     )
 
 

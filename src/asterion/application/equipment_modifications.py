@@ -70,6 +70,8 @@ from asterion.domain.professions import (
     elevation_recipe,
     equipment_profession,
     fee_discount,
+    region_core_ids,
+    split_region_cores,
 )
 from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
@@ -422,8 +424,19 @@ class EquipmentModificationService:
             CharacterProfession.profession_id == recipe.profession_id,
         )
         profession = await session.scalar(statement.with_for_update() if lock else statement)
+        materials = elevation_materials(recipe, item.item_level)
+        cores = tuple(
+            MaterialRequirement(core, 1)
+            for region in ("tdo", "vde", "nareth", "varzeas", "altos", "confins")
+            if any(line.material_id in region_core_ids(region) for line in materials)
+            for core in region_core_ids(region)
+        )
+        held, _bound = await self._ingredient_preview(session, character.id, cores, lock=lock)
+        materials = split_region_cores(
+            materials, {row["material_id"]: row["owned"] for row in held}
+        )
         ingredients, _bound = await self._ingredient_preview(
-            session, character.id, elevation_materials(recipe, item.item_level), lock=lock
+            session, character.id, materials, lock=lock
         )
         discount = (await character_work_levels(session, character.id)).recipe_discount
         if profession is not None:

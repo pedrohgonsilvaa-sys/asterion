@@ -142,7 +142,8 @@ ENHANCE_DETAIL_TEXT = (
 ELEVATE_TITLE = "🌟 Elevar Raridade"
 ELEVATE_TEXT = (
     "A peça sobe de raridade e mantém o aprimoramento, as Runas, o Encantamento e os atributos "
-    "que já tem. A operação sempre dá certo."
+    "que já tem. A operação sempre dá certo. No lugar do Núcleo vale qualquer Núcleo de "
+    "Masmorra da mesma Região."
 )
 MASTERY_TITLE = "🌟 Mestria do Ofício"
 MASTERY_TEXT = "Escolha 1 das 3 passivas para a peça que você fabricou. A escolha é definitiva."

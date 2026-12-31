@@ -214,6 +214,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
         ["⚒️ Ferreiro"],
         ["⚙️ Artífice"],
         ["🔎 Pesquisa de Receitas"],
+        ["🧩 Comprar Componentes"],
         ["🔄 Trocar Ofícios"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
