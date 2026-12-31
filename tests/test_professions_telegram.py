@@ -213,6 +213,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     assert _rows(screen) == [
         ["⚒️ Ferreiro"],
         ["⚙️ Artífice"],
+        ["🔎 Pesquisa de Receitas"],
         ["🔄 Trocar Ofícios"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],

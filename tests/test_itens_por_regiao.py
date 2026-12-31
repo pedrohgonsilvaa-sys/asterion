@@ -255,7 +255,8 @@ async def test_desbravar_combat_drops_the_items_of_its_own_region(
         # Receita por raridade e, no Elite, a Lendária de uma peça da Região.
         assert kinds["unlock"] == 1 + int(category == "elite")
         assert kinds["fragment"] == 1
-        assert kinds["catalyst"] == int(category == "elite")
+        # Catalisador: certo no Elite, sorteado no Incomum.
+        assert int(category == "elite") <= kinds["catalyst"] <= int(category != "common")
         assert kinds["material"] >= basics
 
         item = (
