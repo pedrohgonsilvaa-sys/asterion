@@ -185,8 +185,11 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         ),
         (
             ("🧪 Consumíveis em Combate",
-             "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e não podem "
-             "ser usados em dois turnos seguidos. Na luta só vale o que está no seu Cinto."),
+             "Usar um consumível NÃO gasta o seu turno: beba ou jogue o frasco e, no mesmo "
+             "turno, ainda Ataque, Defenda ou use uma Arte. Vale contra criaturas e contra "
+             "jogadores. Cada uso gasta 1 unidade, só cabe 1 por turno e não há uso em dois "
+             "turnos seguidos. Na luta só vale o que está no seu Cinto. Nas lutas por rodada, "
+             "o frasco vale antes ou depois de escolher a ação, enquanto a rodada não fecha."),
             ("👝 Cinto",
              "O Cinto fica no Inventário e começa com 3 espaços: 1 frasco em cada, do jeito "
              "que você quiser. Monte uma vez. Quando a luta termina, e também no Descansar, "
@@ -206,7 +209,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "seus próximos 3 golpes que acertarem. Os de jogar pedem um alvo: causam dano, "
              "quebram a DEF ou baixam o ATQ. Em Chefes, baixar DEF e ATQ vale metade."),
             ("⚔️ Frascos entre Jogadores",
-             "Contra outros jogadores valem até 3 frascos por luta, e só 1 que cure. A cura e "
+             "Contra outros jogadores valem até 3 frascos por luta, de qualquer tipo. A cura e "
              "a Barreira valem a metade. O frasco usado é gasto, inclusive na Arena."),
             ("💀 Derrota",
              "Ao ser derrotado, você volta ao Braseiro e precisa descansar para recuperar o "
@@ -776,7 +779,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         (
             ("🔥 Poder Real",
              "Nenhum modo PvP equaliza atributos. Nível, equipamento e Talentos valem "
-             "como são. Frascos do Cinto são permitidos: até 3 por luta, só 1 de cura, e valem a "
+             "como são. Frascos do Cinto são permitidos: até 3 por luta, e valem a "
              "metade. Cada partida custa 1 Vigor. A sua "
              "Configuração de Combate trava ao entrar na fila e só solta no fim; ver o "
              "adversário nunca abre brecha para trocar. Não há nível mínimo para entrar "

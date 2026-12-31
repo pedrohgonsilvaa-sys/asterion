@@ -410,12 +410,8 @@ async def test_pairing_hub_and_combat_screens(database):
     pick = targets.reply_markup.inline_keyboard[0][0].callback_data
     after = await client.click(turn.telegram_id, pick)
     assert after.text.count("✅") == 1 and after.text.count("⏳") == size * 2 - 1
-    assert "Você escolheu" not in after.text and _labels(after) == []
-    assert not any(
-        button.callback_data.startswith("gbf:")
-        for row in after.reply_markup.inline_keyboard
-        for button in row
-    )
+    # Depois de escolher, só o frasco continua disponível.
+    assert "Você escolheu" not in after.text and _labels(after) == ["🧪 Consumíveis"]
     # Everybody else in the same Front can act too.
     waiting = [n for n in fights if n is not turn and n.view.kind == turn.view.kind]
     assert len(waiting) == size * 2 - 1 and all(n.view.my_turn for n in waiting)

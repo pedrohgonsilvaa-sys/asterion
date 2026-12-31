@@ -362,7 +362,8 @@ class VeuEventViews:
             acted = set(
                 await session.scalars(
                     select(VeuEventAction.character_id).where(
-                        VeuEventAction.round_id == open_round.id
+                        VeuEventAction.round_id == open_round.id,
+                        VeuEventAction.action_type != "consumable",
                     )
                 )
             )

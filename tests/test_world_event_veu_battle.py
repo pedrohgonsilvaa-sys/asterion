@@ -293,6 +293,8 @@ async def test_heal_without_missing_life_and_removals_without_target_are_refused
 async def _round_with_action(svc, occurrence_id, key, now, character, action_type, **kwargs):
     round_ = await svc.open_round(occurrence_id, key, now=now)
     await svc.register_action(round_.id, character, action_type, now=now, **kwargs)
+    if action_type == "consumable":  # o frasco não gasta o turno: a ação fecha a rodada
+        await svc.register_action(round_.id, character, "attack", now=now)
     return round_
 
 
@@ -323,7 +325,13 @@ async def test_cooldown_blocks_the_next_round_and_then_the_belt_runs_out(svc, da
         await svc.register_action(round_.id, alfa, "consumable", now=now, **use)
     assert error.value.code == "no_consumable"
     assert await _quantity(database, alfa, PROTECTION) == 1  # só os 3 usos gastaram
-    assert await _action_count(database, alfa, "consumable") == 3
+    async with database[1]() as session:
+        flasks = await session.scalar(
+            select(func.count())
+            .select_from(VeuEventAction)
+            .where(VeuEventAction.flask_id.is_not(None))
+        )
+    assert flasks == 3
 
 
 @pytest.mark.asyncio

@@ -1,4 +1,4 @@
-"""Forja de Equipamento (Mercado): Runas, Encantamentos, Aprimorar e Desmontar (MD Mercado §10).
+"""Forja de Equipamento (refúgio): Runas, Encantamentos, Aprimorar e Desmontar (MD Mercado §10).
 
 Só apresentação. A Forja abre num menu de ações; cada ação lista os equipamentos e a escolha
 de uma peça abre a tela da operação (``equipment_modification_ui``, callbacks ``em:*``).
@@ -53,7 +53,7 @@ ELEVATE_LIST_TEXT = (
     "certo e a peça ganha 1 atributo secundário. Você precisa do Ofício que fabrica a peça."
 )
 EMPTY_TEXT = "Nenhum equipamento disponível para esta operação."
-BACK_TO_MARKET = "mkt:root"
+BACK_TO_TRAINER = "refuge:darian"
 # ação → (título, texto, prefixo do callback da operação, mostra o aprimoramento)
 FORGE_ACTIONS = {
     "r": (RUNES_TITLE, RUNES_TEXT, "em:r", False),
@@ -79,7 +79,7 @@ def render_forge_root() -> Screen:
             InlineKeyboardButton(text="🎲 Reroll", callback_data="forge:l:l:0"),
             InlineKeyboardButton(text="🌟 Elevar", callback_data="forge:l:v:0"),
         ],
-        [InlineKeyboardButton(text="↩️ Retornar", callback_data=BACK_TO_MARKET)],
+        [InlineKeyboardButton(text="↩️ Retornar", callback_data=BACK_TO_TRAINER)],
     ]
     return Screen(
         f"<b>{FORGE_TITLE}</b>\n\n<i>{escape(FORGE_TEXT)}</i>",

@@ -52,7 +52,6 @@ BELT_START_SLOTS = 3
 BELT_MAX_SLOTS = 10
 # PvP: frascos por luta e, dentro deles, quantos podem curar.
 PVP_CONSUMABLE_LIMIT = 3
-PVP_HEALING_LIMIT = 1
 
 
 # ``espaço do cinto -> (nível do personagem, Ofício, taxa em Coroas)`` (§1; taxas aprovadas pelo

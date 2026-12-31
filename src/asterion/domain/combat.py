@@ -73,7 +73,6 @@ from asterion.domain.consumables import (
     MIXTURE_TURNS,
     OIL_HITS,
     PVP_CONSUMABLE_LIMIT,
-    PVP_HEALING_LIMIT,
     ConsumableDefinition,
     ConsumableFamily,
     UseContext,
@@ -7728,7 +7727,7 @@ def consumable_available(state: Combat, actor_key: str | None = None) -> bool:
     return player.cooldowns.get(CONSUMABLE_COOLDOWN_KEY, 0) <= player.opportunity
 
 
-def _finish_consumable_turn(
+def _finish_consumable(
     state: Combat,
     action: str,
     healed: Decimal | None = None,
@@ -7757,10 +7756,8 @@ def _finish_consumable_turn(
         damage=damage,
         actor_key=actor_key,
     )
+    """O consumível não gasta o turno: o jogador ainda age (decisão do autor, 2026-12-31)."""
     _refresh_result(state)
-    if not state.result:
-        _end_turn(state)
-        _advance_to_player(state)
     state.version += 1
     return state
 
@@ -7783,7 +7780,6 @@ def _record_consumable(
     """Cooldown, event and use count of one flask, without moving the turn."""
     healed = D(0) if healed is None else healed
     player = state.fighters[actor_key]
-    player.last_action = action
     # CD2: unavailable on the next opportunity and available on the following one.
     player.cooldowns[CONSUMABLE_COOLDOWN_KEY] = player.opportunity + 2
     state.events.append(
@@ -7855,7 +7851,7 @@ def effective_heal_amount(
 def use_heal_consumable(
     state: Combat, *, actor_key: str | None = None, fraction: Decimal = POTION_HEAL_MAX_HP
 ) -> Combat:
-    """Heal a fraction of HP Max as a normal player action (used by the simulators)."""
+    """Heal a fraction of HP Max without spending the turn (used by the simulators)."""
     actor_key = actor_key or active_player_key(state) or "player"
     if not consumable_available(state, actor_key):
         return state
@@ -7867,7 +7863,7 @@ def use_heal_consumable(
         if healed <= 0:
             return state
         player.hp += healed
-        return _finish_consumable_turn(
+        return _finish_consumable(
             updated, "consumable:heal", healed, actor_key=actor_key
         )
 
@@ -7897,7 +7893,7 @@ def use_purification_consumable(
             updated, actor_key, selection_id, "purification"
         ) is None:
             return state
-        return _finish_consumable_turn(
+        return _finish_consumable(
             updated, "consumable:purify", actor_key=actor_key
         )
 
@@ -8016,25 +8012,17 @@ def _remaining_effect_stack_count(
 CONSUMABLE_ACTION = "consumable:"
 
 
-def consumables_used(state: Combat, actor_key: str) -> tuple[int, int]:
-    """``(frascos, frascos que curam)`` que o combatente já usou nesta luta."""
-    used = [
-        definition(event.action.removeprefix(CONSUMABLE_ACTION))
+def consumables_used(state: Combat, actor_key: str) -> int:
+    """Frascos que o combatente já usou nesta luta."""
+    return sum(
+        event.actor == actor_key and event.action.startswith(CONSUMABLE_ACTION)
         for event in state.events
-        if event.actor == actor_key and event.action.startswith(CONSUMABLE_ACTION)
-    ]
-    return len(used), sum(1 for item in used if item is not None and item.is_healing)
-
-
-def pvp_consumable_blocked(state: Combat, item_id: str, actor_key: str) -> bool:
-    """PvP: no máximo 3 frascos por luta, e só 1 que cura (decisão do autor, 2026-12-28)."""
-    if not state.pvp_mode:
-        return False
-    used, healing = consumables_used(state, actor_key)
-    item = definition(item_id)
-    return used >= PVP_CONSUMABLE_LIMIT or bool(
-        item is not None and item.is_healing and healing >= PVP_HEALING_LIMIT
     )
+
+
+def pvp_consumable_blocked(state: Combat, actor_key: str) -> bool:
+    """PvP: no máximo 3 frascos por luta, de qualquer tipo (decisão do autor, 2026-12-31)."""
+    return state.pvp_mode and consumables_used(state, actor_key) >= PVP_CONSUMABLE_LIMIT
 
 
 def combat_consumable_usable(
@@ -8059,7 +8047,7 @@ def combat_consumable_usable(
         or not _is_player_turn_actor(state, actor_key)
         or actor.hp <= 0
         or (budget_limit is not None and state.consumable_uses >= budget_limit)
-        or pvp_consumable_blocked(state, item_id, actor_key)
+        or pvp_consumable_blocked(state, actor_key)
     ):
         return False
     if item.family == ConsumableFamily.HEALING:
@@ -8120,7 +8108,7 @@ def use_combat_consumable(
     budget_limit: int | None = None,
     actor_key: str | None = None,
 ) -> Combat:
-    """Apply a valid Consumable as one normal, versioned combat action."""
+    """Apply a valid Consumable as a versioned free action: the turn stays open."""
     actor_key = actor_key or active_player_key(state) or "player"
     if actor_key == active_player_key(state) and turn_expired(state):
         # Turno esgotado: recusa sem agir. Passar o turno aqui mudava a versão, e os
@@ -8140,7 +8128,7 @@ def use_combat_consumable(
     outcome = _apply_consumable(updated, item_id, actor_key, target_id, effect_id)
     if outcome is None:
         return state
-    return _finish_consumable_turn(updated, f"{CONSUMABLE_ACTION}{item_id}", **outcome)
+    return _finish_consumable(updated, f"{CONSUMABLE_ACTION}{item_id}", **outcome)
 
 
 def commit_round_consumable(
@@ -8166,6 +8154,38 @@ def commit_round_consumable(
         return True
     finally:
         state.turn_index = turn_index
+
+
+def use_flask_now(
+    state: Combat,
+    actor_key: str,
+    item_id: str,
+    target_id: str | None,
+    effect_id: str | None = None,
+    *,
+    pending_turn: bool = False,
+) -> Combat | None:
+    """Lutas por rodada: o frasco vale na hora e o jogador ainda escolhe a ação.
+
+    Não muda a versão (as telas dos outros continuam valendo), a não ser que o frasco
+    encerre a luta. ``pending_turn``: o motor ainda não abriu a oportunidade dele.
+    """
+    if state.result or actor_key not in state.order:
+        return None
+    with localcontext() as ctx:
+        ctx.prec = PRECISION
+        updated = deepcopy(state)
+        fighter = updated.fighters[actor_key]
+        ahead = int(pending_turn and active_player_key(updated) != actor_key)
+        fighter.opportunity += ahead
+        used = commit_round_consumable(updated, actor_key, item_id, target_id, effect_id)
+        fighter.opportunity -= ahead
+        if not used:
+            return None
+        _refresh_result(updated)
+        if updated.result:
+            updated.version += 1
+        return updated
 
 
 def _live_consumable_effect(
@@ -8759,7 +8779,7 @@ def _spend_choice(state: Combat, key: str, choice: tuple[str | None, ...] | None
             effect_id=_live_consumable_effect(state, item_id, key, target, effect),
             actor_key=key,
         )
-        return updated if updated is not state else pass_turn(state, key)
+        return pass_turn(updated, key)
     if choice is not None:
         action, target = choice[:2]
         updated = act(state, action, target_id=target, actor_key=key)
