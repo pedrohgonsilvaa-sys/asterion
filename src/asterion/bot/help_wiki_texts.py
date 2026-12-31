@@ -151,7 +151,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "natural da DEF. Defender não impede o efeito de uma Ação Preparada: se a "
              "proteção estiver ativa quando o golpe preparado cair, ela vale. Quem Defende "
              "um golpe preparado abre um Contra-ataque: o próximo golpe, se for logo no "
-             "turno seguinte, sai 60% mais forte."),
+             "turno seguinte, sai 60% mais forte. Defender também adianta em 1 turno a "
+             "Recarga das suas Artes (não vale nos Flagelos nem na Ruptura do Véu)."),
             ("⏳ Duração e Recarga",
              "Efeitos duram em T, as suas próximas oportunidades de agir. Se você aplica o "
              "efeito no próprio turno, esse turno não conta. Artes têm Recarga: uma Arte de "
