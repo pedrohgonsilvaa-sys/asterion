@@ -2579,6 +2579,8 @@ def _render_combat(view: CombatView) -> Screen:
     )
     buttons = []
     target_button_rows = []
+    # O Desbravar escolhe a Arte pelo espaço (a1, a2, a3), não pelo índice: fica como está.
+    art_position = (lambda key: ()) if view.context == "road" else _art_order
     # Prólogo §12: Atacar, Defender e depois as Artes, uma por linha.
     basics_first = {"attack": 0, "defend": 1}
     if view.context in _COOLDOWN_BUTTON_CONTEXTS and available:
@@ -2591,7 +2593,7 @@ def _render_combat(view: CombatView) -> Screen:
             and key not in available
             and player.cooldowns.get(key, 0) > player.opportunity
         ]
-        order = {key: index for index, key in enumerate(sorted(player_actions, key=_art_order))}
+        order = {key: index for index, key in enumerate(sorted(player_actions, key=art_position))}
         # Defender usado na oportunidade anterior: continua visível como recarga (1).
         defend_cooldown = (
             ["defend"] if "defend" not in available and player.last_action == "defend" else []
@@ -2602,7 +2604,7 @@ def _render_combat(view: CombatView) -> Screen:
         )
     else:
         available = sorted(
-            available, key=lambda key: (basics_first.get(key, 2), _art_order(key))
+            available, key=lambda key: (basics_first.get(key, 2), art_position(key))
         )
     for action in available:
         if action == "attack":
