@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.inventory_capacity import pending_capacity
 from asterion.application.item_escrow import deliver_to_inventory
-from asterion.domain.recipe_gate import knowledge_id
+from asterion.domain.recipe_gate import drop_pool, knowledge_id, recipe_drop_tier
 from asterion.domain.recipe_items import recipe_for_item_family, recipe_item_payload
 from asterion.infrastructure.db.models import Character, PendingItem, RuneStack, Unlock
 
@@ -55,6 +55,37 @@ async def grant_recipe_item(
     if known is None:
         session.add(Unlock(character_id=character_id, unlock_id=unlock_id))
     return "learned"
+
+
+async def drop_recipe(
+    session: AsyncSession,
+    character_id: UUID,
+    source: str,
+    region_key: str,
+    draw: int,
+    pick: int,
+    source_key: str,
+) -> str | None:
+    """Sorteia uma Receita que o personagem não conhece. ``draw`` em [0, 10.000).
+
+    Devolve o ``unlock_id`` entregue ou ``None``.
+    """
+    tier = recipe_drop_tier(source, draw)
+    if tier is None:
+        return None
+    known = set(
+        await session.scalars(select(Unlock.unlock_id).where(Unlock.character_id == character_id))
+    )
+    options = [
+        recipe.recipe_id
+        for recipe in drop_pool(region_key, tier)
+        if recipe.recipe_id not in known
+    ]
+    if not options:
+        return None
+    found = options[pick % len(options)]
+    await grant_recipe_item(session, character_id, found, source_key)
+    return found
 
 
 class RecipeLearnError(ValueError):

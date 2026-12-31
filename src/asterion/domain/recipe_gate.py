@@ -30,6 +30,9 @@ RECIPE_DROP_CHANCE = {
     "uncommon": {"Épico": 30, "Raro": 150, "Comum": 200},
     "elite": {"Lendário": 20, "Épico": 200, "Raro": 600, "Comum": 800},
     "dungeon": {"Mítico": 20, "Lendário": 100, "Épico": 400, "Raro": 1000, "Comum": 1500},
+    # Eventos: só Lendária e Mítica (Ruptura do Véu e Flagelo, por participação premiada).
+    "flagelo": {"Mítico": 30, "Lendário": 200},
+    "ruptura": {"Mítico": 10, "Lendário": 50},
 }
 # Antiga receita de Chefe de estrada (Lendária regional), que agora cai de Elite.
 ELITE_LEGENDARY_EQUIPMENT_RECIPE_CHANCE = 50  # em 10.000

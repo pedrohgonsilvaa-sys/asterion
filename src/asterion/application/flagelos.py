@@ -36,6 +36,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from hashlib import sha256
 from math import ceil
 from typing import Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -80,7 +81,7 @@ from asterion.application.flagelo_combat import (
 from asterion.application.guild_honor import grant_to_members
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import grant_recipe_item
+from asterion.application.recipe_items import drop_recipe, grant_recipe_item
 from asterion.application.social import SocialService
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.application.world_event_veu import RoundInputs
@@ -94,6 +95,8 @@ from asterion.domain.combat import Effect
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.engagement import Bundle
 from asterion.domain.guild_honor import FLAGELO_HONOR, HonorSource
+from asterion.domain.recipe_items import recipe_item_payload, recipe_item_title
+from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import materialize_equipment
 from asterion.domain.rounding import game_ceil
@@ -1996,6 +1999,19 @@ class FlageloService:
         payload = {"recipe": found} if found else ({} if unknown else {"reason": "all_known"})
         if not await self._grant_once(session, event, character, "recipe", status, payload):
             return
+        # Receita Lendária ou Mítica por raridade, além da Receita do próprio Flagelo.
+        draws = sha256(f"{event.id}:{character.id}:recipe.tier".encode()).digest()
+        extra = await drop_recipe(
+            session,
+            character.id,
+            "flagelo",
+            REGION_KEY_BY_DISPLAY[fl.region(event.region_id).region],
+            int.from_bytes(draws[:8], "big") % 10_000,
+            int.from_bytes(draws[8:16], "big"),
+            f"recipe_tier:{event.id}",
+        )
+        if extra:
+            reward["recipe_extra_name"] = recipe_item_title(recipe_item_payload(extra)["family"])
         if found:
             # v1.4: a Receita especial vem como item na bolsa; usar o item a aprende.
             await grant_recipe_item(session, character.id, found, f"recipe_item:{event.id}")

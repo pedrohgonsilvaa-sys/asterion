@@ -50,7 +50,7 @@ from asterion.application.inventory_capacity import (
 )
 from asterion.application.knowledge_catalog import CREATURE_PRESENTATION
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import grant_recipe_item
+from asterion.application.recipe_items import drop_recipe, grant_recipe_item
 from asterion.application.scene_fights import SceneFight
 from asterion.application.ttk_telemetry import (
     SOURCE_HUNT_MANUAL,
@@ -107,8 +107,6 @@ from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
 from asterion.domain.recipe_gate import (
     ELITE_LEGENDARY_EQUIPMENT_RECIPE_CHANCE,
     ELITE_MIXTURE_CHANCE,
-    drop_pool,
-    recipe_drop_tier,
 )
 from asterion.domain.region_passage import (
     NEXT_REGION,
@@ -3559,20 +3557,18 @@ class RoadService:
         """Receitas por raridade; no Elite, também a Lendária de peça da Região."""
         region_key = self._travel_region(_location_label(context.local_id))
         source_key = f"activity:{context.game_activity_id}"
-        tier = recipe_drop_tier(context.category, _draw_int(context.seed, "recipe.tier", 10_000))
-        if tier is not None and vigor_keep_drop(context.seed, "recipe.tier", penalized):
-            known = set(
-                await s.scalars(select(Unlock.unlock_id).where(Unlock.character_id == c.id))
+        if vigor_keep_drop(context.seed, "recipe.tier", penalized):
+            found = await drop_recipe(
+                s,
+                c.id,
+                context.category,
+                region_key,
+                _draw_int(context.seed, "recipe.tier", 10_000),
+                _draw_int(context.seed, "recipe.pick", 10_000),
+                f"{source_key}:recipe.tier",
             )
-            options = [
-                recipe.recipe_id
-                for recipe in drop_pool(region_key, tier)
-                if recipe.recipe_id not in known
-            ]
-            if options:
-                unlock_id = options[_draw_int(context.seed, "recipe.pick", len(options))]
-                await grant_recipe_item(s, c.id, unlock_id, f"{source_key}:recipe.tier")
-                components.append(("unlock", unlock_id, 1, {"revealed": True}))
+            if found:
+                components.append(("unlock", found, 1, {"revealed": True}))
         if (
             context.category == "elite"
             and _draw_int(context.seed, "recipe.legendary.elite", 10_000)

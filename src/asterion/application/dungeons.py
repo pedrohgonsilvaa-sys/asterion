@@ -34,7 +34,7 @@ from asterion.application.fallen_xp import (
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.guild_honor import grant_to_members, member_honor
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import grant_recipe_item
+from asterion.application.recipe_items import drop_recipe, grant_recipe_item
 from asterion.application.road import (
     ALTOS_ABRIGO,
     CHARNECA,
@@ -226,7 +226,6 @@ from asterion.domain.nareth_dungeons import (
     nareth_dungeon_enemy_rewards,
 )
 from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
-from asterion.domain.recipe_gate import drop_pool, recipe_drop_tier
 from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.domain.road import (
@@ -3381,23 +3380,17 @@ class DungeonService:
                         payload={"revealed": True},
                     )
                 )
-            tier = recipe_drop_tier("dungeon", stable_draw(member_seed, "recipe.tier", 10_000))
-            if tier is not None and vigor_keep_drop(member_seed, "recipe.tier", penalized):
-                known = set(
-                    await session.scalars(
-                        select(Unlock.unlock_id).where(Unlock.character_id == character.id)
-                    )
+            if vigor_keep_drop(member_seed, "recipe.tier", penalized):
+                found = await drop_recipe(
+                    session,
+                    character.id,
+                    "dungeon",
+                    REGION_KEY_BY_DISPLAY[family.region_display],
+                    stable_draw(member_seed, "recipe.tier", 10_000),
+                    stable_draw(member_seed, "recipe.pick", 10_000),
+                    f"{source}:recipe.tier",
                 )
-                options = [
-                    recipe.recipe_id
-                    for recipe in drop_pool(REGION_KEY_BY_DISPLAY[family.region_display], tier)
-                    if recipe.recipe_id not in known
-                ]
-                if options:
-                    found = options[stable_draw(member_seed, "recipe.pick", len(options))]
-                    await grant_recipe_item(
-                        session, character.id, found, f"{source}:recipe.tier"
-                    )
+                if found:
                     components.append(
                         RewardComponent(
                             reward_event_id=event.id,
