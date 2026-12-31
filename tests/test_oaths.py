@@ -914,7 +914,7 @@ async def test_fallen_player_leaves_alone_and_the_allies_go_on(database):
     screen = render_oath(seen)
     assert "💀 [AUR] Beta caiu." in screen.text and "Você caiu" not in screen.text
     buttons = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
-    assert buttons == ["oath:out", "menu:back", "oath:go"]
+    assert buttons == ["oath:out", "menu:back"]
     assert isinstance(await service.abandon(B, now=now), OathHubView)
     assert await service.foreground(B) is None
     # A luta segue, e a rodada não espera quem saiu.

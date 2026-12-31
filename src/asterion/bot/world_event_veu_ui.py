@@ -329,7 +329,6 @@ def _render_final(view: PanelView) -> Screen:
             inline_keyboard=[
                 *ranking_rows(view, "w"),
                 *back_home("wev:hub"),
-                [_button("🔄 Atualizar", "veu:hub")],
             ]
         ),
         "HTML",
@@ -516,7 +515,6 @@ def render_fight(
             nav.append(_button(NEXT_LABEL, f"veu:pg:{page + 1}"))
         rows.append(nav)
     rows.append([_button(FLEE_LABEL, "veu:leave")])
-    rows.append([_button("🔄 Atualizar", "veu:fight")])
     return Screen(
         text=_with_history(blocks, heading, lines),
         keyboard=InlineKeyboardMarkup(inline_keyboard=rows),

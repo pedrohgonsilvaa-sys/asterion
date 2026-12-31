@@ -1653,9 +1653,9 @@ def render_expired() -> Screen:
     return _screen(
         blocks(
             "⏳ <b>Ação Expirada</b>",
-            narrative("Esta ação não está mais disponível. Atualize a tela para continuar."),
+            narrative("Esta ação não está mais disponível. Volte ao menu para continuar."),
         ),
-        [[_button("🔄 Atualizar", "guild:root")], _back("menu:back")],
+        [_back("menu:back")],
     )
 
 

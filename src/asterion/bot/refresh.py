@@ -1,11 +1,7 @@
-"""Botão ``🔄 Atualizar`` em todas as telas, para destravar uma tela parada.
+"""Comandos do botão azul "Menu" do Telegram (``/atualizar`` e atalhos).
 
-O botão entra por um middleware de saída, sem mexer em cada tela. O toque nunca
-repete uma ação (ataque, compra, uso de item): só reabre uma tela de consulta,
-redesenha a luta do Desbravar ou faz o mesmo que ``/menu``.
-
-O mesmo vale para os comandos do botão azul "Menu" do Telegram: cada atalho age
-como um toque no botão correspondente do Menu Principal, com as mesmas travas.
+Atualizar nunca repete uma ação (ataque, compra, uso de item): só reabre uma tela de
+consulta ou faz o mesmo que ``/menu``. Em luta, todo comando volta para a própria luta.
 """
 
 from __future__ import annotations
@@ -26,8 +22,6 @@ from aiogram.methods import AnswerCallbackQuery, TelegramMethod
 from aiogram.methods.base import Response, TelegramType
 from aiogram.types import (
     CallbackQuery,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
     Message,
     MessageEntity,
     Update,
@@ -37,8 +31,8 @@ from asterion.application.road import RoadService
 from asterion.bot.creation_handlers import present
 from asterion.bot.road_ui import render_road
 
+# Botão das mensagens antigas, de antes de o Atualizar ficar só no botão azul.
 REFRESH_CALLBACK = "ui:refresh"
-REFRESH_LABEL = "🔄 Atualizar"
 
 # Comando do botão azul -> botão do Menu Principal que ele aciona.
 SHORTCUTS = {
@@ -59,47 +53,6 @@ _VIEW_CALLBACK = re.compile(
     r"|kb:a|kb:ac:[0-9]+(?::[0-9]+)?|kb:ae:[a-z0-9]+|kb:cm:[0-9]+)$"
 )
 _REMEMBERED = 5000
-
-
-def with_refresh(markup: InlineKeyboardMarkup) -> InlineKeyboardMarkup:
-    """Cópia do teclado com ``🔄 Atualizar`` na última linha.
-
-    Tela que já tem o próprio Atualizar fica com ele, apenas ganhando o emoji.
-    """
-    if any("Atualizar" in button.text for row in markup.inline_keyboard for button in row):
-        rows = [
-            [
-                button.model_copy(update={"text": REFRESH_LABEL})
-                if button.text == "Atualizar"
-                else button
-                for button in row
-            ]
-            for row in markup.inline_keyboard
-        ]
-        return InlineKeyboardMarkup(inline_keyboard=rows)
-    button = InlineKeyboardButton(text=REFRESH_LABEL, callback_data=REFRESH_CALLBACK)
-    return InlineKeyboardMarkup(inline_keyboard=[*markup.inline_keyboard, [button]])
-
-
-class RefreshButtonMiddleware(BaseRequestMiddleware):
-    """Acrescenta o botão a todo teclado enviado em conversa privada."""
-
-    async def __call__(
-        self,
-        make_request: NextRequestMiddlewareType[TelegramType],
-        bot: Bot,
-        method: TelegramMethod[TelegramType],
-    ) -> Response[TelegramType]:
-        markup = getattr(method, "reply_markup", None)
-        chat_id = getattr(method, "chat_id", None)
-        if (
-            isinstance(markup, InlineKeyboardMarkup)
-            and markup.inline_keyboard
-            and isinstance(chat_id, int)
-            and chat_id > 0
-        ):
-            method.reply_markup = with_refresh(markup)
-        return await make_request(bot, method)
 
 
 class LastViewMiddleware(BaseMiddleware):
@@ -179,6 +132,7 @@ def refresh_router(
     views: LastViewMiddleware,
     road: RoadService,
     images: dict[str, str],
+    fight: Callable[[int], Awaitable[str | None]],
 ) -> Router:
     router = Router(name="refresh")
 
@@ -221,16 +175,39 @@ def refresh_router(
         finally:
             _opening.reset(token)
 
+    async def back_to_fight(message: Message, user, update_id: int) -> bool:
+        """Em luta nenhum comando sai dela: reabre a tela da luta."""
+        kind = await fight(user.id)
+        if kind is None:
+            return False
+        if kind == "flagelo":
+            await tap_from_command(message, "flg:fight", update_id)
+        else:
+            await resume_or_menu(message, user, update_id, edit=False)
+        return True
+
+    async def in_flagelo(message: Message) -> bool:
+        return message.from_user is not None and await fight(message.from_user.id) == "flagelo"
+
+    # O Flagelo não tem retomada no /menu e no /start: sem isto a luta ficaria para trás.
+    @router.message(Command("menu", "start"), F.chat.type == "private", in_flagelo)
+    async def flagelo_menu(message: Message, event_update: Update) -> None:
+        await tap_from_command(message, "flg:fight", event_update.update_id)
+
     @router.message(Command(*SHORTCUTS), F.chat.type == "private")
     async def shortcut(message: Message, event_update: Update) -> None:
         if message.from_user is None or not message.text:
             return
         name = message.text.split()[0].lstrip("/").split("@")[0]
+        if await back_to_fight(message, message.from_user, event_update.update_id):
+            return
         await tap_from_command(message, SHORTCUTS[name], event_update.update_id)
 
     @router.message(Command("atualizar"), F.chat.type == "private")
     async def refresh_command(message: Message, event_update: Update) -> None:
         if message.from_user is None:
+            return
+        if await back_to_fight(message, message.from_user, event_update.update_id):
             return
         target = views.latest(message.chat.id)
         if target is not None:

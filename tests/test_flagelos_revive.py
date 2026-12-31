@@ -152,7 +152,6 @@ async def test_fallen_player_stays_on_the_combat_screen_until_revived(service, d
         "flg:revive",
         "flg:f:tdo",
         "menu:back",
-        "flg:fight",
     ]
 
     # Quem caiu some da luta; quem continua lutando aparece.
@@ -223,7 +222,7 @@ async def test_revive_button_shows_the_popup_and_then_returns_to_the_fight(datab
     assert "Derrota" not in fallen.text
     labels = _labels(fallen)
     assert labels[0].startswith("⏳⚔️ Reerguer (") and labels[0].endswith("s)")
-    assert labels[1:] == ["↩️ Retornar", "🏠 Menu Principal", "🔄 Atualizar"]
+    assert labels[1:] == ["↩️ Retornar", "🏠 Menu Principal"]
 
     await client.click(actor, "flg:revive")
     assert alerts()[-1].startswith("Você ainda não se recuperou. Faltam ")
@@ -273,7 +272,7 @@ def test_countdown_redraws_until_the_button_opens():
 def test_fallen_in_a_big_group_keeps_only_the_three_buttons():
     screen = render_combat(_fight(8, revive_seconds=42), page=1)
     labels = [button.text for row in screen.keyboard.inline_keyboard for button in row]
-    assert labels == ["⏳⚔️ Reerguer (42s)", "↩️ Retornar", "🏠 Menu Principal", "🔄 Atualizar"]
+    assert labels == ["⏳⚔️ Reerguer (42s)", "↩️ Retornar", "🏠 Menu Principal"]
 
 
 def test_fallen_screen_lists_only_who_is_still_fighting():

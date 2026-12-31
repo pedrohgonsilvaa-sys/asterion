@@ -455,6 +455,8 @@ async def _present(
                 for fragment in (
                     "message to edit not found",
                     "message can't be edited",
+                    # Atalho do botão azul: a mensagem é do jogador, a tela sai como nova.
+                    "message media can't be edited",
                     "message_id_invalid",
                     "there is no media in the message to edit",
                 )
@@ -572,6 +574,8 @@ async def edit_screen(
             for fragment in (
                 "message to edit not found",
                 "message can't be edited",
+                # Atalho do botão azul: a mensagem é do jogador, a tela sai como nova.
+                "message media can't be edited",
                 "message_id_invalid",
                 "there is no text in the message",
             )
