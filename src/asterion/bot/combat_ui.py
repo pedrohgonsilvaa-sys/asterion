@@ -52,6 +52,7 @@ from asterion.domain.consumables import (
 )
 from asterion.domain.item_descriptions import DOT_NAMES
 from asterion.domain.item_names import consumable_emoji, consumable_short_name
+from asterion.domain.prologue import REWARD_XP
 
 
 class CombatCallback(CallbackData, prefix="fight"):
@@ -2766,7 +2767,7 @@ def _render_combat(view: CombatView) -> Screen:
             if art is not None:
                 lines.append(f"{art.name} · CD{remaining}")
     if state.result == "victory" and view.context == "prologue":
-        lines.append("320 XP")
+        lines.append(f"{REWARD_XP} XP")
     # Bloco UI 1 §7: Atacar, Defender and the Art, one per row.
     keyboard_rows = [[button] for button in buttons]
     keyboard_rows.extend(target_button_rows)

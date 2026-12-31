@@ -1,5 +1,6 @@
 from asterion.application.road import (
     NARETH_EXPLORATION_UNIQUE_XP,
+    _fixed_percent_xp,
 )
 from asterion.domain.combat import allowed_actions
 from asterion.domain.road import (
@@ -162,9 +163,9 @@ def test_nareth_canais_hunt_and_exploration_profiles_match_authority():
         "explore.nareth.canais.pedra_raspada",
     )
     assert {key: NARETH_EXPLORATION_UNIQUE_XP[key] for key in canais_unique} == {
-        "explore.nareth.canais.braseiro_canal_alto": 3744,
-        "explore.nareth.canais.entrada_galerias_meridiano": 3744,
-        "explore.nareth.canais.comporta_sem_agua": 1170,
+        "explore.nareth.canais.braseiro_canal_alto": _fixed_percent_xp(24, "0.08"),
+        "explore.nareth.canais.entrada_galerias_meridiano": _fixed_percent_xp(24, "0.08"),
+        "explore.nareth.canais.comporta_sem_agua": _fixed_percent_xp(24, "0.025"),
         "explore.nareth.canais.pedra_raspada": 0,
     }
 
@@ -241,9 +242,15 @@ def test_nareth_campos_hunt_and_exploration_profiles_match_authority():
         "resource": {"couro": 30, "erva": 25, "po": 30, "bronze": 15},
         "atmospheric": {"declive": 34, "ceu_grande": 33, "duas_linhas": 33},
     }
-    assert NARETH_EXPLORATION_UNIQUE_XP["explore.nareth.campos.braseiro_linha_quebrada"] == 4448
-    assert NARETH_EXPLORATION_UNIQUE_XP["explore.nareth.campos.linha_que_nao_fecha"] == 4448
-    assert NARETH_EXPLORATION_UNIQUE_XP["explore.nareth.campos.sombras_que_discordam"] == 1390
+    assert NARETH_EXPLORATION_UNIQUE_XP["explore.nareth.campos.braseiro_linha_quebrada"] == (
+        _fixed_percent_xp(27, "0.08")
+    )
+    assert NARETH_EXPLORATION_UNIQUE_XP["explore.nareth.campos.linha_que_nao_fecha"] == (
+        _fixed_percent_xp(27, "0.08")
+    )
+    assert NARETH_EXPLORATION_UNIQUE_XP["explore.nareth.campos.sombras_que_discordam"] == (
+        _fixed_percent_xp(27, "0.025")
+    )
 
 
 
@@ -298,13 +305,17 @@ def test_nareth_observatorio_hunt_and_exploration_profiles_match_authority():
         "resource": {"bronze": 35, "po": 35, "erva": 20, "couro": 10},
         "atmospheric": {"piso_marcado": 34, "torre_baixa": 33, "horizonte_medido": 33},
     }
-    assert NARETH_EXPLORATION_UNIQUE_XP["explore.nareth.observatorio.braseiro_do_eixo"] == 4952
+    assert NARETH_EXPLORATION_UNIQUE_XP["explore.nareth.observatorio.braseiro_do_eixo"] == (
+        _fixed_percent_xp(29, "0.08")
+    )
     assert (
         NARETH_EXPLORATION_UNIQUE_XP[
             "explore.nareth.observatorio.entrada_observatorio_afundado"
         ]
-        == 4952
+        == _fixed_percent_xp(29, "0.08")
     )
-    assert NARETH_EXPLORATION_UNIQUE_XP["explore.nareth.observatorio.prumo_fora_do_centro"] == 1548
+    assert NARETH_EXPLORATION_UNIQUE_XP["explore.nareth.observatorio.prumo_fora_do_centro"] == (
+        _fixed_percent_xp(29, "0.025")
+    )
 
 

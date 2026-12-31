@@ -475,6 +475,10 @@ OVERLAND_ROUTE_PAIRS = (
 TDO_HUB_PROFILE_IDS = frozenset((ROAD_LOCATION, CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION))
 HUB_DESTINATION_LABELS = frozenset((REFUGE, *(label for label, _ in HUB_LOCALS)))
 TRAVEL_LOCATIONS = frozenset((CAMARA, ROAD, REFUGE, CHARNECA, BOSQUE, RUINS, VDE_GARGANTA, VDE_VIGILIA, VDE_MATA, VDE_BAIXIOS, VDE_CLAUSTRO, VDE_BERCO, NARETH_CAMPINAS_LABEL, NARETH_POSTO_LABEL, NARETH_CANAIS, NARETH_CAMPOS, NARETH_OBSERVATORIO, NARETH_CAMARA_LABEL, VARZEAS_DIQUES_LABEL, VARZEAS_PORTO_LABEL, VARZEAS_BREJOS_LABEL, VARZEAS_HORTOS_LABEL, VARZEAS_GALERIAS_LABEL, VARZEAS_CAMARA_LABEL, ALTOS_ESCARPA_LABEL, ALTOS_ABRIGO_LABEL, ALTOS_PONTES_LABEL, ALTOS_PEDREIRAS_LABEL, ALTOS_BASTILHA_LABEL, ALTOS_CORACAO_LABEL, CONFINS_MARCHA_LABEL, CONFINS_ULTIMO_REFUGIO_LABEL, CONFINS_ESTRADAS_AUSENTES_LABEL, CONFINS_FRATURAS_LIMIAR_LABEL, CONFINS_NO_CENTRAL_LABEL, CONFINS_CAMARA_REGENCIA_LABEL))
+def _fixed_percent_xp(reference_level: int, percent: str) -> int:
+    return ceil_int(Decimal(level_xp(reference_level)) * Decimal(percent))
+
+
 BRAZIER_FOR_LOCATION = {
     ROAD: "tdo.brazier.estrada",
     REFUGE: "tdo.brazier.refugio_do_ocaso",
@@ -708,30 +712,30 @@ ALTOS_EXPLORATION_RESOURCE_MATERIALS = {
     "explore.altos.bastilha.couro_escarpa": "material.altos.couro_escarpa",
 }
 ALTOS_EXPLORATION_UNIQUE_XP = {
-    "explore.altos.escarpa.mirante_escoras": 8912,
-    "explore.altos.escarpa.caderno_resgate_rasgado": 2785,
-    "explore.altos.pontes.braseiro_ponte_alta": 9616,
-    "explore.altos.pontes.plataforma_contrapeso": 9616,
-    "explore.altos.pontes.livro_prioridades": 3005,
-    "explore.altos.pedreiras.braseiro_pedreira_velha": 10736,
-    "explore.altos.pedreiras.entrada_contrapeso": 10736,
-    "explore.altos.pedreiras.mapa_extracao": 3355,
-    "explore.altos.bastilha.braseiro_externo": 11520,
-    "explore.altos.bastilha.entrada_profunda": 11520,
-    "explore.altos.bastilha.tabela_validade": 3600,
+    "explore.altos.escarpa.mirante_escoras": _fixed_percent_xp(42, "0.08"),
+    "explore.altos.escarpa.caderno_resgate_rasgado": _fixed_percent_xp(42, "0.025"),
+    "explore.altos.pontes.braseiro_ponte_alta": _fixed_percent_xp(44, "0.08"),
+    "explore.altos.pontes.plataforma_contrapeso": _fixed_percent_xp(44, "0.08"),
+    "explore.altos.pontes.livro_prioridades": _fixed_percent_xp(44, "0.025"),
+    "explore.altos.pedreiras.braseiro_pedreira_velha": _fixed_percent_xp(47, "0.08"),
+    "explore.altos.pedreiras.entrada_contrapeso": _fixed_percent_xp(47, "0.08"),
+    "explore.altos.pedreiras.mapa_extracao": _fixed_percent_xp(47, "0.025"),
+    "explore.altos.bastilha.braseiro_externo": _fixed_percent_xp(49, "0.08"),
+    "explore.altos.bastilha.entrada_profunda": _fixed_percent_xp(49, "0.08"),
+    "explore.altos.bastilha.tabela_validade": _fixed_percent_xp(49, "0.025"),
 }
 CONFINS_EXPLORATION_UNIQUE_XP = {
-    "explore.confins.marcha.duas_balizas": 12_744,
-    "explore.confins.marcha.caderno_marcha": 3_983,
-    "explore.confins.estradas.braseiro_conferida": 14_024,
-    "explore.confins.estradas.arquivo_retorno": 14_024,
-    "explore.confins.estradas.memoria_fundacao": 4_383,
-    "explore.confins.fraturas.braseiro_limiar": 14_920,
-    "explore.confins.fraturas.corte_referencia": 14_920,
-    "explore.confins.fraturas.ficha_dupla": 4_663,
-    "explore.confins.no.braseiro_retorno": 16_304,
-    "explore.confins.no.camara_contradicoes": 16_304,
-    "explore.confins.no.rede_incompleta": 5_095,
+    "explore.confins.marcha.duas_balizas": _fixed_percent_xp(52, "0.08"),
+    "explore.confins.marcha.caderno_marcha": _fixed_percent_xp(52, "0.025"),
+    "explore.confins.estradas.braseiro_conferida": _fixed_percent_xp(55, "0.08"),
+    "explore.confins.estradas.arquivo_retorno": _fixed_percent_xp(55, "0.08"),
+    "explore.confins.estradas.memoria_fundacao": _fixed_percent_xp(55, "0.025"),
+    "explore.confins.fraturas.braseiro_limiar": _fixed_percent_xp(57, "0.08"),
+    "explore.confins.fraturas.corte_referencia": _fixed_percent_xp(57, "0.08"),
+    "explore.confins.fraturas.ficha_dupla": _fixed_percent_xp(57, "0.025"),
+    "explore.confins.no.braseiro_retorno": _fixed_percent_xp(60, "0.08"),
+    "explore.confins.no.camara_contradicoes": _fixed_percent_xp(60, "0.08"),
+    "explore.confins.no.rede_incompleta": _fixed_percent_xp(60, "0.025"),
 }
 CONFINS_EXPLORATION_RESOURCE_POOL = (
     (CONFINS_FERRO_BALIZA, 25),
@@ -773,17 +777,17 @@ CONFINS_CARTOGRAPHER_UNIQUE_IDS = (
 CONFINS_CARTOGRAPHER_ACHIEVEMENT = "achievement.confins.cartografo_ausencias"
 ALTOS_CARTOGRAPHER_ACHIEVEMENT = "achievement.altos.cartografo_peso"
 VARZEAS_EXPLORATION_UNIQUE_XP = {
-    "explore.varzeas.diques.comporta_primeiro_dique": 5760,
-    "explore.varzeas.diques.agua_sobe_sem_chuva": 1800,
-    "explore.varzeas.brejos.braseiro_juncos_baixos": 6336,
-    "explore.varzeas.brejos.entrada_enfermaria_afundada": 6336,
-    "explore.varzeas.brejos.pulso_de_pressao": 1980,
-    "explore.varzeas.hortos.braseiro_horto_seco": 7248,
-    "explore.varzeas.hortos.estufa_restituicao": 7248,
-    "explore.varzeas.hortos.canteiro_dupla_funcao": 2265,
-    "explore.varzeas.galerias.braseiro_valvulas": 7896,
-    "explore.varzeas.galerias.entrada_cisterna_transferencia": 7896,
-    "explore.varzeas.galerias.linha_retorno": 2468,
+    "explore.varzeas.diques.comporta_primeiro_dique": _fixed_percent_xp(32, "0.08"),
+    "explore.varzeas.diques.agua_sobe_sem_chuva": _fixed_percent_xp(32, "0.025"),
+    "explore.varzeas.brejos.braseiro_juncos_baixos": _fixed_percent_xp(34, "0.08"),
+    "explore.varzeas.brejos.entrada_enfermaria_afundada": _fixed_percent_xp(34, "0.08"),
+    "explore.varzeas.brejos.pulso_de_pressao": _fixed_percent_xp(34, "0.025"),
+    "explore.varzeas.hortos.braseiro_horto_seco": _fixed_percent_xp(37, "0.08"),
+    "explore.varzeas.hortos.estufa_restituicao": _fixed_percent_xp(37, "0.08"),
+    "explore.varzeas.hortos.canteiro_dupla_funcao": _fixed_percent_xp(37, "0.025"),
+    "explore.varzeas.galerias.braseiro_valvulas": _fixed_percent_xp(39, "0.08"),
+    "explore.varzeas.galerias.entrada_cisterna_transferencia": _fixed_percent_xp(39, "0.08"),
+    "explore.varzeas.galerias.linha_retorno": _fixed_percent_xp(39, "0.025"),
 }
 NARETH_EXPLORATION_RESOURCE_MATERIALS = {
     "explore.nareth.campinas.bronze_de_marco": "material.nareth.bronze_de_marco",
@@ -804,31 +808,31 @@ NARETH_EXPLORATION_RESOURCE_MATERIALS = {
     "explore.nareth.observatorio.couro_de_horizonte": "material.nareth.couro_de_horizonte",
 }
 VDE_EXPLORATION_UNIQUE_XP = {
-    "explore.vde.garganta.marco_dos_lacos": 1536,
-    "explore.vde.garganta.sinos_sem_maos": 480,
-    "explore.vde.mata.braseiro_das_copas": 1832,
-    "explore.vde.mata.entrada_fosso_raizes": 1832,
-    "explore.vde.mata.passarela_partida": 573,
-    "explore.vde.baixios.braseiro_turfa_fria": 2336,
-    "explore.vde.baixios.galeria_afogada": 2336,
-    "explore.vde.baixios.marcas_sob_a_agua": 730,
-    "explore.vde.claustro.braseiro_pedras_enlacadas": 2704,
-    "explore.vde.claustro.entrada_santuario_no_antigo": 2704,
-    "explore.vde.claustro.tracado_do_no": 845,
+    "explore.vde.garganta.marco_dos_lacos": _fixed_percent_xp(12, "0.08"),
+    "explore.vde.garganta.sinos_sem_maos": _fixed_percent_xp(12, "0.025"),
+    "explore.vde.mata.braseiro_das_copas": _fixed_percent_xp(14, "0.08"),
+    "explore.vde.mata.entrada_fosso_raizes": _fixed_percent_xp(14, "0.08"),
+    "explore.vde.mata.passarela_partida": _fixed_percent_xp(14, "0.025"),
+    "explore.vde.baixios.braseiro_turfa_fria": _fixed_percent_xp(17, "0.08"),
+    "explore.vde.baixios.galeria_afogada": _fixed_percent_xp(17, "0.08"),
+    "explore.vde.baixios.marcas_sob_a_agua": _fixed_percent_xp(17, "0.025"),
+    "explore.vde.claustro.braseiro_pedras_enlacadas": _fixed_percent_xp(19, "0.08"),
+    "explore.vde.claustro.entrada_santuario_no_antigo": _fixed_percent_xp(19, "0.08"),
+    "explore.vde.claustro.tracado_do_no": _fixed_percent_xp(19, "0.025"),
 }
 NARETH_EXPLORATION_UNIQUE_XP = {
-    "explore.nareth.campinas.marco_primeiro_meridiano": 3304,
-    "explore.nareth.campinas.duas_medidas_mesma_estrada": 1033,
-    "explore.nareth.canais.braseiro_canal_alto": 3744,
-    "explore.nareth.canais.entrada_galerias_meridiano": 3744,
-    "explore.nareth.canais.comporta_sem_agua": 1170,
+    "explore.nareth.campinas.marco_primeiro_meridiano": _fixed_percent_xp(22, "0.08"),
+    "explore.nareth.campinas.duas_medidas_mesma_estrada": _fixed_percent_xp(22, "0.025"),
+    "explore.nareth.canais.braseiro_canal_alto": _fixed_percent_xp(24, "0.08"),
+    "explore.nareth.canais.entrada_galerias_meridiano": _fixed_percent_xp(24, "0.08"),
+    "explore.nareth.canais.comporta_sem_agua": _fixed_percent_xp(24, "0.025"),
     "explore.nareth.canais.pedra_raspada": 0,
-    "explore.nareth.campos.braseiro_linha_quebrada": 4448,
-    "explore.nareth.campos.linha_que_nao_fecha": 4448,
-    "explore.nareth.campos.sombras_que_discordam": 1390,
-    "explore.nareth.observatorio.braseiro_do_eixo": 4952,
-    "explore.nareth.observatorio.entrada_observatorio_afundado": 4952,
-    "explore.nareth.observatorio.prumo_fora_do_centro": 1548,
+    "explore.nareth.campos.braseiro_linha_quebrada": _fixed_percent_xp(27, "0.08"),
+    "explore.nareth.campos.linha_que_nao_fecha": _fixed_percent_xp(27, "0.08"),
+    "explore.nareth.campos.sombras_que_discordam": _fixed_percent_xp(27, "0.025"),
+    "explore.nareth.observatorio.braseiro_do_eixo": _fixed_percent_xp(29, "0.08"),
+    "explore.nareth.observatorio.entrada_observatorio_afundado": _fixed_percent_xp(29, "0.08"),
+    "explore.nareth.observatorio.prumo_fora_do_centro": _fixed_percent_xp(29, "0.025"),
 }
 
 
@@ -8757,10 +8761,6 @@ def _drop_material_entries(components: list, lines: list) -> None:
     """Remove do recibo e dos componentes o material que a penalidade de Vigor descartou."""
     components[:] = [entry for entry in components if entry[0] != "material"]
     lines[:] = [line for line in lines if not line.startswith("📦")]
-
-
-def _fixed_percent_xp(reference_level: int, percent: str) -> int:
-    return ceil_int(Decimal(level_xp(reference_level)) * Decimal(percent))
 
 
 # Escala v1.0.0 (seção F.3, Opção A, padrão dos Feitos com referência Nv.10): Marco = 30%

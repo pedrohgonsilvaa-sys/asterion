@@ -373,9 +373,9 @@ def test_varzeas_hortos_hunt_explore_variants_and_materials_match_source():
             "explore.varzeas.hortos.canteiro_dupla_funcao",
         )
     } == {
-        "explore.varzeas.hortos.braseiro_horto_seco": 7248,
-        "explore.varzeas.hortos.estufa_restituicao": 7248,
-        "explore.varzeas.hortos.canteiro_dupla_funcao": 2265,
+        "explore.varzeas.hortos.braseiro_horto_seco": 53,
+        "explore.varzeas.hortos.estufa_restituicao": 53,
+        "explore.varzeas.hortos.canteiro_dupla_funcao": 17,
     }
 
 
@@ -671,9 +671,9 @@ def test_varzeas_brejos_exploration_pools_unique_gates_and_xp_match_source():
             "explore.varzeas.brejos.pulso_de_pressao",
         )
     } == {
-        "explore.varzeas.brejos.braseiro_juncos_baixos": 6336,
-        "explore.varzeas.brejos.entrada_enfermaria_afundada": 6336,
-        "explore.varzeas.brejos.pulso_de_pressao": 1980,
+        "explore.varzeas.brejos.braseiro_juncos_baixos": 49,
+        "explore.varzeas.brejos.entrada_enfermaria_afundada": 49,
+        "explore.varzeas.brejos.pulso_de_pressao": 16,
     }
 
 
