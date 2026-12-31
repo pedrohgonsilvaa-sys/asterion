@@ -25,6 +25,7 @@ from asterion.domain.economy import ceil_crowns, crowns_per_level
 from asterion.domain.guild_works import discounted
 from asterion.domain.professions import (
     _REGIONAL_MATERIALS,
+    COMPONENT_NAMES,
     MATERIAL_NAMES,
     RARITY_COST_FACTORS,
     RARITY_COSTS_PER_SW,
@@ -123,6 +124,20 @@ def shop_materials(region_key: str) -> tuple[ShopMaterial, ...]:
         SHOP_FRAGMENT_LIMIT,
     )
     return (*basics, powder)
+
+
+# Componentes de Ofício na tela de Ofícios (autor, 2026-12-31): 1 de cada por dia, caro de
+# propósito. Preço = 40 vezes o Material básico da Região.
+SHOP_COMPONENT_PRICE_MULTIPLIER = 40
+SHOP_COMPONENT_LIMIT = 1
+
+
+def shop_components(region_key: str) -> tuple[ShopMaterial, ...]:
+    price = SHOP_BASIC_MATERIAL_PRICE[region_key] * SHOP_COMPONENT_PRICE_MULTIPLIER
+    return tuple(
+        ShopMaterial(component_id, name, price, SHOP_COMPONENT_LIMIT)
+        for component_id, name in COMPONENT_NAMES.items()
+    )
 
 
 def region_of_level(level: int) -> str:
