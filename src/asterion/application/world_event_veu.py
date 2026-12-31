@@ -49,6 +49,7 @@ from asterion.application.fallen_xp import SCOPE_EVENT, drop_event_xp, recover_f
 from asterion.application.guild_honor import grant_to_members
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
+from asterion.application.recipe_items import drop_recipe
 from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain import conquest_shop
 from asterion.domain import consumables as cons
@@ -56,7 +57,8 @@ from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.guild_honor import RUPTURE_HONOR, HonorSource
-from asterion.domain.npc_shop import region_name_of_level
+from asterion.domain.npc_shop import region_name_of_level, region_of_level
+from asterion.domain.recipe_items import recipe_item_payload, recipe_item_title
 from asterion.domain.regional_equipment import CONTENT_TEMPLATES
 from asterion.domain.road import materialize_regional_equipment
 from asterion.domain.veu_bestiary import ActionKind, creature, creature_stats
@@ -1341,6 +1343,22 @@ class VeuEventService:
                     ]
                     + ([{**piece, "quantity": 1}] if piece else []),
                 }
+                if vigor_keep_drop(reward_seed, "recipe.tier", penalized):
+                    draws = sha256(f"{reward_seed}:recipe".encode()).digest()
+                    found = await drop_recipe(
+                        session,
+                        character.id,
+                        "ruptura",
+                        region_of_level(level),
+                        int.from_bytes(draws[:8], "big") % 10_000,
+                        int.from_bytes(draws[8:16], "big"),
+                        f"{reward_seed}:recipe",
+                    )
+                    if found:
+                        family = recipe_item_payload(found)["family"]
+                        reward["items"].append(
+                            {"name": recipe_item_title(family), "quantity": 1}
+                        )
                 if character.id in honor:
                     reward["honor"] = honor[character.id].amount
             participant.eligible = eligible

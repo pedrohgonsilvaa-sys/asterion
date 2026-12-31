@@ -5,9 +5,9 @@ A raridade sai de ``domain.road.equipment_rarity`` (faixas acumuladas, já medid
 
 | Categoria | Equipamento | Comum / Raro / Épico / Lendário / Mítico (%) |
 |-----------|-------------|-----------------------------------------------|
-| Comum     | 8%          | 78 / 19 / 2,8 / 0,2 / 0                       |
-| Incomum   | 14%         | 65 / 29 / 5,5 / 0,5 / 0                       |
-| Elite     | 35% (pity)  | 45 / 42 / 11 / 1,9 / 0,1                      |
+| Comum     | 10%         | 78 / 19 / 2,8 / 0,2 / 0                       |
+| Incomum   | 18%         | 65 / 29 / 5,5 / 0,5 / 0                       |
+| Elite     | 40% (pity)  | 45 / 42 / 11 / 1,9 / 0,1                      |
 | Chefe     | 70%         | 25 / 45 / 25 / 4,7 / 0,3                      |
 
 Lendário/Mítico de Comum, Incomum e Elite são "Lendário não especial" (opção A): não
@@ -21,7 +21,12 @@ from types import MappingProxyType
 from asterion.domain.balance import POTION_DROP_CHANCE
 
 # Chance (em %) de a criatura soltar um equipamento, por categoria.
-EQUIPMENT_DROP_CHANCE = MappingProxyType({"common": 8, "uncommon": 14, "elite": 35, "boss": 70})
+EQUIPMENT_DROP_CHANCE = MappingProxyType({"common": 10, "uncommon": 18, "elite": 40, "boss": 70})
+
+# Fase 2 da revisão de drops (autor, 2026-12-31): Pó de Têmpera e Catalisador de Elite.
+# Chance (em %) de soltar 1 unidade; categoria ausente não solta.
+FRAGMENT_DROP_CHANCE = MappingProxyType({"common": 5, "uncommon": 15, "elite": 70})
+CATALYST_DROP_CHANCE = MappingProxyType({"uncommon": 5, "elite": 100})
 
 # Chance (em %) de soltar 1 Poção de Cura da Região (Escala nova v1.0.0 §2.10, item 26).
 HEALING_POTION_DROP_CHANCE = MappingProxyType(POTION_DROP_CHANCE)

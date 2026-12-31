@@ -16,6 +16,7 @@ from asterion.application.professions import (
     ProfessionMutationRejected,
     ProfessionService,
 )
+from asterion.application.recipe_research import RecipeResearchService
 from asterion.application.world import actor_region_key
 from asterion.bot.character_ui import render_character
 from asterion.bot.creation_handlers import present
@@ -31,6 +32,12 @@ from asterion.bot.professions_ui import (
     render_recipe_list,
 )
 from asterion.bot.region_npcs import localize
+from asterion.bot.research_ui import (
+    render_research_grades,
+    render_research_preview,
+    render_research_professions,
+    render_research_result,
+)
 from asterion.bot.thorin_ui import (
     render_change_preview,
     render_change_root,
@@ -167,6 +174,51 @@ def profession_router(
             return
         await query.answer()
         await show_home(query)
+
+    # --- Pesquisa de Receitas ---------------------------------------------------------------
+
+    research = RecipeResearchService(professions.sessions, professions.server_id)
+
+    async def show_research(query: CallbackQuery) -> None:
+        view = await professions.view(query.from_user.id)
+        if view is None:
+            return
+        if view.primary is None or view.secondary is None:
+            await show(query, render_profession_home(view))
+            return
+        ids = (view.primary.profession_id, view.secondary.profession_id)
+        await show(query, render_research_professions(ids))
+
+    @router.callback_query(F.data.startswith("prof:res"))
+    async def research_screens(query: CallbackQuery):
+        """``prof:res[:ofício[:grau]]`` e ``prof:resok:ofício:grau``."""
+        parts = (query.data or "").split(":")[1:]
+        action, values = parts[0], parts[1:]
+        await query.answer()
+        if not all(value.isdigit() for value in values) or (
+            values and not _profession_index(int(values[0]))
+        ):
+            await show_research(query)
+            return
+        actor = query.from_user.id
+        screen = None
+        if len(values) == 1:
+            profession_id = PROFESSION_IDS[int(values[0])]
+            grades = await research.grades(actor, profession_id)
+            if grades is not None:
+                screen = render_research_grades(profession_id, grades)
+        elif len(values) == 2:
+            chosen = (actor, PROFESSION_IDS[int(values[0])], int(values[1]))
+            if action == "resok":
+                result = await research.research(*chosen)
+                screen = render_research_result(result) if result else None
+            else:
+                option = await research.preview(*chosen)
+                screen = render_research_preview(option) if option else None
+        if screen is None:
+            await show_research(query)
+        else:
+            await show(query, screen)
 
     # --- Primeiro acesso -------------------------------------------------------------------
 

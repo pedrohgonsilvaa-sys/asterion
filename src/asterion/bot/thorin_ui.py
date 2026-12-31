@@ -398,6 +398,7 @@ def render_professions_hub(primary: ProfessionProgress, secondary: ProfessionPro
     rows = [
         [_button(_label(primary.profession_id), f"prof:own:{_index(primary.profession_id)}")],
         [_button(_label(secondary.profession_id), f"prof:own:{_index(secondary.profession_id)}")],
+        [_button("🔎 Pesquisa de Receitas", "prof:res")],
         [_button("🔄 Trocar Ofícios", "prof:change")],
         _back(HUB_EXIT_CALLBACK),
         _menu(),

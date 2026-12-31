@@ -782,3 +782,9 @@ async def test_tdo_armor_craft_stamps_a_template_id_and_class(
     assert (
         armor_class_of(slot=item.slot, template_id=item.payload["template_id"]) == armor_class
     )
+
+
+@pytest.fixture(autouse=True)
+def _recipes_already_known(monkeypatch):
+    """Aqui o assunto é a fabricação: o aprendizado é de ``test_recipe_gate.py``."""
+    monkeypatch.setattr("asterion.domain.recipe_gate.needs_learning", lambda recipe: False)

@@ -57,7 +57,7 @@ def test_sila_screen_links_to_shop():
 
 def test_shop_root_and_consumables_show_prices_without_daily_limit():
     root = npc_shop_ui.render_shop_root(_view())
-    assert _callbacks(root)[:3] == ["shop:c", "shop:e:0:0", "shop:s:0"]
+    assert _callbacks(root)[:3] == ["shop:c", "shop:e:0:0", "shop:r:0"]
     assert "Coroas" not in root.text  # as Coroas do jogador não aparecem no balcão
     screen = npc_shop_ui.render_shop_consumables(
         _view(owned_consumables={"consumable.heal": 3}, stock={"consumable.heal": 4})

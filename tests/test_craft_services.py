@@ -376,3 +376,9 @@ async def test_deleted_artisan_closes_offers_and_keeps_orders(database):
         assert (await session.get(CraftServiceOffer, offer.offer_id)).status == "closed"
         order = await session.get(CraftServiceOrder, preview.order_id)
         assert order.status == "committed" and order.artisan_character_id is None
+
+
+@pytest.fixture(autouse=True)
+def _recipes_already_known(monkeypatch):
+    """Aqui o assunto é a fabricação: o aprendizado é de ``test_recipe_gate.py``."""
+    monkeypatch.setattr("asterion.domain.recipe_gate.needs_learning", lambda recipe: False)

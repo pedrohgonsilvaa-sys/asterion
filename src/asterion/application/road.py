@@ -50,7 +50,7 @@ from asterion.application.inventory_capacity import (
 )
 from asterion.application.knowledge_catalog import CREATURE_PRESENTATION
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import grant_recipe_item
+from asterion.application.recipe_items import drop_recipe, grant_recipe_item
 from asterion.application.scene_fights import SceneFight
 from asterion.application.ttk_telemetry import (
     SOURCE_HUNT_MANUAL,
@@ -71,13 +71,19 @@ from asterion.domain.combat import (
     use_combat_consumable,
 )
 from asterion.domain.consumables import (
+    BOSS_MIXTURE_CHANCE,
     HEALING_POTION_BY_REGION,
     ConsumableFamily,
     boss_mixture_drop,
     elite_flask_drop,
 )
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE, HEALING_POTION_DROP_CHANCE
+from asterion.domain.drop_table import (
+    CATALYST_DROP_CHANCE,
+    EQUIPMENT_DROP_CHANCE,
+    FRAGMENT_DROP_CHANCE,
+    HEALING_POTION_DROP_CHANCE,
+)
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_special import (
@@ -103,6 +109,10 @@ from asterion.domain.item_names import (
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.npc_shop import REGION_MAX_LEVEL
 from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
+from asterion.domain.recipe_gate import (
+    ELITE_LEGENDARY_EQUIPMENT_RECIPE_CHANCE,
+    ELITE_MIXTURE_CHANCE,
+)
 from asterion.domain.region_passage import (
     NEXT_REGION,
     PASSAGE_BRAZIER,
@@ -3445,6 +3455,7 @@ class RoadService:
                 s, c.id, unlock_id, f"activity:{context.game_activity_id}:recipe"
             )
             components.append(("unlock", unlock_id, 1, {"revealed": True}))
+        await self._drop_recipes(s, c, context, components, penalized)
         await self._drop_region_flask(s, c, context, components, penalized)
         if _draw_int(
             context.seed, "rune", 1000
@@ -3547,17 +3558,67 @@ class RoadService:
                 )
             lines.append(_loot_line(kind, item_id, quantity, payload))
 
+    async def _drop_recipes(self, s, c, context, components, penalized) -> None:
+        """Receitas por raridade; no Elite, também a Lendária de peça da Região."""
+        region_key = self._travel_region(_location_label(context.local_id))
+        source_key = f"activity:{context.game_activity_id}"
+        if vigor_keep_drop(context.seed, "recipe.tier", penalized):
+            found = await drop_recipe(
+                s,
+                c.id,
+                context.category,
+                region_key,
+                _draw_int(context.seed, "recipe.tier", 10_000),
+                _draw_int(context.seed, "recipe.pick", 10_000),
+                f"{source_key}:recipe.tier",
+            )
+            if found:
+                components.append(("unlock", found, 1, {"revealed": True}))
+        if (
+            context.category == "elite"
+            and _draw_int(context.seed, "recipe.legendary.elite", 10_000)
+            < ELITE_LEGENDARY_EQUIPMENT_RECIPE_CHANCE
+            and vigor_keep_drop(context.seed, "recipe.legendary.elite", penalized)
+        ):
+            unlock_id = legendary_recipe_drop(context.seed, region_key)
+            await grant_recipe_item(s, c.id, unlock_id, f"{source_key}:recipe.elite")
+            components.append(("unlock", unlock_id, 1, {"revealed": True}))
+
     async def _drop_region_flask(self, s, c, context, components, penalized) -> None:
-        """Elite: óleo ou arremessável. Chefe: mistura. Sempre da Região (itens v0.2.0 §7)."""
-        roll = {"elite": elite_flask_drop, "boss": boss_mixture_drop}.get(context.category)
-        if roll is None or not vigor_keep_drop(context.seed, "flask", penalized):
+        """Elite: óleo ou arremessável e, mais raro, mistura. Chefe: mistura."""
+        if context.category == "elite":
+            await self._drop_flask(
+                s, c, context, components, penalized, elite_flask_drop, "flask"
+            )
+            chance = _draw_int(context.seed, "mixture.chance", 100)
+            if chance < ELITE_MIXTURE_CHANCE:
+                # Mesma proporção de Épica da mistura de Chefe (que usa a escala de 20%).
+                await self._drop_flask(
+                    s,
+                    c,
+                    context,
+                    components,
+                    penalized,
+                    boss_mixture_drop,
+                    "mixture",
+                    chance * BOSS_MIXTURE_CHANCE // ELITE_MIXTURE_CHANCE,
+                )
+        elif context.category == "boss":
+            await self._drop_flask(
+                s, c, context, components, penalized, boss_mixture_drop, "flask"
+            )
+
+    async def _drop_flask(
+        self, s, c, context, components, penalized, roll, key, chance=None
+    ) -> None:
+        if not vigor_keep_drop(context.seed, key, penalized):
             return
         region_key = self._travel_region(_location_label(context.local_id))
         potion_id = HEALING_POTION_BY_REGION[REGION_NAMES[region_key]]
         flask_id = roll(
             consumable_definition(potion_id).grade,
-            _draw_int(context.seed, "flask.chance", 100),
-            _draw_int(context.seed, "flask.pick", 1000),
+            _draw_int(context.seed, f"{key}.chance", 100) if chance is None else chance,
+            _draw_int(context.seed, f"{key}.pick", 1000),
         )
         if flask_id is None:
             return
@@ -3566,7 +3627,7 @@ class RoadService:
             await self._pending(
                 s,
                 c.id,
-                f"activity:{context.game_activity_id}:flask",
+                f"activity:{context.game_activity_id}:{key}",
                 "consumable",
                 payload,
             )
@@ -8721,12 +8782,13 @@ BOSS_LEGENDARY_RECIPE_CHANCE = 2
 
 
 def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
-    """Catalisador (Elite) e Pó de Têmpera (Elite 40%, Incomum 5%): Caçada e Desbravar."""
+    """Catalisador e Pó de Têmpera na Caçada e no Desbravar (chances em ``drop_table``)."""
     loot: list[tuple] = []
-    if context.category == "elite":
+    chance = CATALYST_DROP_CHANCE.get(context.category, 0)
+    if _draw_int(context.seed, "catalyst-roll", 100) < chance:
         if vigor_keep_drop(context.seed, "catalyst", penalized):
             loot.append(("catalyst", _grade_catalyst_for_level(context.enemy_level), 1, {}))
-    chance = {"elite": 40, "uncommon": 5}.get(context.category, 0)
+    chance = FRAGMENT_DROP_CHANCE.get(context.category, 0)
     if _draw_int(context.seed, "fragment", 100) < chance and vigor_keep_drop(
         context.seed, "fragment", penalized
     ):

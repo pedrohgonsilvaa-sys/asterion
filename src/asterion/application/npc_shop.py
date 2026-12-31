@@ -19,6 +19,7 @@ from asterion.application.equipment import equipment_instance_payload
 from asterion.application.inventory_capacity import inventory_capacity, inventory_slots
 from asterion.application.item_escrow import (
     EscrowError,
+    deliver_to_inventory,
     equipment_block_reason,
     negotiable_entries,
     take_from_inventory,
@@ -37,9 +38,12 @@ from asterion.domain.npc_shop import (
     shop_consumables,
     shop_equipment,
     shop_equipment_item,
+    shop_materials,
     stack_buyback_price,
     stock_maximum,
 )
+from asterion.domain.recipe_gate import shop_recipe_price, shop_recipes
+from asterion.domain.recipe_items import recipe_item_family, recipe_item_payload
 from asterion.domain.region_hubs import hub_of_location
 from asterion.domain.road import materialize_regional_equipment
 from asterion.infrastructure.db.models import (
@@ -51,6 +55,7 @@ from asterion.infrastructure.db.models import (
     NpcShopDailyPurchase,
     NpcShopStock,
     RuneStack,
+    Unlock,
     WorldState,
 )
 
@@ -70,6 +75,7 @@ class ShopRejected(StrEnum):
     NOT_OWNED = "not_owned"
     EQUIPPED = "equipped"
     NOT_BUYABLE = "not_buyable"
+    ALREADY_KNOWN = "already_known"
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,6 +153,10 @@ class ShopView:
     # Região cuja loja está aberta: define estoque, preços e NPC.
     region_key: str = "tdo"
     character_level: int = 0
+    # Receitas da loja desta Região que o jogador já sabe ou já tem na bolsa.
+    owned_recipes: frozenset[str] = frozenset()
+    # Materiais comprados hoje, para mostrar o que ainda resta do limite diário.
+    materials_bought: dict[str, int] = field(default_factory=dict)
 
 
 def shop_equipment_payload(entry: ShopEquipment, region_key: str, day: date) -> dict:
@@ -326,9 +336,109 @@ class NpcShopService:
                 sellable_stacks=tuple(stacks),
                 character_level=character.level,
                 region_key=region_key,
+                owned_recipes=await self._owned_recipes(session, character.id, region_key),
+                materials_bought={
+                    entry.material_id: await self._bought(
+                        session, character, entry.material_id, daily_cycle(moment)
+                    )
+                    for entry in shop_materials(region_key)
+                },
             )
 
+    @staticmethod
+    async def _owned_recipes(session, character_id, region_key: str) -> frozenset[str]:
+        known = set(
+            await session.scalars(
+                select(Unlock.unlock_id).where(Unlock.character_id == character_id)
+            )
+        )
+        families = set(
+            await session.scalars(
+                select(RuneStack.family).where(
+                    RuneStack.character_id == character_id, RuneStack.quantity > 0
+                )
+            )
+        )
+        return frozenset(
+            recipe.recipe_id
+            for recipe in shop_recipes(region_key)
+            if recipe.recipe_id in known or recipe_item_family(recipe.recipe_id) in families
+        )
+
     # ------------------------------------------------------------------ comprar
+
+    async def buy_recipe(self, actor: int, recipe_id: str) -> ShopOutcome:
+        """Vende o item "Receita: X"; o jogador usa o item para aprender."""
+        async with self.sessions.begin() as session:
+            character, rejected = await self._gate(session, actor)
+            if rejected is not None:
+                return rejected
+            assert character is not None
+            region_key = await self._shop_region(session, character)
+            recipe = next(
+                (r for r in shop_recipes(region_key) if r.recipe_id == recipe_id), None
+            )
+            if recipe is None:
+                return self._reject(character, ShopRejected.UNKNOWN_ITEM)
+            if recipe_id in await self._owned_recipes(session, character.id, region_key):
+                return self._reject(character, ShopRejected.ALREADY_KNOWN)
+            price = shop_recipe_price(recipe)
+            if character.crowns < price:
+                return self._reject(character, ShopRejected.NOT_ENOUGH_CROWNS)
+            payload = recipe_item_payload(recipe_id)
+            if await deliver_to_inventory(
+                session, character.id, "rune", payload, 1, new_owner=True
+            ):
+                return self._reject(character, ShopRejected.INVENTORY_FULL)
+            character.crowns -= price
+            return ShopOutcome(True, None, character.crowns, -price)
+
+    async def buy_material(
+        self, actor: int, material_id: str, quantity: int = 1, *, now: datetime | None = None
+    ) -> ShopOutcome:
+        cycle = daily_cycle(now or datetime.now(UTC))
+        async with self.sessions.begin() as session:
+            character, rejected = await self._gate(session, actor)
+            if rejected is not None:
+                return rejected
+            assert character is not None
+            region_key = await self._shop_region(session, character)
+            entry = next(
+                (m for m in shop_materials(region_key) if m.material_id == material_id), None
+            )
+            if entry is None:
+                return self._reject(character, ShopRejected.UNKNOWN_ITEM)
+            if quantity < 1:
+                return self._reject(character, ShopRejected.INVALID_QUANTITY)
+            # A tabela de compras do dia serve a consumíveis e Materiais (chave é o id).
+            row = await session.get(
+                NpcShopDailyPurchase, (character.id, cycle, material_id), with_for_update=True
+            )
+            if (row.quantity if row is not None else 0) + quantity > entry.daily_limit:
+                return self._reject(character, ShopRejected.DAILY_LIMIT)
+            total = entry.price * quantity
+            if character.crowns < total:
+                return self._reject(character, ShopRejected.NOT_ENOUGH_CROWNS)
+            delivery = await session.begin_nested()
+            payload = {"material_id": material_id, "bound": False}
+            if await deliver_to_inventory(
+                session, character.id, "material", payload, quantity, new_owner=True
+            ):
+                await delivery.rollback()
+                return self._reject(character, ShopRejected.INVENTORY_FULL)
+            if row is None:
+                session.add(
+                    NpcShopDailyPurchase(
+                        character_id=character.id,
+                        cycle_date=cycle,
+                        consumable_id=material_id,
+                        quantity=quantity,
+                    )
+                )
+            else:
+                row.quantity += quantity
+            character.crowns -= total
+            return ShopOutcome(True, None, character.crowns, -total)
 
     async def buy_consumable(
         self, actor: int, consumable_id: str, quantity: int = 1, *, now: datetime | None = None

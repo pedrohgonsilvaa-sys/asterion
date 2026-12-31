@@ -24,6 +24,8 @@ from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.economy import ceil_crowns, crowns_per_level
 from asterion.domain.guild_works import discounted
 from asterion.domain.professions import (
+    _REGIONAL_MATERIALS,
+    MATERIAL_NAMES,
     RARITY_COST_FACTORS,
     RARITY_COSTS_PER_SW,
     RECIPE_BY_ID,
@@ -86,6 +88,41 @@ SHOP_BELT_UPGRADES = {"tdo": ("consumable.belt.4", 50), "vde": ("consumable.belt
 
 # Equipamento: 3 unidades de cada peça, repostas no mesmo corte diário (autor, 2026-12-21).
 EQUIPMENT_STOCK_MAXIMUM = 3
+
+
+# Materiais na loja (autor, 2026-12-31): caros de propósito. ``Região -> Coroas por unidade``
+# de Material básico; o Pó de Têmpera custa 4 vezes isso. Limites diários por Material.
+SHOP_BASIC_MATERIAL_PRICE = {
+    "tdo": 10, "vde": 10, "nareth": 15, "varzeas": 20, "altos": 25, "confins": 25,
+}
+SHOP_FRAGMENT_PRICE_MULTIPLIER = 4
+SHOP_BASIC_MATERIAL_LIMIT = 20
+SHOP_FRAGMENT_LIMIT = 3
+
+
+@dataclass(frozen=True, slots=True)
+class ShopMaterial:
+    material_id: str
+    name: str
+    price: int
+    daily_limit: int
+
+
+def shop_materials(region_key: str) -> tuple[ShopMaterial, ...]:
+    """Básicos e Pó de Têmpera da Região. Catalisador, Núcleo e Flagelo não se vendem."""
+    _, forge, leather, fragment, _ = _REGIONAL_MATERIALS[region_key]
+    price = SHOP_BASIC_MATERIAL_PRICE[region_key]
+    basics = tuple(
+        ShopMaterial(m, MATERIAL_NAMES[m], price, SHOP_BASIC_MATERIAL_LIMIT)
+        for m in (*forge, *leather)
+    )
+    powder = ShopMaterial(
+        fragment,
+        MATERIAL_NAMES[fragment],
+        price * SHOP_FRAGMENT_PRICE_MULTIPLIER,
+        SHOP_FRAGMENT_LIMIT,
+    )
+    return (*basics, powder)
 
 
 def region_of_level(level: int) -> str:
@@ -362,6 +399,11 @@ def stack_buyback_price(family: str, rarity: str, grade: int) -> int | None:
     wanted = _RARITY_KEY.get(rarity)
     learned = recipe_for_item_family(family)
     if learned is not None:
+        # Importado aqui: ``recipe_gate`` usa os preços deste módulo.
+        from asterion.domain.recipe_gate import NO_BUYBACK_TIERS, rarity_tier
+
+        if rarity_tier(learned) in NO_BUYBACK_TIERS:
+            return None
         if learned.output_kind == "equipment":
             if learned.rarity is None or learned.output_slot is None:
                 return None
