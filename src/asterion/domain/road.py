@@ -13,6 +13,7 @@ from asterion.domain.balance import (
     CATEGORY,
     CREATURE_DAMAGE,
     dungeon_scale,
+    early_solo_factors,
     enemy_level_gap,
     field_hp_factor,
     region_damage_factor,
@@ -4375,13 +4376,19 @@ def create_creature_combat(
     player_first: bool = False,
     rarity: str | None = None,
 ) -> Combat:
+    early_hp, early_attack = early_solo_factors(level if player_level is None else player_level)
+    early = StatMultipliers(early_hp, early_attack, D(1), D(1))
     return create_creature_party_combat(
         combat_id,
         name,
         character_class,
         race,
         hp,
-        (CreatureCombatantSpec(creature, level, "enemy", variant, rarity=rarity),),
+        (
+            CreatureCombatantSpec(
+                creature, level, "enemy", variant, stat_multipliers=early, rarity=rarity
+            ),
+        ),
         field=True,
         player_level=player_level,
         equipment_configuration=equipment_configuration,
