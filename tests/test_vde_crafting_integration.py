@@ -164,3 +164,9 @@ async def test_vde_profession_services_use_vigilia_as_safe_hub(database):
     assert unsafe is not None
     assert not unsafe.valid
     assert unsafe.reason == ProfessionMutationCode.WRONG_LOCATION
+
+
+@pytest.fixture(autouse=True)
+def _recipes_already_known(monkeypatch):
+    """Aqui o assunto é a fabricação: o aprendizado é de ``test_recipe_gate.py``."""
+    monkeypatch.setattr("asterion.domain.recipe_gate.needs_learning", lambda recipe: False)

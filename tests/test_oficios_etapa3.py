@@ -402,3 +402,9 @@ async def test_services_do_not_offer_components_nor_mastery(database):
     offered = await CraftServiceService(database[1], "ocaso").offerable_recipes(actor, "artificer")
     assert offered and not any(is_mastery(row.recipe) for row in offered)
     assert not any(row.recipe.output_kind == "material" for row in offered)
+
+
+@pytest.fixture(autouse=True)
+def _recipes_already_known(monkeypatch):
+    """Aqui o assunto é a fabricação: o aprendizado é de ``test_recipe_gate.py``."""
+    monkeypatch.setattr("asterion.domain.recipe_gate.needs_learning", lambda recipe: False)

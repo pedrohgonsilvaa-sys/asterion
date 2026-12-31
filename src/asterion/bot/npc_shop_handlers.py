@@ -26,6 +26,8 @@ from asterion.bot.npc_shop_ui import (
     render_shop_consumables,
     render_shop_equipment,
     render_shop_equipment_detail,
+    render_shop_recipe_confirm,
+    render_shop_recipes,
     render_shop_root,
     render_shop_sell,
     render_shop_sell_equipment,
@@ -42,9 +44,10 @@ from asterion.bot.text_prompt import (
 )
 from asterion.bot.ui_format import number
 from asterion.domain.npc_shop import shop_consumables, shop_equipment
+from asterion.domain.recipe_gate import shop_recipes
 
 # Ações que mudam Coroas ou itens: fora do Refúgio mostram popup.
-MUTATING = {"bb", "bq", "bx", "sv", "se", "sx"}
+MUTATING = {"rb", "bb", "bq", "bx", "sv", "se", "sx"}
 # Pedidos de quantidade digitada no chat. ``bb``/``bx``/``se`` só atendem mensagens antigas.
 PROMPT_BUY = "shop:bqty"
 PROMPT_SELL = "shop:sqty"
@@ -137,6 +140,39 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             return
         if action in {"s", "root"}:
             selections.pop(actor, None)
+
+        if action in {"r", "rc", "rb"}:
+            count = len(shop_recipes(view.region_key))
+            index = int(arg) if arg.isdecimal() and int(arg) < count else None
+            if action == "rc" and index is not None:
+                await query.answer()
+                screen = render_shop_recipe_confirm(view, index)
+            else:
+                notice, page = None, _page(arg)
+                if action == "rb":
+                    page = 0
+                    # O botão guarda a Região: mensagem antiga não compra em outra loja.
+                    if index is None or token != view.region_key:
+                        notice = REJECTION_TEXT[ShopRejected.UNKNOWN_ITEM]
+                    else:
+                        recipe = shop_recipes(view.region_key)[index]
+                        outcome = await service.buy_recipe(actor, recipe.recipe_id)
+                        notice = (
+                            "Receita comprada. Use o item na bolsa para aprender."
+                            if outcome.ok
+                            else REJECTION_TEXT[outcome.reason]
+                        )
+                    await query.answer(
+                        localize_text(notice, view.region_key), show_alert=True
+                    )
+                    view = await service.view(actor) or view
+                else:
+                    await query.answer()
+                screen = render_shop_recipes(view, notice, page)
+            await present(
+                query.message, localize(screen, view.region_key), images, edit=True
+            )
+            return
 
         # Telas só de consulta: abrem o pedido de quantidade no chat, sem mudar nada.
         if action in {"bc", "be", "sq", "sc", "si", "sk"}:

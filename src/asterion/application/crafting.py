@@ -57,6 +57,7 @@ from asterion.domain.professions import (
     recipe_materials,
     rune_ingredient,
 )
+from asterion.domain.recipe_gate import knowledge_id
 from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.regional_equipment import regional_template
 from asterion.domain.road import (
@@ -214,7 +215,7 @@ class CraftingService:
             for definition in recipes_for(profession_id):
                 if not definition.creation_enabled:
                     continue
-                if definition.unlock_id and definition.unlock_id not in known_special:
+                if (gate := knowledge_id(definition)) and gate not in known_special:
                     continue
                 recipes.append(
                     await self._recipe_view_for_session(
@@ -261,7 +262,7 @@ class CraftingService:
                 for profession_id in active
                 for definition in recipes_for(profession_id)
                 if definition.creation_enabled
-                and (not definition.unlock_id or definition.unlock_id in known_special)
+                and (not knowledge_id(definition) or knowledge_id(definition) in known_special)
             )
             if any(row.level >= MASTERY_LEVEL for row in rows):
                 owned = {
@@ -288,7 +289,7 @@ class CraftingService:
             character = await self._character(session, actor)
             if character is None:
                 return None
-            if definition.unlock_id and not await self._recipe_known(
+            if knowledge_id(definition) and not await self._recipe_known(
                 session, character.id, definition
             ):
                 return None
@@ -1228,11 +1229,12 @@ class CraftingService:
 
     @staticmethod
     async def _recipe_known(session, character_id, recipe, *, lock=False):
-        if recipe.unlock_id is None:
+        gate = knowledge_id(recipe)
+        if gate is None:
             return True
         statement = select(Unlock.id).where(
             Unlock.character_id == character_id,
-            Unlock.unlock_id == recipe.unlock_id,
+            Unlock.unlock_id == gate,
         )
         if lock:
             statement = statement.with_for_update()

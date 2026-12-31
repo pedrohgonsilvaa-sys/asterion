@@ -1,0 +1,114 @@
+"""Toda Receita precisa ser aprendida: comprada na loja ou achada (revisão de drops, fase 1).
+
+Antes, o nível do Ofício liberava Comuns, Raras, Épicas etc. de graça. Agora o conhecimento é
+um ``Unlock``: o ``unlock_id`` da Receita especial ou, nas outras, o próprio ``recipe_id``.
+As Receitas de Mestria ficam de fora: são centenas de combinações, presas aos ingredientes.
+Chances aprovadas pelo autor em 31/12/2026 (baixas, para o item não desvalorizar).
+"""
+
+from __future__ import annotations
+
+from functools import cache
+
+from asterion.domain.consumables import CONSUMABLE_CATALOG
+from asterion.domain.npc_shop import (
+    DAILY_PURCHASE_LIMITS,
+    REGION_ORDER,
+    potion_price,
+    shop_equipment_price,
+)
+from asterion.domain.professions import RECIPE_DEFINITIONS, RecipeDefinition, is_mastery
+from asterion.domain.rounding import ceil_int
+
+SHOP_RECIPE_MULTIPLIER = 3
+
+_TIER = {"Rara": "Raro", "Épica": "Épico", "Lendária": "Lendário", "Mítica": "Mítico"}
+
+# Chance por vitória, em 10.000, por fonte e raridade. Um sorteio só: cai no máximo uma.
+RECIPE_DROP_CHANCE = {
+    "common": {"Épico": 5, "Raro": 50, "Comum": 100},
+    "uncommon": {"Épico": 30, "Raro": 150, "Comum": 200},
+    "elite": {"Lendário": 20, "Épico": 200, "Raro": 600, "Comum": 800},
+    "dungeon": {"Mítico": 20, "Lendário": 100, "Épico": 400, "Raro": 1000, "Comum": 1500},
+}
+# Antiga receita de Chefe de estrada (Lendária regional), que agora cai de Elite.
+ELITE_LEGENDARY_EQUIPMENT_RECIPE_CHANCE = 50  # em 10.000
+# Mistura de Chefe no Elite de estrada, em %.
+ELITE_MIXTURE_CHANCE = 5
+
+
+def needs_learning(recipe: RecipeDefinition) -> bool:
+    """Receita que antes era liberada só pelo nível."""
+    return recipe.unlock_id is None and recipe.creation_enabled and not is_mastery(recipe)
+
+
+def knowledge_id(recipe: RecipeDefinition) -> str | None:
+    """``Unlock`` que a Receita exige; ``None`` se basta o nível."""
+    if recipe.unlock_id:
+        return recipe.unlock_id
+    return recipe.recipe_id if needs_learning(recipe) else None
+
+
+def rarity_tier(recipe: RecipeDefinition) -> str:
+    """Raridade no masculino; Receita sem raridade (poção, componente) conta como Comum."""
+    return _TIER.get(recipe.rarity or "Comum", recipe.rarity or "Comum")
+
+
+def _region_of(recipe: RecipeDefinition) -> str:
+    return REGION_ORDER[recipe.grade - 1]
+
+
+def _is_potion(recipe: RecipeDefinition) -> bool:
+    item = CONSUMABLE_CATALOG.get(recipe.output_id or "")
+    return item is not None and item.family in DAILY_PURCHASE_LIMITS
+
+
+def sold_in_shop(recipe: RecipeDefinition) -> bool:
+    """Só o padrão: equipamento Comum da Região e poções de Cura, Antídoto e Purificação."""
+    if not needs_learning(recipe):
+        return False
+    if recipe.output_kind == "equipment":
+        return recipe.rarity == "Comum"
+    return recipe.output_kind == "consumable" and recipe.rarity is None and _is_potion(recipe)
+
+
+def shop_recipe_price(recipe: RecipeDefinition) -> int:
+    """3 vezes o preço da loja para o item que a Receita fabrica."""
+    region_key = _region_of(recipe)
+    if recipe.output_kind == "equipment":
+        value = shop_equipment_price(region_key, recipe.output_slot)
+    else:
+        value = potion_price(region_key)
+    return ceil_int(SHOP_RECIPE_MULTIPLIER * value)
+
+
+@cache
+def shop_recipes(region_key: str) -> tuple[RecipeDefinition, ...]:
+    return tuple(
+        recipe
+        for recipe in RECIPE_DEFINITIONS
+        if sold_in_shop(recipe) and _region_of(recipe) == region_key
+    )
+
+
+@cache
+def drop_pool(region_key: str, tier: str) -> tuple[RecipeDefinition, ...]:
+    """Receitas que caem na Região, na raridade pedida (as da loja não caem)."""
+    return tuple(
+        recipe
+        for recipe in RECIPE_DEFINITIONS
+        if needs_learning(recipe)
+        and not sold_in_shop(recipe)
+        and rarity_tier(recipe) == tier
+        and _region_of(recipe) == region_key
+    )
+
+
+def recipe_drop_tier(source: str, draw: int) -> str | None:
+    """``draw`` em [0, 10.000). Devolve a raridade que caiu ou ``None``."""
+    limit = 0
+    for tier, chance in RECIPE_DROP_CHANCE.get(source, {}).items():
+        limit += chance
+        if draw < limit:
+            return tier
+    return None

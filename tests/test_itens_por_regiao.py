@@ -250,8 +250,10 @@ async def test_desbravar_combat_drops_the_items_of_its_own_region(
         ).all()
         kinds = Counter(row.kind for row in rows)
         assert kinds["equipment"] == kinds["rune"] == 1
-        # Elite dá também um óleo ou arremessável (itens v0.2.0 §7).
-        assert kinds["consumable"] == 1 + int(category == "elite")
+        # Elite dá também óleo ou arremessável e, mais raro, mistura.
+        assert kinds["consumable"] == 1 + 2 * int(category == "elite")
+        # Receita por raridade e, no Elite, a Lendária de uma peça da Região.
+        assert kinds["unlock"] == 1 + int(category == "elite")
         assert kinds["fragment"] == 1
         assert kinds["catalyst"] == int(category == "elite")
         assert kinds["material"] >= basics
@@ -262,8 +264,13 @@ async def test_desbravar_combat_drops_the_items_of_its_own_region(
             )
         ).one()
         assert regional_template(item.payload["template_id"]).region_key == region_key
+        # As Receitas ficam na mesma pilha das Runas, com ``family`` própria.
         rune = (
-            await session.scalars(select(RuneStack).where(RuneStack.character_id == character.id))
+            await session.scalars(
+                select(RuneStack).where(
+                    RuneStack.character_id == character.id, ~RuneStack.family.startswith("rcp:")
+                )
+            )
         ).one()
         grade = REGIONS.index(region_key) + 1
         assert rune.grade == grade and rune.family in rune_names_by_family(grade)

@@ -226,6 +226,7 @@ from asterion.domain.nareth_dungeons import (
     nareth_dungeon_enemy_rewards,
 )
 from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
+from asterion.domain.recipe_gate import drop_pool, recipe_drop_tier
 from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.domain.road import (
@@ -3380,6 +3381,32 @@ class DungeonService:
                         payload={"revealed": True},
                     )
                 )
+            tier = recipe_drop_tier("dungeon", stable_draw(member_seed, "recipe.tier", 10_000))
+            if tier is not None and vigor_keep_drop(member_seed, "recipe.tier", penalized):
+                known = set(
+                    await session.scalars(
+                        select(Unlock.unlock_id).where(Unlock.character_id == character.id)
+                    )
+                )
+                options = [
+                    recipe.recipe_id
+                    for recipe in drop_pool(REGION_KEY_BY_DISPLAY[family.region_display], tier)
+                    if recipe.recipe_id not in known
+                ]
+                if options:
+                    found = options[stable_draw(member_seed, "recipe.pick", len(options))]
+                    await grant_recipe_item(
+                        session, character.id, found, f"{source}:recipe.tier"
+                    )
+                    components.append(
+                        RewardComponent(
+                            reward_event_id=event.id,
+                            kind="unlock",
+                            item_id=found,
+                            quantity=1,
+                            payload={"revealed": True},
+                        )
+                    )
             if first_clear:
                 await self._ensure_unlock(session, character.id, first_clear_id)
                 first_clear_by_character[str(character.id)] = True

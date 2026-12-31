@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.inventory_capacity import pending_capacity
 from asterion.application.item_escrow import deliver_to_inventory
+from asterion.domain.recipe_gate import knowledge_id
 from asterion.domain.recipe_items import recipe_for_item_family, recipe_item_payload
 from asterion.infrastructure.db.models import Character, PendingItem, RuneStack, Unlock
 
@@ -80,16 +81,17 @@ async def learn_recipe(
             .with_for_update()
         )
         recipe = recipe_for_item_family(stack.family) if stack is not None else None
-        if stack is None or stack.quantity <= 0 or recipe is None or not recipe.unlock_id:
+        gate = knowledge_id(recipe) if recipe is not None else None
+        if stack is None or stack.quantity <= 0 or gate is None:
             raise RecipeLearnError("item_missing")
         known = await session.scalar(
             select(Unlock.id).where(
-                Unlock.character_id == character.id, Unlock.unlock_id == recipe.unlock_id
+                Unlock.character_id == character.id, Unlock.unlock_id == gate
             )
         )
         if known is not None:
             raise RecipeLearnError("already_known")
-        session.add(Unlock(character_id=character.id, unlock_id=recipe.unlock_id))
+        session.add(Unlock(character_id=character.id, unlock_id=gate))
         stack.quantity -= 1
         if stack.quantity == 0:
             await session.delete(stack)

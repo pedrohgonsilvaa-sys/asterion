@@ -72,6 +72,8 @@ from asterion.domain.npc_shop import (
     shop_consumables,
     shop_equipment,
 )
+from asterion.domain.professions import profession_name
+from asterion.domain.recipe_gate import shop_recipe_price, shop_recipes
 from asterion.domain.recipe_items import TITLE_PREFIX, is_recipe_item_title
 from asterion.domain.regional_equipment import armor_class_of
 
@@ -101,6 +103,7 @@ REJECTION_TEXT = {
     ShopRejected.NOT_OWNED: "Você não tem mais esse item.",
     ShopRejected.EQUIPPED: "Desequipe o item antes de vendê-lo.",
     ShopRejected.NOT_BUYABLE: "Sila não compra esse item.",
+    ShopRejected.ALREADY_KNOWN: "Você já sabe ou já tem essa Receita.",
 }
 
 # Textos do molde (copiados sem alteração, salvo o formato pedido pelo autor).
@@ -331,9 +334,72 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
     rows = column(
         button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
         button("⚔️ Equipamentos", "shop:e:0:0"),
+        button("📜 Receitas", "shop:r:0"),
         button("🧾 Vender", "shop:s:0"),
     )
     return _shop_screen(text, *rows, back_to=CB_SILA_BACK)
+
+
+RECIPES_INTRO = (
+    "Sila abre uma gaveta de folhas amarradas com barbante. Cada uma ensina um ofício a "
+    "repetir o que a estrada exige."
+)
+
+
+def render_shop_recipes(view: ShopView, notice: str | None = None, page: int = 0) -> Screen:
+    """Receitas à venda na Região; as que o jogador já sabe ou tem não aparecem."""
+    everything = [
+        (index, recipe)
+        for index, recipe in enumerate(shop_recipes(view.region_key))
+        if recipe.recipe_id not in view.owned_recipes
+    ]
+    page, pages, start = page_bounds(len(everything), page, SHOP_PAGE_SIZE)
+    items, buttons = [], []
+    for index, recipe in everything[start : start + SHOP_PAGE_SIZE]:
+        items.append(
+            "\n".join(
+                [
+                    f"📜 <b>{escape(recipe.name)}</b>",
+                    field("🛠️", "Ofício", profession_name(recipe.profession_id)),
+                    f"🪙 <b>Preço</b> · {mono(f'{number(shop_recipe_price(recipe))} Coroas')}",
+                ]
+            )
+        )
+        buttons.append(button(f"📜 {recipe.name}", f"shop:rc:{index}"))
+    text = blocks(
+        _notice(notice),
+        "📜 <b>Receitas</b>",
+        narrative(RECIPES_INTRO),
+        _page_line(page, pages),
+        crowns_line(view),
+        "\n\n".join(items) or "Você já tem todas as Receitas desta loja.",
+    )
+    nav = page_nav(page, pages, lambda n: f"shop:r:{n}")
+    return _shop_screen(text, *column(*buttons), nav)
+
+
+def render_shop_recipe_confirm(view: ShopView, index: int) -> Screen:
+    recipe = shop_recipes(view.region_key)[index]
+    text = blocks(
+        "🧾 <b>Confirmar Compra</b>",
+        narrative(CONFIRM_BUY_TEXT),
+        "\n".join(
+            [
+                f"📜 <b>Receita: {escape(recipe.name)}</b>",
+                field("🛠️", "Ofício", profession_name(recipe.profession_id)),
+                field("🪙", "Preço", f"{number(shop_recipe_price(recipe))} Coroas"),
+            ]
+        ),
+        field("👛", "Carteira", f"{number(view.crowns)} Coroas"),
+    )
+    return _shop_screen(
+        text,
+        [
+            button("✅ Confirmar", f"shop:rb:{index}:{view.region_key}"),
+            button("❌ Cancelar", "shop:r:0"),
+        ],
+        back_to="shop:r:0",
+    )
 
 
 def render_shop_consumables(
