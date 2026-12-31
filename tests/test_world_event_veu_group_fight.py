@@ -113,7 +113,7 @@ async def test_everyone_fights_together_and_the_last_click_resolves_with_damage(
     code = _callbacks(targets)[0]
     assert code.startswith("veu:t:atk:A:1:VEU-")
     acted = await bot.press(actors[0], code)
-    assert "✅" in acted.text and _callbacks(acted) == ["veu:leave", "veu:fight"]
+    assert "✅" in acted.text and _callbacks(acted) == ["veu:leave"]
     await bot.press(actors[1], code)
     assert await svc.nucleus_enemy_state(occurrence, "A") == before  # falta um
     await bot.press(actors[2], code)

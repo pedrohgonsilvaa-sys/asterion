@@ -216,7 +216,7 @@ def test_combat_screen_actions_and_telegraph():
         "🔥 Varkhenn causou <b>96</b> em Lyra."
     ) in screen.text
     assert screen.image_key == "flagelo.varkhenn"
-    assert screen.keyboard.inline_keyboard[-2][0].text == "🏃 Fugir"
+    assert screen.keyboard.inline_keyboard[-1][0].text == "🏃 Fugir"
     assert _callbacks(screen) == [
         "flg:a:atk:7",
         "flg:a:def:7",
@@ -224,13 +224,12 @@ def test_combat_screen_actions_and_telegraph():
         "flg:a:art2:7",
         "flg:a:con:7",
         "flg:leave",
-        "flg:fight",
     ]
     assert all(len(row) == 1 for row in screen.keyboard.inline_keyboard)
     acted = render_combat(
         CombatScreen(uuid4(), view.name, 7, 8, 1, 2, "Ana", 1, 2, (), True, False, None, (), 0)
     )
-    assert _callbacks(acted) == ["flg:leave", "flg:fight"]
+    assert _callbacks(acted) == ["flg:leave"]
     assert "Ação registrada" not in acted.text
 
 
@@ -414,7 +413,7 @@ def test_outcome_screens_for_every_flagelo():
         assert "<b>Flagelo Derrotado</b>" in won.text and "🎁 <b>Recompensas:</b>" in won.text
         assert "✨ <code>1.000 XP</code>" in won.text and "Lâmina da Última Brasa" in won.text
         assert visible_length(won.text) <= CAPTION_LIMIT and won.timer is None
-        assert _callbacks(won) == ["flg:hub", "menu:back", "flg:fight"]
+        assert _callbacks(won) == ["flg:hub", "menu:back"]
         nothing = render_outcome(view("victory", rankings=_RANKS))
         assert "Recompensas" not in nothing.text and "outras mãos" in nothing.text
         idle = render_outcome(view("idle"))

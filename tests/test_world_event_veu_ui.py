@@ -195,13 +195,12 @@ def test_fight_follows_the_flagelo_format():
     assert visible_length(text) <= 1024
     assert _callbacks(screen) == [
         "veu:a:atk:A:12", "veu:a:def:A:12", "veu:a:art1:A:12", "veu:a:con:A:12", "veu:leave",
-        "veu:fight",
     ]  # fmt: skip
 
 
 def test_after_acting_only_the_way_out_stays():
     for over in ({"acted": True}, {"waiting": True}, {"seconds_left": 0}):
-        assert _callbacks(ui.render_fight(_screen(**over))) == ["veu:leave", "veu:fight"]
+        assert _callbacks(ui.render_fight(_screen(**over))) == ["veu:leave"]
 
 
 def test_big_groups_use_pages_and_then_the_summary():

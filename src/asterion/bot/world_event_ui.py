@@ -97,7 +97,6 @@ def _render_versions(view: WorldEventHubView) -> Screen:
         ]
         for item in view.versions
     ]
-    rows.append([_button("Atualizar", "wev:hub")])
     if view.has_last_result:
         rows.append([_button("Último Resultado", "wev:last")])
     rows.append(_BACK_TO_ADVENTURE)
@@ -152,7 +151,6 @@ def _render_status(view: WorldEventHubView, status: WorldEventStatus) -> Screen:
     if status.joined and status.status == "active" and not status.reentry_seconds:
         label = "Voltar ao Combate" if status.in_combat else "Combater"
         rows.append([_button(label, f"wev:go:{token}")])
-    rows.append([_button("Atualizar", "wev:hub")])
     if status.joined:
         rows.append([_button("Encerrar Participação", f"wev:out:{token}")])
     if view.has_last_result:

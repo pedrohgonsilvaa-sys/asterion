@@ -7,8 +7,6 @@ from aiogram.methods import AnswerCallbackQuery
 from aiogram.types import (
     CallbackQuery,
     Chat,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
     Message,
     Update,
     User,
@@ -22,22 +20,11 @@ from asterion.bot.refresh import (
     CommandTapMiddleware,
     LastViewMiddleware,
     refresh_router,
-    with_refresh,
 )
 
 
-def _markup(*labels: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=text, callback_data="x")] for text in labels]
-    )
-
-
-def test_refresh_is_the_last_row_and_is_not_duplicated():
-    done = with_refresh(_markup("↩️ Retornar", "🏠 Menu Principal"))
-    assert done.inline_keyboard[-1][0].callback_data == REFRESH_CALLBACK
-    assert with_refresh(done) == done
-    own = with_refresh(_markup("Atualizar"))
-    assert [[b.text for b in row] for row in own.inline_keyboard] == [["🔄 Atualizar"]]
+def _calm() -> AsyncMock:
+    return AsyncMock(return_value=None)
 
 
 def test_only_view_callbacks_are_replayed():
@@ -53,7 +40,7 @@ async def test_tap_reopens_the_last_view_and_never_repeats_an_action():
     dispatcher = Dispatcher(disable_fsm=True)
     views = LastViewMiddleware()
     dispatcher.callback_query.outer_middleware(views)
-    dispatcher.include_router(refresh_router(dispatcher, views, road, {}))
+    dispatcher.include_router(refresh_router(dispatcher, views, road, {}, _calm()))
     seen: list[str] = []
     router = Router()
 
@@ -110,7 +97,7 @@ async def test_blue_menu_commands_act_like_the_main_menu_buttons():
     dispatcher = Dispatcher(disable_fsm=True)
     views = LastViewMiddleware()
     dispatcher.callback_query.outer_middleware(views)
-    dispatcher.include_router(refresh_router(dispatcher, views, road, {}))
+    dispatcher.include_router(refresh_router(dispatcher, views, road, {}, _calm()))
     seen: list[str] = []
     router = Router()
 
@@ -146,6 +133,42 @@ async def test_blue_menu_commands_act_like_the_main_menu_buttons():
     await send("oi")
     await send("/atualizar")
     assert seen == ["oi", "/menu"]
+    await bot.session.close()
+
+
+async def test_blue_menu_never_leaves_a_fight():
+    road = SimpleNamespace(resume=AsyncMock(return_value=None))
+    bot = Bot(token="1:test")
+    seen: list[str] = []
+    user = User(id=7, is_bot=False, first_name="a")
+
+    for kind, expected in (("activity", "/menu"), ("flagelo", "flg:fight")):
+        dispatcher = Dispatcher(disable_fsm=True)
+        views = LastViewMiddleware()
+        fight = AsyncMock(return_value=kind)
+        dispatcher.include_router(refresh_router(dispatcher, views, road, {}, fight))
+        router = Router()
+
+        @router.callback_query()
+        async def screen(query: CallbackQuery) -> None:
+            seen.append(query.data)
+
+        @router.message()
+        async def menu(message: Message) -> None:
+            seen.append(message.text)
+
+        dispatcher.include_router(router)
+        seen.clear()
+        for command in (*SHORTCUTS, "atualizar"):
+            message = Message(
+                message_id=1,
+                date=datetime.now(UTC),
+                chat=Chat(id=7, type="private"),
+                from_user=user,
+                text=f"/{command}",
+            )
+            await dispatcher.feed_update(bot, Update(update_id=1, message=message))
+        assert seen == [expected] * (len(SHORTCUTS) + 1)
     await bot.session.close()
 
 
