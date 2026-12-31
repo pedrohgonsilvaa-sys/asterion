@@ -295,10 +295,10 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
         "Válvula": "Bloqueio",
     }
     rune_power = {
-        "HP": ("0.45%", "0.65%", "0.80%"),
-        "ATQ": ("0.45%", "0.65%", "0.80%"),
-        "DEF": ("0.80%", "1.10%", "1.40%"),
-        "AGI": ("0.80%", "1.10%", "1.40%"),
+        "HP": ("1.60%", "2.35%", "3.15%"),
+        "ATQ": ("1.60%", "2.35%", "3.15%"),
+        "DEF": ("2.35%", "3.55%", "4.75%"),
+        "AGI": ("2.35%", "3.55%", "4.75%"),
         "PER": ("0.80 p.p.", "1.20 p.p.", "1.60 p.p."),
         "CRIT": ("0.80 p.p.", "1.20 p.p.", "1.60 p.p."),
         "Esquiva": ("0.20 p.p.", "0.30 p.p.", "0.40 p.p."),
@@ -365,10 +365,10 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
         "Selo da Válvula": "Bloqueio",
     }
     enchantment_power = {
-        "HP": ("0.15%", "0.30%", "0.40%"),
-        "ATQ": ("0.15%", "0.30%", "0.40%"),
-        "DEF": ("0.30%", "0.55%", "0.80%"),
-        "AGI": ("0.30%", "0.55%", "0.80%"),
+        "HP": ("0.80%", "1.20%", "1.60%"),
+        "ATQ": ("0.80%", "1.20%", "1.60%"),
+        "DEF": ("1.20%", "1.80%", "2.35%"),
+        "AGI": ("1.20%", "1.80%", "2.35%"),
         "PER": ("0.40 p.p.", "0.80 p.p.", "1.20 p.p."),
         "CRIT": ("0.40 p.p.", "0.80 p.p.", "1.20 p.p."),
         "Esquiva": ("0.20 p.p.", "0.30 p.p.", "0.40 p.p."),
@@ -530,7 +530,7 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
         if recipe_id == "recipe.varzeas.matriz.regulacao":
             assert recipe.fixed_crown_cost == expected_crowns
             assert recipe.output_id == slot_or_stat
-            assert enchantment_potency_for("Regulação da Matriz", "Épico", 4) == "0.30%"
+            assert enchantment_potency_for("Regulação da Matriz", "Épico", 4) == "1.20%"
         else:
             assert recipe.fixed_crown_cost is None
             assert recipe.output_slot == slot_or_stat

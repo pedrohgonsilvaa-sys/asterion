@@ -172,7 +172,7 @@ def test_values_grow_with_rarity_and_never_fall_with_grade():
             before = row
     for table in (RUNE_GRADE_VI, ENCHANTMENT_GRADE_VI):
         assert all(row == tuple(sorted(set(row))) for row in table.values())
-    assert rune_potency_for("Brasa", "Mítica", 6) == "1.20%"
+    assert rune_potency_for("Brasa", "Mítica", 6) == "5.00%"
     assert len(RUNE_RARITIES) == 5
 
 
@@ -194,7 +194,7 @@ def test_double_rune_gives_the_first_attribute_whole_and_the_second_by_half():
     assert rune_title("Brasa+Pedra", 1) == "Ferrão de Brasa e Lápide Cinzenta"
     assert rune_family_of("Ferrão de Brasa e Lápide Cinzenta", 1) == "Brasa+Pedra"
     assert rune_family_of("Ferrão de Brasa", 2) == "Brasa"  # Runa antiga: nome do Grau I
-    assert rune_potency_for("Brasa+Pedra", "Mítica", 1) == "0.65% + 0.60%"
+    assert rune_potency_for("Brasa+Pedra", "Mítica", 1) == "2.80% + 2.075%"
     assert rune_compatible("Torso", "Brasa+Pedra")
     assert not rune_compatible("Torso", "Brasa+Nada")
     with pytest.raises(EquipmentModificationError):
@@ -210,8 +210,8 @@ def test_double_rune_gives_the_first_attribute_whole_and_the_second_by_half():
         },
     )
     contribution = equipment_stat_contribution(item)
-    assert contribution.rune_percent[1] == D("0.0065")
-    assert contribution.rune_percent[2] == D("0.0060")
+    assert contribution.rune_percent[1] == D("0.028")
+    assert contribution.rune_percent[2] == D("0.02075")
 
 
 def test_perks_by_profession_level():

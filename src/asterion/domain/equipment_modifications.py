@@ -17,6 +17,7 @@ from asterion.domain.equipment import assignment_for_item_slot
 from asterion.domain.growth import growth, point_secondary_scale
 from asterion.domain.item_names import rune_names_by_family
 from asterion.domain.rounding import ceil_int, game_ceil
+from asterion.domain.special_components import BY_FAMILY, SPECIALS, special_value
 
 D = Decimal
 
@@ -114,6 +115,7 @@ RUNE_FAMILIES = {
     "Fenda": ("CRIT", "Fenda do Limiar"),
     "Permanência": ("HP", "Estado Mantido"),
     "Retorno": ("Bloqueio", "Volta Conferida"),
+    **{item.family: (item.effect_id, item.title) for item in SPECIALS if item.kind == "rune"},
 }
 
 
@@ -142,6 +144,7 @@ def rune_attributes(family: str, grade: int | None = None) -> list[str]:
 
 
 ENCHANTMENT_FAMILIES = {
+    **{item.family: item.effect_id for item in SPECIALS if item.kind == "enchantment"},
     "Fio Cinéreo": "ATQ",
     "Pele de Pedra": "DEF",
     "Passo de Fuligem": "AGI",
@@ -217,27 +220,29 @@ def _by_attribute(
     }
 
 
+# Autor, 2026-12-31: HP/ATQ/DEF/AGI subiram para cada raridade aparecer no atributo (o total
+# é arredondado para cima e os valores antigos empatavam). Grau I = Grau VI × ``GRADE_Q``.
 RUNE_GRADE_I = _by_attribute(
-    _values("0.20", "0.35", "0.45", "0.55", "0.65"),
-    _values("0.35", "0.55", "0.80", "1.00", "1.20"),
+    _values("0.55", "1.10", "1.65", "2.20", "2.80"),
+    _values("0.85", "1.65", "2.50", "3.35", "4.15"),
     _values("0.30", "0.55", "0.85", "1.10", "1.40"),
     _values("0.10", "0.15", "0.20", "0.30", "0.35"),
 )
 RUNE_GRADE_VI = _by_attribute(
-    _values("0.40", "0.60", "0.80", "1.00", "1.20"),
-    _values("0.60", "1.00", "1.40", "1.80", "2.20"),
+    _values("1.00", "2.00", "3.00", "4.00", "5.00"),
+    _values("1.50", "3.00", "4.50", "6.00", "7.50"),
     _values("0.50", "1.00", "1.50", "2.00", "2.50"),
     _values("0.15", "0.25", "0.40", "0.50", "0.65"),
 )
 ENCHANTMENT_GRADE_I = _by_attribute(
-    _values("0.05", "0.10", "0.20", "0.30", "0.35"),
-    _values("0.10", "0.20", "0.40", "0.55", "0.70"),
+    _values("0.30", "0.55", "0.85", "1.10", "1.40"),
+    _values("0.40", "0.85", "1.25", "1.65", "2.10"),
     _values("0.15", "0.30", "0.55", "0.85", "1.10"),
     _values("0.10", "0.15", "0.20", "0.30", "0.35"),
 )
 ENCHANTMENT_GRADE_VI = _by_attribute(
-    _values("0.10", "0.20", "0.35", "0.50", "0.65"),
-    _values("0.20", "0.40", "0.70", "1.00", "1.30"),
+    _values("0.50", "1.00", "1.50", "2.00", "2.50"),
+    _values("0.75", "1.50", "2.25", "3.00", "3.75"),
     _values("0.25", "0.50", "1.00", "1.50", "2.00"),
     _values("0.15", "0.25", "0.35", "0.50", "0.60"),
 )
@@ -338,6 +343,10 @@ def rune_compatible(item_slot: str, family: str, affinity: str = "A") -> bool:
     """
     if any(part not in RUNE_FAMILIES for part in family.split(DOUBLE_RUNE_MARK)):
         return False
+    if DOUBLE_RUNE_MARK in family and any(
+        part in BY_FAMILY for part in family.split(DOUBLE_RUNE_MARK)
+    ):
+        return False
     component_effect_pool(item_slot, affinity)
     return True
 
@@ -391,6 +400,8 @@ def _rune_value(attribute: str, rarity: str, grade: int) -> Decimal:
 
 def rune_potency_for(family: str, rarity: str, grade: int) -> str:
     """Valor da Runa; na Dupla, ``"1.20% + 1.10%"`` (o segundo atributo vale metade)."""
+    if family in BY_FAMILY:
+        return _special_potency(family, rarity)
     attribute = rune_family_attribute(family, grade)
     if attribute is None:
         raise EquipmentModificationError("Unknown Rune family.")
@@ -409,7 +420,16 @@ def rune_potency_by_attribute(attribute: str, rarity: str, grade: int) -> str:
     return _potency_text(attribute, _rune_value(attribute, rarity, grade))
 
 
+def _special_potency(family: str, rarity: str) -> str:
+    value = special_value(family, rarity)
+    if value is None:
+        raise EquipmentModificationError("Unknown component potency.")
+    return f"{value:.2f}%"
+
+
 def enchantment_potency_for(family: str, rarity: str, grade: int) -> str:
+    if family in BY_FAMILY:
+        return _special_potency(family, rarity)
     try:
         attribute = ENCHANTMENT_FAMILIES[family]
     except KeyError as exc:

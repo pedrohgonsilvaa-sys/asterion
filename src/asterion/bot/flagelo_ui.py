@@ -61,6 +61,7 @@ from asterion.domain.item_names import (
     consumable_short_name,
     material_emoji,
     pluralize_item,
+    rune_title,
 )
 
 IMAGE = "world_events"
@@ -139,8 +140,10 @@ def _fmt(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
-def _life(hp: int, max_hp: int, color: str) -> str:
-    bar = hp_bar(Decimal(hp), Decimal(max_hp), color=color)
+def _life(hp: int, max_hp: int, color: str, status: CombatStatus | None = None) -> str:
+    bar = hp_bar(
+        Decimal(hp), Decimal(max_hp), color=color, barrier=status.barrier if status else 0
+    )
     return f"❤️ <code>{_fmt(hp)}/{_fmt(max_hp)}</code>\n{bar}"
 
 
@@ -528,7 +531,7 @@ def _member_card(member: GroupMember) -> str:
     mark = "✅" if member.acted else "⏳"
     return (
         f"{mark}{class_emoji(member.character_class)} <b>{escape(member.name)}</b>\n"
-        f"{_life(member.hp, member.max_hp, '🟩')}{_effect_lines(member.status)}"
+        f"{_life(member.hp, member.max_hp, '🟩', member.status)}{_effect_lines(member.status)}"
     )
 
 
@@ -553,7 +556,7 @@ def _group_blocks(view: CombatScreen, page: int) -> list[str]:
     lines.append(f"➕ e mais <code>{len(others) - len(shown)}</code>")
     return [
         f"{class_emoji(me.character_class)} <b>Você</b>\n"
-        f"{_life(me.hp, me.max_hp, '🟩')}{_effect_lines(me.status)}",
+        f"{_life(me.hp, me.max_hp, '🟩', me.status)}{_effect_lines(me.status)}",
         "\n".join(lines),
     ]
 
@@ -601,7 +604,8 @@ def render_combat(
     blocks = [
         narration,
         f"{icon} <b>{escape(view.name)}</b>\n"
-        f"{_life(view.boss_hp, view.boss_max_hp, '🟥')}{_effect_lines(view.boss_status)}",
+        f"{_life(view.boss_hp, view.boss_max_hp, '🟥', view.boss_status)}"
+        f"{_effect_lines(view.boss_status)}",
         *(_spectator_blocks(view) if fallen else _group_blocks(view, page)),
     ]
     if fallen and view.fallen_xp:
@@ -740,6 +744,10 @@ def _reward_lines(reward: dict) -> list[str]:
         icon = RARITY_ICON.get(equipment["rarity"], "🎁")
         level = level_suffix(equipment["name"], equipment.get("item_level"))
         lines.append(f"{icon} <code>{escape(equipment['name'])}</code>{level}")
+    rune = reward.get("rune")
+    if isinstance(rune, dict):
+        name = escape(rune_title(rune["family"], rune["grade"]))
+        lines.append(f"🔮 <code>{name}</code> ({rune['rarity']})")
     if reward.get("recipe_name"):
         lines.append(f"📜 <code>{escape(reward['recipe_name'])}</code> (Receita)")
     if reward.get("recipe_extra_name"):
@@ -800,7 +808,7 @@ def render_ally_targets(allies: Sequence[GroupMember], kind: str, number: int) -
     blocks = [f"✨ <i>{escape(lore.ALLY_TEXT)}</i>"]
     blocks.extend(
         f"{class_emoji(ally.character_class)} <b>{escape(ally.name)}</b>\n"
-        f"{_life(ally.hp, ally.max_hp, '🟩')}"
+        f"{_life(ally.hp, ally.max_hp, '🟩', getattr(ally, 'status', None))}"
         for ally in allies
     )
     return Screen("\n\n".join(blocks), IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")

@@ -57,10 +57,12 @@ from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.guild_honor import RUPTURE_HONOR, HonorSource
+from asterion.domain.item_names import rune_title
 from asterion.domain.npc_shop import region_name_of_level, region_of_level
 from asterion.domain.recipe_items import recipe_item_payload, recipe_item_title
 from asterion.domain.regional_equipment import CONTENT_TEMPLATES
 from asterion.domain.road import materialize_regional_equipment
+from asterion.domain.rune_drops import event_rune
 from asterion.domain.veu_bestiary import ActionKind, creature, creature_stats
 from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units
 from asterion.infrastructure.db.models import (
@@ -1387,6 +1389,14 @@ class VeuEventService:
                         reward["items"].append(
                             {"name": recipe_item_title(family), "quantity": 1}
                         )
+                rune = event_rune("ruptura", region_of_level(level), reward_seed)
+                if rune and vigor_keep_drop(reward_seed, "rune", penalized):
+                    await return_to_owner(
+                        session, character, "rune", rune, 1, f"{reward_seed}:rune"
+                    )
+                    reward["items"].append(
+                        {"name": rune_title(rune["family"], rune["grade"]), "quantity": 1}
+                    )
                 if character.id in honor:
                     reward["honor"] = honor[character.id].amount
             participant.eligible = eligible

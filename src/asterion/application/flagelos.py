@@ -100,6 +100,7 @@ from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import materialize_equipment
 from asterion.domain.rounding import game_ceil
+from asterion.domain.rune_drops import event_rune
 from asterion.domain.veu_bestiary import ActionKind
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
@@ -1970,6 +1971,7 @@ class FlageloService:
                         session, event, character, region, definition
                     )
                 await self._recipe(session, event, character, definition, reward)
+                await self._rune(session, event, character, reward)
                 await consolidate_character_level(session, character)
                 await self._knowledge(session, character, definition)
             participant.eligible = eligible
@@ -2084,6 +2086,21 @@ class FlageloService:
             await grant_recipe_item(session, character.id, found, f"recipe_item:{event.id}")
             reward["recipe"] = found
             reward["recipe_name"] = catalog.TEMPLATES_BY_RECIPE[found].name
+
+    async def _rune(self, session, event, character, reward: dict) -> None:
+        found = event_rune(
+            "flagelo",
+            REGION_KEY_BY_DISPLAY[fl.region(event.region_id).region],
+            f"{event.id}:{character.id}",
+        )
+        status = "granted" if found else "skipped"
+        if not await self._grant_once(session, event, character, "rune", status, found or {}):
+            return
+        if found:
+            await return_to_owner(
+                session, character, "rune", found, 1, f"flagelo_rune:{event.id}"
+            )
+            reward["rune"] = found
 
     async def _knowledge(self, session, character, definition) -> None:
         """Bestiário: derrota + material associado; Códice: a entrada geral do evento e a do

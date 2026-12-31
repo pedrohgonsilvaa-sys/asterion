@@ -521,7 +521,7 @@ def _card(state: Combat, key: str, viewer_key: str, *, color: str, mark: str = "
     return [
         f"{mark}{class_emoji(fighter.character_class)} {name}",
         f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
-        hp_bar(fighter.hp, fighter.stats.hp, color=color),
+        hp_bar(fighter.hp, fighter.stats.hp, color=color, barrier=fighter.barrier),
         *duel.chunk_effects(effects),
         "",
     ]
