@@ -144,10 +144,11 @@ def _regional_refuge(region_key: str, visitor: tuple[str, int] | None = None) ->
     """Refúgio das Regiões 2 a 6, no molde do Refúgio do Ocaso."""
     refuge, hub = REFUGES[region_key], REGION_HUBS[region_key]
     # Mesma ordem do Ocaso: coordenação, registro, treino, Ofícios, loja e Mentor.
-    order = (NpcRole.LEADER, NpcRole.REGISTRAR, NpcRole.TRAINER)
+    # Decisão do autor 2026-12-31: o Registrador sai do Refúgio; as missões dele passam ao líder.
+    order = (NpcRole.LEADER, NpcRole.TRAINER)
     people = [
         *(npc for role in order for npc in refuge.npcs if npc.role is role),
-        *(npc for npc in refuge.npcs if npc.role not in order),
+        *(npc for npc in refuge.npcs if npc.role not in (*order, NpcRole.REGISTRAR)),
     ]
     # Decisão do autor 2026-12-25: um NPC por linha, com o nome completo, e o Braseiro aqui.
     rows = column(
