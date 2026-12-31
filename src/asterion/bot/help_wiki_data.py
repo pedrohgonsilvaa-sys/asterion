@@ -196,7 +196,10 @@ def _sets() -> Blocks:
     sources = {
         "estandarte": "Onde: Loja da Guilda, paga com Insígnias ganhas na Batalha de Guildas.",
         "vigilia": "Onde: Loja da Arena, paga com Marcas ganhas nas partidas da Vigília.",
-        "veu": f"Onde: Ruptura do Véu, {veu}% de chance de 1 peça Épica para quem participou.",
+        "veu": (
+            f"Onde: Ruptura do Véu, {veu}% de chance de 1 peça Épica ou {SET_RECIPE_CHANCE}% "
+            "da Receita, para quem participou."
+        ),
     }
     for key in FLAGELO_SET_OF_REGION.values():
         sources[key] = f"Onde: Flagelo {key.capitalize()}, pela queda ou pela Receita da peça."

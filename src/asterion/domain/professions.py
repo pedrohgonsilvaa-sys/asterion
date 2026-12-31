@@ -20,6 +20,7 @@ from asterion.domain.regional_equipment import (
     MISSION_TEMPLATES,
     REGIONAL_TEMPLATES,
     legacy_armor_template,
+    regional_template,
 )
 from asterion.domain.rounding import ceil_int
 from asterion.domain.weapon_metadata import weapon_definition
@@ -2098,6 +2099,41 @@ _DUNGEON_CORE = {
 DUNGEON_SET_RECIPES: dict[str, tuple[str, ...]] = {}
 
 
+def _veu_recipes(existing: list[RecipeDefinition]) -> list[RecipeDefinition]:
+    """Uma Receita Épica do set do Véu por peça e por Grau (autor, 2026-12-31).
+
+    Custa o mesmo que a Épica regional do mesmo Grau, Ofício e espaço.
+    """
+    epic: dict[tuple, RecipeDefinition] = {}
+    for recipe in existing:
+        if (
+            recipe.creation_enabled and recipe.rarity == "Épico"
+            and regional_template(recipe.output_id) is not None
+        ):
+            epic.setdefault((recipe.grade, recipe.profession_id, recipe.output_slot), recipe)
+            epic.setdefault((recipe.grade, None, recipe.output_slot), recipe)
+    recipes = []
+    for grade in range(1, 7):
+        for template in CONTENT_TEMPLATES["veu"]:
+            slot, profession_id = _template_slot(template), _regional_profession(template)
+            model = epic.get((grade, profession_id, slot)) or epic[(grade, None, slot)]
+            kind, tail = template.template_id.split(".")[2], template.template_id.split(".")[-1]
+            recipe_id = f"recipe.veu{grade}.{profession_id}.{kind}_{tail}.epico"
+            recipes.append(
+                replace(
+                    model,
+                    recipe_id=recipe_id,
+                    profession_id=profession_id,
+                    name=f"{template.display_name} (Grau {_ROMAN[grade]})",
+                    output_name=template.display_name,
+                    output_id=template.template_id,
+                    unlock_id=recipe_id,
+                    description=f"Épico · {slot} · Grau {_ROMAN[grade]}",
+                )
+            )
+    return recipes
+
+
 def region_core_ids(region_key: str) -> tuple[str, ...]:
     """Os 3 Núcleos de Masmorra da Região, na ordem em que a elevação gasta."""
     first = flagelo_catalog.NUCLEUS_IDS[region_key]
@@ -2249,6 +2285,11 @@ RECIPE_DEFINITIONS = tuple(
     + _mastery_recipes()
     + _with_components(_regional_legendary_recipes())
     + _with_components(_dungeon_set_recipes())
+    + _with_components(
+        _veu_recipes(
+            _FAMILY_RECIPES + _regional_equipment_recipes(_FAMILY_RECIPES) + _HIGH_GRADE_RECIPES
+        )
+    )
 )
 RECIPE_BY_ID = {recipe.recipe_id: recipe for recipe in RECIPE_DEFINITIONS}
 _ENABLED_UNLOCKS = frozenset(
@@ -2284,6 +2325,14 @@ DUNGEON_SET_RECIPES.update(
 )
 
 
+VEU_RECIPES: dict[int, tuple[str, ...]] = {
+    grade: tuple(
+        r.unlock_id for r in RECIPE_DEFINITIONS if r.recipe_id.startswith(f"recipe.veu{grade}.")
+    )
+    for grade in range(1, 7)
+}
+
+
 def legendary_recipe_drop(seed: str, region_key: str) -> str:
     """Qual Receita Lendária da Região caiu: as 42 têm a mesma chance."""
     options = LEGENDARY_RECIPES_BY_REGION[region_key]
@@ -2312,11 +2361,15 @@ def elevation_recipe(
     """
     grade = profession_grade_of_item(item_level)
     options = [recipe for recipe in _EQUIPMENT_RECIPES if recipe.rarity == rarity]
-    own = [
-        recipe
-        for recipe in options
-        if (recipe.output_id == template_id if template_id else recipe.output_name == item_name)
-    ]
+    own = sorted(
+        (
+            recipe
+            for recipe in options
+            if (recipe.output_id == template_id if template_id else recipe.output_name == item_name)
+        ),
+        # A mesma peça pode ter Receita em vários Graus (set do Véu): vale a do nível dela.
+        key=lambda recipe: abs(recipe.grade - grade),
+    )
     if own:
         return own[0]
     maker = equipment_profession(item_name, template_id)

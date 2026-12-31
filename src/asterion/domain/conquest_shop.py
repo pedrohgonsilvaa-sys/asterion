@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 
 from asterion.domain.chronicle import daily_cycle
 from asterion.domain.consumables import CONSUMABLE_CATALOG
+from asterion.domain.content_sets import SET_PIECE_CHANCE
 from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.regional_equipment import CONTENT_TEMPLATES
 from asterion.domain.weapon_metadata import weapon_definition
@@ -41,7 +42,8 @@ class ConquestNumbers:
     equipment_prices: Mapping[str, Mapping[str, int]] = field(default_factory=dict)
     consumable_prices: Mapping[str, Mapping[str, int]] = field(default_factory=dict)
     equipment_weekly_limit: Mapping[str, int] = field(default_factory=dict)
-    # Ruptura do Véu: chance (%) de 1 peça Épica do conjunto do Véu por participante elegível
+    # Ruptura do Véu: chance (%) de 1 peça Épica do conjunto do Véu por participante elegível;
+    # no mesmo sorteio pode sair a Receita de uma peça (content_sets).
     veu_equipment_chance: int | None = None
 
 
@@ -95,7 +97,7 @@ NUMBERS = ConquestNumbers(
     equipment_prices={GUILD: _EQUIPMENT_PRICES, ARENA: _EQUIPMENT_PRICES},
     consumable_prices={GUILD: _CONSUMABLE_PRICES, ARENA: _CONSUMABLE_PRICES},
     equipment_weekly_limit={GUILD: 2, ARENA: 2},
-    veu_equipment_chance=15,
+    veu_equipment_chance=SET_PIECE_CHANCE,
 )
 
 # Contra elo combinado: o prêmio da temporada pede partidas com adversários diferentes.

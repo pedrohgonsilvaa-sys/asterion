@@ -49,16 +49,18 @@ from asterion.application.fallen_xp import SCOPE_EVENT, drop_event_xp, recover_f
 from asterion.application.guild_honor import grant_to_members
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import drop_recipe
+from asterion.application.recipe_items import drop_recipe, grant_recipe_item
 from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain import conquest_shop
 from asterion.domain import consumables as cons
 from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.combat_math import CombatStats
+from asterion.domain.content_sets import SET_RECIPE_CHANCE
 from asterion.domain.guild_honor import RUPTURE_HONOR, HonorSource
 from asterion.domain.item_names import rune_title
 from asterion.domain.npc_shop import region_name_of_level, region_of_level
+from asterion.domain.professions import VEU_RECIPES, profession_grade_of_item
 from asterion.domain.recipe_items import recipe_item_payload, recipe_item_title
 from asterion.domain.regional_equipment import CONTENT_TEMPLATES
 from asterion.domain.road import materialize_regional_equipment
@@ -1378,13 +1380,21 @@ class VeuEventService:
 
     @staticmethod
     async def _veu_equipment(session, character, seed: str, penalized: bool) -> dict | None:
-        """1 peça Épica do conjunto do Véu, se o balanceamento já definiu a chance."""
+        """Um sorteio: a peça Épica do set do Véu, a Receita de uma peça, ou nada."""
         chance = conquest_shop.NUMBERS.veu_equipment_chance
         if not chance:
             return None
         draw = int.from_bytes(sha256(f"{seed}:equipment".encode()).digest()[:8], "big")
-        if draw % 100 >= chance or not vigor_keep_drop(seed, "equipment", penalized):
+        roll = draw % 100
+        if roll >= chance + SET_RECIPE_CHANCE or not vigor_keep_drop(
+            seed, "equipment", penalized
+        ):
             return None
+        if roll >= chance:
+            options = VEU_RECIPES[profession_grade_of_item(character.level)]
+            unlock = options[(draw // 100) % len(options)]
+            await grant_recipe_item(session, character.id, unlock, f"{seed}:set.recipe")
+            return {"name": recipe_item_title(recipe_item_payload(unlock)["family"])}
         templates = CONTENT_TEMPLATES["veu"]
         template = templates[(draw // 100) % len(templates)]
         source_key = f"{seed}:equipment"
