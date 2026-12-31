@@ -137,6 +137,7 @@ class PurchasePreview:
     kind: str = ""
     rarity: str | None = None
     shop_id: UUID | None = None
+    item_snapshot: dict | None = None  # Tipo e Nível na confirmação
 
 
 @dataclass(frozen=True, slots=True)
@@ -631,6 +632,7 @@ class MarketService:
                 kind=listing.item_kind,
                 rarity=listing.rarity,
                 shop_id=listing.shop_id,
+                item_snapshot=listing.item_snapshot,
             )
 
     async def confirm_purchase(
