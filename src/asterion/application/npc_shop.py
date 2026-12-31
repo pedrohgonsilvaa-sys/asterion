@@ -34,6 +34,7 @@ from asterion.domain.npc_shop import (
     equipment_reference_price,
     material_buyback_price,
     restocked,
+    shop_components,
     shop_consumable,
     shop_consumables,
     shop_equipment,
@@ -341,7 +342,7 @@ class NpcShopService:
                     entry.material_id: await self._bought(
                         session, character, entry.material_id, daily_cycle(moment)
                     )
-                    for entry in shop_materials(region_key)
+                    for entry in (*shop_materials(region_key), *shop_components(region_key))
                 },
             )
 
@@ -404,7 +405,12 @@ class NpcShopService:
             assert character is not None
             region_key = await self._shop_region(session, character)
             entry = next(
-                (m for m in shop_materials(region_key) if m.material_id == material_id), None
+                (
+                    m
+                    for m in (*shop_materials(region_key), *shop_components(region_key))
+                    if m.material_id == material_id
+                ),
+                None,
             )
             if entry is None:
                 return self._reject(character, ShopRejected.UNKNOWN_ITEM)
