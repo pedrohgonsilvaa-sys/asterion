@@ -47,6 +47,7 @@ from asterion.bot.flagelo_ui import (
     render_hub,
     render_notice,
     render_outcome,
+    spawn_keyboard,
     visible_length,
 )
 from asterion.bot.group_pull import PullRefused, pull_group
@@ -472,7 +473,9 @@ def register_flagelo_notices(
         flagelo_id = fl.REGIONS_BY_ID[view.region_id].flagelo.flagelo_id
         media = await community_media(images().get(flagelo_image_key(flagelo_id)), event_id)
         keyboard = None
-        if any(line.character_id for line in view.rankings):
+        if payload["kind"] == "spawn":
+            keyboard = spawn_keyboard((await bot.me()).username)
+        elif any(line.character_id for line in view.rankings):
             keyboard = profile_keyboard(view.rankings, (await bot.me()).username)
         await send_community_notice(bot, text, media, chat_id, topic_id, keyboard)
 
