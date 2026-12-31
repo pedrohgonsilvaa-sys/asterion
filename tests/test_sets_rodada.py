@@ -63,7 +63,9 @@ class Fight:
         self.round = 0
         self.key = str(uuid4())
 
-    async def turn(self, kind="attack", target=ENEMY, *, hit=False, evasion_seed=None):
+    async def turn(
+        self, kind="attack", target=ENEMY, *, hit=False, evasion_seed=None, set_seed=None
+    ):
         self.round += 1
         sim = FlageloRoundSimulator(30, self.boss) if self.flagelo else (
             sim_module.EngineRoundSimulator()
@@ -83,7 +85,8 @@ class Fight:
             )
             decisions = [vc.EnemyDecisionData(ENEMY, blow.key, (HERO,), False)]
         outcome = vc.resolve_batch(
-            self.enemies, inputs.players, inputs.intents, decisions, evasion_seed=evasion_seed
+            self.enemies, inputs.players, inputs.intents, decisions,
+            evasion_seed=evasion_seed, set_seed=set_seed,
         )
         self.unit = inputs.players[HERO]
         self.participant.hp = int(self.unit.hp)
@@ -302,3 +305,41 @@ async def test_observatorio_four_flagelo_dodge_then_crit(monkeypatch):
     assert fight.flags()["set_sure_crit"]
     await fight.turn()
     assert fight.intent.critical and not fight.flags()["set_sure_crit"]
+
+
+async def _until(fight, kind, flag, seed_name):
+    for attempt in range(80):
+        fight.participant.hp = None
+        outcome = await fight.turn("attack", hit=True, **{seed_name: f"s{attempt}"})
+        if any(item["kind"] == kind for item in outcome.history):
+            return outcome
+    raise AssertionError(flag)
+
+
+@pytest.mark.parametrize("flagelo", [True, False])
+async def test_block_only_for_set_wearers(monkeypatch, flagelo):
+    seed = "evasion_seed" if flagelo else "set_seed"
+    fight = Fight(
+        monkeypatch, ("pedreira", 2), ("pedreira", 4), ("nharvek", 4),
+        flagelo=flagelo, attack=100,
+    )
+    fight.worn["conjunto_pedreira_2"] = D(1000)  # Bloqueio no teto de 30%
+    await _until(fight, "player_blocked", "bloqueio", seed)
+    assert fight.unit.barrier > 0
+    enemy = fight.enemies[ENEMY]
+    assert enemy.block_weak == D("0.10") and enemy.block_weak_turns == 2
+    assert enemy.effective_attack == D(90)
+    plain = Fight(monkeypatch, flagelo=flagelo, attack=100)
+    with pytest.raises(AssertionError):
+        await _until(plain, "player_blocked", "bloqueio", seed)
+
+
+async def test_dodge_in_ruptura_only_for_observatorio(monkeypatch):
+    fight = Fight(monkeypatch, ("observatorio", 2), ("observatorio", 4), attack=100)
+    fight.worn["conjunto_observatorio_2"] = D(1000)
+    await _until(fight, "player_dodged", "esquiva", "set_seed")
+    await fight.turn()
+    assert fight.intent.critical
+    plain = Fight(monkeypatch, attack=100)
+    with pytest.raises(AssertionError):
+        await _until(plain, "player_dodged", "esquiva", "set_seed")

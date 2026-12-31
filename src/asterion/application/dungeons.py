@@ -3404,7 +3404,13 @@ class DungeonService:
                 member_seed, "set.drop", penalized
             ):
                 pick = stable_draw(member_seed, "set.pick", 10_000)
-                if set_roll < SET_PIECE_CHANCE:
+                options = (
+                    []
+                    if set_roll < SET_PIECE_CHANCE
+                    else await missing_recipes(session, character.id, DUNGEON_SET_RECIPES[set_key])
+                )
+                # Sem Receita nova, cai a peça (autor, 2026-12-31).
+                if not options:
                     templates = CONTENT_TEMPLATES[set_key]
                     template = templates[pick % len(templates)]
                     piece_key = f"{source}:set"
@@ -3427,9 +3433,7 @@ class DungeonService:
                         )
                     )
                     await self._deliver_equipment(session, character.id, piece_key, set_payload)
-                elif options := await missing_recipes(
-                    session, character.id, DUNGEON_SET_RECIPES[set_key]
-                ):
+                else:
                     unlock = options[pick % len(options)]
                     await grant_recipe_item(session, character.id, unlock, f"{source}:set.recipe")
                     components.append(

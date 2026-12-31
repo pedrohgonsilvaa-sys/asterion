@@ -451,6 +451,10 @@ def history_lines(
             lines.append(f"{icon} {enemy} ficou mais forte.")
         elif large and key != viewer:
             continue
+        elif kind == "player_dodged":
+            lines.append(f"⚡️ {subject(key)} esquivou do golpe de {enemy_of(item)[1]}.")
+        elif kind == "player_blocked":
+            lines.append(f"🛡️ {subject(key)} bloqueou parte do golpe de {enemy_of(item)[1]}.")
         elif kind == "player_passive":
             target = enemy_of(item)[1] if item.get("enemy") else subject(item.get("target", key))
             lines.append(

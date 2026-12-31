@@ -1125,7 +1125,9 @@ class VeuEventService:
             )
             for row in sorted(rows, key=lambda row: row.enemy_key)
         ]
-        outcome = vc.resolve_batch(enemies, inputs.players, inputs.intents, decisions)
+        outcome = vc.resolve_batch(
+            enemies, inputs.players, inputs.intents, decisions, set_seed=str(round_.id)
+        )
         nucleus.enemy_state = {code: unit.to_data() for code, unit in enemies.items()}
         by_id = {participant.character_id: participant for participant in present}
         counted: set[UUID] = set()
@@ -1405,11 +1407,11 @@ class VeuEventService:
             options = await missing_recipes(
                 session, character.id, VEU_RECIPES[profession_grade_of_item(character.level)]
             )
-            if not options:
-                return None
-            unlock = options[(draw // 100) % len(options)]
-            await grant_recipe_item(session, character.id, unlock, f"{seed}:set.recipe")
-            return {"name": recipe_item_title(recipe_item_payload(unlock)["family"])}
+            if options:
+                unlock = options[(draw // 100) % len(options)]
+                await grant_recipe_item(session, character.id, unlock, f"{seed}:set.recipe")
+                return {"name": recipe_item_title(recipe_item_payload(unlock)["family"])}
+            # Sem Receita nova, cai a peça (autor, 2026-12-31).
         templates = CONTENT_TEMPLATES["veu"]
         template = templates[(draw // 100) % len(templates)]
         source_key = f"{seed}:equipment"

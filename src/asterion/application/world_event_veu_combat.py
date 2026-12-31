@@ -152,6 +152,7 @@ class EngineRoundSimulator:
             # a usa quando a esquiva global está ligada (Flagelos); o Véu não a rola.
             ctx.unit.evasion = Decimal(combat.fighters[_ACTOR].stat("evasion"))
             ctx.unit.agility = Decimal(combat.fighters[_ACTOR].stat("agility"))
+            ctx.unit.block = Decimal(combat.fighters[_ACTOR].stat("block"))
             ctx.unit.level = combat.fighters[_ACTOR].level
             ctx.unit.aid = self._level_aid(ctx.unit.level)
         players = {cid: ctx.unit for cid, ctx in contexts.items() if ctx.unit is not None}
@@ -630,7 +631,9 @@ class EngineRoundSimulator:
             fighter = combat.fighters.get(code)
             if fighter is None:
                 continue
-            weak = enemy.weak_turns > 0 or enemy.ash_turns > 0 or enemy.crack_turns > 0
+            weak = any(
+                (enemy.weak_turns, enemy.block_weak_turns, enemy.ash_turns, enemy.crack_turns)
+            )
             if weak and unit.set_value("nharvek", 2):
                 fighter.effects.append(
                     Effect(f"{code}:weak", "attack", Decimal(0), 2, 0, kind="debuff")
