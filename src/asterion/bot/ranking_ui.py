@@ -34,6 +34,7 @@ from asterion.bot.ui_format import (
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL, RACE_LABEL
 from asterion.domain.arena import PLACEMENT_MATCHES
 from asterion.domain.creation import CLASSES, RACES
+from asterion.domain.flagelos import RANKING_CATEGORIES
 from asterion.domain.guild_honor import level_for
 
 IMAGE = "menu.classificacao"
@@ -236,7 +237,7 @@ def _name_line(
 ) -> str:
     shown = f"[{tag}] {name}" if tag else name
     medal = _MEDALS.get(position, "")
-    return f"{'👉 ' if own else ''}#{position}{medal} {emoji} <b>{escape(shown)}</b>"
+    return f"{'👉 ' if own else ''}#{position} {medal}{emoji} <b>{escape(shown)}</b>"
 
 
 def _character_lines(row, *, xp: int | None = None, own: bool | None = None) -> list[str]:
@@ -359,7 +360,7 @@ def render_guild_board(view: GuildBoardView) -> Screen:
             f"👥 {mono(_plural(row.member_count, 'Membro', 'Membros'))}"
         )
         key = pack(row.guild_id)
-        label = f"#{row.position}{_MEDALS.get(row.position, '')} {row.symbol}"
+        label = f"#{row.position} {_MEDALS.get(row.position, '')}{row.symbol}"
         line = [button(label, f"guild:page:{key}:r")]
         if row.is_own:
             line.append(button("🚪", f"guild:leave:{key}"))
@@ -385,11 +386,12 @@ def render_guild_board(view: GuildBoardView) -> Screen:
 
 
 def _flagelo_players(view: FlageloBoardView) -> list[SimpleNamespace]:
-    """Um botão por jogador, com a melhor posição dele entre as categorias."""
-    best = {}
-    for line in sorted(view.rankings, key=lambda line: line.position):
+    """Um botão por jogador, na ordem em que os nomes aparecem no texto."""
+    order = {category: index for index, category in enumerate(RANKING_CATEGORIES)}
+    first = {}
+    for line in sorted(view.rankings, key=lambda line: (order[line.category], line.position)):
         if line.character_id:
-            best.setdefault(line.character_id, line)
+            first.setdefault(line.character_id, line)
     return [
         SimpleNamespace(
             position=line.position,
@@ -398,7 +400,7 @@ def _flagelo_players(view: FlageloBoardView) -> list[SimpleNamespace]:
             is_self=line.character_id == view.viewer_id,
             is_friend=line.character_id in view.friends,
         )
-        for line in best.values()
+        for line in first.values()
     ]
 
 

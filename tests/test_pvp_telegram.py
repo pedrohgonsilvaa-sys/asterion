@@ -257,7 +257,7 @@ def test_ranking_screen():
         "⭐ <b>Renome</b> · <code>1.420</code>\n"
         "📈 <b>Posição</b> · <code>#128</code>\n\n"
         "📜 <b>Crônica Atual</b>\n\n"
-        "#1 🗡️ <b>Alfa</b>\n"
+        "#1 🥇🗡️ <b>Alfa</b>\n"
         "👑 <code>Regente</code>\n"
         "⭐ <code>3.482 Renome</code>"
     )

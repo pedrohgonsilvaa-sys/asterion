@@ -218,6 +218,21 @@ def _metrics(row: FlageloParticipant) -> fl.ParticipationMetrics:
     )
 
 
+def _ranked(participants, category: str, size: int = fl.RANKING_SIZE):
+    """Ranking de uma categoria a partir das linhas de participação."""
+    entries = []
+    for row in participants:
+        stamp = (row.first_metric_timestamps or {}).get(category)
+        entries.append(
+            fl.RankingEntry(
+                row.character_id,
+                _metrics(row),
+                datetime.fromisoformat(stamp) if stamp else None,
+            )
+        )
+    return fl.rank(category, entries, size)
+
+
 async def _configuration_snapshot(session, character: Character) -> dict:
     """A Configuração de Combate efetiva na entrada (equipamento, Caminho, Talentos, Artes)."""
     equipment = await load_equipment_configuration(session, character)
@@ -790,32 +805,73 @@ class FlageloService:
             )
 
     async def ranking_history(self, page: int):
-        """Um Flagelo derrotado por página, o mais recente primeiro.
+        """Um Flagelo por página (a última derrota de cada um), o mais recente primeiro.
 
         Devolve (linhas, nome do Flagelo, página, total de páginas, id do Flagelo).
         """
-        where = (
-            FlageloEvent.server_id == self.server_id,
-            FlageloEvent.status.in_(("defeated", "settled")),
-            FlageloEvent.rankings != {},
-        )
         async with self.sessions() as session:
-            count = select(func.count()).select_from(FlageloEvent).where(*where)
-            total = await session.scalar(count)
-            pages = max(1, total)
-            page = min(max(0, page), pages - 1)
-            event = await session.scalar(
-                select(FlageloEvent)
-                .where(*where)
+            rows = await session.execute(
+                select(FlageloEvent.id, FlageloEvent.flagelo_id)
+                .where(
+                    FlageloEvent.server_id == self.server_id,
+                    FlageloEvent.status.in_(("defeated", "settled")),
+                    FlageloEvent.rankings != {},
+                )
                 .order_by(FlageloEvent.defeated_at.desc(), FlageloEvent.id)
-                .offset(page)
-                .limit(1)
             )
-            if event is None:
+            latest: dict[str, UUID] = {}
+            for event_id, flagelo_id in rows:
+                latest.setdefault(flagelo_id, event_id)
+            if not latest:
                 return (), None, 0, 1, None
-            lines = await self._ranking_lines(session, event)
+            pages = len(latest)
+            page = min(max(0, page), pages - 1)
+            event = await session.get(FlageloEvent, list(latest.values())[page])
+            lines = await self._board_lines(session, event)
             name = fl.region(event.region_id).flagelo.name
             return lines, name, page, pages, event.flagelo_id
+
+    async def _board_lines(self, session, event: FlageloEvent) -> tuple[RankingLine, ...]:
+        """Os 5 primeiros de cada categoria, recontados pelas medidas de quem participou.
+
+        ``event.rankings`` guarda só o Top 3, que é o que dá recompensa.
+        """
+        participants = list(
+            await session.scalars(
+                select(FlageloParticipant).where(FlageloParticipant.flagelo_id == event.id)
+            )
+        )
+        ranked = {
+            category: _ranked(participants, category, fl.BOARD_SIZE)
+            for category in fl.RANKING_CATEGORIES
+        }
+        ids = {entry.character_id for entries in ranked.values() for entry in entries}
+        names = dict(
+            (
+                await session.execute(
+                    select(Character.id, Character.name).where(Character.id.in_(ids))
+                )
+            ).all()
+        )
+        # O nome é o do momento da derrota, quando o Top 3 o guardou.
+        for entries in event.rankings.values():
+            for entry in entries:
+                names[UUID(entry["character_id"])] = entry["name"]
+        tags = await guild_tags_of(session, list(ids))
+        classes = await character_classes_of(session, list(ids))
+        return tuple(
+            RankingLine(
+                category,
+                position,
+                names.get(entry.character_id, ""),
+                fl.ranking_metric(category, entry.metrics),
+                tags.get(entry.character_id),
+                classes.get(entry.character_id),
+                entry.character_id,
+            )
+            for category, entries in ranked.items()
+            for position, entry in enumerate(entries, start=1)
+        )
 
     async def _last_rankings(self, session, character_id: UUID | None = None):
         event = await session.scalar(
@@ -1695,26 +1751,7 @@ class FlageloService:
             ).all()
         }
         rankings = {}
-        entries = [
-            fl.RankingEntry(
-                p.character_id,
-                _metrics(p),
-                None,
-            )
-            for p in participants
-        ]
-        stamps = {p.character_id: p.first_metric_timestamps or {} for p in participants}
         for category in fl.RANKING_CATEGORIES:
-            dated = [
-                fl.RankingEntry(
-                    entry.character_id,
-                    entry.metrics,
-                    datetime.fromisoformat(stamps[entry.character_id][category])
-                    if category in stamps[entry.character_id]
-                    else None,
-                )
-                for entry in entries
-            ]
             rankings[category] = [
                 {
                     "position": index,
@@ -1722,7 +1759,7 @@ class FlageloService:
                     "name": names.get(entry.character_id, ""),
                     "value": fl.ranking_metric(category, entry.metrics),
                 }
-                for index, entry in enumerate(fl.rank(category, dated), start=1)
+                for index, entry in enumerate(_ranked(participants, category), start=1)
             ]
         winner = fl.equipment_winner(str(event.id), [p.character_id for p in eligible])
         event.status = "defeated"
