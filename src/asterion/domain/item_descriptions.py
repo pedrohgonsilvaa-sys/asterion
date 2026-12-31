@@ -159,7 +159,7 @@ def _equipment_origin(name: str | None, template_id: str | None) -> str | None:
     if (template := regional_template(template_id)) is not None:
         return _ORIGIN_PHRASES[template.region_key]
     if (piece := content_template(template_id)) is not None:
-        return _ORIGIN_PHRASES[piece.region_key]
+        return _ORIGIN_PHRASES.get(piece.region_key, _DUNGEON_PHRASE)  # set de Masmorra
     if TEMPLATES_BY_ID.get(template_id or "") is not None:
         return _FLAGELO_PHRASE
     if any(
