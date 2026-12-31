@@ -418,7 +418,7 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             PROMPTS.follow(actor, prompt)
             return
-        entry = shop_equipment(view.region_key)[index]
+        entry = shop_equipment(view.region_key, view.character_level)[index]
         page = equipment_page_of(view.region_key, index, filter_index)
         screen = render_shop_buy_confirm(
             view,

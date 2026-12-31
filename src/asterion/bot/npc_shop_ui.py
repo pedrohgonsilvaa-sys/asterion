@@ -66,12 +66,12 @@ from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.item_descriptions import consumable_text
 from asterion.domain.item_names import is_enchantment_name, material_emoji, rune_emoji
 from asterion.domain.npc_shop import (
-    REGION_MAX_LEVEL,
     ShopConsumable,
     consumable_buyback_price,
     shop_components,
     shop_consumables,
     shop_equipment,
+    shop_item_level,
     shop_materials,
 )
 from asterion.domain.professions import profession_name
@@ -221,8 +221,7 @@ def render_shop_buy_confirm(
         level = consumable_level(consumable_id)
     else:
         icon, name, kind = rarity_emoji("Comum"), entry.display_name, _equipment_kind(entry)
-        day = view.equipment_day or daily_cycle(datetime.now(UTC))
-        level = shop_equipment_payload(entry, view.region_key, day)["item_level"]
+        level = shop_item_level(view.region_key, view.character_level)
     text = blocks(
         "🧾 <b>Confirmar Compra</b>",
         narrative(CONFIRM_BUY_TEXT),
@@ -280,9 +279,11 @@ def _equipment_group(entry) -> int:
     return 3
 
 
-def equipment_entries(region_key: str, filter_index: int = 0) -> list[tuple[int, object]]:
+def equipment_entries(
+    region_key: str, filter_index: int = 0, character_level: int | None = None
+) -> list[tuple[int, object]]:
     """Equipamentos do filtro, com o índice global de cada um. 0 = Todos."""
-    everything = shop_equipment(region_key)
+    everything = shop_equipment(region_key, character_level)
     if filter_index not in range(1, len(EQUIPMENT_FILTERS)):
         return list(enumerate(everything))
     return [
@@ -591,7 +592,7 @@ def render_shop_buy_quantity(
 def render_shop_equipment(
     view: ShopView, page: int = 0, notice: str | None = None, filter_index: int = 0
 ) -> Screen:
-    entries = equipment_entries(view.region_key, filter_index)
+    entries = equipment_entries(view.region_key, filter_index, view.character_level)
     page, pages, start = page_bounds(len(entries), page, SHOP_PAGE_SIZE)
     chunk = entries[start : start + SHOP_PAGE_SIZE]
     rarity = rarity_emoji("Comum")
@@ -603,7 +604,9 @@ def render_shop_equipment(
                 [
                     f"{rarity} <b>{escape(entry.display_name)}</b>",
                     f"🏷️ <b>Tipo</b> · {mono(_equipment_kind(entry))}",
-                    level_line(REGION_MAX_LEVEL[view.region_key], view.character_level) or "",
+                    level_line(
+                        shop_item_level(view.region_key, view.character_level), view.character_level
+                    ) or "",
                     f"📦 <b>Quantidade</b> · {mono(str(view.stock.get(entry.template_id, 0)))}",
                     f"🪙 <b>Preço</b> · {mono(f'{number(entry.price)} Coroas')}",
                 ]
@@ -635,10 +638,10 @@ def render_shop_equipment_detail(
     view: ShopView, index: int, notice: str | None = None, filter_index: int = 0
 ) -> Screen:
     """Descrição de um equipamento à venda; a quantidade é digitada no chat."""
-    entries = shop_equipment(view.region_key)
+    entries = shop_equipment(view.region_key, view.character_level)
     entry = entries[index]
     day = view.equipment_day or daily_cycle(datetime.now(UTC))
-    payload = shop_equipment_payload(entry, view.region_key, day)
+    payload = shop_equipment_payload(entry, view.region_key, day, view.character_level)
     contribution = contribution_from_payload(
         item_id=entry.template_id,
         slot=payload["slot"],

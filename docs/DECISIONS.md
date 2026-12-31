@@ -382,3 +382,9 @@ O autor pediu bônus que apareçam de fato entre as raridades e delegou os núme
 - Masmorra: 20% sem mudança; Rara 60, Épica 32, Lendária 7,5, Mítica 0,5.
 - Flagelo (premiado): 25%; Épica 75, Lendária 22, Mítica 3.
 - Ruptura do Véu (premiado): 15%; Rara 40, Épica 48, Lendária 11, Mítica 1.
+
+## 2026-12-31 — Revisão de drops, fase 5 (equipamentos comuns)
+
+- Loja: o nível da peça passa a ser o nível do personagem, limitado à faixa da Região (antes: nível máximo da Região, que não dava para equipar). Preço pela mesma fórmula, no nível da peça; o Ocaso mantém o fator 0,55.
+- Quedas (10/18/40% em comum/incomum/Elite), raridades e estoque (3 por peça por dia): sem mudança.
+- Encontros: o equipamento passa a usar os pesos oficiais por tipo de peça das quedas (antes: sorteio igual entre as 42 peças).

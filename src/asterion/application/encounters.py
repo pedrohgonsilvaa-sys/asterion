@@ -30,12 +30,7 @@ from asterion.domain.encounters import EncounterError
 from asterion.domain.engagement import supply_for
 from asterion.domain.npc_shop import material_price, potion_price
 from asterion.domain.region_passage import REGION_NAMES
-from asterion.domain.regional_equipment import (
-    regional_armor_templates,
-    regional_jewel_templates,
-    regional_weapon_templates,
-)
-from asterion.domain.road import equipment_rarity, materialize_regional_equipment
+from asterion.domain.road import equipment_rarity, materialize_equipment
 from asterion.domain.vigor import vigor_keep_drop, vigor_scaled
 from asterion.infrastructure.db.models import (
     Character,
@@ -403,18 +398,12 @@ class EncounterService:
     @staticmethod
     async def _equipment(session, character, gains, region, seed) -> None:
         source_key = f"encounter:{seed}:equipment"
-        templates = (
-            *regional_weapon_templates(region),
-            *regional_armor_templates(region),
-            *regional_jewel_templates(region),
-        )
-        template = random.Random(source_key).choice(templates)
         item_id, payload = equipment_instance_payload(
-            materialize_regional_equipment(
+            materialize_equipment(
                 source_key,
                 equipment_rarity(source_key, "common"),
                 enc.item_level(region, character.level),
-                template.template_id,
+                region_key=region,
             ),
             instance_id=uuid5(NAMESPACE_URL, source_key),
         )
