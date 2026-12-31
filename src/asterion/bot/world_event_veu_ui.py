@@ -103,8 +103,8 @@ def _fmt(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
-def _life(hp: int, max_hp: int, color: str) -> str:
-    bar = hp_bar(Decimal(hp), Decimal(max_hp), color=color)
+def _life(hp: int, max_hp: int, color: str, barrier: int = 0) -> str:
+    bar = hp_bar(Decimal(hp), Decimal(max_hp), color=color, barrier=barrier)
     return f"❤️ <code>{_fmt(hp)}/{_fmt(max_hp)}</code>\n{bar}"
 
 
@@ -116,7 +116,7 @@ def _enemy_card(enemy: EnemyBar) -> str:
     if enemy.defeated:
         return f"💀 <b>{escape(enemy.name)}</b> · caiu"
     head = f"{enemy_emoji(enemy.code)} <b>{escape(enemy.name)}</b>"
-    return f"{head}\n{_life(enemy.hp, enemy.max_hp, '🟥')}"
+    return f"{head}\n{_life(enemy.hp, enemy.max_hp, '🟥', enemy.barrier)}"
 
 
 def turn_art(enemies: Sequence[EnemyBar], number: int) -> dict:
@@ -567,7 +567,7 @@ def render_ally_targets(
     blocks = [f"✨ <i>{escape(lore.ALLY_TEXT)}</i>"]
     blocks.extend(
         f"{class_emoji(ally.character_class)} <b>{escape(ally.name)}</b>\n"
-        f"{_life(ally.hp, ally.max_hp, '🟩')}"
+        f"{_life(ally.hp, ally.max_hp, '🟩', getattr(ally, 'barrier', 0))}"
         for ally in allies
     )
     return _sub_screen(view, "\n\n".join(blocks), rows)

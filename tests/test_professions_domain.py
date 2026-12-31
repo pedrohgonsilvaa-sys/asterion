@@ -49,7 +49,7 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
     consumables = [
         recipe for recipe in RECIPE_DEFINITIONS if recipe.output_kind == "consumable"
     ]
-    assert len(consumables) == len(CONSUMABLE_CATALOG) == 222
+    assert len(consumables) == len(CONSUMABLE_CATALOG) == 240
     runes = [
         recipe
         for recipe in RECIPE_DEFINITIONS

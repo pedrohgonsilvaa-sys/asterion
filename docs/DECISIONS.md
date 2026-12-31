@@ -382,3 +382,15 @@ O autor pediu bônus que apareçam de fato entre as raridades e delegou os núme
 - Masmorra: 20% sem mudança; Rara 60, Épica 32, Lendária 7,5, Mítica 0,5.
 - Flagelo (premiado): 25%; Épica 75, Lendária 22, Mítica 3.
 - Ruptura do Véu (premiado): 15%; Rara 40, Épica 48, Lendária 11, Mítica 1.
+
+## 2026-12-31: fase 4b da revisão de drops
+
+Substitui as quedas de Runa de Masmorra, Flagelo e Ruptura da fase 4. Criaturas sem mudança.
+
+- Queda de Runa ou Encantamento (metade para cada), Rara/Épica/Lendária/Mítica: Masmorra 12% 70/27/3/0; Flagelo 12% 0/85/14/1; Ruptura 8% 65/31/4/0.
+- Runas de efeito (Épica/Lendária/Mítica): Caçador 3/5/7% de dano em Elite e Chefe; Sede 2/3/4% do dano em criaturas vira cura; Duelista 2/3/4% de dano em jogador; Couraça 2/3/4% menos dano de jogador.
+- Encantamentos de efeito (PvE e PvP): Fôlego Barreira inicial 4/6/8% da Vida; Antídoto 10/15/20% menos Veneno, Sangramento e Queimadura; Execução 4/6/8% de dano em alvo abaixo de 30% da Vida; Revide 4/6/8% de dano com Vida abaixo de 30%.
+- Alquimista: Óleo do Caçador (Épico, Ofício 12, 3 golpes +15% em Elite e Chefe, só PvE); Tônico de Duelo (Épico, Ofício 12, 10% menos dano de jogador por 3 turnos, só PvP); Bomba de Mordaça (Lendário, Ofício 22, rival sem frasco por 2 turnos, só PvP). Ingredientes e taxa iguais aos das misturas da mesma raridade (o autor delegou).
+- Barreira na barra de Vida: quadrados 🟦 da direita para a esquerda, cobrindo primeiro a Vida que falta.
+
+Escolhas de implementação (autor pode mudar): os de efeito só caem em Masmorra, Flagelo e Ruptura, com o mesmo peso dos demais; não são fabricados; mesma Runa ou Encantamento em duas peças não soma; não entram na Runa Dupla; o valor não cai pela metade no PvP; a Barreira do Fôlego dura 2 turnos; o Óleo do Caçador não entra no Flagelo nem na Ruptura.

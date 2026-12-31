@@ -40,6 +40,7 @@ from asterion.domain.combat_math import (
     direct_damage,
     dot_damage,
 )
+from asterion.domain.special_components import ENCHANT_ANTIDOTE
 from asterion.domain.veu_bestiary import (
     BARRIER_DURATION_TURNS,
     EVENT_REFERENCE_LEVEL,
@@ -922,12 +923,13 @@ def resolve_batch(
                 player.defense,
                 level,
             )
-            if player.passive(passives.COURO_GROSSO):
-                tick = int(
-                    (tick * (1 - player.passive(passives.COURO_GROSSO))).to_integral_value(
-                        ROUND_CEILING
+            for reduction in (passives.COURO_GROSSO, ENCHANT_ANTIDOTE):
+                if player.passive(reduction):
+                    tick = int(
+                        (tick * (1 - player.passive(reduction))).to_integral_value(
+                            ROUND_CEILING
+                        )
                     )
-                )
             before = max(unclamped[character_id], D(0))
             unclamped[character_id] -= D(tick)
             shown = int(min(D(tick), before))

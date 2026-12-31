@@ -588,7 +588,7 @@ def _card(state, key: str, viewer: str, *, color: str = "🟩") -> list[str]:
     lines = duel.fighter_card(
         state, key, viewer, icon=class_emoji(fighter.character_class), with_effects=True
     )
-    lines[2] = hp_bar(fighter.hp, fighter.stats.hp, color=color)
+    lines[2] = hp_bar(fighter.hp, fighter.stats.hp, color=color, barrier=fighter.barrier)
     return lines
 
 

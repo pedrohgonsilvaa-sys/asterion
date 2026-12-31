@@ -45,7 +45,10 @@ from asterion.domain.consumables import (
     BLINDING_ASH_ATTACK,
     BOSS_THROWN_FACTOR,
     CONSUMABLE_CATALOG,
+    DUEL_GUARD,
+    GAG_TURNS,
     GUARD_BREAK_DEFENSE,
+    HUNT_OIL_BONUS,
     ConsumableFamily,
     definition,
     percent,
@@ -53,6 +56,7 @@ from asterion.domain.consumables import (
 from asterion.domain.item_descriptions import DOT_NAMES
 from asterion.domain.item_names import consumable_emoji, consumable_short_name
 from asterion.domain.prologue import REWARD_XP
+from asterion.domain.rounding import game_ceil
 
 
 class CombatCallback(CallbackData, prefix="fight"):
@@ -324,7 +328,7 @@ _CONSUMABLE_CALLBACK_KEYS = {
     **{
         f"consumable.{code}.{region}": f"{letter}{grade}"
         for letter, code in zip(
-            "EFGIJKLMOQSTUX",
+            "EFGIJKLMOQSTUXjkm",
             (
                 "blood_stone",
                 "dew",
@@ -340,6 +344,9 @@ _CONSUMABLE_CALLBACK_KEYS = {
                 "bomb_burn",
                 "guard_break",
                 "blinding_ash",
+                "hunt_oil",
+                "duel",
+                "gag",
             ),
             strict=True,
         )
@@ -522,11 +529,22 @@ def number(value: Decimal | int) -> str:
     )
 
 
-def hp_bar(current: Decimal, maximum: Decimal, *, color: str = "🟩") -> str:
+def with_barrier(bar: str, barrier: Decimal | int, maximum: Decimal) -> str:
+    """Barreira em 🟦 da direita para a esquerda: cobre primeiro a Vida que falta."""
+    if barrier <= 0 or not maximum:
+        return bar
+    length = len(bar.replace("\ufe0f", ""))
+    blue = min(length, max(1, game_ceil(Decimal(barrier) * length / Decimal(maximum))))
+    return bar.replace("\ufe0f", "")[: length - int(blue)] + "🟦" * int(blue)
+
+
+def hp_bar(
+    current: Decimal, maximum: Decimal, *, color: str = "🟩", barrier: Decimal | int = 0
+) -> str:
     with localcontext() as ctx:
         ctx.prec = 50
         filled = min(10, max(0, int(current * 10 / maximum))) if maximum else 0
-        return color * filled + "⬜" * (10 - filled)
+        return with_barrier(color * filled + "⬜" * (10 - filled), barrier, maximum)
 
 
 def _consumable_item_ids(view: CombatView) -> tuple[str, ...]:
@@ -632,6 +650,8 @@ _FLASK_EFFECT_NAMES = {
     "consumable.orvalho": "Orvalho",
     "consumable.quebra_guarda": "Quebra-Guarda",
     "consumable.cinza_cegante": "Cinza Cegante",
+    "consumable.tonico_duelo": "Tônico de Duelo",
+    "consumable.mordaca": "Mordaça",
 }
 
 
@@ -1352,6 +1372,10 @@ def flask_clause(item) -> str | None:
         return f"vai recuperar <b>{percent(item.regeneration_fraction)} do HP</b> por turno (3)"
     if family == ConsumableFamily.OIL:
         return f"passou <b>{DOT_NAMES[item.dot_kind]}</b> na arma (3 golpes)"
+    if family == ConsumableFamily.HUNT_OIL:
+        return f"ganhou <b>+{percent(HUNT_OIL_BONUS)} de dano em Elite e Chefe</b> (3 golpes)"
+    if family == ConsumableFamily.DUEL:
+        return f"sofre <b>-{percent(DUEL_GUARD)} de dano de jogador</b> (3)"
     return None
 
 
@@ -1376,6 +1400,8 @@ def grand_clause(state: Combat, event: CombatEvent, item) -> str | None:
 def flask_weakening(item, boss: bool) -> str | None:
     """Quebra-Guarda e Cinza Cegante: o que o inimigo perdeu (Chefe perde metade)."""
     family = item.family if item is not None else None
+    if family == ConsumableFamily.GAG:
+        return f"<b>Mordaça</b>, sem frascos ({GAG_TURNS})"
     if family == ConsumableFamily.GUARD_BREAK:
         amount, label = GUARD_BREAK_DEFENSE, "DEF"
     elif family == ConsumableFamily.BLINDING_ASH:
@@ -1816,7 +1842,7 @@ def _trial_fighter_card(
     lines = [
         f"{icon} <b>{name}</b>",
         f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
-        hp_bar(fighter.hp, fighter.stats.hp),
+        hp_bar(fighter.hp, fighter.stats.hp, barrier=fighter.barrier),
     ]
     lines.extend(
         _status_lines(
@@ -1954,7 +1980,7 @@ def _dungeon_card(
     lines = [
         f"{icon} <b>{escape(name or fighter.name)}</b>",
         f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
-        hp_bar(fighter.hp, fighter.stats.hp, color=color),
+        hp_bar(fighter.hp, fighter.stats.hp, color=color, barrier=fighter.barrier),
     ]
     if with_effects:
         lines.extend(
@@ -2435,7 +2461,8 @@ def _render_combat(view: CombatView) -> Screen:
                 f"<i>{escape(fill_local(road_text.narration, view.location or ''))}</i>",
                 "",
                 *_prologue_card(
-                    road_text.emoji, enemy.name, enemy.hp, enemy.stats.hp, color="🟥"
+                    road_text.emoji, enemy.name, enemy.hp, enemy.stats.hp, color="🟥",
+                    barrier=enemy.barrier,
                 ),
                 "",
             ]
@@ -2451,6 +2478,7 @@ def _render_combat(view: CombatView) -> Screen:
                         player.name,
                         player.hp,
                         player.stats.hp,
+                        barrier=player.barrier,
                     ),
                     "",
                 ]
@@ -2467,7 +2495,7 @@ def _render_combat(view: CombatView) -> Screen:
             lines = [
                 f"🐺 <b>{escape(enemy.name)}</b>",
                 f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
-                hp_bar(enemy.hp, enemy.stats.hp, color="🟥"),
+                hp_bar(enemy.hp, enemy.stats.hp, color="🟥", barrier=enemy.barrier),
             ]
             enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
             if enemy_class_lines:
@@ -2479,7 +2507,7 @@ def _render_combat(view: CombatView) -> Screen:
                     "",
                     f"👉 {icon} <b>{escape(player.name)}</b>",
                     f"❤️ <code>{number(player.hp)}/{number(player.stats.hp)}</code>",
-                    hp_bar(player.hp, player.stats.hp),
+                    hp_bar(player.hp, player.stats.hp, barrier=player.barrier),
                 ]
             )
             lines.extend(
