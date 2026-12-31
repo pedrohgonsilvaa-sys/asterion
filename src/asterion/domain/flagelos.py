@@ -57,7 +57,8 @@ CROWN_MULTIPLIER = D("0.50")
 REWARD_BASICS = 3
 REWARD_FLAGELO_FRAGMENTS = 1
 EQUIPMENT_PER_DEATH = 1
-RANKING_SIZE = 3
+RANKING_SIZE = 3  # posições que dão recompensa
+BOARD_SIZE = 5  # posições mostradas na Classificação
 # posição -> (Fragmentos do Flagelo, materiais básicos)
 RANKING_REWARDS = {1: (3, 3), 2: (2, 2), 3: (1, 1)}
 # §16.
@@ -528,7 +529,9 @@ class RankingEntry:
     reached_at: datetime | None  # quando a métrica atingiu o valor registrado (backend)
 
 
-def rank(category: str, entries: Iterable[RankingEntry]) -> list[RankingEntry]:
+def rank(
+    category: str, entries: Iterable[RankingEntry], size: int = RANKING_SIZE
+) -> list[RankingEntry]:
     """Top 3 (§13). Desempate: métrica, Participation Points, momento em que atingiu a
     métrica (mais cedo primeiro), ``character_id``. Métrica zero não entra."""
     scored = [entry for entry in entries if ranking_metric(category, entry.metrics) > 0]
@@ -541,7 +544,7 @@ def rank(category: str, entries: Iterable[RankingEntry]) -> list[RankingEntry]:
             str(entry.character_id),
         )
     )
-    return scored[:RANKING_SIZE]
+    return scored[:size]
 
 
 # ------------------------------------------------------------------ recompensa

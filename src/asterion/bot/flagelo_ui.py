@@ -661,7 +661,7 @@ def _ranking_blocks(
             f"{_CATEGORY[category]}\n"
             + "\n".join(
                 f"{'👉 ' if viewer_id and line.character_id == viewer_id else ''}"
-                f"#{line.position} {_MEDALS.get(line.position, '🏅')}"
+                f"#{line.position} {_MEDALS.get(line.position, '')}"
                 f"{class_emoji(line.character_class)} "
                 f"<b>{escape(tagged_label(line.guild_tag, line.name))}</b> · "
                 f"<code>{_fmt(line.value)}</code>"
