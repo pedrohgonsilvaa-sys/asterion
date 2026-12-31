@@ -46,6 +46,7 @@ from asterion.bot.guild_battle_ui import (
     LIVE_TIMER,
     PICK_TIMER,
     Draft,
+    can_still_flask,
     error_text,
     fingerprint,
     render_cancel_confirm,
@@ -362,7 +363,8 @@ def guild_battle_router(
             return
         if callback_data.action_index == FLASK_ACTION and callback_data.target in {"s", "r"}:
             fresh = callback_data.combat_version == view.battle.combat.version
-            if callback_data.target == "r" or not fresh or not view.my_turn:
+            may = view.my_turn or can_still_flask(view)
+            if callback_data.target == "r" or not fresh or not may:
                 await show(query, render_guild_battle(view))
                 return
             key = view.battle.combat_actor_key

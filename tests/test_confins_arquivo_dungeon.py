@@ -87,7 +87,7 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
     assert DUNGEON_RULES.cores == 1
     assert DUNGEON_RULES.fragments == 2
     assert DUNGEON_RULES.pity_points == 1
-    assert DUNGEON_RULES.rune_chance == 20
+    assert DUNGEON_RULES.rune_chance == 12
     assert DUNGEON_RULES.recipe_chance == 8
     assert DUNGEON_RULES.equipment_bands == (
         (2_500, "Comum"),

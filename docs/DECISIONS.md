@@ -370,3 +370,27 @@ Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida
 - Meta: quem só ataca, com o kit do nível, perde cerca de 30% (antes: 31% no Nv.2, 47% no Nv.3, 67% no Nv.5; depois: 27 a 35% do Nv.2 ao Nv.10).
 - `balance.early_solo_factors`: ATQ e HP do inimigo menores do Nv.2 ao Nv.10, pelo nível do jogador. Nv.1, Nv.11 em diante, grupo, Masmorra e Chefes não mudam.
 - Com o kit inicial (sem trocar peças), quem só ataca ainda perde 36 a 51% do Nv.2 ao Nv.10.
+
+## 2026-12-31: Runas e Encantamentos (fase 4 da revisão de drops)
+
+O autor pediu bônus que apareçam de fato entre as raridades e delegou os números. Substitui, para HP/ATQ/DEF/AGI, a tabela de `ASTERION_ITENS_CONJUNTOS_E_RARIDADES_v0.1.0` §4. PER, CRIT, Esquiva e Bloqueio não mudam.
+
+- Runa no Grau VI, do Comum ao Mítico: HP e ATQ 1 / 2 / 3 / 4 / 5%; DEF e AGI 1,5 / 3 / 4,5 / 6 / 7,5%.
+- Encantamento no Grau VI: metade da Runa.
+- Grau I: cerca de 55% do Grau VI; Graus II a V pela proporção que já existia.
+- Queda em criaturas: chance sem mudança (0,5% / 1,5% / 5%). Raridade: Comum e Incomum 60 / 32 / 7,5 / 0,5 (Comum, Rara, Épica, Lendária); Elite 30 / 48 / 18 / 3,9 / 0,1 (até Mítica).
+- Masmorra: 20% sem mudança; Rara 60, Épica 32, Lendária 7,5, Mítica 0,5.
+- Flagelo (premiado): 25%; Épica 75, Lendária 22, Mítica 3.
+- Ruptura do Véu (premiado): 15%; Rara 40, Épica 48, Lendária 11, Mítica 1.
+
+## 2026-12-31: fase 4b da revisão de drops
+
+Substitui as quedas de Runa de Masmorra, Flagelo e Ruptura da fase 4. Criaturas sem mudança.
+
+- Queda de Runa ou Encantamento (metade para cada), Rara/Épica/Lendária/Mítica: Masmorra 12% 70/27/3/0; Flagelo 12% 0/85/14/1; Ruptura 8% 65/31/4/0.
+- Runas de efeito (Épica/Lendária/Mítica): Caçador 3/5/7% de dano em Elite e Chefe; Sede 2/3/4% do dano em criaturas vira cura; Duelista 2/3/4% de dano em jogador; Couraça 2/3/4% menos dano de jogador.
+- Encantamentos de efeito (PvE e PvP): Fôlego Barreira inicial 4/6/8% da Vida; Antídoto 10/15/20% menos Veneno, Sangramento e Queimadura; Execução 4/6/8% de dano em alvo abaixo de 30% da Vida; Revide 4/6/8% de dano com Vida abaixo de 30%.
+- Alquimista: Óleo do Caçador (Épico, Ofício 12, 3 golpes +15% em Elite e Chefe, só PvE); Tônico de Duelo (Épico, Ofício 12, 10% menos dano de jogador por 3 turnos, só PvP); Bomba de Mordaça (Lendário, Ofício 22, rival sem frasco por 2 turnos, só PvP). Ingredientes e taxa iguais aos das misturas da mesma raridade (o autor delegou).
+- Barreira na barra de Vida: quadrados 🟦 da direita para a esquerda, cobrindo primeiro a Vida que falta.
+
+Escolhas de implementação (autor pode mudar): os de efeito só caem em Masmorra, Flagelo e Ruptura, com o mesmo peso dos demais; não são fabricados; mesma Runa ou Encantamento em duas peças não soma; não entram na Runa Dupla; o valor não cai pela metade no PvP; a Barreira do Fôlego dura 2 turnos; o Óleo do Caçador não entra no Flagelo nem na Ruptura.

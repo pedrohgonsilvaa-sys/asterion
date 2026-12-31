@@ -33,6 +33,7 @@ from asterion.domain.item_passives import (
     set_of,
 )
 from asterion.domain.regional_equipment import armor_class_of
+from asterion.domain.special_components import SPECIALS
 from asterion.domain.weapon_metadata import resolve_weapon_metadata, weapon_definition
 
 RARITY_EMOJI = {"Comum": "⚪️", "Raro": "🔵", "Épico": "🟣", "Lendário": "🟠", "Mítico": "🔴"}
@@ -73,6 +74,7 @@ COMPONENT_STATS = {
     "CRIT": ("💥", "Crítico"),
     "Esquiva": ("⚡️", "Esquiva"),
     "Bloqueio": ("💢", "Bloqueio"),
+    **{item.effect_id: ("✨", item.label) for item in SPECIALS},
 }
 # Resumo de uma linha dos Consumíveis; os valores entram pelo Grau de cada item.
 CONSUMABLE_SUMMARY = {
@@ -93,6 +95,9 @@ CONSUMABLE_SUMMARY = {
     "bomb": ("{dot_emoji}", "50% do ATQ e 2 de {dot} no inimigo"),
     "guard_break": ("🛡️", "-15% DEF do inimigo · 3T (Chefe: metade)"),
     "blinding_ash": ("⚔️", "-12% ATQ do inimigo · 3T (Chefe: metade)"),
+    "hunt_oil": ("🏹", "+15% de dano em Elite e Chefe · 3 golpes"),
+    "duel": ("🥃", "-10% de dano de jogador · 3T (só PvP)"),
+    "gag": ("🤐", "Rival sem frascos · 2T (só PvP)"),
     "belt_upgrade": ("🎒", "Abre o {step}º espaço do Cinto"),
     "vigor_upgrade": ("⚡", "{step} Poções de Vigor por dia"),
 }

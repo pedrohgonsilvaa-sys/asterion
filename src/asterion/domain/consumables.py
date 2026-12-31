@@ -44,6 +44,10 @@ BOMB_COEFFICIENT = Decimal("0.50")
 BOMB_STACKS = 2
 GUARD_BREAK_DEFENSE = Decimal("0.15")
 BLINDING_ASH_ATTACK = Decimal("0.12")
+# Fase 4b (autor, 2026-12-31): Óleo do Caçador, Tônico de Duelo e Bomba de Mordaça.
+HUNT_OIL_BONUS = Decimal("0.15")
+DUEL_GUARD = Decimal("0.10")
+GAG_TURNS = 2
 # Contra Chefes, Quebra-Guarda e Cinza Cegante valem metade.
 BOSS_THROWN_FACTOR = Decimal("0.5")
 
@@ -52,7 +56,6 @@ BELT_START_SLOTS = 3
 BELT_MAX_SLOTS = 10
 # PvP: frascos por luta e, dentro deles, quantos podem curar.
 PVP_CONSUMABLE_LIMIT = 3
-PVP_HEALING_LIMIT = 1
 
 
 # ``espaço do cinto -> (nível do personagem, Ofício, taxa em Coroas)`` (§1; taxas aprovadas pelo
@@ -109,6 +112,9 @@ class ConsumableFamily(StrEnum):
     BOMB = "bomb"
     GUARD_BREAK = "guard_break"
     BLINDING_ASH = "blinding_ash"
+    HUNT_OIL = "hunt_oil"
+    DUEL = "duel"
+    GAG = "gag"
     # Usados fora de luta, uma vez cada: abrem espaço no cinto e mais Poções de Vigor por dia.
     BELT_UPGRADE = "belt_upgrade"
     VIGOR_UPGRADE = "vigor_upgrade"
@@ -121,6 +127,7 @@ ENEMY_FAMILIES = frozenset(
         ConsumableFamily.BOMB,
         ConsumableFamily.GUARD_BREAK,
         ConsumableFamily.BLINDING_ASH,
+        ConsumableFamily.GAG,
     }
 )
 # O jogador escolhe qual efeito negativo dele sai.
@@ -470,6 +477,18 @@ FAMILY_POLICIES = MappingProxyType(
             COMBAT_CD_GROUP,
             False,
             ("attack_down:12", "duration:3T"),
+        ),
+        ConsumableFamily.HUNT_OIL: ConsumableFamilyPolicy(
+            ConsumableFamily.HUNT_OIL, 1, UseContext.COMBAT_PVE, ConsumableTarget.SELF,
+            COMBAT_CD_GROUP, False, ("elite_boss_damage:15", "hits:3"),
+        ),
+        ConsumableFamily.DUEL: ConsumableFamilyPolicy(
+            ConsumableFamily.DUEL, 1, UseContext.COMBAT_PVE, ConsumableTarget.SELF,
+            COMBAT_CD_GROUP, False, ("player_damage_taken:-10", "duration:3T"),
+        ),
+        ConsumableFamily.GAG: ConsumableFamilyPolicy(
+            ConsumableFamily.GAG, 1, UseContext.COMBAT_PVE, ConsumableTarget.ENEMY,
+            COMBAT_CD_GROUP, False, ("flask_block", "duration:2T"),
         ),
         ConsumableFamily.BELT_UPGRADE: ConsumableFamilyPolicy(
             ConsumableFamily.BELT_UPGRADE,
@@ -1075,9 +1094,17 @@ _ALCHEMY = (
 )
 
 
-def _alchemy_items() -> tuple[ConsumableDefinition, ...]:
+# Os da fase 4b ficam numa lista à parte, para entrar no fim do catálogo.
+_ALCHEMY_4B = (
+    ("hunt_oil", ConsumableFamily.HUNT_OIL, "Óleo do Caçador", "Épico", 12, None),
+    ("duel", ConsumableFamily.DUEL, "Tônico de Duelo", "Épico", 12, None),
+    ("gag", ConsumableFamily.GAG, "Bomba de Mordaça", "Lendário", 22, None),
+)
+
+
+def _alchemy_items(rows=_ALCHEMY) -> tuple[ConsumableDefinition, ...]:
     items = []
-    for code, family, name, rarity, profession_level, dot_kind in _ALCHEMY:
+    for code, family, name, rarity, profession_level, dot_kind in rows:
         base, powder, catalyst, fee = _ALCHEMY_COSTS[rarity]
         for grade, (region, suffix, place, herb, residue) in enumerate(_REGIONS, start=1):
             ingredients = [_ingredient(herb, base), _ingredient(residue, base)]
@@ -1194,6 +1221,7 @@ def _grand_items(catalog: tuple[ConsumableDefinition, ...]) -> tuple[ConsumableD
 # Os itens novos entram no fim: o botão do cinto usa a posição no catálogo.
 _CATALOG = (*_CATALOG, *_alchemy_items(), *_upgrade_items())
 _CATALOG = (*_CATALOG, *_grand_items(_CATALOG))
+_CATALOG = (*_CATALOG, *_alchemy_items(_ALCHEMY_4B))
 
 CONSUMABLE_CATALOG = MappingProxyType({item.id: item for item in _CATALOG})
 

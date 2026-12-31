@@ -88,10 +88,10 @@ def test_nareth_grade_iii_rune_catalog_uses_source_potencies_and_costs():
     assert {recipe.grade for recipe in recipes} == {3}
 
     expected_potencies = {
-        "HP": ("0.40%", "0.55%"),
-        "ATQ": ("0.40%", "0.55%"),
-        "DEF": ("0.70%", "1.00%"),
-        "AGI": ("0.70%", "1.00%"),
+        "HP": ("1.40%", "2.10%"),
+        "ATQ": ("1.40%", "2.10%"),
+        "DEF": ("2.10%", "3.15%"),
+        "AGI": ("2.10%", "3.15%"),
         "PER": ("0.70 p.p.", "1.05 p.p."),
         "CRIT": ("0.70 p.p.", "1.05 p.p."),
         "Esquiva": ("0.20 p.p.", "0.30 p.p."),
@@ -129,12 +129,12 @@ def test_nareth_grade_iii_enchantments_and_calibration_match_source_values():
     assert len(recipes) == 40
     assert {recipe.grade for recipe in recipes} == {3}
     expected = {
-        "Fio do Meridiano": ("ATQ", "0.15%", "0.25%"),
-        "Pele do Prumo": ("DEF", "0.30%", "0.50%"),
-        "Passo do Horizonte": ("AGI", "0.30%", "0.50%"),
+        "Fio do Meridiano": ("ATQ", "0.70%", "1.05%"),
+        "Pele do Prumo": ("DEF", "1.05%", "1.60%"),
+        "Passo do Horizonte": ("AGI", "1.05%", "1.60%"),
         "Marca de Referência": ("PER", "0.35 p.p.", "0.70 p.p."),
         "Eco da Distância": ("CRIT", "0.35 p.p.", "0.70 p.p."),
-        "Sopro do Posto": ("HP", "0.15%", "0.25%"),
+        "Sopro do Posto": ("HP", "0.70%", "1.05%"),
         "Véu do Desvio": ("Esquiva", "0.20 p.p.", "0.25 p.p."),
         "Selo do Eixo": ("Bloqueio", "0.35 p.p.", "0.70 p.p."),
     }

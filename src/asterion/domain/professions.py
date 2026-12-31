@@ -2441,3 +2441,18 @@ def recipes_for(profession_id: str) -> tuple[RecipeDefinition, ...]:
 
 def canonical_recipe(recipe_id: str) -> RecipeDefinition | None:
     return RECIPE_BY_ID.get(recipe_id)
+
+
+def enchantment_names_by_grade(grade: int) -> tuple[str, ...]:
+    """Encantamentos fabricáveis de um Grau: o conjunto que também cai (fase 4b)."""
+    from asterion.domain.equipment_modifications import ENCHANTMENT_FAMILIES
+
+    return tuple(
+        dict.fromkeys(
+            recipe.name
+            for recipe in RECIPE_DEFINITIONS
+            if recipe.output_kind == "enchantment"
+            and recipe.grade == grade
+            and recipe.name in ENCHANTMENT_FAMILIES
+        )
+    )

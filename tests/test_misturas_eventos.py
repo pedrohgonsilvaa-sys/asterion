@@ -9,7 +9,7 @@ from asterion.application.flagelos import CONSUMABLE_FAMILIES as FLAGELO_FAMILIE
 from asterion.application.flagelos import FlageloError
 from asterion.application.world_event_veu import CONSUMABLE_FAMILIES as VEU_FAMILIES
 from asterion.domain import veu_combat as vc
-from asterion.domain.consumables import CONSUMABLE_CATALOG
+from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.infrastructure.db.models import FlageloEvent
 from tests.test_flagelos_consumables import (
     _give,
@@ -26,6 +26,8 @@ D = Decimal
 
 def test_events_accept_every_belt_flask():
     families = {item.family for item in CONSUMABLE_CATALOG.values() if item.belt_item}
+    # Fase 4b: os frascos novos ficam fora do Flagelo e da Ruptura.
+    families -= {ConsumableFamily.HUNT_OIL, ConsumableFamily.DUEL, ConsumableFamily.GAG}
     assert set(FLAGELO_FAMILIES) == set(VEU_FAMILIES) == families
 
 

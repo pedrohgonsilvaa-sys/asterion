@@ -31,6 +31,7 @@ from asterion.domain.regional_equipment import (
     armor_class_of,
 )
 from asterion.domain.rounding import game_ceil
+from asterion.domain.special_components import BY_FAMILY
 from asterion.domain.weapon_metadata import weapon_definition
 
 D = Decimal
@@ -556,6 +557,8 @@ def _add_component_power(
     *,
     multiplier: int = 1,
 ) -> None:
+    if component.family in BY_FAMILY:
+        return  # efeito de luta, não muda atributo
     second = second_rune_attribute(component.family, component.grade)
     effects = [component.effect, second] if second else [component.effect]
     try:
