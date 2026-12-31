@@ -88,6 +88,8 @@ def resolve_round(combat: Combat, intents: Mapping[str, Intent]) -> RoundOutcome
             updated = apply_intent(combat, key, intent)
             if updated.version != combat.version and intent.get("item"):
                 consumed.add(key)
+                # Escolha antiga, gravada como frasco: agora ele não gasta o turno.
+                updated = pass_turn(updated, key) if not updated.result else updated
         if updated.version == combat.version:
             updated = pass_turn(combat, key)
         updated.turn_deadline = None

@@ -74,8 +74,8 @@ def test_protection_floor_absorbs_direct_damage_and_roundtrips_decimal():
     )
     use_event = next(event for event in result.events if event.action.startswith("consumable:"))
     assert use_event.barrier_value == D("221")  # 22% na Região 2
-    # Regra v1.92: o contra-ataque do inimigo vem logo depois do consumível, antes do
-    # próximo golpe do jogador. A Barreira absorve parte dele.
+    # O frasco não gasta o turno; o revide vem depois da ação, e a Barreira absorve parte.
+    result = act(result, "attack", target_id="enemy")
     incoming = next(event for event in result.events if event.barrier_absorbed > 0)
     assert incoming.barrier_absorbed > 0
     assert result.fighters["player"].hp == max(
@@ -150,9 +150,8 @@ def test_dispeller_removes_nonstacking_effect_and_oldest_stack_without_rng():
     assert stack.stack_orders == [5, 8]
     use_event = next(event for event in removed.events if event.action.startswith("consumable:"))
     assert use_event.effect_id == "guard_up"
-    # Só a resposta comum do inimigo, que vem logo depois (regra v1.92), gasta RNG; o
-    # Dissipador não gasta nenhum.
-    assert removed.rng_cursor == rng_before + 1
+    # O frasco não gasta o turno (o inimigo ainda não respondeu) nem sorteia nada.
+    assert removed.rng_cursor == rng_before
 
     single = _combat()
     single.fighters["enemy"].effects.append(
@@ -748,7 +747,8 @@ def test_resguardo_is_one_charge_refreshes_and_expires_after_two_future_turns():
     assert player.ward_remaining == 2
     assert player.ward_applied_opportunity == applied_at
 
-    one_turn = act(refreshed, "attack")
+    # O turno em que bebeu não conta; só os dois seguintes.
+    one_turn = act(act(refreshed, "attack"), "attack")
     assert one_turn.fighters["player"].ward_charges == 1
     assert one_turn.fighters["player"].ward_remaining == 1
     two_turns = act(one_turn, "attack")
@@ -771,3 +771,12 @@ def test_stale_effect_selection_does_not_retarget_or_consume():
     )
     assert rejected is state
     assert state.consumable_uses == 0
+
+
+def test_consumable_keeps_the_turn_and_the_player_still_attacks():
+    state = _combat()
+    used = use_combat_consumable(state, "consumable.heal")
+    assert used.turn_index == state.turn_index
+    assert used.round == state.round
+    assert used.fighters["player"].hp == D("720")  # sem revide do inimigo
+    assert act(used, "attack", target_id="enemy") is not used

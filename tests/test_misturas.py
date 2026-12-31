@@ -249,7 +249,7 @@ def test_healing_mixtures_count_for_the_pvp_limit():
     ):
         assert definition(f"consumable.{code}.tdo.i").is_healing is healing
     state, _ = _use(_combat(), "consumable.dew.tdo.i")
-    assert consumables_used(state, "player") == (1, 1)
+    assert consumables_used(state, "player") == 1
 
 
 def test_screens_name_what_each_flask_did():

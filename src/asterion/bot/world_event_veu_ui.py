@@ -509,6 +509,9 @@ def render_fight(
     rows: list[list[InlineKeyboardButton]] = []
     if view.seconds_left > 0 and not view.waiting and not view.acted:
         rows.extend(action_rows(view, "veu:a", f"{view.key}:{view.round_number}"))
+    elif view.seconds_left > 0 and not view.waiting:
+        # Ação já escolhida: o frasco ainda vale nesta rodada.
+        rows.append(action_rows(view, "veu:a", f"{view.key}:{view.round_number}")[-1])
     if pages > 1:
         nav = [_button(PREVIOUS_LABEL, f"veu:pg:{page - 1}")] if page > 0 else []
         if page < pages - 1:

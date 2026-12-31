@@ -229,7 +229,8 @@ async def measure_profile(sessions: async_sessionmaker, region: fl.FlageloRegion
         participants = [SimpleNamespace(character_id=i, hp=hp, combat_state=state) for i in ids]
         actions = [
             SimpleNamespace(
-                character_id=i, action_type=action_type, art_slot=art_slot, target_ref=target_ref
+                character_id=i, action_type=action_type, art_slot=art_slot, target_ref=target_ref,
+                flask_id=None,
             )
             for i in ids
         ]
