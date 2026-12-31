@@ -88,6 +88,11 @@ DARIAN_LINES = (
         "— Aqui se aprende a segurar o aço do jeito certo. Escolha o que quer treinar, e "
         "não me faça repetir a mesma correção duas vezes."
     ),
+    (
+        "— E arma cega não se corrige com postura. A forja ali atrás é de todos: "
+        "encaixe Runas, grave Encantamentos, aprimore ou desmonte o que não serve "
+        "mais."
+    ),
 )
 ALDA_LINES = (
     (
@@ -252,7 +257,7 @@ def render_darian(
     professions: bool = False,
     region_key: str = "tdo",
 ) -> Screen:
-    """Darian: treinamento de armas, armaduras e escudos.
+    """Darian: treinamento de armas, armaduras e escudos, e a Forja Pública.
 
     ``done`` traz as categorias já esgotadas (``weapons``, ``armor``, ``shield``); ``all_done``
     liga a fala das três juntas, que substitui as falas de categoria. ``shield=False`` (a
@@ -264,6 +269,7 @@ def render_darian(
     ]
     if shield:
         trainings.append(button("🛡️ Treinamento de Escudos", "wpt:shield"))
+    trainings.append(button("🔨 Forja Pública", CB_FORGE))
     if all_done:
         extra = DARIAN_ALL_DONE_SCENE
     else:
@@ -277,8 +283,11 @@ def render_darian(
     # para o menu Personagem.
     if professions:
         trainings.append(button("⚒️ Ofícios", CB_PROFESSIONS))
+    # A última fala de cada treinador é a da forja. Com cenas de categoria esgotada ela
+    # sai, para a legenda caber nos 1024 caracteres da foto.
     if region_key in REFUGES:
         trainer = REFUGES[region_key].npc(NpcRole.TRAINER)
+        base = trainer.lines[:-1] if extra else trainer.lines
         # As cenas de Darian passam para a voz do treinador da Região.
         scene = tuple(
             localize_text(line if line.startswith("— ") else f"<i>{line}</i>", region_key)
@@ -287,10 +296,10 @@ def render_darian(
             for line in extra
         )
         return _npc(
-            trainer.title, trainer.lines + scene, npc_key(trainer.portrait), *trainings
+            trainer.title, base + scene, npc_key(trainer.portrait), *trainings
         )
     return Screen(
-        npc_text(DARIAN, DARIAN_LINES + extra),
+        npc_text(DARIAN, (DARIAN_LINES[:-1] if extra else DARIAN_LINES) + extra),
         npc_key("darian veyr"),
         keyboard(*column(*trainings), *back_home(CB_LOCAL)),
         "HTML",

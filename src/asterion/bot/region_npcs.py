@@ -88,6 +88,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "Ele abre espaço diante dos suportes de treino.",
                     "— Trocar de arma é fácil. Difícil é trocar de hábito. Escolha o que quer "
                     "aprender e a gente descobre o que o seu corpo vai ter que esquecer.",
+                    "— E leve o equipamento à forja antes de sair. Runa, Encantamento e aço "
+                    "aprimorado já salvaram quem treinou pouco.",
                 ),
             ),
             RegionNpc(
@@ -150,6 +152,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "se esconder.",
                     "Ele risca um círculo com a ponta da bota.",
                     "— Entre aí e me mostre como se move. Depois a gente fala de arma.",
+                    "— A forja fica ali. Encaixe Runas, aprimore o que presta e desmonte o resto. "
+                    "Peso morto em campo aberto mata.",
                 ),
             ),
             RegionNpc(
@@ -213,6 +217,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "Ele indica um trecho seco, marcado com giz.",
                     "— Em chão ruim, quem escolhe onde pisar escolhe quem cai. Comece por aí. A "
                     "arma vem depois.",
+                    "— A forja é ali. Runa, Encantamento, aprimoramento: resolva antes de pisar "
+                    "na chuva.",
                 ),
             ),
             RegionNpc(
@@ -276,6 +282,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "Ela joga a corda no ombro e encara você.",
                     "— Aqui se treina para o que acontece, e não para o que está escrito. Pegue "
                     "uma arma e me mostre onde você perde o equilíbrio.",
+                    "— A forja está acesa. Encaixe Runas, aprimore, desmonte o que sobrou. Gancho "
+                    "ruim e lâmina ruim se descobrem tarde.",
                 ),
                 True,
             ),
@@ -339,6 +347,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "os meus companheiros descobriram a tempo.",
                     "Ele crava uma estaca no chão de treino.",
                     "— Primeiro você aprende a recuar sem se perder. Depois eu ensino a avançar.",
+                    "— Antes de ir, passe pela forja. Uma Runa ou um Encantamento bem escolhidos "
+                    "ajudam a trazer você de volta.",
                 ),
             ),
             RegionNpc(
