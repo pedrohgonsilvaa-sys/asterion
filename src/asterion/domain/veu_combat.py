@@ -31,6 +31,10 @@ from asterion.domain.combat import (
     DOT_TICK_COEFFICIENTS,
     MIXTURE_PREFIX,
     REGENERATION_STAT,
+    SET_DEFEND_READY,
+    SET_HURT,
+    SET_KILL_READY,
+    SET_SURE_CRIT,
     Effect,
     resguardo_eligible,
 )
@@ -40,6 +44,7 @@ from asterion.domain.combat_math import (
     direct_damage,
     dot_damage,
 )
+from asterion.domain.content_sets import CAMARA_TAKEN
 from asterion.domain.special_components import ENCHANT_ANTIDOTE
 from asterion.domain.veu_bestiary import (
     BARRIER_DURATION_TURNS,
@@ -76,6 +81,10 @@ class EnemyUnit:
     ash_turns: int = 0
     crack_defense: Decimal = D(0)
     crack_turns: int = 0
+    # Marcas para os bônus de set: alvo com atributo reduzido e acúmulos de Veneno.
+    weak_turns: int = 0
+    poison_stacks: int = 0
+    poison_turns: int = 0
 
     @property
     def defeated(self) -> bool:
@@ -115,6 +124,9 @@ class EnemyUnit:
             "ash_turns": self.ash_turns,
             "crack_defense": str(self.crack_defense),
             "crack_turns": self.crack_turns,
+            "weak_turns": self.weak_turns,
+            "poison_stacks": self.poison_stacks,
+            "poison_turns": self.poison_turns,
         }
 
     @classmethod
@@ -139,6 +151,9 @@ class EnemyUnit:
             ash_turns=int(data.get("ash_turns", 0)),
             crack_defense=D(data.get("crack_defense", "0")),
             crack_turns=int(data.get("crack_turns", 0)),
+            weak_turns=int(data.get("weak_turns", 0)),
+            poison_stacks=int(data.get("poison_stacks", 0)),
+            poison_turns=int(data.get("poison_turns", 0)),
         )
 
 
@@ -275,6 +290,28 @@ class PlayerUnit:
         self.barrier_turns = max(self.barrier_turns, passives.BARRIER_TURNS)
         return granted
 
+    def set_value(self, key: str, pieces: int) -> Decimal:
+        return self.passive(f"conjunto_{key}_{pieces}")
+
+    def set_barrier(self, passive_id: str, amount: Decimal) -> int:
+        """Barreira de set: pode repetir na mesma luta."""
+        amount *= 1 + self.passive(passives.SET_ESTANDARTE_2)
+        granted = int(amount.to_integral_value(ROUND_CEILING))
+        if granted <= 0:
+            return 0
+        if self.barrier <= 0:
+            self.barrier_source = None
+        self.barrier += granted
+        self.barrier_turns = max(self.barrier_turns, passives.BARRIER_TURNS)
+        return granted
+
+    def camara_risk(self) -> Decimal:
+        return 1 + sum(
+            (D(taken) for pieces, taken in CAMARA_TAKEN.items()
+             if self.set_value("camara", pieces)),
+            D(0),
+        )
+
     def state_data(self) -> dict:
         data = {
             "barrier": str(self.barrier),
@@ -353,6 +390,8 @@ class PlayerIntent:
     # Só para o Histórico dos Flagelos: golpe crítico e o que a ação aplicou no inimigo.
     critical: bool = False
     applied: tuple[dict, ...] = ()
+    # Ruptura: marcas que a ação deixou no inimigo, ``(tipo, acúmulos, turnos)``.
+    marks: tuple[tuple[str, int, int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -593,6 +632,10 @@ def resolve_batch(
         if player.ward_charges > 0 and player.ward_remaining > 0
     }
 
+    for intent in intents:
+        if (actor := players.get(intent.character_id)) is not None:
+            actor.passive_flags.pop(SET_HURT, None)
+
     # 1) dano dos jogadores, ordem determinística; overkill não conta.
     for intent in sorted(intents, key=lambda i: str(i.character_id)):
         if intent.kind == "defend" or intent.target is None or intent.damage <= 0:
@@ -687,6 +730,17 @@ def resolve_batch(
             elif was_empty:
                 target.barrier_source = None
 
+    # 1d) Defender: Korvann 2 dá Barreira; Sentinela 4 prepara o próximo golpe.
+    for character_id in sorted(defending, key=str):
+        player = players.get(character_id)
+        if player is None or start_hp[character_id] <= 0:
+            continue
+        if player.set_value("sentinela_vigia", 4):
+            player.passive_flags[SET_DEFEND_READY] = True
+        if guard := player.set_value("korvann", 2):
+            granted = player.set_barrier("conjunto_korvann_2", player.max_hp * guard)
+            outcome.history.append(_passive_row(player, "conjunto_korvann_2", granted))
+
     # 2) resposta inimiga: decisões já comprometidas; inimigo derrotado nesta rodada ainda age
     # (as ações são simultâneas a partir do estado inicial, §13.4). A vida dos jogadores é
     # acumulada sem piso: curas da mesma rodada entram antes da checagem de derrota.
@@ -768,6 +822,8 @@ def resolve_batch(
                         for passive_id in (passives.CONTRAGOLPE, passives.SET_VIGILIA_4):
                             if player.passive(passive_id):
                                 player.passive_flags[passive_id] = True
+                        if player.set_value("observatorio", 4):
+                            player.passive_flags[SET_SURE_CRIT] = True
                         outcome.dodged_by_character[target_id] = (
                             outcome.dodged_by_character.get(target_id, 0) + 1
                         )
@@ -790,7 +846,11 @@ def resolve_batch(
                         action.coefficient,
                         player.defense,
                         level,
-                        mitigation=DEFEND_MITIGATION if target_id in defending else D(0),
+                        mitigation=(
+                            DEFEND_MITIGATION + player.set_value("sentinela_vigia", 2)
+                            if target_id in defending
+                            else D(0)
+                        ),
                     )
                 )
                 if target_id in defending:
@@ -802,6 +862,7 @@ def resolve_batch(
                         outcome.prevented_by_character[target_id] = (
                             outcome.prevented_by_character.get(target_id, 0) + prevented
                         )
+                value = (value * player.camara_risk()).to_integral_value(ROUND_CEILING)
                 if unclamped[target_id] < player.max_hp * passives.PELE_DE_CINZA_HP:
                     value = (
                         value * (1 - player.passive(passives.PELE_DE_CINZA))
@@ -815,6 +876,8 @@ def resolve_batch(
                             + int(absorbed)
                         )
                 dealt = value - absorbed
+                if dealt > 0 and player.set_value("meridiano", 4):
+                    player.passive_flags[SET_HURT] = True
                 before = max(unclamped[target_id], D(0))
                 unclamped[target_id] -= dealt
                 shown = min(dealt, before)
@@ -856,6 +919,19 @@ def resolve_batch(
                         )
                     )
 
+    fresh_barrier: dict[UUID, int] = {}  # não envelhece na rodada em que nasceu
+
+    def overheal(character_id: UUID, excess: Decimal) -> None:
+        """Hemrath 4: a cura acima da Vida cheia vira Barreira."""
+        player = players[character_id]
+        limit = player.set_value("hemrath", 4)
+        if not limit or excess <= 0:
+            return
+        cap = (player.max_hp * limit).to_integral_value(ROUND_CEILING)
+        if granted := player.set_barrier("conjunto_hemrath_4", min(excess, cap)):
+            fresh_barrier[character_id] = granted
+            outcome.history.append(_passive_row(player, "conjunto_hemrath_4", granted))
+
     # 3) suporte direto (cura, proteção): efetivo e simultâneo ao dano.
     for intent in sorted(intents, key=lambda i: str(i.character_id)):
         for result in intent.support:
@@ -867,6 +943,7 @@ def resolve_batch(
                 effective = max(D(0), min(D(result.amount), room))
                 unclamped[result.target] += effective
                 support_items[id(result)]["amount"] = int(effective)
+                overheal(result.target, D(result.amount) - effective)
                 if effective > 0 and result.credited:
                     outcome.heal_by_character[result.source] = (
                         outcome.heal_by_character.get(result.source, 0) + int(effective)
@@ -875,6 +952,7 @@ def resolve_batch(
                 room = target.max_hp - max(unclamped[result.target], D(0))
                 effective = max(D(0), min(D(result.amount), room))
                 unclamped[result.target] += effective
+                overheal(result.target, D(result.amount) - effective)
                 if effective > 0 or result.removed == passives.ECO:
                     outcome.history.append(
                         _passive_row(players[result.source], result.removed, int(effective))
@@ -907,6 +985,7 @@ def resolve_batch(
         fraction *= player.heal_received()
         healed = max(D(0), min(D(int(player.max_hp * fraction)), room))
         unclamped[character_id] += healed
+        overheal(character_id, D(int(player.max_hp * fraction)) - healed)
         if healed > 0:
             outcome.history.append(
                 {"kind": "player_regen", "character": str(character_id), "amount": int(healed)}
@@ -930,6 +1009,9 @@ def resolve_batch(
                             ROUND_CEILING
                         )
                     )
+            tick = int((tick * player.camara_risk()).to_integral_value(ROUND_CEILING))
+            if tick > 0 and player.set_value("meridiano", 4):
+                player.passive_flags[SET_HURT] = True
             before = max(unclamped[character_id], D(0))
             unclamped[character_id] -= D(tick)
             shown = int(min(D(tick), before))
@@ -949,8 +1031,27 @@ def resolve_batch(
             if d.remaining - 1 > 0
         ]
 
+    # 3c) bônus de quem derrotou um inimigo nesta rodada.
+    for character_id in sorted(outcome.kills_by_character, key=str):
+        player = players.get(character_id)
+        if player is None or start_hp[character_id] <= 0:
+            continue
+        if fury := player.set_value("hemrath", 2):
+            pending_effects.setdefault(character_id, []).append(
+                PlayerEffect("conjunto_hemrath_2", "attack", fury, 2, "buff")
+            )
+        if reap := player.set_value("cripta", 2):
+            amount = D(int(player.max_hp * reap * player.heal_received()))
+            room = player.max_hp - max(unclamped[character_id], D(0))
+            healed = max(D(0), min(amount, room))
+            unclamped[character_id] += healed
+            if healed > 0:
+                outcome.history.append(_passive_row(player, "conjunto_cripta_2", int(healed)))
+            overheal(character_id, amount - healed)
+        if player.set_value("cripta", 4):
+            player.passive_flags[SET_KILL_READY] = True
+
     # 4) vida final e derrotas; envelhecimento; efeitos novos valem a partir da próxima rodada.
-    fresh_barrier: dict[UUID, int] = {}  # não envelhece na rodada em que nasceu
     for character_id, player in players.items():
         if (
             start_hp[character_id] > 0
@@ -985,6 +1086,24 @@ def resolve_batch(
             enemy.ash_turns -= 1
         if enemy.crack_turns > 0:
             enemy.crack_turns -= 1
+        if enemy.weak_turns > 0:
+            enemy.weak_turns -= 1
+        if enemy.poison_turns > 0:
+            enemy.poison_turns -= 1
+            if enemy.poison_turns == 0:
+                enemy.poison_stacks = 0
+    # Marcas novas valem a partir da próxima rodada.
+    for intent in sorted(intents, key=lambda i: str(i.character_id)):
+        enemy = enemies.get(intent.target or "")
+        if enemy is None:
+            continue
+        for kind, stacks, turns in intent.marks:
+            if kind == "weak":
+                enemy.weak_turns = max(enemy.weak_turns, turns)
+            else:
+                cap = DOT_STACK_CAPS.get("poison", 3)
+                enemy.poison_stacks = min(cap, enemy.poison_stacks + stacks)
+                enemy.poison_turns = max(enemy.poison_turns, turns)
     for character_id, player in players.items():
         if character_id in fresh_barrier:
             player.barrier_turns += 1

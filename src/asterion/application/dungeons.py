@@ -34,7 +34,11 @@ from asterion.application.fallen_xp import (
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.guild_honor import grant_to_members, member_honor
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import drop_recipe, grant_recipe_item
+from asterion.application.recipe_items import (
+    drop_recipe,
+    grant_recipe_item,
+    missing_recipes,
+)
 from asterion.application.road import (
     ALTOS_ABRIGO,
     CHARNECA,
@@ -3423,8 +3427,9 @@ class DungeonService:
                         )
                     )
                     await self._deliver_equipment(session, character.id, piece_key, set_payload)
-                else:
-                    options = DUNGEON_SET_RECIPES[set_key]
+                elif options := await missing_recipes(
+                    session, character.id, DUNGEON_SET_RECIPES[set_key]
+                ):
                     unlock = options[pick % len(options)]
                     await grant_recipe_item(session, character.id, unlock, f"{source}:set.recipe")
                     components.append(

@@ -2,6 +2,7 @@
 
 import pytest
 
+from asterion.application.recipe_items import grant_recipe_item, missing_recipes
 from asterion.domain.item_passives import set_of
 from asterion.domain.professions import (
     DUNGEON_SET_RECIPES,
@@ -9,7 +10,8 @@ from asterion.domain.professions import (
     VEU_RECIPES,
     recipe_materials,
 )
-from asterion.infrastructure.db.models import EquipmentItem, Unlock
+from asterion.domain.recipe_items import recipe_item_payload
+from asterion.infrastructure.db.models import EquipmentItem, PendingItem, Unlock
 from tests.test_oficios_etapa3 import _artisan, _craft, _rows
 from tests.test_professions_crafting_integration import _add_materials
 
@@ -53,3 +55,21 @@ def test_every_set_piece_has_its_screens():
     for ids in (*DUNGEON_SET_RECIPES.values(), *VEU_RECIPES.values()):
         for recipe_id in ids:
             _own_description(RECIPE_BY_ID[recipe_id])
+
+
+@pytest.mark.asyncio
+async def test_set_recipe_never_repeats_known_carried_or_pending(database):
+    service, character_id = await _artisan(database, 997003, "blacksmith", 30, second="jeweler")
+    known, carried, pending, free = DUNGEON_SET_RECIPES["cripta"][:4]
+    async with database[1].begin() as session:
+        session.add(Unlock(character_id=character_id, unlock_id=known))
+        await grant_recipe_item(session, character_id, carried, "teste:bolsa")
+        session.add(
+            PendingItem(
+                character_id=character_id, source_key="teste:pendente", kind="rune",
+                payload=recipe_item_payload(pending), quantity=1,
+            )
+        )
+    async with database[1].begin() as session:
+        options = (known, carried, pending, free)
+        assert await missing_recipes(session, character_id, options) == [free]

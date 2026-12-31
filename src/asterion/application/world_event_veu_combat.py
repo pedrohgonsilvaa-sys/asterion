@@ -19,13 +19,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.battle_recharge import HASTE
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import item_passives as passives
@@ -35,9 +36,15 @@ from asterion.domain.combat import (
     DOT_DEFAULT_TICK_COEFFICIENT,
     DOT_DURATIONS,
     DOT_TICK_COEFFICIENTS,
+    MIXTURE_PREFIX,
     OIL_KEY,
     PASSIVE_STATE_KEY,
     REGENERATION_STAT,
+    SET_ARTS,
+    SET_DEFEND_READY,
+    SET_KILL_READY,
+    SET_LAST_KIND,
+    SET_SURE_CRIT,
     DotState,
     Effect,
     act,
@@ -168,10 +175,16 @@ class EngineRoundSimulator:
                 # Consumível (Véu e Flagelos): o mesmo ``use_combat_consumable`` do Desbravar.
                 thrown = self._thrown(ctx, action, enemies, key)
                 if thrown is not None:
-                    intents.append(thrown)
+                    intents.append(
+                        replace(
+                            thrown,
+                            support=(*thrown.support, *self._flask_sets(ctx, action)),
+                        )
+                    )
                     continue
                 results = self._consumable(ctx, action.target_ref or "", enemies, key)
                 if results:
+                    results += self._flask_sets(ctx, action)
                     results += self._bond(ctx, contexts, results)
                     intents.append(
                         vc.PlayerIntent(
@@ -215,6 +228,8 @@ class EngineRoundSimulator:
             if action.action_type == "art":
                 intent = replace(intent, label=art_name)
                 intent = self._echo(ctx, action, updated, intent)
+            if intent.critical and ctx.unit.set_value("azharel", 4):
+                self._haste(ctx, action, "one")
             intents.append(intent)
         return RoundInputs(intents, players)
 
@@ -231,14 +246,51 @@ class EngineRoundSimulator:
             * self._level_aid(ctx.character.level)
         )
         return vc.PlayerIntent(
-            ctx.character.id, action_type, target, damage, critical=critical
+            ctx.character.id, action_type, target, damage, critical=critical,
+            marks=self._marks(target, before, updated),
         )
+
+    @staticmethod
+    def _marks(target, before, updated) -> tuple[tuple[str, int, int], ...]:
+        """O que a ação deixou no inimigo da Ruptura para os bônus de set das próximas rodadas."""
+        if updated is None or target not in updated.fighters:
+            return ()
+        old = {effect.id for effect in before.fighters[target].effects}
+        marks = []
+        weak = [
+            effect.remaining for effect in updated.fighters[target].effects
+            if effect.id not in old and effect.kind == "debuff" and not effect.fixed_mechanic
+        ]
+        if weak:
+            marks.append(("weak", 1, max(weak)))
+
+        def poison(state):
+            dots = state.dot_states.get(state.fighters[target].id, ())
+            return [dot for dot in dots if dot.kind == "poison"]
+
+        stacks = sum(d.stacks for d in poison(updated)) - sum(d.stacks for d in poison(before))
+        if stacks > 0:
+            marks.append(("poison", stacks, max(d.remaining for d in poison(updated))))
+        return tuple(marks)
 
     @staticmethod
     def _strike_flags(updated) -> dict[str, bool]:
         """Primeiro Sangue, Contragolpe e Revide depois do golpe, para a próxima rodada."""
         flags = updated.fighters[_ACTOR].path_state.get(PASSIVE_STATE_KEY, {})
-        return {
+        worn = updated.fighters[_ACTOR].passives
+        kept = {
+            name: flags[name] for name in (SET_LAST_KIND, SET_ARTS) if name in flags
+        } if any(passive_id.startswith("conjunto_") for passive_id in worn) else {}
+        kept |= {
+            name: bool(flags.get(name))
+            for name, passive_id in (
+                (SET_KILL_READY, "conjunto_cripta_4"),
+                (SET_DEFEND_READY, "conjunto_sentinela_vigia_4"),
+                (SET_SURE_CRIT, "conjunto_observatorio_4"),
+            )
+            if passive_id in worn
+        }
+        return kept | {
             passive_id: bool(flags.get(passive_id))
             for passive_id in (
                 passives.PRIMEIRO_SANGUE,
@@ -259,6 +311,18 @@ class EngineRoundSimulator:
             healed = sum(int(event.healed) for event in updated.events if event.actor == _ACTOR)
             if healed > 0:
                 results.append(vc.SupportResult(who, who, "heal", healed, credited=False))
+            drained = sum(
+                int(event.healed)
+                for event in updated.mechanic_events
+                if event.action == "passive:conjunto_bastilha_4"
+            )
+            if drained > 0:
+                results.append(
+                    vc.SupportResult(
+                        who, who, "passive", drained, credited=False,
+                        removed="conjunto_bastilha_4",
+                    )
+                )
         if thirst := unit.passive(passives.SEDE):
             heal = intent.damage * thirst * unit.heal_received()
             if (amount := int(heal.quantize(Decimal(1), ROUND_HALF_UP))) > 0:
@@ -300,6 +364,47 @@ class EngineRoundSimulator:
         who = ctx.character.id
         row = vc.SupportResult(who, who, "passive", credited=False, removed=passives.ECO)
         return replace(intent, support=(*intent.support, row))
+
+    @staticmethod
+    def _haste(ctx, action, scope: str) -> None:
+        """Azharel 4 ("one") e Cisterna 4 ("all"): ``battle_recharge`` lê a anotação."""
+        noted = list(ctx.unit.passive_flags.get(HASTE, {}).items())[-9:]
+        ctx.unit.passive_flags[HASTE] = dict(noted) | {str(action.id): scope}
+
+    def _flask_sets(self, ctx, action) -> list[vc.SupportResult]:
+        """Enfermaria e Cisterna ao usar um frasco (``combat._set_after_flask``)."""
+        item = consumable_definition(action.target_ref or "")
+        unit, who = ctx.unit, ctx.character.id
+        results = []
+        healing = {ConsumableFamily.HEALING, ConsumableFamily.LAST_BREATH}
+        if item.family in healing and unit.set_value("enfermaria", 2):
+            removed = next(
+                (f"dot:{dot.kind}" for dot in unit.dots if dot.remaining > 0),
+                None,
+            ) or next(
+                (
+                    effect.id for effect in unit.effects
+                    if effect.kind == "debuff" and not effect.id.startswith(MIXTURE_PREFIX)
+                ),
+                None,
+            )
+            if removed:
+                results.append(
+                    vc.SupportResult(
+                        who, who, "cleanse", credited=False, removed=removed, remove_all=True
+                    )
+                )
+        if shell := unit.set_value("enfermaria", 4):
+            amount = (unit.max_hp * shell).to_integral_value(ROUND_CEILING)
+            amount *= 1 + unit.passive(passives.SET_ESTANDARTE_2)
+            results.append(
+                vc.SupportResult(
+                    who, who, "barrier", int(amount), passives.BARRIER_TURNS, credited=False
+                )
+            )
+        if unit.set_value("cisterna", 4):
+            self._haste(ctx, action, "all")
+        return results
 
     @staticmethod
     def _bond(ctx, contexts, results) -> list[vc.SupportResult]:
@@ -377,7 +482,9 @@ class EngineRoundSimulator:
             for event in updated.mechanic_events[len(before.mechanic_events) :]
             if event.dot_kind and event.action.startswith("passive:")
         )
-        return sum(
+        bonus = 1 + player.passives.get("conjunto_varkhenn_2", Decimal(0))
+        longer = int(player.passives.get("conjunto_fosso_2", 0))
+        total = sum(
             dot_damage(
                 [player.stat("attack") * strength] * stacks,
                 DOT_TICK_COEFFICIENTS.get(kind, DOT_DEFAULT_TICK_COEFFICIENT),
@@ -385,9 +492,10 @@ class EngineRoundSimulator:
                 player.level,
                 penetration=player.stat("per"),
             )
-            * DOT_DURATIONS[kind]
+            * (DOT_DURATIONS[kind] + (longer if kind == "poison" else 0))
             for kind, stacks, strength in applied
         )
+        return int(total * bonus)
 
     def _thrown(self, ctx, action, enemies, key: str) -> vc.PlayerIntent | None:
         """Frasco jogado no inimigo (menos o Dissipador): conta como a ação do jogador."""
@@ -504,12 +612,36 @@ class EngineRoundSimulator:
             fighter.hp = ctx.unit.hp
             self._apply_effects(fighter, ctx.unit)
             self._load_passives(fighter, ctx.unit)
+            # Korvann 4 precisa ver a Barreira; as demais ficam com o lote.
+            if ctx.unit.barrier > 0 and ctx.unit.set_value("korvann", 4):
+                fighter.barrier = ctx.unit.barrier
+                fighter.barrier_remaining = ctx.unit.barrier_turns
+            self._load_marks(combat, enemies, ctx.unit)
             if ctx.unit.oil_hits > 0:
                 fighter.path_state[OIL_KEY] = {
                     "kind": ctx.unit.oil_kind,
                     "hits": ctx.unit.oil_hits,
                 }
         return combat
+
+    def _load_marks(self, combat, enemies, unit: vc.PlayerUnit) -> None:
+        """Marcas guardadas no inimigo, só para quem veste o set que as lê."""
+        for code, enemy in enemies.items():
+            fighter = combat.fighters.get(code)
+            if fighter is None:
+                continue
+            weak = enemy.weak_turns > 0 or enemy.ash_turns > 0 or enemy.crack_turns > 0
+            if weak and unit.set_value("nharvek", 2):
+                fighter.effects.append(
+                    Effect(f"{code}:weak", "attack", Decimal(0), 2, 0, kind="debuff")
+                )
+            if enemy.poison_stacks >= 2 and unit.set_value("fosso", 4):
+                combat.dot_states[fighter.id] = [
+                    DotState(
+                        "poison", enemy.poison_stacks, 2, Decimal(0), "mark",
+                        stack_snapshots=[Decimal(0)] * enemy.poison_stacks,
+                    )
+                ]
 
     @staticmethod
     def _measure(combat, action_id: str, target: str) -> int:

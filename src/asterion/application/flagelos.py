@@ -50,8 +50,8 @@ from asterion.application.battle_recharge import (
     action_key,
     art_action,
     blocked_turns,
-    echoed_actions,
-    remaining_turns,
+    hastened_actions,
+    recharge_from_rows,
 )
 from asterion.application.belt import give_back, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
@@ -1220,21 +1220,28 @@ class FlageloService:
         """
         blocked = await blocked_turns(session, character)
         used = (
-            select(FlageloAction.action_type, FlageloAction.art_slot, FlageloRound.round_number)
+            select(
+                FlageloAction.id,
+                FlageloAction.action_type,
+                FlageloAction.art_slot,
+                FlageloRound.round_number,
+            )
             .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
             .where(
                 FlageloRound.flagelo_id == event.id,
                 FlageloRound.round_number < round_number,
                 FlageloRound.round_number >= round_number - max(blocked.values()),
                 FlageloAction.character_id == character.id,
-                FlageloAction.action_type.in_(("art", "defend")),
+                or_(
+                    FlageloAction.action_type.in_(("art", "defend")),
+                    FlageloAction.id.in_(tuple(hastened_actions(participant))),
+                ),
             )
         )
         if participant.combat_entered_at is not None:
             used = used.where(FlageloAction.registered_at >= participant.combat_entered_at)
-        if echoed := echoed_actions(participant):
-            used = used.where(FlageloAction.id.not_in(echoed))
-        return remaining_turns(blocked, (await session.execute(used)).all(), round_number)
+        rows = (await session.execute(used)).all()
+        return recharge_from_rows(participant, blocked, rows, round_number)
 
     @staticmethod
     async def _spend_consumable(

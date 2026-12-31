@@ -108,6 +108,28 @@ async def drop_recipe(
     return found
 
 
+async def missing_recipes(session: AsyncSession, character_id: UUID, unlock_ids) -> list[str]:
+    """Das Receitas dadas, as que o personagem não sabe, não tem na bolsa nem nas Entregas."""
+    known = set(
+        await session.scalars(select(Unlock.unlock_id).where(Unlock.character_id == character_id))
+    )
+    families = set(
+        await session.scalars(
+            select(RuneStack.family).where(RuneStack.character_id == character_id)
+        )
+    )
+    pending = await session.scalars(
+        select(PendingItem.payload).where(
+            PendingItem.character_id == character_id, PendingItem.kind == "rune"
+        )
+    )
+    families |= {payload.get("family") for payload in pending}
+    return [
+        unlock_id for unlock_id in unlock_ids
+        if unlock_id not in known and recipe_item_family(unlock_id) not in families
+    ]
+
+
 async def unknown_recipes(
     session: AsyncSession, character_id: UUID, region_key: str, professions, levels=None
 ) -> dict[str, list]:

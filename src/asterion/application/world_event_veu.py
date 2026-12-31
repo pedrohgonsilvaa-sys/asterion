@@ -31,15 +31,15 @@ from math import ceil
 from typing import Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.battle_recharge import (
     action_key,
     blocked_turns,
-    echoed_actions,
-    remaining_turns,
+    hastened_actions,
+    recharge_from_rows,
 )
 from asterion.application.belt import give_back, ready_belt, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
@@ -49,7 +49,11 @@ from asterion.application.fallen_xp import SCOPE_EVENT, drop_event_xp, recover_f
 from asterion.application.guild_honor import grant_to_members
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import drop_recipe, grant_recipe_item
+from asterion.application.recipe_items import (
+    drop_recipe,
+    grant_recipe_item,
+    missing_recipes,
+)
 from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain import conquest_shop
 from asterion.domain import consumables as cons
@@ -978,21 +982,28 @@ class VeuEventService:
         """
         blocked = await blocked_turns(session, character)
         used = (
-            select(VeuEventAction.action_type, VeuEventAction.art_slot, VeuEventRound.round_number)
+            select(
+                VeuEventAction.id,
+                VeuEventAction.action_type,
+                VeuEventAction.art_slot,
+                VeuEventRound.round_number,
+            )
             .join(VeuEventRound, VeuEventRound.id == VeuEventAction.round_id)
             .where(
                 VeuEventRound.nucleus_id == nucleus_id,
                 VeuEventRound.round_number < round_number,
                 VeuEventRound.round_number >= round_number - max(blocked.values()),
                 VeuEventAction.character_id == character.id,
-                VeuEventAction.action_type.in_(("art", "defend")),
+                or_(
+                    VeuEventAction.action_type.in_(("art", "defend")),
+                    VeuEventAction.id.in_(tuple(hastened_actions(participant))),
+                ),
             )
         )
         if participant.defeated_at is not None:
             used = used.where(VeuEventAction.registered_at > participant.defeated_at)
-        if echoed := echoed_actions(participant):
-            used = used.where(VeuEventAction.id.not_in(echoed))
-        return remaining_turns(blocked, (await session.execute(used)).all(), round_number)
+        rows = (await session.execute(used)).all()
+        return recharge_from_rows(participant, blocked, rows, round_number)
 
     @staticmethod
     async def _spend_consumable(
@@ -1391,7 +1402,11 @@ class VeuEventService:
         ):
             return None
         if roll >= chance:
-            options = VEU_RECIPES[profession_grade_of_item(character.level)]
+            options = await missing_recipes(
+                session, character.id, VEU_RECIPES[profession_grade_of_item(character.level)]
+            )
+            if not options:
+                return None
             unlock = options[(draw // 100) % len(options)]
             await grant_recipe_item(session, character.id, unlock, f"{seed}:set.recipe")
             return {"name": recipe_item_title(recipe_item_payload(unlock)["family"])}
