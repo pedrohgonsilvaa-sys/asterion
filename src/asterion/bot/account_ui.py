@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
-from html import escape
+from html import escape, unescape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -17,7 +18,10 @@ from asterion.application.account import (
 )
 from asterion.bot.asset_catalog import location_key
 from asterion.bot.creation_ui import Screen
-from asterion.bot.help_wiki_texts import HELP_PAGES, HELP_TOPICS, PAGE_INTRO
+from asterion.bot.help_wiki_data import DATA_TOPICS, data_pages
+from asterion.bot.help_wiki_texts import HELP_PAGES as TEXT_PAGES
+from asterion.bot.help_wiki_texts import HELP_TOPICS as TEXT_TOPICS
+from asterion.bot.help_wiki_texts import PAGE_INTRO
 from asterion.bot.ui_format import back_home, field, home, number
 
 
@@ -152,27 +156,83 @@ HELP_ART = {
     "benefits": "menu.beneficios",
     "codex": "menu.codice",
     "account": "menu.configuracoes",
+    "races": "class",
+    "classes": "class",
+    "materials": "menu.forja",
+    "drops": "menu.masmorras",
+    "potions": "menu.loja_pessoal",
+    "sets": "menu.forja",
+    "runes": "menu.forja",
+    "missions": "menu.cronica",
+    "shops": "menu.loja_pessoal",
+    "honor": "menu.guilda",
 }
+
+HELP_TOPICS = (*TEXT_TOPICS, *DATA_TOPICS)
+HELP_PAGES = {**TEXT_PAGES, **data_pages()}
 
 
 def help_blocks(key: str) -> list[tuple[str, str]]:
-    """Uma seção por página: cabe na legenda da foto (1024 caracteres)."""
     return [block for page in HELP_PAGES[key] for block in page if block[0]]
 
 
-def render_help_topic(key: str, page: int = 1) -> Screen:
-    topic = next((item for item in HELP_TOPICS if item[0] == key), None)
-    if topic is None:
-        return render_help_root()
+# Limite da legenda de foto no Telegram, contado em unidades UTF-16 sem as marcas HTML.
+CAPTION_LIMIT = 1024
+
+
+def _visible_size(text: str) -> int:
+    visible = unescape(re.sub(r"<[^>]+>", "", text))
+    return len(visible.encode("utf-16-le")) // 2
+
+
+def _page_text(header: list[str], sections: list[tuple[str, str]]) -> str:
+    body = [f"<b>{escape(sub)}</b>\n<i>{escape(text)}</i>" for sub, text in sections]
+    return _html(*header, *body)
+
+
+def help_pages(key: str) -> list[str]:
+    """Enche cada página até o limite da legenda, sem cortar frase no meio."""
+    topic = next(item for item in HELP_TOPICS if item[0] == key)
     _key, emoji, title, body = topic
-    blocks = help_blocks(key)
-    total = len(blocks)
+    name = f"{emoji} <b>{escape(title)}</b>"
+    first = [name, f"<i>{escape(PAGE_INTRO.get(key, body))}</i>"]
+    counter = "📄 <b>Página</b> · <code>99/99</code>"
+    pages: list[tuple[list[str], list[tuple[str, str]]]] = [(first, [])]
+
+    def fits(sections: list[tuple[str, str]]) -> bool:
+        return _visible_size(_page_text([*pages[-1][0], counter], sections)) <= CAPTION_LIMIT
+
+    for subtitle, text in help_blocks(key):
+        sentences = re.split(r"(?<=[.!?]) (?=[A-ZÀ-Ú0-9])", text)
+        current = subtitle
+        while sentences:
+            sections = pages[-1][1]
+            count = len(sentences)
+            while count and not fits([*sections, (current, " ".join(sentences[:count]))]):
+                count -= 1
+            if count:
+                sections.append((current, " ".join(sentences[:count])))
+                del sentences[:count]
+                current = f"{subtitle} (continuação)"
+            if sentences:
+                if not sections and pages[-1][0] == [name]:
+                    raise ValueError(f"Frase longa demais na Ajuda: {key} · {subtitle}")
+                pages.append(([name], []))
+    total = len(pages)
+    result = []
+    for index, (header, sections) in enumerate(pages, 1):
+        if total > 1:
+            header = [*header, f"📄 <b>Página</b> · <code>{index}/{total}</code>"]
+        result.append(_page_text(header, sections))
+    return result
+
+
+def render_help_topic(key: str, page: int = 1) -> Screen:
+    if not any(item[0] == key for item in HELP_TOPICS):
+        return render_help_root()
+    pages = help_pages(key)
+    total = len(pages)
     page = min(max(page, 1), total)
-    subtitle, text = blocks[page - 1]
-    parts = [f"{emoji} <b>{escape(title)}</b>", f"<i>{escape(PAGE_INTRO.get(key, body))}</i>"]
-    if total > 1:
-        parts.append(f"📄 <b>Página</b> · <code>{page}/{total}</code>")
-    parts.append(f"<b>{escape(subtitle)}</b>\n\n<i>{escape(text)}</i>")
     rows: list[list[InlineKeyboardButton]] = []
     if total > 1:
         nav = []
@@ -182,7 +242,7 @@ def render_help_topic(key: str, page: int = 1) -> Screen:
             nav.append(_button("▶️ Próxima", f"help:{key}:{page + 1}"))
         rows.append(nav)
     return Screen(
-        _html(*parts),
+        pages[page - 1],
         HELP_ART[key],
         _keyboard([*rows, _back("help:root"), home()]),
         parse_mode="HTML",

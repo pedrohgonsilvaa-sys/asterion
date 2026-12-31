@@ -11,7 +11,7 @@ from asterion.bot.creation_handlers import _caption_too_long
 def two_pages(monkeypatch):
     pages = (
         (("", "descrição"), ("Primeiro", "texto um")),
-        (("Segundo", "texto dois"),),
+        (("Segundo", "texto dois " + "Frase longa do teste. " * 40),),
     )
     monkeypatch.setitem(account_ui.HELP_PAGES, "combat", pages)
 
@@ -30,7 +30,7 @@ def test_single_page_topic_has_no_counter(monkeypatch):
 def test_first_page_shows_counter_and_next(two_pages):
     screen = account_ui.render_help_topic("combat", 1)
     assert "📄 <b>Página</b> · <code>1/2</code>" in screen.text
-    assert "<b>Primeiro</b>" in screen.text and "Segundo" not in screen.text
+    assert "<b>Primeiro</b>" in screen.text and "<b>Segundo</b>" in screen.text
     assert _buttons(screen) == [
         ("▶️ Próxima", "help:combat:2"),
         ("↩️ Retornar", "help:root"),
@@ -52,9 +52,9 @@ def test_out_of_range_page_is_clamped(two_pages):
     assert "<code>2/2</code>" in account_ui.render_help_topic("combat", 9).text
 
 
-def test_all_twenty_topics_have_approved_pages():
+def test_all_topics_have_pages():
     keys = [item[0] for item in account_ui.HELP_TOPICS]
-    assert len(keys) == 20 and len(set(keys)) == 20
+    assert len(keys) == 30 and len(set(keys)) == 30
     assert set(account_ui.HELP_PAGES) == set(keys)
     for key in keys:
         pages = account_ui.HELP_PAGES[key]
@@ -75,7 +75,7 @@ def test_every_topic_art_exists_in_assets():
 
 def test_every_page_fits_photo_caption_and_has_art():
     for key, *_ in account_ui.HELP_TOPICS:
-        for number in range(1, len(account_ui.help_blocks(key)) + 1):
+        for number in range(1, len(account_ui.help_pages(key)) + 1):
             screen = account_ui.render_help_topic(key, number)
             assert not _caption_too_long(screen), (key, number)
             assert screen.image_key == account_ui.HELP_ART[key]
