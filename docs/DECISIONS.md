@@ -409,3 +409,9 @@ Escolhas de implementação (autor pode mudar): os de efeito só caem em Masmorr
 
 Escolhas de implementação (autor pode mudar): Receita do set é Lendária, com o mesmo custo do Lendário regional e o Núcleo da própria Masmorra; sufixos das peças em `DUNGEON_SET_SUFFIX`; "Veneno dura mais" e outros efeitos valem também em Flagelo e Ruptura quando usam o combate comum.
 
+## 2026-12-31: Receita cai mais que o item pronto
+
+- Desbravar: equipamento 6/10/20% em comum/incomum/Elite (antes 10/18/40); Receita 9/15/30% no total, mantendo a proporção entre raridades (Receita Lendária regional de Elite: 0,9%).
+- Flagelo: por participante premiado, um sorteio: 8% peça ou 15% Receita do Flagelo ainda desconhecida. Acaba o vencedor único.
+- Pendente: Ruptura do Véu (8% peça e 15% Receita aprovados), falta definir o Grau das Receitas do Véu. A Ruptura segue com 15% de peça.
+

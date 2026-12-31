@@ -854,9 +854,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Cada participante ganha 0,50 vez C em Coroas, XP, 3 materiais básicos da "
              "Região e 1 Fragmento do Flagelo. O ranking premia os 3 melhores em Ofensivo, "
              "Defensivo e Suporte: o 1º recebe 3 Fragmentos e 3 materiais, o 2º 2 e 2, o 3º "
-             "1 e 1. Cada morte pode revelar uma Receita do Flagelo (10% de chance, no "
-             "máximo uma por morte), e os equipamentos dessas Receitas saem livres para "
-             "venda. O equipamento que cai do Flagelo é vinculado ao Adquirir."),
+             "1 e 1. A cada morte, cada participante tem 8% de chance de uma peça do Flagelo "
+             "ou 15% de chance de uma Receita que ainda não conhece. As peças fabricadas "
+             "saem livres para venda; a peça que cai é vinculada ao Adquirir."),
             ("💠 Raridade",
              "O equipamento que cai sai Raro (20%), Épico (60%), Lendário (19%) ou Mítico (1%). "
              "A Receita do Flagelo fabrica Épico, Lendário (Ofício Nv. 22) e Mítico (Ofício "

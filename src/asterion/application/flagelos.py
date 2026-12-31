@@ -1765,14 +1765,13 @@ class FlageloService:
                 }
                 for index, entry in enumerate(_ranked(participants, category), start=1)
             ]
-        winner = fl.equipment_winner(str(event.id), [p.character_id for p in eligible])
         event.status = "defeated"
         event.hp_current = 0
         event.defeated_at = now
         event.lifetime_seconds = max(0, int((now - event.spawned_at).total_seconds()))
         event.rankings = rankings
-        event.equipment_winner_id = winner
-        event.equipment_status = None if winner is None else "rolled"
+        # A peça é sorteada por participante (autor, 2026-12-31): não há mais um vencedor.
+        event.equipment_status = "rolled" if eligible else None
         event.last_zero_combat_at = None
         event.version += 1
         bar.current_points = 0
@@ -1936,7 +1935,7 @@ class FlageloService:
                         reward.setdefault("rankings", []).append(
                             {"category": category, "position": int(entry["position"])}
                         )
-                if event.equipment_winner_id == character.id:
+                if fl.personal_drop(str(event.id), character.id) == "piece":
                     reward["equipment"] = await self._equipment(
                         session, event, character, region, definition
                     )
@@ -1951,19 +1950,20 @@ class FlageloService:
             return 1 if paid else 0
 
     async def _equipment(self, session, event, character, region, definition) -> dict | None:
-        """O único equipamento da morte (espec. final §6/§11): um dos 42 templates, +0,
+        """A peça do participante sorteado: um dos 42 templates, +0,
         materializado pelo materializador global (núcleo, secundários e metadata de arma), no
         nível de referência do Flagelo. Entrega pelo caminho comum (Inventário → Pendentes →
         retenção).
         """
-        template_id = fl.equipment_template(str(event.id), definition.flagelo_id)
+        roll_key = f"{event.id}:{character.id}"
+        template_id = fl.equipment_template(roll_key, definition.flagelo_id)
         template = catalog.TEMPLATES_BY_ID[template_id]
-        source_key = f"flagelo:{event.id.hex}:equipment"
+        source_key = f"flagelo:{event.id.hex}:equipment:{character.id.hex}"
         if not await self._grant_once(
             session, event, character, "equipment", "granted", {"template_id": template_id}
         ):
             return None
-        rarity = fl.equipment_rarity(str(event.id), definition.flagelo_id)
+        rarity = fl.equipment_rarity(roll_key, definition.flagelo_id)
         payload = materialize_equipment(
             source_key,
             rarity,
@@ -2017,10 +2017,9 @@ class FlageloService:
         )
 
     async def _recipe(self, session, event, character, definition, reward: dict) -> None:
-        """Espec. final §12: enquanto houver Receita desconhecida daquele Flagelo, 10% por
-        morte; uma desconhecida, uniforme; no máximo uma por morte; sem pity; com todas
-        conhecidas não há sorteio. As Receitas são conhecimento do personagem (``Unlock``,
-        o mesmo vínculo das Receitas especiais do Crafting), então o sorteio é por elegível.
+        """Espec. final §12: quem não tirou a peça tem 15% de chance de uma Receita que ainda
+        não conhece daquele Flagelo (uniforme, sem pity). As Receitas são conhecimento do
+        personagem (``Unlock``, o mesmo das Receitas especiais do Crafting).
         """
         recipes = definition.recipe_unlock_ids()
         known = set(

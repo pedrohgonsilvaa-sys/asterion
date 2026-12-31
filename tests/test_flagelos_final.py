@@ -229,7 +229,10 @@ async def test_codex_and_bestiary_texts_are_granted_to_eligible_participants(dat
     } <= set(fragments)
 
 
-async def test_exactly_one_equipment_and_duplicate_reward_callbacks_pay_once(database):
+async def test_one_piece_per_lucky_player_and_duplicate_reward_callbacks_pay_once(
+    database, monkeypatch
+):
+    monkeypatch.setattr(fl, "personal_drop", lambda *_: "piece")
     service, event, players, now = await _eligible_kill(database)
     async with database[1].begin() as session:
         dead = await session.get(FlageloEvent, event.id)
@@ -253,7 +256,7 @@ async def test_exactly_one_equipment_and_duplicate_reward_callbacks_pay_once(dat
                 select(Unlock.character_id).where(Unlock.unlock_id.like("recipe.flagelo.%"))
             )
         ).all()
-    assert items == 1
+    assert items == 3
     assert recipes == 3  # uma decisão de Receita por elegível
     assert len(unlocks) == len(set(unlocks)) <= 3  # no máximo uma descoberta por morte
 
@@ -297,7 +300,7 @@ async def test_ineligible_participant_gets_nothing(database):
         ).all()
         dead = await session.get(FlageloEvent, event.id)
         character = await session.get(Character, character_id)
-    assert rows == [] and dead.equipment_winner_id not in {None, character_id}
+    assert rows == [] and dead.equipment_winner_id is None
     assert character.crowns == 0
 
 
