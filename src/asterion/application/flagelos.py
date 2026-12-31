@@ -83,7 +83,11 @@ from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import drop_recipe, grant_recipe_item
 from asterion.application.social import SocialService
-from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
+from asterion.application.vigor import (
+    reconcile_character_vigor,
+    spend_action_vigor,
+    vigor_short,
+)
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import consumables as cons
 from asterion.domain import flagelo_catalog as catalog
@@ -101,6 +105,7 @@ from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import materialize_equipment
 from asterion.domain.rounding import game_ceil
 from asterion.domain.veu_bestiary import ActionKind
+from asterion.domain.vigor import vigor_xp
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
     Character,
@@ -1871,14 +1876,17 @@ class FlageloService:
                 key = f"flagelo:{event.id.hex}:{character.id.hex}"
                 if await self._grant_once(session, event, character, "base", "granted", {}):
                     paid = True
+                    await reconcile_character_vigor(session, character)
+                    short = vigor_short(character)
                     granted = await grant_bundle(
                         session,
                         character,
                         fl.reward_bundle(region.reference_level),
                         f"{key}:base",
                         region=region.region,
+                        penalized=short,
                     )
-                    xp = fl.reward_xp(level_xp(region.reference_level))
+                    xp = vigor_xp(fl.reward_xp(level_xp(region.reference_level)), short)
                     character.xp += xp
                     await self._fragment(
                         session, character, definition, fl.REWARD_FLAGELO_FRAGMENTS, f"{key}:base"

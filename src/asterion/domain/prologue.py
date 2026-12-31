@@ -25,7 +25,7 @@ POST_COMBAT_STAGE = "cinzas_na_estrada:ready_for_first_brazier"
 # Persisted only by pre-v1.4.7 builds; recognized for one-time recovery.
 FAILED_STAGE = "cinzas_na_estrada:first_combat_defeat"
 REWARD_XP = 8
-LEVEL_TWO_XP = 120
+LEVEL_TWO_XP = 300
 CATEGORY_COMMON = StatMultipliers(D("0.70"), D("0.82"), D("0.90"), D("0.95"))
 PREDATOR = StatMultipliers(D("0.90"), D("1.10"), D("0.90"), D("1.20"))
 PROLOGUE_MULTIPLIERS = StatMultipliers(D("0.60"), D("0.55"), D("0.75"), D("0.65"))

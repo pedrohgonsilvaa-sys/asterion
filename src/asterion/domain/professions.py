@@ -250,6 +250,7 @@ COMPONENT_NAMES = {
     ALCHEMIC_BATH: "Banho Alquímico",
 }
 MATERIAL_NAMES.update(COMPONENT_NAMES)
+MATERIAL_NAMES["material.dungeon_key"] = "Chave da Masmorra"
 COMPONENT_MADE_BY = {
     "blacksmith": IRON_ALLOY,
     "leatherworker": CURED_STRIP,

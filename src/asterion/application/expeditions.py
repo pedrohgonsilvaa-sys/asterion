@@ -41,6 +41,7 @@ from asterion.application.expedition_views import (
     ExpeditionView,
 )
 from asterion.application.progression import consolidate_character_level
+from asterion.application.vigor import reconcile_character_vigor, vigor_short
 from asterion.domain.expedition_catalog import EXPEDITION_ROUTE_CATALOG
 from asterion.domain.expeditions import (
     DEFAULT_POINTS,
@@ -66,6 +67,7 @@ from asterion.domain.expeditions import (
 )
 from asterion.domain.guilds import GuildRole
 from asterion.domain.oaths import region_for_level
+from asterion.domain.vigor import vigor_xp
 from asterion.infrastructure.db.models import (
     Character,
     Expedition,
@@ -450,12 +452,15 @@ class ExpeditionService(ExpeditionFights):
             eligible = bundle is not None and is_eligible(member.active_stages)
             reward: dict = {}
             if eligible:
+                await reconcile_character_vigor(session, character)
+                short = vigor_short(character)
                 granted = await grant_bundle(
                     session,
                     character,
                     bundle,
                     f"expedition:{expedition.id.hex}:{character.id.hex}",
                     region=region_for_level(member.reference_level),
+                    penalized=short,
                 )
                 reward = {
                     "crowns": granted.crowns,
@@ -464,7 +469,7 @@ class ExpeditionService(ExpeditionFights):
                     ],
                 }
                 if expedition.boss_won:
-                    reward["xp"] = reward_xp(member.reference_level)
+                    reward["xp"] = vigor_xp(reward_xp(member.reference_level), short)
                     character.xp += reward["xp"]
                     await consolidate_character_level(session, character)
             member.eligible = eligible

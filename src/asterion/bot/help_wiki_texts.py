@@ -112,9 +112,11 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "do Desbravar, numa Masmorra, num Flagelo, numa partida de PvP ou na Ruptura "
              "custa 1 Vigor. O máximo depende da Classe e do nível: entre 31 e 34 no Nv. 1, "
              "e entre 123 e 135 no Nv. 60. Você recupera 1 Vigor a cada 10 minutos, e subir "
-             "de nível recalcula o máximo. Se o Vigor estiver em 0, a luta não é bloqueada, "
-             "mas rende metade do XP, metade das Coroas e metade da chance de materiais e "
-             "drops. Deslocar-se entre Locais não custa Vigor, e o Braseiro não o restaura."),
+             "de nível recalcula o máximo, sem encher o Vigor. Com o Vigor em 0, nada é "
+             "bloqueado, mas o que se repete rende 15% do XP, metade das Coroas e metade "
+             "da chance de materiais e drops. O XP de recompensas únicas (missões, "
+             "Feitos, descobertas) vem inteiro. Deslocar-se entre Locais não custa Vigor, "
+             "e o Braseiro não o restaura."),
         ),
     ),
     "combat": (
@@ -229,7 +231,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "ele volta se o grupo vencer e você tiver ajudado. Cuidado: se cair de novo antes "
              "de recuperar, o XP perdido antes se vai de vez."),
             ("⬆️ Subir de Nível",
-             "Ao subir de nível, você recupera todo o HP e todo o Vigor na hora."),
+             "Ao subir de nível, você recupera todo o HP na hora. O Vigor não enche."),
             ("🔒 Configuração Travada",
              "Ao começar um combate, a sua Configuração de Combate (equipamentos, Runas, "
              "Encantamentos, Caminho, Talentos e Artes) fica travada até o fim da luta. "
@@ -310,7 +312,13 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("⚡ Vigor",
              "Entrar custa 1 Vigor, cobrado na entrada e nunca devolvido, mesmo se você "
              "abandonar, for derrotado ou a run expirar. Sem Vigor você entra do mesmo "
-             "jeito, mas XP, Coroas e a chance de materiais e drops valem metade."),
+             "jeito, mas o XP vale 15% (a primeira conclusão vem inteira) e as Coroas e a "
+             "chance de materiais e drops valem metade."),
+            ("🗝 Chave da Masmorra",
+             "Cada entrada gasta 1 Chave, inclusive a primeira, e em Grupo cada um gasta a "
+             "sua. A mesma Chave abre qualquer Masmorra. Ela cai em 3% das lutas vencidas "
+             "no Desbravar e é vendida na tela da Masmorra, até 2 por dia, por 10 a 52 "
+             "Coroas conforme o seu nível. O Covil da história não pede Chave."),
             ("⚔️ Encontros",
              "Uma run tem 5 encontros: introdutório, misto, Elite ou minichefe, mecânico ou "
              "Elite, e o Chefe final. Você avança um de cada vez com o botão Avançar; o "
@@ -351,7 +359,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("",
              "Tudo o que define quem você é em Asterion."),
             ("📈 Nível e XP",
-             "O nível máximo é 60. Subir do Nv. 1 para o Nv. 2 exige 120 XP, e cada nível "
+             "O nível máximo é 60. Subir do Nv. 1 para o Nv. 2 exige 300 XP, e cada nível "
              "seguinte pede mais. O XP que passa do Nv. 60 se perde, e não fica guardado "
              "para o Legado. O nível só muda ao fim do combate, nunca no meio dele."),
             ("🧬 Classe e Raça",

@@ -113,6 +113,7 @@ SLOT_LABEL = {
 }
 
 MATERIAL_META = {
+    "material.dungeon_key": ("🗝️", "Chave"),
     "material.oficio.liga_temperada": ("🔩", "Componente de Ofício"),
     "material.oficio.tira_curtida": ("🎗️", "Componente de Ofício"),
     "material.oficio.vidro_lapidado": ("🔍", "Componente de Ofício"),

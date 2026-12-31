@@ -62,7 +62,7 @@ from asterion.domain.recipe_items import recipe_item_payload, recipe_item_title
 from asterion.domain.regional_equipment import CONTENT_TEMPLATES
 from asterion.domain.road import materialize_regional_equipment
 from asterion.domain.veu_bestiary import ActionKind, creature, creature_stats
-from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units
+from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units, vigor_xp
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
     Character,
@@ -1313,7 +1313,7 @@ class VeuEventService:
                     region=region_name_of_level(level),
                 )
                 recover_fallen_xp(character, SCOPE_EVENT, ev.CODEX_KEY)
-                xp = vigor_scaled(ev.reward_xp(level_xp(level)), penalized)
+                xp = vigor_xp(ev.reward_xp(level_xp(level)), penalized)
                 character.xp += xp
                 await consolidate_character_level(session, character)
                 # §24.3/§25.1: a primeira conclusão só abre a entrada do Códice, sem bônus.

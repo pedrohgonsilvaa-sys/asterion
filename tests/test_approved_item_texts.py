@@ -119,7 +119,7 @@ def test_rune_detail_uses_the_own_emoji_and_description():
 
 
 def test_material_texts_match_the_catalog_names_and_resolve_descriptions():
-    assert len(MATERIAL_TEXTS) == 65
+    assert len(MATERIAL_TEXTS) == 66
     for key, (name, emoji, description) in MATERIAL_TEXTS.items():
         assert MATERIAL_NAMES[key] == name, key
         assert MATERIAL_LABELS.get(key, name) == name, key

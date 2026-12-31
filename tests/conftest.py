@@ -152,3 +152,10 @@ def untuned_trials(monkeypatch):
     }
     monkeypatch.setattr(class_trials, "TRIAL_TUNING", easy)
     monkeypatch.setattr(class_trials, "LUMINAR_ALLY_TUNED_HP", Decimal(200))
+
+
+@pytest.fixture(autouse=True)
+def free_dungeon_entry(request, monkeypatch):
+    """A maioria dos testes de Masmorra não é sobre a Chave; os da Chave usam ``key_cost``."""
+    if "key_cost" not in request.keywords:
+        monkeypatch.setattr("asterion.domain.dungeon_keys.DUNGEON_KEY_COST", 0)

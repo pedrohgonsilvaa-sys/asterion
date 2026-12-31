@@ -7,14 +7,14 @@ import pytest
 from aiogram import Bot, Dispatcher
 from sqlalchemy import func, select
 
-from asterion.application.dungeons import DungeonService
+from asterion.application.dungeons import DUNGEON_FAMILIES, DungeonService
 from asterion.application.road import REGION, RUINS
 from asterion.bot.combat_ui import DungeonCombatCallback
 from asterion.bot.dungeon_handlers import dungeon_router
 from asterion.bot.dungeon_ui import render_dungeons
 from asterion.domain.balance import HARD_DUNGEON_SOLO, dungeon_scale
 from asterion.domain.combat import active_player_key
-from asterion.domain.dungeons import rarity_with_pity
+from asterion.domain.dungeons import FIRST_CLEAR_SUFFIX, rarity_with_pity
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import PlayerCombatantSpec
 from asterion.domain.tdo_crypt import create_crypt_combat
@@ -23,6 +23,7 @@ from asterion.domain.tdo_galleries import (
     create_galleries_combat,
     gallery_encounter_specs,
 )
+from asterion.domain.vigor import vigor_xp
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Account,
@@ -809,7 +810,7 @@ async def test_ready_check_revalidates_every_group_member_before_confirmation(da
 
 
 @pytest.mark.asyncio
-async def test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database):
+async def test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database, cleared=False):
     actors = (781070, 781071)
     sessions, character_ids = await _seed_party(database, actors)
     service = DungeonService(sessions, "ocaso")
@@ -831,6 +832,11 @@ async def test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database
         # O segundo membro entrou sem Vigor: nada foi reservado para ele.
         members[1].vigor_short = True
         by_id = {character.id: character for character in characters}
+        if cleared:
+            prefix = DUNGEON_FAMILIES["dungeon.tdo.cripta_ocaso"].first_clear_prefix
+            for cid in character_ids:
+                session.add(Unlock(character_id=cid, unlock_id=prefix + FIRST_CLEAR_SUFFIX))
+            await session.flush()
         await service._settle_run(session, characters[0], run, members, by_id)
         full_id, penalized_id = members[0].character_id, members[1].character_id
 
@@ -850,7 +856,13 @@ async def test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database
         assert half_crowns == (full_crowns + 1) // 2
         full_xp = (await component(full_id, "xp")).quantity
         half_xp = (await component(penalized_id, "xp")).quantity
-        assert half_xp == (full_xp + 1) // 2
+        # Primeira conclusão é XP único (sem corte); repetida vale 15%.
+        assert half_xp == vigor_xp(full_xp, cleared)
         # D-PEND-10: o item garantido da masmorra ignora o Vigor.
         assert await component(full_id, "equipment") is not None
         assert await component(penalized_id, "equipment") is not None
+
+
+@pytest.mark.asyncio
+async def test_member_without_vigor_repeating_a_dungeon_gets_15_percent_xp(database):
+    await test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database, cleared=True)
