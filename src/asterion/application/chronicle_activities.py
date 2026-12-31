@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.chronicle import (
     ChronicleError,
     calendar_of,
-    completed_quests,
+    completed_acts,
     load_cycle,
     record_objective,
     record_repeatable,
@@ -354,12 +354,12 @@ class ChronicleActivityService:
             raise ChronicleError("chronicle_closed")
         if calendar.chapter_opens_at(chapter) > now:
             raise ChronicleError("chronicle_chapter_locked")
-        quests = await completed_quests(session, character.id)
+        layers = layers_for(await completed_acts(session, character.id))
         route = await _Resolver(session, character, self.latest_local).route(chapter)
         if route is None:
             raise ChronicleError("chronicle_not_here")
         world = await session.get(WorldState, character.id)
-        return _Context(character, objective, route, world, layers_for(quests))
+        return _Context(character, objective, route, world, layers)
 
 
 @dataclass(frozen=True, slots=True)
@@ -570,7 +570,7 @@ async def desbravar_offer(
     calendar = calendar_of(cycle)
     if not calendar.playable(now):
         return unchanged
-    quests = await completed_quests(session, character.id)
+    layers = layers_for(await completed_acts(session, character.id))
     done = await _flags(session, character)
     resolver = _Resolver(session, character, latest_local)
     for chapter in range(1, calendar.chapters_open(now) + 1):
@@ -585,7 +585,7 @@ async def desbravar_offer(
                     continue
                 definition = _deep_vestigio()
             else:
-                definition = _chapter_result(objective, route, layers_for(quests))
+                definition = _chapter_result(objective, route, layers)
             attempts = await session.scalar(
                 select(func.count(ExplorationAttempt.id)).where(
                     ExplorationAttempt.character_id == character.id,

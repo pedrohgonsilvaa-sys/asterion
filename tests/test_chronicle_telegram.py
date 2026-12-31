@@ -127,7 +127,7 @@ def test_trail_screen_and_claim_result():
     assert "👘 <b>Marco 40</b>\n🔴 <code>Manto da Última Leitura</code>" in screen.text
     assert _buttons(screen) == [
         "cr:trail:claim", "cr:trail:free:0", "cr:trail:premium:0", "pay:t:chronicle_pass",
-        "pay:orders:pass", "bn:root", "menu:back",
+        "pay:orders:pass", "cr:root", "bn:root", "menu:back",
     ]  # fmt: skip
     assert not _caption_too_long(screen)
     result = ClaimResult(

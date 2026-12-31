@@ -181,18 +181,19 @@ class Layer(StrEnum):
     C4 = "c4"
 
 
-LAYER_QUESTS: dict[Layer, str] = {
-    Layer.C1: "P6",
-    Layer.C2: "P18",
-    Layer.H: "P24",
-    Layer.C3: "P29",
-    Layer.C4: "P35",
+# Ato da História que libera cada camada (autor, 2026-12-31). A campanha de 6 atos
+# substituiu as Missões P1 a P36, que liberavam as camadas na proposta.
+LAYER_ACTS: dict[Layer, int] = {
+    Layer.C1: 1,
+    Layer.C2: 3,
+    Layer.H: 4,
+    Layer.C3: 5,
+    Layer.C4: 6,
 }
 
 
-def layers_for(completed_quests: Iterable[str]) -> frozenset[Layer]:
-    done = set(completed_quests)
-    return frozenset(layer for layer, quest in LAYER_QUESTS.items() if quest in done)
+def layers_for(acts_completed: int) -> frozenset[Layer]:
+    return frozenset(layer for layer, act in LAYER_ACTS.items() if acts_completed >= act)
 
 
 # --------------------------------------------------------- chapters/objectives

@@ -187,8 +187,10 @@ def test_options_are_shuffled_per_player_but_stable():
 
 
 def test_spoiler_layers_follow_the_campaign():
-    assert layers_for({"P1", "P6"}) == {Layer.C1}
-    assert Layer.C3 in layers_for({"P29"})
+    assert layers_for(0) == frozenset()
+    assert layers_for(2) == {Layer.C1}
+    assert layers_for(4) == {Layer.C1, Layer.C2, Layer.H}
+    assert layers_for(6) == set(Layer)
 
 
 def test_elo_reward_tier():

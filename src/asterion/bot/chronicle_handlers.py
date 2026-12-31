@@ -21,6 +21,7 @@ from asterion.bot.chronicle_ui import (
     render_hall,
     render_here,
     render_milestones,
+    render_notice,
     render_readings,
     render_talk,
     render_trail,
@@ -36,7 +37,28 @@ from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.group_pull import GroupStarter
 from asterion.bot.groups_ui import render_call_empty
+from asterion.bot.telegram_outbox import OutboundTelegram, TelegramOutbox
 from asterion.domain.chronicle import Outcome
+
+
+async def send_chronicle_notices(
+    service: ChronicleService, outbox: TelegramOutbox, *, now: datetime | None = None
+) -> int:
+    """Enfileira os avisos da Crônica; repetir o job não repete mensagem."""
+    messages = []
+    for notice in await service.notices(now=now):
+        screen = render_notice(notice)
+        messages.append(
+            OutboundTelegram(
+                chat_id=notice.telegram_id,
+                text=screen.text,
+                dedup_key=notice.key,
+                reply_markup=screen.keyboard,
+                parse_mode=screen.parse_mode,
+                expires_at=notice.expires_at,
+            )
+        )
+    return await outbox.send_many(messages)
 
 
 def chronicle_router(

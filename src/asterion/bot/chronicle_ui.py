@@ -10,6 +10,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.chronicle import (
     ChapterView,
+    ChronicleNotice,
     ChronicleView,
     ClaimResult,
     HallRow,
@@ -36,6 +37,7 @@ from asterion.bot.ui_format import (
 from asterion.domain.calendar_cycles import next_daily_reset, next_new_vigil
 from asterion.domain.chronicle import (
     CHAPTER_COUNT,
+    CHAPTERS_BY_NUMBER,
     CHRONICLE_COSMETICS_BY_ID,
     CHRONICLE_NAME,
     EPILOGUES,
@@ -232,6 +234,8 @@ def render_chronicle(view: ChronicleView) -> Screen:
         trail.append(field("🎁", "Para resgatar", str(view.claimable)))
     parts.append("\n".join(trail))
     rows.append([_button("📜 Trilha da Crônica", "cr:trail")])
+    if view.phase in (Phase.CLOSING, Phase.RESCUE, Phase.ARCHIVED):
+        rows.append([_button("🏛️ Salão da Vigília", "cr:hall")])
     rows.extend(back_home("wev:hub"))
     return Screen(blocks(*parts), _IMAGE, _keyboard(rows), parse_mode="HTML")
 
@@ -445,6 +449,33 @@ def render_encounter(view: CombatView | EncounterResultView) -> Screen:
 # ----------------------------------------------------------------------- vote
 
 
+def render_notice(notice: ChronicleNotice) -> Screen:
+    """Aviso privado. Só usa texto de base: título de capítulo não revela nada."""
+    if notice.kind == "chapter" and notice.chapter is not None:
+        chapter = CHAPTERS_BY_NUMBER[notice.chapter]
+        lines = [
+            "🌌 <b>Novo capítulo da Crônica</b>",
+            "",
+            f"📖 Capítulo {chapter.number} · {escape(chapter.title)}",
+        ]
+        if notice.chapter == CHAPTER_COUNT:
+            lines.append("🗳️ A votação final está aberta.")
+    elif notice.kind == "runoff":
+        lines = [
+            "🗳️ <b>Desempate da votação final</b>",
+            "",
+            "Houve empate. Você tem até 24h para votar entre as opções empatadas.",
+        ]
+    else:
+        lines = [
+            "📜 <b>A Crônica terminou</b>",
+            "",
+            "O resultado está na tela da Crônica. Resgate o que faltar na Trilha em 14 dias.",
+        ]
+    keyboard = _keyboard([[_button("🌌 Abrir a Crônica", "cr:root")]])
+    return Screen("\n".join(lines), _IMAGE, keyboard, parse_mode="HTML")
+
+
 def render_vote(view: ChronicleView, notice: str | None = None) -> Screen:
     vote = view.vote
     lines = ["🗳️ A Resposta · Votação final", ""]
@@ -559,6 +590,7 @@ def render_trail(view: TrackView, result: ClaimResult | None = None) -> Screen:
     if not view.premium:
         rows.append([_button(*_BUY)])
     rows.append([_button("🧾 Meus Pedidos", "pay:orders:pass")])
+    rows.append([_button("🌌 Crônica", "cr:root")])
     rows.extend(back_home("bn:root"))
     # Logo após o resgate, o que chegou ocupa o lugar da lista de cosméticos: as duas juntas
     # passam do limite da legenda de foto do Telegram.

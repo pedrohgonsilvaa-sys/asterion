@@ -1,5 +1,7 @@
 """Background jobs: PvPvE and Group turns, Guild and Market upkeep, PvP."""
 
+from functools import partial
+
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
@@ -26,6 +28,7 @@ from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.bot.achievement_notice import achievement_target, register_achievement_notices
+from asterion.bot.chronicle_handlers import send_chronicle_notices
 from asterion.bot.expedition_handlers import (
     deliver_expedition_notices,
     expedition_notice_target,
@@ -219,6 +222,19 @@ def build_round_scheduler() -> AsyncIOScheduler:
         "interval",
         seconds=60,
         id="chronicle-upkeep",
+        max_instances=1,
+        coalesce=True,
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        partial(
+            send_chronicle_notices,
+            ChronicleService(SessionFactory, settings.server_id),
+            outbox,
+        ),
+        "interval",
+        seconds=300,
+        id="chronicle-notices",
         max_instances=1,
         coalesce=True,
         replace_existing=True,
