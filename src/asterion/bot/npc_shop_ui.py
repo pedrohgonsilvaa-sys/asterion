@@ -71,6 +71,7 @@ from asterion.domain.npc_shop import (
     consumable_buyback_price,
     shop_consumables,
     shop_equipment,
+    shop_materials,
 )
 from asterion.domain.professions import profession_name
 from asterion.domain.recipe_gate import shop_recipe_price, shop_recipes
@@ -335,9 +336,78 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
         button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
         button("⚔️ Equipamentos", "shop:e:0:0"),
         button("📜 Receitas", "shop:r:0"),
+        button("📦 Materiais", "shop:m"),
         button("🧾 Vender", "shop:s:0"),
     )
     return _shop_screen(text, *rows, back_to=CB_SILA_BACK)
+
+
+MATERIALS_INTRO = (
+    "Sacos amarrados e frascos de pó atrás do balcão. Sila vende, mas cobra pelo caminho "
+    "que você não quis fazer."
+)
+
+
+def _material_offer(view: ShopView, entry) -> str:
+    left = max(0, entry.daily_limit - view.materials_bought.get(entry.material_id, 0))
+    return "\n".join(
+        [
+            f"{material_emoji(entry.name)} <b>{escape(entry.name)}</b>",
+            f"📦 <b>Restam Hoje</b> · {mono(f'{left}/{entry.daily_limit}')}",
+            f"🪙 <b>Preço</b> · {mono(f'{number(entry.price)} Coroas')}",
+        ]
+    )
+
+
+def render_shop_materials(view: ShopView, notice: str | None = None) -> Screen:
+    """Básicos e Pó de Têmpera da Região, com o limite do dia."""
+    entries = shop_materials(view.region_key)
+    text = blocks(
+        _notice(notice),
+        "📦 <b>Materiais</b>",
+        narrative(MATERIALS_INTRO),
+        "\n".join([_inventory_line(view), crowns_line(view)]),
+        "\n\n".join(_material_offer(view, entry) for entry in entries),
+    )
+    buttons = [
+        button(f"{material_emoji(entry.name)} {entry.name}", f"shop:mc:{index}")
+        for index, entry in enumerate(entries)
+    ]
+    return _shop_screen(text, *column(*buttons))
+
+
+def render_shop_material_quantity(
+    view: ShopView, index: int, notice: str | None = None
+) -> Screen:
+    """Compra de um Material: a quantidade é digitada no chat."""
+    entry = shop_materials(view.region_key)[index]
+    text = blocks(_notice(notice), _material_offer(view, entry), narrative(CHAT_BUY_PROMPT))
+    return _shop_screen(text, back_to="shop:m")
+
+
+def render_shop_material_confirm(view: ShopView, index: int, quantity: int) -> Screen:
+    entry = shop_materials(view.region_key)[index]
+    text = blocks(
+        "🧾 <b>Confirmar Compra</b>",
+        narrative(CONFIRM_BUY_TEXT),
+        "\n".join(
+            [
+                f"{material_emoji(entry.name)} <b>{escape(entry.name)}</b>",
+                field("📦", "Quantidade", str(quantity)),
+                field("🪙", "Preço", f"{number(entry.price)} Coroas"),
+                field("💰", "Total", f"{number(entry.price * quantity)} Coroas"),
+            ]
+        ),
+        field("👛", "Carteira", f"{number(view.crowns)} Coroas"),
+    )
+    return _shop_screen(
+        text,
+        [
+            button("✅ Confirmar", f"shop:mb:{index}:{quantity}:{view.region_key}"),
+            button("❌ Cancelar", "shop:m"),
+        ],
+        back_to="shop:m",
+    )
 
 
 RECIPES_INTRO = (

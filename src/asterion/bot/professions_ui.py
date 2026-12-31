@@ -19,6 +19,7 @@ from asterion.application.crafting import (
 from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import page_buttons, page_slice
 from asterion.bot.item_lines import consumable_level, level_line, rarity_emoji
+from asterion.bot.material_hints import material_hint
 from asterion.bot.recipe_texts import RECIPE_TEXTS
 from asterion.bot.ui_format import HOME_CALLBACK, mono
 from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
@@ -389,11 +390,15 @@ def _material_lines(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
 
 
 def _material_lines_molde(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
-    return [
-        f"{_ingredient_emoji(item)} <b>{escape(item.name)}</b> · "
-        f"{mono(f'{item.owned}/{item.required}')}"
-        for item in ingredients
-    ]
+    lines = []
+    for item in ingredients:
+        lines.append(
+            f"{_ingredient_emoji(item)} <b>{escape(item.name)}</b> · "
+            f"{mono(f'{item.owned}/{item.required}')}"
+        )
+        if item.owned < item.required and (hint := material_hint(item.material_id)):
+            lines.append(f"🔎 <i>{escape(hint)}</i>")
+    return lines
 
 
 def _own_description(recipe: RecipeDefinition) -> str | None:

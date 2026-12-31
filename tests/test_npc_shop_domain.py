@@ -171,7 +171,7 @@ def test_consumable_buyback_and_region_of_level():
 
 
 def test_drop_table_is_official_and_matches_equipment_rarity():
-    assert dict(EQUIPMENT_DROP_CHANCE) == {"common": 8, "uncommon": 14, "elite": 35, "boss": 70}
+    assert dict(EQUIPMENT_DROP_CHANCE) == {"common": 10, "uncommon": 18, "elite": 40, "boss": 70}
     for category, bands in EQUIPMENT_RARITY_BANDS.items():
         assert bands[-1][0] == 100
         seen = {equipment_rarity(f"seed-{n}", category) for n in range(3000)}

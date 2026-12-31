@@ -1,14 +1,14 @@
 import pytest
 from sqlalchemy import select
-from test_professions_crafting_integration import (
+
+from asterion.application.recipe_research import RecipeResearchService, research_material
+from asterion.infrastructure.db.models import Character, RuneStack
+from tests.test_professions_crafting_integration import (
     _add_materials,
     _seed_active_professions,
     _seed_character,
     _set_profession_level,
 )
-
-from asterion.application.recipe_research import RecipeResearchService, research_material
-from asterion.infrastructure.db.models import Character, RuneStack
 
 pytestmark = pytest.mark.asyncio
 

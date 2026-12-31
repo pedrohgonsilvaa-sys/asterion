@@ -78,7 +78,12 @@ from asterion.domain.consumables import (
     elite_flask_drop,
 )
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE, HEALING_POTION_DROP_CHANCE
+from asterion.domain.drop_table import (
+    CATALYST_DROP_CHANCE,
+    EQUIPMENT_DROP_CHANCE,
+    FRAGMENT_DROP_CHANCE,
+    HEALING_POTION_DROP_CHANCE,
+)
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_special import (
@@ -8777,12 +8782,13 @@ BOSS_LEGENDARY_RECIPE_CHANCE = 2
 
 
 def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
-    """Catalisador (Elite) e Pó de Têmpera (Elite 40%, Incomum 5%): Caçada e Desbravar."""
+    """Catalisador e Pó de Têmpera na Caçada e no Desbravar (chances em ``drop_table``)."""
     loot: list[tuple] = []
-    if context.category == "elite":
+    chance = CATALYST_DROP_CHANCE.get(context.category, 0)
+    if _draw_int(context.seed, "catalyst-roll", 100) < chance:
         if vigor_keep_drop(context.seed, "catalyst", penalized):
             loot.append(("catalyst", _grade_catalyst_for_level(context.enemy_level), 1, {}))
-    chance = {"elite": 40, "uncommon": 5}.get(context.category, 0)
+    chance = FRAGMENT_DROP_CHANCE.get(context.category, 0)
     if _draw_int(context.seed, "fragment", 100) < chance and vigor_keep_drop(
         context.seed, "fragment", penalized
     ):
