@@ -290,3 +290,15 @@ async def test_ruptura_venom_bomb_leaves_mark(monkeypatch):
     fight = Fight(monkeypatch)
     await fight.turn("consumable", "consumable.bomb_poison.tdo.i")
     assert fight.enemies[ENEMY].poison_stacks >= 2
+
+
+async def test_observatorio_four_flagelo_dodge_then_crit(monkeypatch):
+    fight = Fight(monkeypatch, ("observatorio", 4), flagelo=True, attack=100)
+    fight.worn["conjunto_observatorio_2"] = D(1000)  # esquiva certa (até o teto do motor)
+    for attempt in range(60):
+        await fight.turn("attack", hit=True, evasion_seed=f"s{attempt}")
+        if fight.flags().get("set_sure_crit"):
+            break
+    assert fight.flags()["set_sure_crit"]
+    await fight.turn()
+    assert fight.intent.critical and not fight.flags()["set_sure_crit"]
