@@ -261,8 +261,8 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         entry = _known_consumable(view, cid)
         screen = render_shop_buy_confirm(
             view,
+            entry,
             quantity,
-            entry.price,
             f"shop:bb:{cid}:{quantity}",
             "shop:c",
         )
@@ -289,8 +289,8 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         page = equipment_page_of(view.region_key, index, filter_index)
         screen = render_shop_buy_confirm(
             view,
+            entry,
             quantity,
-            entry.price,
             f"shop:bq:{index}:{quantity}:{filter_index}:{view.region_key}",
             f"shop:e:{page}:{filter_index}",
         )

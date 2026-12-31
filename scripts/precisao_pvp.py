@@ -8,11 +8,14 @@ tres estilos de Talento entram misturados, os atributos das pecas e o trio de Ar
 
 Modos: arena; guilda (Batalha de Guildas); pvpve (Desbravar, vida inicial de 40% a 100%).
 ``--calibrar N`` procura o fator de cada Caminho em N passos; no pvpve o que muda e o ajuste em cima
-do fator da Arena. Com --equip tipico,epico6 as duas medias pesam igual. ``--gravar`` escreve a
+do fator da Arena. Com --equip tipico,epico6 as duas medias pesam igual; --frascos 0,2 faz o
+mesmo com
+sem frascos e com todos (so no 1x1; o padrao e o que SIM_FRASCOS disser). ``--gravar`` escreve a
 coluna do nivel em balance.py.
 
 Uso: python scripts/precisao_pvp.py arena|guilda|pvpve --tamanho 1 --niveis 30,60 --lutas 3300
-     [--equip tipico,epico6] [--semente b] [--calibrar 3 [--gravar]] [--pares] [--processos 5]
+     [--equip tipico,epico6] [--frascos 0,2] [--semente b] [--calibrar 3 [--gravar]] [--pares]
+     [--processos 5]
 """
 
 from __future__ import annotations
@@ -103,8 +106,17 @@ def tables(mode: str, size: int, fights: int, seed: str):
     return found
 
 
+ALL_FLASKS = {
+    grade: tuple(item.id for item in sim_pvp.CONSUMABLE_CATALOG.values()
+                 if item.grade == grade and item.belt_item)
+    for grade in range(1, 7)
+}
+ENV_FLASKS = sim_pvp.FLASKS
+
+
 def job(args):
-    mode, level, gear, left, right, index, seed, factors = args
+    mode, level, gear, left, right, index, seed, factors, flasks = args
+    sim_pvp.FLASKS = {None: ENV_FLASKS, "0": {}, "2": ALL_FLASKS}[flasks]
     BUILD["raridade"], BUILD["grau"] = GEAR[gear]
     engine.pvp_damage, engine.pvpve_damage = REAL
     if factors and mode == "pvpve":
@@ -122,12 +134,12 @@ def job(args):
     return left, right, points
 
 
-def play(pool, mode, size, level, gear, fights, seed, factors=None):
-    jobs = [(mode, level, gear, left, right, index, seed, factors)
+def play(pool, mode, size, level, gear, fights, seed, factors=None, flasks=None):
+    jobs = [(mode, level, gear, left, right, index, seed, factors, flasks)
             for index, (left, right) in enumerate(tables(mode, size, fights, f"{seed}{level}"))]
     if size == 1:  # ``duel`` troca o lado pela paridade: cada par joga dos dois lados
         pairs = len(PATHS) * (len(PATHS) - 1) // 2
-        jobs = [(*item[:5], at // pairs, seed, factors) if mode != "pvpve" else item
+        jobs = [(*item[:5], at // pairs, seed, factors, flasks) if mode != "pvpve" else item
                 for at, item in enumerate(jobs)]
     return list(pool.map(job, jobs, chunksize=8))
 
@@ -190,6 +202,7 @@ def main() -> None:
     parser.add_argument("--niveis", default="30,60")
     parser.add_argument("--lutas", type=int, default=3300)
     parser.add_argument("--equip", default="tipico")
+    parser.add_argument("--frascos", default="", help="0 sem, 2 todos; vazio usa SIM_FRASCOS")
     parser.add_argument("--semente", default="a")
     parser.add_argument("--calibrar", type=int, default=0)
     parser.add_argument("--gravar", action="store_true")
@@ -198,6 +211,8 @@ def main() -> None:
     args = parser.parse_args()
     levels, gears = [int(v) for v in args.niveis.split(",")], args.equip.split(",")
     size, mode = args.tamanho, args.modo
+    kinds = args.frascos.split(",") if args.frascos else [None]
+    cases = [(gear, flasks) for gear in gears for flasks in kinds]
     cache = Path(gettempdir()) / "asterion_trios.json"
     known = json.loads(cache.read_text()) if cache.exists() else {}
     missing = [(p, n) for n in TRIO_LEVELS for p in PATHS if f"{p}:{n}" not in known]
@@ -210,9 +225,10 @@ def main() -> None:
         for level in levels:
             title = f"{mode} {size}x{size} Nv.{level}"
             if not args.calibrar:
-                for gear in gears:
-                    rows = play(pool, mode, size, level, gear, args.lutas, args.semente)
-                    report(rows, f"{title} {gear}", args.pares and size == 1)
+                for gear, flasks in cases:
+                    rows = play(pool, mode, size, level, gear, args.lutas, args.semente,
+                                flasks=flasks)
+                    report(rows, f"{title} {gear} frascos={flasks}", args.pares and size == 1)
                 continue
             if mode == "pvpve":
                 now = {p: float(balance.pvpve_damage(p, level, size)) for p in PATHS}
@@ -222,12 +238,12 @@ def main() -> None:
             seen = []
             for step in range(args.calibrar):
                 found = dict.fromkeys(PATHS, 0.0)
-                for gear in gears:
+                for gear, flasks in cases:
                     rows = play(pool, mode, size, level, gear, args.lutas,
-                                f"cal{args.semente}{step}", now)
+                                f"cal{args.semente}{step}", now, flasks)
                     for path, rate in rates(rows)[0].items():
-                        found[path] += rate / len(gears)
-                    report(rows, f"{title} {gear} passo {step}", False)
+                        found[path] += rate / len(cases)
+                    report(rows, f"{title} {gear} frascos={flasks} passo {step}", False)
                 pull = 0.45 * size / (1 + step / 3)
                 now = {p: now[p] * exp((0.5 - found[p]) * pull) for p in PATHS}
                 center = exp(mean(log(v) for v in now.values()))

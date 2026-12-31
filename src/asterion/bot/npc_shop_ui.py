@@ -167,7 +167,7 @@ SELL_FILTERS = (
     "📖 Receitas",
 )
 def crowns_line(view: ShopView) -> str:
-    return f"🪙 <b>Coroas</b> · {mono(number(view.crowns))}"
+    return f"👛 <b>Carteira</b> · {mono(number(view.crowns))}"
 
 
 def _notice(notice: str | None) -> str | None:
@@ -207,22 +207,39 @@ CONFIRM_BUY_TEXT = (
 
 
 def render_shop_buy_confirm(
-    view: ShopView, quantity: int, price: int, confirm: str, cancel: str
+    view: ShopView, entry, quantity: int, confirm: str, cancel: str
 ) -> Screen:
     """Confirmação da compra: o toque no botão permite o aviso com OK do Telegram."""
     assert len(confirm.encode()) <= 64, confirm
+    if consumable_id := getattr(entry, "consumable_id", None):
+        icon, name, kind = _emoji(entry.family), entry.name, "Consumível"
+        level = consumable_level(consumable_id)
+    else:
+        icon, name, kind = rarity_emoji("Comum"), entry.display_name, _equipment_kind(entry)
+        day = view.equipment_day or daily_cycle(datetime.now(UTC))
+        level = shop_equipment_payload(entry, view.region_key, day)["item_level"]
     text = blocks(
-        "🛒 <b>Confirmar Compra</b>",
+        "🧾 <b>Confirmar Compra</b>",
         narrative(CONFIRM_BUY_TEXT),
-        f"🪙 <b>Possui</b> · {mono(f'{number(view.crowns)} Coroas')}",
         "\n".join(
-            [
-                f"📦 <b>Quantidade</b> · {mono(str(quantity))}",
-                f"🪙 <b>Total</b> · {mono(f'{number(price * quantity)} Coroas')}",
-            ]
+            line
+            for line in (
+                f"{icon} <b>{escape(name)}</b>",
+                field("🏷️", "Tipo", kind),
+                level_line(level),
+                field("📦", "Quantidade", str(quantity)),
+                field("🪙", "Preço", f"{number(entry.price)} Coroas"),
+                field("💰", "Total", f"{number(entry.price * quantity)} Coroas"),
+            )
+            if line
         ),
+        field("👛", "Carteira", f"{number(view.crowns)} Coroas"),
     )
-    return _shop_screen(text, [button("✅ Confirmar", confirm)], back_to=cancel)
+    return _shop_screen(
+        text,
+        [button("✅ Confirmar", confirm), button("❌ Cancelar", cancel)],
+        back_to=cancel,
+    )
 
 
 def _consumable(view: ShopView, consumable_id: str) -> ShopConsumable | None:
@@ -334,9 +351,10 @@ def render_shop_consumables(
             "\n".join(
                 [
                     f"{emoji} <b>{escape(entry.name)}</b>",
+                    field("🏷️", "Tipo", "Consumível"),
                     level_line(consumable_level(entry.consumable_id), view.character_level) or "",
                     f"📦 <b>Quantidade</b> · {mono(str(in_stock))}",
-                    f"🪙 <b>Valor</b> · {mono(f'{number(entry.price)} Coroas')}",
+                    f"🪙 <b>Preço</b> · {mono(f'{number(entry.price)} Coroas')}",
                 ]
             )
         )
@@ -370,6 +388,7 @@ def render_shop_buy_quantity(
         f"— {escape(HEALING_BUY_LINE)}" if healing else None,
         "\n".join(
             [
+                field("🏷️", "Tipo", "Consumível"),
                 level_line(consumable_level(consumable_id), view.character_level) or "",
                 f"📦 <b>Quantidade</b> · {mono(str(in_stock))}",
                 f"🪙 <b>Preço</b> · {mono(f'{number(entry.price)} Coroas')}",
@@ -397,7 +416,7 @@ def render_shop_equipment(
                     f"🏷️ <b>Tipo</b> · {mono(_equipment_kind(entry))}",
                     level_line(REGION_MAX_LEVEL[view.region_key], view.character_level) or "",
                     f"📦 <b>Quantidade</b> · {mono(str(view.stock.get(entry.template_id, 0)))}",
-                    f"🪙 <b>Valor</b> · {mono(f'{number(entry.price)} Coroas')}",
+                    f"🪙 <b>Preço</b> · {mono(f'{number(entry.price)} Coroas')}",
                 ]
             )
         )
