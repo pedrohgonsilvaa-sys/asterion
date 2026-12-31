@@ -535,7 +535,7 @@ def _render_queue(view: QueueView) -> Screen:
         text,
         "menu.arena_vigilia",
         _keyboard(
-            [_button("🔄 Atualizar", "pvp:ref")], [_button("🚪 Sair da Fila", "pvp:leave")]
+            [_button("🚪 Sair da Fila", "pvp:leave")]
         ),
         "HTML",
     )

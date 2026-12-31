@@ -426,9 +426,9 @@ def render_deleted(name: str) -> Screen:
 
 def render_expired_action() -> Screen:
     return Screen(
-        "⏳ Ação Expirada\n\nEsta ação não está mais disponível. Atualize a tela para continuar.",
+        "⏳ Ação Expirada\n\nEsta ação não está mais disponível. Volte ao menu para continuar.",
         "menu",
-        _keyboard([[_button("🔄 Atualizar", "account:root")], *back_home("menu:back")]),
+        _keyboard(back_home("menu:back")),
     )
 
 

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, partial
 
 from aiogram import Bot, Dispatcher
 from sqlalchemy import select
@@ -31,6 +31,7 @@ from asterion.application.equipment_modifications import EquipmentModificationSe
 from asterion.application.equipment_view import EquipmentViewService
 from asterion.application.expeditions import ExpeditionService
 from asterion.application.flagelos import FlageloService
+from asterion.application.foreground import fight_kind
 from asterion.application.groups import GroupService
 from asterion.application.guild_battle import GuildBattleService
 from asterion.application.guilds import GuildService
@@ -114,7 +115,6 @@ from asterion.bot.ranking_handlers import ranking_router
 from asterion.bot.refresh import (
     CommandTapMiddleware,
     LastViewMiddleware,
-    RefreshButtonMiddleware,
     refresh_router,
 )
 from asterion.bot.refuge_hud import RefugeHudLoader
@@ -254,7 +254,13 @@ def get_bot_runtime() -> BotRuntime:
     # First on purpose: /start and /menu must resume a PvP activity (39.4).
     pvp_service = PvpService(SessionFactory, settings.server_id)
     dispatcher.include_router(
-        refresh_router(dispatcher, last_views, road, settings.creation_images)
+        refresh_router(
+            dispatcher,
+            last_views,
+            road,
+            settings.creation_images,
+            partial(fight_kind, SessionFactory, server_id=settings.server_id),
+        )
     )
     dispatcher.include_router(proximo_evento_router())
     dispatcher.include_router(pvp_router(pvp_service, settings.creation_images))
@@ -567,8 +573,6 @@ def get_bot_runtime() -> BotRuntime:
     bot.session.middleware(TdoReturnLabelMiddleware(_character_region))
     # v3.0: nenhum pop-up do Telegram leva emoji.
     bot.session.middleware(PopupPlainTextMiddleware())
-    # Depois do Menu Principal, para o Atualizar ficar na última linha.
-    bot.session.middleware(RefreshButtonMiddleware())
     # Atalhos do botão azul "Menu" do Telegram.
     bot.session.middleware(CommandTapMiddleware(last_views))
     return BotRuntime(bot=bot, dispatcher=dispatcher)
