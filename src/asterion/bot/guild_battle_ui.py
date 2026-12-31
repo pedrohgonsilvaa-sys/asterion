@@ -521,7 +521,7 @@ def _card(state: Combat, key: str, viewer_key: str, *, color: str, mark: str = "
     return [
         f"{mark}{class_emoji(fighter.character_class)} {name}",
         f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
-        hp_bar(fighter.hp, fighter.stats.hp, color=color),
+        hp_bar(fighter.hp, fighter.stats.hp, color=color, barrier=fighter.barrier),
         *duel.chunk_effects(effects),
         "",
     ]
@@ -617,6 +617,13 @@ def _narration(kind: str, seed: UUID) -> str:
     return f"{icon} <i>{options[seed.int % len(options)]}</i>"
 
 
+def can_still_flask(view: GuildBattleFightView) -> bool:
+    """Já escolheu a ação e a rodada segue aberta: o frasco ainda vale."""
+    key = view.battle.combat_actor_key
+    picked = view.choice is not None and view.choice[0] != "surrender"
+    return picked and view.battle.combat.fighters[key].hp > 0
+
+
 def _render_fight(view: GuildBattleFightView) -> Screen:
     state, key = view.battle.combat, view.battle.combat_actor_key
     assert key is not None
@@ -630,6 +637,11 @@ def _render_fight(view: GuildBattleFightView) -> Screen:
     rows: list[list[InlineKeyboardButton]] = []
     if view.my_turn:
         rows = [*_action_rows(view), [_button("🏳️ Render", "gb:sur")]]
+    elif can_still_flask(view):
+        data = GuildBattleCombatCallback.for_intent(
+            view.battle.activity_id, state.version, FLASK_ACTION, "s"
+        )
+        rows = [[_button(FLASK_LABEL, data.pack())]]
     return Screen(
         "\n".join(lines).rstrip(),
         "guild_battle",

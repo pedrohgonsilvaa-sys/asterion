@@ -4208,6 +4208,8 @@ class VeuEventAction(Base):
     action_type: Mapped[str] = mapped_column(String(16), nullable=False)
     art_slot: Mapped[int | None] = mapped_column(Integer)
     target_ref: Mapped[str | None] = mapped_column(String(64))
+    # Frasco usado na mesma rodada, além da ação (ele não gasta o turno).
+    flask_id: Mapped[str | None] = mapped_column(String(64))
     registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     valid: Mapped[bool | None] = mapped_column(Boolean)
@@ -5487,6 +5489,8 @@ class FlageloAction(Base):
     action_type: Mapped[str] = mapped_column(String(16), nullable=False)
     art_slot: Mapped[int | None] = mapped_column(Integer)
     target_ref: Mapped[str | None] = mapped_column(String(64))
+    # Frasco usado na mesma rodada, além da ação (ele não gasta o turno).
+    flask_id: Mapped[str | None] = mapped_column(String(64))
     registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 

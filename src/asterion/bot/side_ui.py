@@ -51,7 +51,9 @@ def npc_role(mission: str) -> NpcRole:
     refuge = REFUGES.get(side.region_key(mission))
     if refuge is None:
         return _TDO_ROLES[portrait]
-    return next(npc.role for npc in refuge.npcs if npc.portrait == portrait)
+    role = next(npc.role for npc in refuge.npcs if npc.portrait == portrait)
+    # O Registrador não aparece no Refúgio: quem entrega as missões dele é o líder.
+    return NpcRole.LEADER if role is NpcRole.REGISTRAR else role
 
 
 def _back(mission: str) -> str:

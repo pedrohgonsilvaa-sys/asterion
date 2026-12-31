@@ -8893,9 +8893,9 @@ def _rarity(seed: str, category: str, purpose: str) -> str:
         )
     else:
         bands = (
-            ((90, "Rara"), (99.5, "Épica"), (100, "Lendária"))
+            ((60, "Comum"), (92, "Rara"), (99.5, "Épica"), (100, "Lendária"))
             if category in {"common", "uncommon"}
-            else ((80, "Rara"), (98, "Épica"), (100, "Lendária"))
+            else ((30, "Comum"), (78, "Rara"), (96, "Épica"), (99.9, "Lendária"), (100, "Mítica"))
         )
     for limit, rarity in bands:
         if roll < limit:

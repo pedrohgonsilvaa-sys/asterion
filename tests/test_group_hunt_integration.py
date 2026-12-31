@@ -845,3 +845,46 @@ async def test_group_hunt_job_never_reads_pvp_guild_battle_or_dungeon_tables(
                                          or f"update {name}" in sql or f"into {name}" in sql
                                          for name in other_modes)
     ]
+
+
+@pytest.mark.asyncio
+async def test_group_hunt_pack_offers_targets_and_pays_one_reward(database, monkeypatch):
+    actors, ids = await _seed_hunters(database, count=2)
+    groups = GroupService(database[1], "ocaso")
+    road = RoadService(database[1], "ocaso")
+    group = await _join_group(groups, actors, count=2)
+    monkeypatch.setattr(
+        "asterion.application.group_hunts.select_creature",
+        lambda _seed, _level, profile=None, **_kw: creature_for("dog_cinereo"),
+    )
+    monkeypatch.setattr(
+        "asterion.application.group_hunts.group_hunt_pack_size", lambda *_args: 2
+    )
+    started = await _ready_group_hunt(groups, road, actors, ids, group)
+    assert started.started
+    view = await road.resume(actors[NAMES[0]])
+    enemies = [f for f in view.combat.fighters.values() if f.side == "enemy"]
+    assert [f.name.rsplit(" ", 1)[1] for f in enemies] == ["1", "2"]
+    async with database[1].begin() as session:
+        members = list((await session.scalars(select(GroupHuntMember))).all())
+        for character_id in ids.values():
+            character = await session.get(Character, character_id)
+            character.hp = character.max_hp
+    actor_of = {m.actor_key: actors[n] for m in members for n in NAMES[:2]
+                if ids[n] == m.character_id}
+    activity_of = {m.actor_key: m.game_activity_id for m in members}
+    for _ in range(400):
+        if view.kind != "combat":
+            break
+        key = active_player_key(view.combat)
+        current = await road.resume(actor_of[key])
+        alive = [k for k, f in current.combat.fighters.items() if f.side == "enemy" and f.hp > 0]
+        view = await road.action(
+            actor_of[key], activity_of[key], current.state_version, "attack",
+            target_id=alive[0],
+        )
+    assert view.kind in {"hunt_victory", "hunt_defeat"}
+    if view.kind == "hunt_victory":
+        async with database[1]() as session:
+            events = list((await session.scalars(select(RewardEvent))).all())
+            assert len([e for e in events if e.source_id.startswith("activity:")]) == 2

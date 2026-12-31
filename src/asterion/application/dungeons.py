@@ -171,7 +171,6 @@ from asterion.domain.dungeons import (
     material_for_ordinal,
     rarity_with_pity,
     roll_brazier,
-    roll_weighted,
     stable_draw,
     weighted_material_for_ordinal,
 )
@@ -187,7 +186,7 @@ from asterion.domain.guild_honor import (
     dungeon_xp_percent,
 )
 from asterion.domain.guild_works import with_bonus
-from asterion.domain.item_names import consumable_emoji, rune_names_by_family
+from asterion.domain.item_names import consumable_emoji
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.leveling import boss_milestone_xp
 from asterion.domain.nareth_dungeons import (
@@ -237,9 +236,9 @@ from asterion.domain.road import (
     enemy_xp,
     materialize_equipment,
     powerlevel_factor,
-    rune_potency,
 )
 from asterion.domain.rounding import ceil_int
+from asterion.domain.rune_drops import component_drop
 from asterion.domain.story_lair import (
     ARCONTE_LAIR_ID,
     BERCO_LAIR_ID,
@@ -3584,19 +3583,8 @@ class DungeonService:
 
     def _roll_rune(self, run, *, seed: str | None = None) -> dict | None:
         seed = seed or run.seed
-        if stable_draw(seed, "rune.drop", 10_000) >= DUNGEON_RULES.rune_chance * 100:
-            return None
-        rarity = roll_weighted(seed, "rune.rarity", DUNGEON_RULES.rune_rarity_bands)
         grade = min(6, max(1, (run.reference_level - 1) // 10 + 1))
-        families = tuple(rune_names_by_family(grade))
-        family = families[stable_draw(seed, "rune.family", len(families))]
-        return {
-            "family": family,
-            "rarity": rarity,
-            "grade": grade,
-            "potency": rune_potency(family, rarity, grade),
-            "bound": False,
-        }
+        return component_drop("masmorra", grade, seed)
 
     def _reward_lines(
         self,

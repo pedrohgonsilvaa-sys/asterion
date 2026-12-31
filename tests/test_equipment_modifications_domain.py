@@ -136,17 +136,17 @@ def test_all_rune_and_enchantment_slot_pools(slot, pool):
 
 
 def test_regional_and_global_component_potencies_are_exact():
-    assert rune_potency_for("Brasa", "Rara", 1) == "0.35%"
+    assert rune_potency_for("Brasa", "Rara", 1) == "1.10%"
     assert rune_potency_for("Guarda", "Épica", 1) == "0.85 p.p."
-    assert rune_potency_for("Brasa", "Rara", 2) == "0.40%"
-    assert rune_potency_for("Brasa", "Rara", 6) == "0.60%"
-    assert enchantment_potency_for("Fio Cinéreo", "Raro", 1) == "0.10%"
+    assert rune_potency_for("Brasa", "Rara", 2) == "1.25%"
+    assert rune_potency_for("Brasa", "Rara", 6) == "2.00%"
+    assert enchantment_potency_for("Fio Cinéreo", "Raro", 1) == "0.55%"
     assert enchantment_potency_for("Eco do Vigia Partido", "Épico", 1) == "0.55 p.p."
-    assert enchantment_potency_for("Fio Cinéreo", "Raro", 6) == "0.20%"
-    assert parse_component_potency("0.35%", "ATQ") == D("0.0035")
+    assert enchantment_potency_for("Fio Cinéreo", "Raro", 6) == "1.00%"
+    assert parse_component_potency("1.10%", "ATQ") == D("0.011")
     assert parse_component_potency("0.25 p.p.", "PER") == D("0.25")
-    assert rune_potency("Brasa", "Rara") == "0.35%"
-    assert rune_potency("Brasa", "Rara", 6) == "0.60%"
+    assert rune_potency("Brasa", "Rara") == "1.10%"
+    assert rune_potency("Brasa", "Rara", 6) == "2.00%"
 
 
 def test_dungeon_rupture_materializes_grade_six_potency():
@@ -235,7 +235,7 @@ def test_item_snapshot_freezes_two_handed_runes_and_enchantment_with_stages():
         "runes": {
             "A": {
                 "family": "Brasa", "rarity": "Rara", "grade": 1,
-                "potency": "0.35%", "bound": False,
+                "potency": "1.10%", "bound": False,
             },
             "B": {
                 "family": "Guarda", "rarity": "Rara", "grade": 1,
@@ -253,7 +253,7 @@ def test_item_snapshot_freezes_two_handed_runes_and_enchantment_with_stages():
     )
     contribution = equipment_stat_contribution(item)
     assert contribution.attack == D("43.8")
-    assert contribution.rune_percent[1] == D("0.0035")
+    assert contribution.rune_percent[1] == D("0.011")
     assert contribution.rune_points[7] == D("0.55")
     assert contribution.enchantment_points[4] == D("1.10")
     frozen = EquipmentConfigurationSnapshot(7, (item,)).to_data("legacy")
@@ -269,8 +269,8 @@ def test_item_snapshot_validates_component_effect_grade_and_potency():
     }
     for rune in (
         # v1.4: Runa de DEF em arma principal agora é válida (sem restrição por peça).
-        {"family": "Brasa", "rarity": "Rara", "grade": 2, "potency": "0.40%", "bound": False},
-        {"family": "Brasa", "rarity": "Única", "grade": 1, "potency": "0.35%", "bound": False},
+        {"family": "Brasa", "rarity": "Rara", "grade": 2, "potency": "1.25%", "bound": False},
+        {"family": "Brasa", "rarity": "Única", "grade": 1, "potency": "1.10%", "bound": False},
     ):
         with pytest.raises(EquipmentConfigurationError):
             item_snapshot_from_persisted(
@@ -293,11 +293,11 @@ def test_rune_and_enchantment_percentage_follow_enhancement_before_race():
             "secondaries": [],
             "rune": {
                 "family": "Brasa", "rarity": "Rara", "grade": 1,
-                "potency": "0.35%", "bound": False,
+                "potency": "1.10%", "bound": False,
             },
             "enchantment": {
                 "family": "Fio Cinéreo", "rarity": "Raro", "grade": 1,
-                "potency": "0.10%", "bound": False,
+                "potency": "0.55%", "bound": False,
             },
         },
     )

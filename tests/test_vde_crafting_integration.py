@@ -98,7 +98,7 @@ async def test_vde_grade_ii_alchemy_and_rune_use_existing_delivery_models(databa
         "family": "Espinho",
         "rarity": "Rara",
         "grade": 2,
-        "potency": "0.40%",
+        "potency": "1.25%",
         "bound": False,
     }
 
@@ -119,7 +119,7 @@ async def test_vde_grade_ii_alchemy_and_rune_use_existing_delivery_models(databa
         )
         assert potion_stack is not None and potion_stack.quantity == 1
         assert rune_stack is not None and rune_stack.quantity == 1
-        assert rune_stack.potency == "0.40%"
+        assert rune_stack.potency == "1.25%"
 
 
 @pytest.mark.asyncio

@@ -102,6 +102,11 @@ async def _open(database, service, target_id):
     return round_
 
 
+async def _close(service, round_, now=T0):
+    """O frasco não conta como ação: a rodada fecha no prazo."""
+    await service.resolve_round(round_.id, now=now + fl.DECISION_WINDOW)
+
+
 async def test_heal_consumes_one_item_and_heals_without_counting_as_healing_metric(database):
     service, (a, a_id), (b, b_id) = await _setup(database)
     await _give(database, a_id)
@@ -109,6 +114,7 @@ async def test_heal_consumes_one_item_and_heals_without_counting_as_healing_metr
     round_ = await _open(database, service, b_id)
     await service.register_action(a, round_.round_number, "consumable", target_ref=HEAL, now=T0)
     await service.register_action(b, round_.round_number, "attack", now=T0)
+    await _close(service, round_)
     assert await _quantity(database, a_id) == 2
     mine = await _participant(database, a_id)
     # Cura de 22% do HP Máximo (o mesmo efeito do Desbravar); só o suporte do jogador.
@@ -126,6 +132,7 @@ async def test_protection_gives_a_barrier_that_carries_to_the_next_round(databas
         a, round_.round_number, "consumable", target_ref=PROTECTION, now=T0
     )
     await service.register_action(b, round_.round_number, "defend", now=T0)
+    await _close(service, round_)
     assert await _quantity(database, a_id, PROTECTION) == 0
     mine = await _participant(database, a_id)
     assert Decimal(mine.combat_state["barrier"]) > 0
@@ -185,9 +192,8 @@ async def test_repeating_the_same_click_does_not_spend_twice(database):
         a, round_.round_number, "consumable", target_ref=HEAL, now=T0
     )
     assert await _quantity(database, a_id) == 2
-    with pytest.raises(FlageloError) as error:
-        await service.register_action(a, round_.round_number, "attack", now=T0)
-    assert error.value.code == "already_registered"
+    # O frasco não gasta o turno: a ação ainda entra na mesma rodada.
+    assert await service.register_action(a, round_.round_number, "attack", now=T0)
 
 
 async def test_round_closes_when_everyone_acts_including_a_consumable(database):
@@ -198,8 +204,11 @@ async def test_round_closes_when_everyone_acts_including_a_consumable(database):
     await service.register_action(b, round_.round_number, "attack", now=T0)
     async with database[1]() as session:
         assert (await session.get(FlageloRound, round_.id)).state == "OPEN"
-    # O último a agir é o do Consumível: a rodada fecha sem esperar os 30 s.
+    # O frasco não fecha a rodada; a ação dele, sim, sem esperar os 30 s.
     await service.register_action(a, round_.round_number, "consumable", target_ref=HEAL, now=T0)
+    async with database[1]() as session:
+        assert (await session.get(FlageloRound, round_.id)).state == "OPEN"
+    await service.register_action(a, round_.round_number, "attack", now=T0)
     async with database[1]() as session:
         assert (await session.get(FlageloRound, round_.id)).state == "RESOLVED"
 
@@ -211,6 +220,7 @@ async def test_consumable_cooldown_blocks_the_next_round_only(database):
     first = await _open(database, service, b_id)
     await service.register_action(a, first.round_number, "consumable", target_ref=HEAL, now=T0)
     await service.register_action(b, first.round_number, "defend", now=T0)
+    await _close(service, first)
     await _hurt(database, a_id, 100)
     second = await _open(database, service, b_id)
     with pytest.raises(FlageloError) as error:
@@ -301,6 +311,7 @@ async def _use_in_round(database, service, a, b, b_id, item_id):
     round_ = await _open(database, service, b_id)
     await service.register_action(a, round_.round_number, "consumable", target_ref=item_id, now=T0)
     await service.register_action(b, round_.round_number, "defend", now=T0)
+    await _close(service, round_)
     return round_
 
 

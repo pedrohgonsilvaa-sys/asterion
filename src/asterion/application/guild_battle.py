@@ -50,7 +50,7 @@ from asterion.application.guild_honor import grant_to_guild
 from asterion.application.guild_works import guild_work_levels
 from asterion.application.prologue import CombatView
 from asterion.domain.arena import AFK_CONSECUTIVE_TIMEOUTS, AFK_TOTAL_TIMEOUTS
-from asterion.domain.combat import Combat
+from asterion.domain.combat import CONSUMABLE_ACTION, Combat, use_flask_now
 from asterion.domain.guild_battle import (
     COMBATANTS,
     FRONT_SIZES,
@@ -591,7 +591,7 @@ class GuildBattleService:
             if (
                 member.withdrawn_at is not None
                 or version != fight.state_version
-                or key in choices
+                or (key in choices and action_index != FLASK_ACTION)
                 or key not in standing(combat)
             ):
                 return current
@@ -606,6 +606,31 @@ class GuildBattleService:
             if intent is None or not valid_choice(combat, key, intent):
                 return current
             member.consecutive_timeouts = 0
+            if intent[0].startswith(CONSUMABLE_ACTION):
+                # O frasco vale na hora; a ação da rodada continua aberta.
+                updated = use_flask_now(
+                    combat,
+                    key,
+                    intent[0].removeprefix(CONSUMABLE_ACTION),
+                    intent[1],
+                    intent[2] if len(intent) > 2 else None,
+                )
+                if updated is None:
+                    return current
+                await self._spend_flasks(session, members, combat, updated)
+                if updated.result:
+                    notices = await self._advance(session, fight, members, updated, now)
+                    await session.flush()
+                    return GuildBattleOutcome(
+                        self._fight_view(character, fight, member, updated, now), tuple(notices)
+                    )
+                fight.combat_snapshot = encode(updated)
+                if choices:
+                    self._store_choices(fight, choices)
+                await session.flush()
+                return GuildBattleOutcome(
+                    self._fight_view(character, fight, member, updated, now)
+                )
             choices[key] = intent
             return await self._commit_choice(
                 session, character, fight, members, member, combat, choices, now
