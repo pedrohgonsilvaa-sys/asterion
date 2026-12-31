@@ -90,11 +90,10 @@ def test_placement_table():
     ("waited", "mmr", "levels"),
     [
         (0, 100, 3),
-        (44.9, 100, 3),
-        (45, 175, 5),
-        (90, 275, 8),
-        (150, 400, 12),
-        (240, 500, 15),
+        (29.9, 100, 3),
+        (30, 175, 8),
+        (60, 275, 12),
+        (120, 500, 15),
         (9000, 500, 15),
     ],
 )
@@ -106,7 +105,7 @@ def test_pairing_bands(waited, mmr, levels):
 def test_pairing_is_widened_by_time_and_capped_at_fifteen_levels():
     pair = {"first_mmr": 1500, "first_level": 30, "second_mmr": 1650, "second_level": 34}
     assert not is_pairing_compatible(waited_seconds=0, **pair)
-    assert is_pairing_compatible(waited_seconds=45, **pair)
+    assert is_pairing_compatible(waited_seconds=30, **pair)
     far = {"first_mmr": 1500, "first_level": 30, "second_mmr": 1500, "second_level": 46}
     assert not is_pairing_compatible(waited_seconds=9000, **far)
 

@@ -58,10 +58,9 @@ MMR_EARLY_MATCHES = 20
 
 # (upper bound of the wait in seconds, MMR range, level range); None = no bound.
 PAIRING_BANDS: tuple[tuple[int | None, int, int], ...] = (
-    (45, 100, 3),
-    (90, 175, 5),
-    (150, 275, 8),
-    (240, 400, 12),
+    (30, 100, 3),
+    (60, 175, 8),
+    (120, 275, 12),
     (None, 500, 15),
 )
 PAIRING_HARD_LEVEL_CAP = 15
