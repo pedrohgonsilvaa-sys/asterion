@@ -21,6 +21,7 @@ from asterion.application.equipment import equipment_instance_payload
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.mission_feats import reconcile_mission_feats
 from asterion.application.progression import consolidate_character_level
+from asterion.application.recipe_items import grant_mission_recipe
 from asterion.application.scene_fights import SceneFight
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.application.weapon_proficiency import owned_families
@@ -63,6 +64,7 @@ class SideView:
     rewards: tuple[int, int] | None = None
     item: tuple[str, str] | None = None  # (raridade, nome) da peça paga
     potion: str | None = None  # nome da Poção de Cura paga
+    recipe: str | None = None  # título do item Receita pago
 
 
 @dataclass(frozen=True, slots=True)
@@ -284,6 +286,24 @@ class SideMissionService:
                     RewardComponent(reward_event_id=event.id, kind=kind, quantity=quantity)
                 )
             item, potion = await self._give_extra(session, character, mission, event.id)
+            recipe = None
+            if side.order(mission) == 3:
+                recipe = await grant_mission_recipe(
+                    session,
+                    character.id,
+                    side.region_number(mission),
+                    side.region_key(mission),
+                    f"side-recipe:{mission}:{character.id.hex}",
+                )
+                if recipe:
+                    session.add(
+                        RewardComponent(
+                            reward_event_id=event.id,
+                            kind="recipe",
+                            quantity=1,
+                            payload={"title": recipe},
+                        )
+                    )
             character.xp += xp
             character.crowns += crowns
             row = _store(session, character.id, row, following)
@@ -297,6 +317,7 @@ class SideMissionService:
                 rewards=(xp, crowns),
                 item=item,
                 potion=potion,
+                recipe=recipe,
             )
 
     @staticmethod

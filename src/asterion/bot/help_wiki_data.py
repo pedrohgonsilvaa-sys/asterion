@@ -17,8 +17,10 @@ from asterion.domain.conquest_shop import NUMBERS
 from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.contracts_config import BOARD_OFFERS, DAILY_ACCEPT_LIMIT
 from asterion.domain.drop_table import (
+    CATALYST_DROP_CHANCE,
     EQUIPMENT_DROP_CHANCE,
     EQUIPMENT_RARITY_BANDS,
+    FRAGMENT_DROP_CHANCE,
     HEALING_POTION_DROP_CHANCE,
 )
 from asterion.domain.dungeons import DUNGEON_RULES
@@ -41,7 +43,9 @@ from asterion.domain.item_passives import SET_BONUSES, SET_NAMES, set_descriptio
 from asterion.domain.npc_shop import (
     DAILY_PURCHASE_LIMITS,
     EQUIPMENT_STOCK_MAXIMUM,
+    SHOP_BASIC_MATERIAL_LIMIT,
     SHOP_BELT_UPGRADES,
+    SHOP_FRAGMENT_LIMIT,
 )
 from asterion.domain.professions import MATERIAL_NAMES
 from asterion.domain.region_hubs import REGION_HUBS
@@ -86,6 +90,13 @@ def _materials() -> Blocks:
             f"vale a metade. Cada conclusão de Masmorra dá {DUNGEON_RULES.basic_materials} "
             "básicos da Região. O Flagelo, a Ruptura, a Dádiva Diária e o Mercado entre "
             "jogadores também dão ou vendem materiais.",
+        ),
+        (
+            "🛒 Outras Fontes",
+            "A loja de cada Região vende os básicos e o Pó de Têmpera dela, caro e com "
+            f"limite por dia: {SHOP_BASIC_MATERIAL_LIMIT} de cada básico e {SHOP_FRAGMENT_LIMIT} "
+            "de Pó. O Encontro do Mercador também vende básicos. Desmontar equipamento "
+            "devolve materiais: Raro ou melhor dá Pó, Épico ou melhor dá Catalisador.",
         )
     ]
     for prefix, emoji, region, levels, _grade in _REGIONS:
@@ -93,8 +104,11 @@ def _materials() -> Blocks:
     blocks.append(
         (
             "✨ Pó de Têmpera e Catalisador",
-            "Usados no Aprimoramento e nas Receitas. O Catalisador de Elite cai das criaturas "
-            "Elite. O Pó de Têmpera cai de Elite (40%) e incomum (5%). Os dois também vêm das "
+            "Usados no Aprimoramento e nas Receitas. O Catalisador de Elite cai de Elite "
+            f"(sempre) e incomum ({CATALYST_DROP_CHANCE['uncommon']}%). O Pó de Têmpera cai de "
+            f"Elite ({FRAGMENT_DROP_CHANCE['elite']}%), incomum "
+            f"({FRAGMENT_DROP_CHANCE['uncommon']}%) e comum "
+            f"({FRAGMENT_DROP_CHANCE['common']}%). Os dois também vêm das "
             f"Masmorras ({DUNGEON_RULES.catalysts} Catalisadores e {DUNGEON_RULES.fragments} "
             "Pós por conclusão). O Grau segue o nível da criatura: I no Nv. 1 a 10, II no 11 "
             "a 20, III no 21 a 30, IV no 31 a 40, V no 41 a 50 e VI no 51 a 60.",

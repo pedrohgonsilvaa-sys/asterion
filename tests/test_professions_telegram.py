@@ -213,6 +213,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     assert _rows(screen) == [
         ["⚒️ Ferreiro"],
         ["⚙️ Artífice"],
+        ["🔎 Pesquisa de Receitas"],
         ["🔄 Trocar Ofícios"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
@@ -565,3 +566,9 @@ async def test_character_menu_without_professions_only_warns(database):
     calls = [call.args[1] for call in driver.bot.session.make_request.await_args_list]
     assert [type(call).__name__ for call in calls] == ["AnswerCallbackQuery"]
     assert calls[0].show_alert and "Você ainda não escolheu seus Ofícios." in calls[0].text
+
+
+@pytest.fixture(autouse=True)
+def _recipes_already_known(monkeypatch):
+    """Aqui o assunto é a fabricação: o aprendizado é de ``test_recipe_gate.py``."""
+    monkeypatch.setattr("asterion.domain.recipe_gate.needs_learning", lambda recipe: False)

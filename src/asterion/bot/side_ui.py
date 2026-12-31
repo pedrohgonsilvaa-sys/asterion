@@ -133,6 +133,7 @@ def render_side(view: SideView) -> Screen:
                         if view.potion
                         else []
                     ),
+                    *([reward_line("📜", view.recipe)] if view.recipe else []),
                 )
             )
         )

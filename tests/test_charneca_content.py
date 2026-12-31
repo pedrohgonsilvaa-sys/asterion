@@ -722,6 +722,7 @@ async def test_uncommon_hunt_optional_loot_uses_global_boundaries(database, monk
             "rune": 14,
             "rune:rarity": 0,
             "rune.family": 0,
+            "recipe.tier": 9999,  # sem Receita (também vira pilha de Runa)
         }
         monkeypatch.setattr(
             road_application,
@@ -969,6 +970,7 @@ async def test_charneca_uncommon_and_common_hunt_settlement(database, monkeypatc
             return {
                 "uncommon-materials": 1,
                 "fragment": 99,
+                "catalyst-roll": 99,
                 "equipment": 99,
                 "rune": 999,
                 "material-roll": 99,

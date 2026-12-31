@@ -739,6 +739,8 @@ def _reward_lines(reward: dict) -> list[str]:
         lines.append(f"{icon} <code>{escape(equipment['name'])}</code>{level}")
     if reward.get("recipe_name"):
         lines.append(f"📜 <code>{escape(reward['recipe_name'])}</code> (Receita)")
+    if reward.get("recipe_extra_name"):
+        lines.append(f"📜 <code>{escape(reward['recipe_extra_name'])}</code>")
     return lines
 
 

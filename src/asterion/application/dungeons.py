@@ -34,7 +34,7 @@ from asterion.application.fallen_xp import (
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.guild_honor import grant_to_members, member_honor
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import grant_recipe_item
+from asterion.application.recipe_items import drop_recipe, grant_recipe_item
 from asterion.application.road import (
     ALTOS_ABRIGO,
     CHARNECA,
@@ -3380,6 +3380,26 @@ class DungeonService:
                         payload={"revealed": True},
                     )
                 )
+            if vigor_keep_drop(member_seed, "recipe.tier", penalized):
+                found = await drop_recipe(
+                    session,
+                    character.id,
+                    "dungeon",
+                    REGION_KEY_BY_DISPLAY[family.region_display],
+                    stable_draw(member_seed, "recipe.tier", 10_000),
+                    stable_draw(member_seed, "recipe.pick", 10_000),
+                    f"{source}:recipe.tier",
+                )
+                if found:
+                    components.append(
+                        RewardComponent(
+                            reward_event_id=event.id,
+                            kind="unlock",
+                            item_id=found,
+                            quantity=1,
+                            payload={"revealed": True},
+                        )
+                    )
             if first_clear:
                 await self._ensure_unlock(session, character.id, first_clear_id)
                 first_clear_by_character[str(character.id)] = True
