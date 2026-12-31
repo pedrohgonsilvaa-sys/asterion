@@ -55,7 +55,7 @@ def test_variant_subdraws_and_materialization_are_deterministic():
     assert item["enhancement"] == 0
     assert item["rune"] is None
     assert len(item["secondaries"]) == 1
-    assert rune_potency("Brasa", "Rara") == "0.35%"
+    assert rune_potency("Brasa", "Rara") == "1.10%"
     assert weighted_recent_choice("seed", (("a", 50), ("b", 50)), ("a",)) == "b"
 
 

@@ -370,3 +370,15 @@ Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida
 - Meta: quem só ataca, com o kit do nível, perde cerca de 30% (antes: 31% no Nv.2, 47% no Nv.3, 67% no Nv.5; depois: 27 a 35% do Nv.2 ao Nv.10).
 - `balance.early_solo_factors`: ATQ e HP do inimigo menores do Nv.2 ao Nv.10, pelo nível do jogador. Nv.1, Nv.11 em diante, grupo, Masmorra e Chefes não mudam.
 - Com o kit inicial (sem trocar peças), quem só ataca ainda perde 36 a 51% do Nv.2 ao Nv.10.
+
+## 2026-12-31: Runas e Encantamentos (fase 4 da revisão de drops)
+
+O autor pediu bônus que apareçam de fato entre as raridades e delegou os números. Substitui, para HP/ATQ/DEF/AGI, a tabela de `ASTERION_ITENS_CONJUNTOS_E_RARIDADES_v0.1.0` §4. PER, CRIT, Esquiva e Bloqueio não mudam.
+
+- Runa no Grau VI, do Comum ao Mítico: HP e ATQ 1 / 2 / 3 / 4 / 5%; DEF e AGI 1,5 / 3 / 4,5 / 6 / 7,5%.
+- Encantamento no Grau VI: metade da Runa.
+- Grau I: cerca de 55% do Grau VI; Graus II a V pela proporção que já existia.
+- Queda em criaturas: chance sem mudança (0,5% / 1,5% / 5%). Raridade: Comum e Incomum 60 / 32 / 7,5 / 0,5 (Comum, Rara, Épica, Lendária); Elite 30 / 48 / 18 / 3,9 / 0,1 (até Mítica).
+- Masmorra: 20% sem mudança; Rara 60, Épica 32, Lendária 7,5, Mítica 0,5.
+- Flagelo (premiado): 25%; Épica 75, Lendária 22, Mítica 3.
+- Ruptura do Véu (premiado): 15%; Rara 40, Épica 48, Lendária 11, Mítica 1.

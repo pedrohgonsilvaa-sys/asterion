@@ -61,6 +61,7 @@ from asterion.domain.item_names import (
     consumable_short_name,
     material_emoji,
     pluralize_item,
+    rune_title,
 )
 
 IMAGE = "world_events"
@@ -737,6 +738,10 @@ def _reward_lines(reward: dict) -> list[str]:
         icon = RARITY_ICON.get(equipment["rarity"], "🎁")
         level = level_suffix(equipment["name"], equipment.get("item_level"))
         lines.append(f"{icon} <code>{escape(equipment['name'])}</code>{level}")
+    rune = reward.get("rune")
+    if isinstance(rune, dict):
+        name = escape(rune_title(rune["family"], rune["grade"]))
+        lines.append(f"🔮 <code>{name}</code> ({rune['rarity']})")
     if reward.get("recipe_name"):
         lines.append(f"📜 <code>{escape(reward['recipe_name'])}</code> (Receita)")
     if reward.get("recipe_extra_name"):
