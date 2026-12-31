@@ -8,6 +8,7 @@ from uuid import UUID
 
 from asterion.domain import item_passives as passives
 from asterion.domain import mission_effects as missions
+from asterion.domain import special_components as components
 from asterion.domain import turn_clock
 from asterion.domain.balance import (
     CONTRA_ATAQUE_BONUS,
@@ -66,9 +67,12 @@ from asterion.domain.consumables import (
     BOMB_STACKS,
     BOSS_THROWN_FACTOR,
     CLEANSE_FAMILIES,
+    DUEL_GUARD,
     ENEMY_FAMILIES,
+    GAG_TURNS,
     GUARD_BREAK_DEFENSE,
     HEAL_BY_GRADE,
+    HUNT_OIL_BONUS,
     LAST_BREATH_BELOW,
     MIXTURE_TURNS,
     OIL_HITS,
@@ -562,6 +566,8 @@ class Fighter:
     barrier_cap_fraction: Decimal | None = None
     # Chefe: Quebra-Guarda e Cinza Cegante valem metade nele.
     boss: bool = False
+    # Elite: a Runa do Caçador e o Óleo do Caçador valem nele e no Chefe.
+    elite: bool = False
 
     def __post_init__(
         self,
@@ -2183,6 +2189,8 @@ _SELF_FAMILIES = frozenset(
         ConsumableFamily.FURY,
         ConsumableFamily.LAST_BREATH,
         ConsumableFamily.OIL,
+        ConsumableFamily.HUNT_OIL,
+        ConsumableFamily.DUEL,
         ConsumableFamily.GRAND,
     }
 )
@@ -2540,7 +2548,9 @@ def _passive_flags(fighter: Fighter) -> dict[str, Any]:
 
 
 # Estas saem da ação já registrada; as outras acontecem antes de o golpe virar evento.
-_AFTER_ACTION_PASSIVES = frozenset({passives.SEDE, passives.VINCULO, passives.ECO})
+_AFTER_ACTION_PASSIVES = frozenset(
+    {passives.SEDE, passives.VINCULO, passives.ECO, components.RUNE_THIRST}
+)
 
 
 def _passive_event(state: Combat, fighter_key: str, passive_id: str, target: Fighter, **facts):
@@ -2719,6 +2729,15 @@ def _passives_after_action(
                 if state.pvp_mode
                 else drained * thirst,
             )
+        # Runa da Sede: só do dano em criaturas.
+        hunted = D(sum(
+            event.effective_damage for event in hostile
+            if not state.fighters[_resolve_fighter_key(state, event.target)].character_class
+        ))
+        if (runic := actor.passives.get(components.RUNE_THIRST, ZERO)) and hunted > ZERO:
+            _passive_heal(
+                state, actor_key, actor_key, components.RUNE_THIRST, hunted * runic
+            )
         fervor = _passive(state, actor, passives.IMPETO)
         if fervor and any(event.critical for event in hostile):
             _apply_class_mechanic_buff(
@@ -2739,6 +2758,45 @@ def _passives_after_action(
     ):
         actor.cooldowns.pop(action_id)
         _passive_event(state, actor_key, passives.ECO, actor)
+
+
+HUNT_OIL_KEY = "consumable_hunt_oil"
+DUEL_GUARD_STAT, GAG_STAT = "guarda_de_duelo", "mordaca"
+
+
+def _component_damage(
+    state: Combat, source_key: str | None, target: Fighter, amount: Decimal | int
+) -> Decimal | int:
+    """Runas, Encantamentos e frascos da fase 4b que mudam o dano entre os dois lados."""
+    source = state.fighters.get(source_key) if source_key is not None else None
+    target_key = _resolve_fighter_key(state, target.id)
+    if (
+        source is None
+        or target_key is None
+        or _fighter_side(state, source_key) == _fighter_side(state, target_key)
+    ):
+        return amount
+    between_players = bool(source.character_class and target.character_class)
+    bonus = less = ZERO
+    if target.elite or target.boss:
+        bonus += source.passives.get(components.RUNE_HUNTER, ZERO)
+        if int(source.path_state.get(HUNT_OIL_KEY, 0)) > 0:
+            bonus += HUNT_OIL_BONUS
+    if between_players:
+        bonus += source.passives.get(components.RUNE_DUELIST, ZERO)
+        less += target.passives.get(components.RUNE_CUIRASS, ZERO)
+        less += sum(
+            (effect.magnitude for effect in target.effects
+             if effect.stat == DUEL_GUARD_STAT and effect.remaining > 0),
+            ZERO,
+        )
+    if target.hp < target.stats.hp * components.THRESHOLD_HP:
+        bonus += source.passives.get(components.ENCHANT_EXECUTION, ZERO)
+    if source.hp < source.stats.hp * components.THRESHOLD_HP:
+        bonus += source.passives.get(components.ENCHANT_RETORT, ZERO)
+    if not bonus and not less:
+        return amount
+    return game_ceil(D(amount) * (D(1) + bonus) * (D(1) - less))
 
 
 def _deal_combat_damage(
@@ -2765,6 +2823,7 @@ def _deal_combat_damage(
         amount = game_ceil(
             D(amount) * (D(1) - _passive(state, target, passives.PELE_DE_CINZA))
         )
+    amount = _component_damage(state, source_key, target, amount)
     hp_before = target.hp
     layers_before = tuple(target.barrier_layers)
     actual_damage, barrier_absorbed = _deal_damage(
@@ -2857,6 +2916,18 @@ def _cooldown_deadline(
         extra = 1 if _is_player_turn_actor(state, actor_key) else 0
         return actor.opportunity + action.cooldown + extra
     return actor.opportunity + action.blocked_opportunities + 1
+
+
+def _hasten_arts_on_defend(state: Combat, actor_key: str) -> None:
+    """Defender adianta em 1 turno a recarga das Artes."""
+    if not _is_player_turn_actor(state, actor_key):
+        return
+    actor = state.fighters[actor_key]
+    actions = player_actions_for(state, actor_key)
+    for key, deadline in actor.cooldowns.items():
+        action = actions.get(key)
+        if action is not None and _is_art_action(key, action) and deadline > actor.opportunity:
+            actor.cooldowns[key] = deadline - 1
 
 
 def _has_talent(actor: Fighter, slug: str) -> bool:
@@ -3475,6 +3546,7 @@ def _settle_turn(state: Combat, actor_key: str) -> None:
             modifier *= D("0.92")
         if actor.passives:
             modifier *= D(1) - _passive(state, actor, passives.COURO_GROSSO)
+            modifier *= D(1) - actor.passives.get(components.ENCHANT_ANTIDOTE, ZERO)
         if modifier != D(1) and damage > 0:
             damage = max(
                 1,
@@ -5435,6 +5507,7 @@ def _perform(
                 "expires_opportunity": actor.opportunity + 1
             }
         _arm_guard_integrity(state, actor_id)
+        _hasten_arts_on_defend(state, actor_id)
         state.events.append(
             CombatEvent(
                 len(state.events),
@@ -5457,6 +5530,7 @@ def _perform(
                 sum(snapshots, D(0))
                 * D("0.03")
                 * (D(1) - _passive(state, actor, passives.COURO_GROSSO))
+                * (D(1) - actor.passives.get(components.ENCHANT_ANTIDOTE, ZERO))
             )
             recoil_damage, recoil_absorbed = _deal_combat_damage(
                 state, actor_id, recoil, source_key=actor_id
@@ -6863,6 +6937,15 @@ def _perform(
                 if not applied and target.ward_charges < wards_before:
                     ward_blocked.append(chosen)
 
+            if (
+                int(actor.path_state.get(HUNT_OIL_KEY, 0)) > 0
+                and direct_eligible
+                and target_index == 0
+                and resolved_hit_index == 1
+                and (target.elite or target.boss)
+                and _fighter_side(state, actor_id) != _fighter_side(state, target_key)
+            ):
+                actor.path_state[HUNT_OIL_KEY] -= 1
             oil = coated_oil(actor)
             if (
                 oil is not None
@@ -7696,6 +7779,8 @@ def start_combat(state: Combat, *, player_first: bool = False) -> Combat:
         for key, fighter in state.fighters.items():
             if passives.MURALHA in fighter.passives:
                 _passive_barrier(state, key, passives.MURALHA)
+            if components.ENCHANT_BREATH in fighter.passives:
+                _passive_barrier(state, key, components.ENCHANT_BREATH)
         _group_barrier(state)
         _begin_turn(state)
         _advance_to_player(state)
@@ -7711,6 +7796,8 @@ def consumable_available(state: Combat, actor_key: str | None = None) -> bool:
         return False
     player = state.fighters.get(actor_key)
     if player is None or not _is_player_turn_actor(state, actor_key):
+        return False
+    if any(effect.stat == GAG_STAT and effect.remaining > 0 for effect in player.effects):
         return False
     return player.cooldowns.get(CONSUMABLE_COOLDOWN_KEY, 0) <= player.opportunity
 
@@ -8049,6 +8136,11 @@ def combat_consumable_usable(
         or pvp_consumable_blocked(state, item_id, actor_key)
     ):
         return False
+    if item.family == ConsumableFamily.HUNT_OIL:
+        if state.pvp_mode:
+            return False
+    elif item.family in {ConsumableFamily.DUEL, ConsumableFamily.GAG} and not state.pvp_mode:
+        return False
     if item.family == ConsumableFamily.HEALING:
         return (
             effective_heal_amount(state, actor_key, item.heal_fraction) > 0
@@ -8361,6 +8453,24 @@ def _apply_flask(
                 "consumable.orvalho", REGENERATION_STAT, item.regeneration_fraction,
                 MIXTURE_TURNS - 1, player.opportunity, kind="buff",
             ),
+        )
+    elif item.family == ConsumableFamily.HUNT_OIL:
+        player.path_state[HUNT_OIL_KEY] = OIL_HITS
+    elif item.family == ConsumableFamily.DUEL:
+        apply_effect(
+            state,
+            player,
+            Effect(
+                "consumable.tonico_duelo", DUEL_GUARD_STAT, DUEL_GUARD, MIXTURE_TURNS,
+                player.opportunity, kind="buff",
+            ),
+        )
+    elif item.family == ConsumableFamily.GAG:
+        target = state.fighters[resolved_target]
+        apply_effect(
+            state,
+            target,
+            Effect("consumable.mordaca", GAG_STAT, D(1), GAG_TURNS, target.opportunity),
         )
     elif item.family == ConsumableFamily.OIL:
         player.path_state[OIL_KEY] = {"kind": item.dot_kind, "hits": OIL_HITS}

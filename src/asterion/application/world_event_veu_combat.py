@@ -67,6 +67,7 @@ from asterion.domain.road import (
 from asterion.domain.road import (
     RULESET as COMBAT_RULESET,
 )
+from asterion.domain.special_components import ENCHANT_BREATH, RUNE_THIRST
 from asterion.domain.veu_bestiary import EVENT_REFERENCE_LEVEL, Category, creature
 from asterion.infrastructure.db.models import Character, VeuEventAction, VeuEventParticipant
 
@@ -137,6 +138,7 @@ class EngineRoundSimulator:
             ctx.unit.load_state(ctx.participant.combat_state or {})
             ctx.unit.passives = dict(ctx.equipment.passives)
             ctx.unit.passive_barrier(passives.MURALHA)
+            ctx.unit.passive_barrier(ENCHANT_BREATH)
             self._apply_effects(combat.fighters[_ACTOR], ctx.unit)
             ctx.unit.defense = Decimal(combat.fighters[_ACTOR].stat("defense"))
             # Esquiva efetiva do motor (equipamento, Talentos e efeitos carregados). O lote só
@@ -263,6 +265,14 @@ class EngineRoundSimulator:
                 results.append(
                     vc.SupportResult(
                         who, who, "passive", amount, credited=False, removed=passives.SEDE
+                    )
+                )
+        if runic := unit.passive(RUNE_THIRST):
+            heal = intent.damage * runic * unit.heal_received()
+            if (amount := int(heal.quantize(Decimal(1), ROUND_HALF_UP))) > 0:
+                results.append(
+                    vc.SupportResult(
+                        who, who, "passive", amount, credited=False, removed=RUNE_THIRST
                     )
                 )
         if updated is not None and intent.critical and (power := unit.passive(passives.IMPETO)):
@@ -465,6 +475,7 @@ class EngineRoundSimulator:
             )
             fighter.hp = unit.hp
             fighter.boss = EngineRoundSimulator._is_boss(code)
+            fighter.elite = True  # Veu e Flagelo: a Runa do Caçador vale em todos
 
     @staticmethod
     def _is_boss(code: str) -> bool:

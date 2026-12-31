@@ -351,7 +351,7 @@ def fighter_card(state, key: str, viewer_key: str, *, icon: str, with_effects: b
     lines = [
         f"{icon} <b>{escape(fighter.name)}</b>",
         f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
-        hp_bar(fighter.hp, fighter.stats.hp),
+        hp_bar(fighter.hp, fighter.stats.hp, barrier=fighter.barrier),
     ]
     if with_effects:
         lines.extend(

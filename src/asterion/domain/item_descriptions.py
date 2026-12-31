@@ -252,6 +252,12 @@ MIXTURE_TEXTS = {
     "metade.",
     "blinding_ash": "Cinza fina, soprada nos olhos. O inimigo ainda bate, só não sabe bem onde. "
     "Em combate, **reduz o ATQ de 1 inimigo em 12% por 3 turnos**. Em Chefes, vale metade.",
+    "hunt_oil": "Gordura escura que deixa a lâmina pesada contra couro grosso. Em combate, "
+    "**os próximos 3 golpes causam 15% mais dano em Elite e Chefe**.",
+    "duel": "Um gole amargo que os duelistas tomam antes de cruzar o ferro. Entre jogadores, "
+    "**reduz o dano sofrido em 10% por 3 turnos**.",
+    "gag": "Um frasco de pó grosso que fecha a garganta e prende as mãos no cinto. Entre "
+    "jogadores, **o rival fica sem usar frascos por 2 turnos**.",
     "belt_upgrade": "Vidro temperado, fivela nova e uma tira de couro que aguenta o peso. Preso "
     "ao Cinto, não sai mais. Fora de combate, **abre o {step}º espaço do seu Cinto, para "
     "sempre**. Os espaços abrem em ordem.",
@@ -380,7 +386,10 @@ ENCHANTMENT_ATTRIBUTE_TEXTS = {
 def enchantment_description(name: str | None) -> str:
     """Descrição do Encantamento pelo atributo da família, mais a regra de 1 por peça."""
     from asterion.domain.equipment_modifications import ENCHANTMENT_FAMILIES
+    from asterion.domain.special_components import BY_FAMILY
 
+    if name in BY_FAMILY:
+        return f"{BY_FAMILY[name].text} {_ENCHANTMENT_RULE}"
     attribute = ENCHANTMENT_FAMILIES.get(name or "")
     text = ENCHANTMENT_ATTRIBUTE_TEXTS.get(attribute or "")
     description = f"{text} {_ENCHANTMENT_RULE}" if text else ENCHANTMENT_DESCRIPTION
@@ -418,6 +427,10 @@ def rune_description(name: str | None) -> str:
         if is_enchantment_name(name):
             return enchantment_description(name)
         from asterion.domain.recipe_items import is_recipe_item_title
+        from asterion.domain.special_components import BY_TITLE
+
+        if name in BY_TITLE:
+            return BY_TITLE[name].text
 
         if is_recipe_item_title(name):
             return RECIPE_ITEM_DESCRIPTION

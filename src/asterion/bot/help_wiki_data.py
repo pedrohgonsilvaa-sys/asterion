@@ -277,10 +277,12 @@ def _runes() -> Blocks:
         (
             "🔮 Onde Conseguir Runas",
             "Caem de criaturas no Desbravar e na Caçada: comum 0,5%, incomum 1,5% e Elite 5%. "
-            f"Cada conclusão de Masmorra tem {DUNGEON_RULES.rune_chance}% de chance de uma. O "
-            "Flagelo derrotado dá 25% de chance de uma Épica ou melhor, e a Ruptura do Véu 15% "
-            "de uma Rara ou melhor, para quem for premiado. Mítica é muito rara. O Artífice "
-            "fabrica Runas de todas as raridades, e outros jogadores vendem no Mercado. A Runa "
+            f"Cada conclusão de Masmorra tem {DUNGEON_RULES.rune_chance}% de chance de Runa ou "
+            "Encantamento (metade para cada); o Flagelo derrotado, 12%, e a Ruptura do Véu, 8%, "
+            "para quem for premiado. Mítica é muito rara. Do Épico para cima podem vir os de "
+            "efeito: Caçador, Sede, Duelista, Couraça, Fôlego, Antídoto, Execução e Revide. O "
+            "Artífice fabrica Runas de todas as raridades, e outros jogadores vendem no Mercado. "
+            "A Runa "
             "entra e sai do equipamento, e o Grau dela não pode passar o do item.",
         )
     ]

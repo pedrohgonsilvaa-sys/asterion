@@ -62,8 +62,8 @@ DUNGEON_RULES = DungeonRules(
     equipment_bands=(
         (2500, "Comum"), (5000, "Raro"), (2200, "Épico"), (280, "Lendário"), (20, "Mítico"),
     ),
-    rune_chance=20,
-    rune_rarity_bands=((6000, "Rara"), (3200, "Épica"), (750, "Lendária"), (50, "Mítica")),
+    rune_chance=12,
+    rune_rarity_bands=((7000, "Rara"), (2700, "Épica"), (300, "Lendária")),
     recipe_chance=8,
     pressure_start=12,
 )
