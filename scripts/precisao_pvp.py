@@ -8,12 +8,14 @@ tres estilos de Talento entram misturados, os atributos das pecas e o trio de Ar
 
 Modos: arena; guilda (Batalha de Guildas); pvpve (Desbravar, vida inicial de 40% a 100%).
 ``--calibrar N`` procura o fator de cada Caminho em N passos; no pvpve o que muda e o ajuste em cima
-do fator da Arena. Com --equip tipico,epico6 as duas medias pesam igual; --frascos 0,2 faz o mesmo com
+do fator da Arena. Com --equip tipico,epico6 as duas medias pesam igual; --frascos 0,2 faz o
+mesmo com
 sem frascos e com todos (so no 1x1; o padrao e o que SIM_FRASCOS disser). ``--gravar`` escreve a
 coluna do nivel em balance.py.
 
 Uso: python scripts/precisao_pvp.py arena|guilda|pvpve --tamanho 1 --niveis 30,60 --lutas 3300
-     [--equip tipico,epico6] [--frascos 0,2] [--semente b] [--calibrar 3 [--gravar]] [--pares] [--processos 5]
+     [--equip tipico,epico6] [--frascos 0,2] [--semente b] [--calibrar 3 [--gravar]] [--pares]
+     [--processos 5]
 """
 
 from __future__ import annotations
