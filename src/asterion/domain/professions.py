@@ -11,6 +11,7 @@ from hashlib import sha256
 from asterion.domain import flagelo_catalog
 from asterion.domain.consumables import CONSUMABLE_CATALOG
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.content_sets import DUNGEON_SET_OF_FAMILY
 from asterion.domain.economy import ceil_crowns, crowns_per_level
 from asterion.domain.equipment_modifications import DOUBLE_RUNE_MARK, rune_family_attribute
 from asterion.domain.item_names import rune_names_by_family, rune_title
@@ -2036,6 +2037,67 @@ def _regional_legendary_recipes() -> list[RecipeDefinition]:
     return recipes
 
 
+def _dungeon_set_recipes() -> list[RecipeDefinition]:
+    """Uma Receita Lendária por peça dos 12 sets de Masmorra (fase 6).
+
+    Custa o mesmo que o Lendário regional, com o Núcleo da própria Masmorra.
+    """
+    recipes = []
+    for family_id, set_key in DUNGEON_SET_OF_FAMILY.items():
+        region_key = family_id.split(".")[1]
+        grade, forge, leather, fragment, catalyst = _REGIONAL_MATERIALS[region_key]
+        for template in CONTENT_TEMPLATES[set_key]:
+            slot, profession_id = _template_slot(template), _regional_profession(template)
+            primary, secondary = leather if profession_id == "leatherworker" else forge
+            ratio = D("0.60") if profession_id == "jeweler" else D("0.70")
+            sw = SLOT_ECONOMY_SW[slot]
+            first = ceil_int(D(14 * sw) * ratio)
+            kind, tail = template.template_id.split(".")[2], template.template_id.split(".")[-1]
+            recipe_id = f"recipe.{set_key}.{profession_id}.{kind}_{tail}.lendario"
+            recipes.append(
+                RecipeDefinition(
+                    recipe_id=recipe_id,
+                    profession_id=profession_id,
+                    name=template.display_name,
+                    output_kind="equipment",
+                    required_level=LEGENDARY_REQUIREMENT,
+                    grade=grade,
+                    rarity="Lendário",
+                    output_name=template.display_name,
+                    output_slot=slot,
+                    output_id=template.template_id,
+                    sw=sw,
+                    fixed_materials=(
+                        MaterialRequirement(primary, first),
+                        MaterialRequirement(secondary, 14 * sw - first),
+                        MaterialRequirement(catalyst, 4 * sw, False),
+                        MaterialRequirement(fragment, 12 * sw, False),
+                        MaterialRequirement(_DUNGEON_CORE[family_id], sw),
+                    ),
+                    unlock_id=recipe_id,
+                    description=f"Lendário · {slot} · Grau {_ROMAN[grade]}",
+                )
+            )
+    return recipes
+
+
+_DUNGEON_CORE = {
+    "dungeon.tdo.cripta_ocaso": CRYPT_CORE,
+    "dungeon.tdo.galerias_vigia": VIGIA_CORE,
+    "dungeon.vde.fosso_raizes": FOSSO_CORE,
+    "dungeon.vde.santuario_no_antigo": MATRIARCH_CORE,
+    "dungeon.nareth.galerias_meridiano": NARETH_GALLERIES_CORE,
+    "dungeon.nareth.observatorio_afundado": NARETH_ARCHON_CORE,
+    "dungeon.varzeas.enfermaria_afundada": VARZEAS_INFIRMARY_CORE,
+    "dungeon.varzeas.cisterna_transferencia": VARZEAS_MATRIX_CORE,
+    "dungeon.altos.pedreira_contrapeso": ALTOS_PEDREIRA_CORE,
+    "dungeon.altos.bastilha_profunda": ALTOS_COLOSSUS_CORE,
+    "dungeon.confins.arquivo_retorno": "material.special.confins.core.arquivo_retorno",
+    "dungeon.confins.camara_contradicoes": "material.special.confins.core.regente_fraturado",
+}
+DUNGEON_SET_RECIPES: dict[str, tuple[str, ...]] = {}
+
+
 def region_core_ids(region_key: str) -> tuple[str, ...]:
     """Os 3 Núcleos de Masmorra da Região, na ordem em que a elevação gasta."""
     first = flagelo_catalog.NUCLEUS_IDS[region_key]
@@ -2186,6 +2248,7 @@ RECIPE_DEFINITIONS = tuple(
     )
     + _mastery_recipes()
     + _with_components(_regional_legendary_recipes())
+    + _with_components(_dungeon_set_recipes())
 )
 RECIPE_BY_ID = {recipe.recipe_id: recipe for recipe in RECIPE_DEFINITIONS}
 _ENABLED_UNLOCKS = frozenset(
@@ -2208,6 +2271,17 @@ LEGENDARY_RECIPES_BY_REGION: dict[str, tuple[str, ...]] = {
     )
     for region_key in _REGIONAL_MATERIALS
 }
+
+
+DUNGEON_SET_RECIPES.update(
+    {
+        set_key: tuple(
+            r.unlock_id for r in RECIPE_DEFINITIONS
+            if r.recipe_id.startswith(f"recipe.{set_key}.")
+        )
+        for set_key in DUNGEON_SET_OF_FAMILY.values()
+    }
+)
 
 
 def legendary_recipe_drop(seed: str, region_key: str) -> str:

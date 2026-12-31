@@ -15,6 +15,12 @@ from asterion.domain import arts, road
 from asterion.domain.class_resources import CLASS_RESOURCES
 from asterion.domain.conquest_shop import NUMBERS
 from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
+from asterion.domain.content_sets import (
+    DUNGEON_SET_OF_FAMILY,
+    FLAGELO_SET_OF_REGION,
+    SET_PIECE_CHANCE,
+    SET_RECIPE_CHANCE,
+)
 from asterion.domain.contracts_config import BOARD_OFFERS, DAILY_ACCEPT_LIMIT
 from asterion.domain.drop_table import (
     CATALYST_DROP_CHANCE,
@@ -192,6 +198,13 @@ def _sets() -> Blocks:
         "vigilia": "Onde: Loja da Arena, paga com Marcas ganhas nas partidas da Vigília.",
         "veu": f"Onde: Ruptura do Véu, {veu}% de chance de 1 peça Épica para quem participou.",
     }
+    for key in FLAGELO_SET_OF_REGION.values():
+        sources[key] = f"Onde: Flagelo {key.capitalize()}, pela queda ou pela Receita da peça."
+    for key in DUNGEON_SET_OF_FAMILY.values():
+        sources[key] = (
+            f"Onde: concluindo a Masmorra, {SET_PIECE_CHANCE}% de chance da peça ou "
+            f"{SET_RECIPE_CHANCE}% da Receita."
+        )
     blocks: list[tuple[str, str]] = [
         (
             "🧩 Como Funcionam",

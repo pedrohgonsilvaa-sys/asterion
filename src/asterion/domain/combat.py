@@ -6,10 +6,10 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import Any
 from uuid import UUID
 
+from asterion.domain import content_sets, turn_clock
 from asterion.domain import item_passives as passives
 from asterion.domain import mission_effects as missions
 from asterion.domain import special_components as components
-from asterion.domain import turn_clock
 from asterion.domain.balance import (
     CONTRA_ATAQUE_BONUS,
     PVP_BARRIER_RATE,
@@ -663,6 +663,9 @@ class Fighter:
             bonus = self.passives.get(passives.PASSIVE_OF_STAT[name], ZERO)
             # O teto de Barreira só existe entre jogadores: lá a passiva vale metade.
             value += bonus if self.barrier_cap_fraction is None else bonus / 2
+        if self.passives and name in content_sets.STAT_BONUSES:
+            extra = self.passives.get(content_sets.STAT_BONUSES[name], ZERO)
+            value += extra if self.barrier_cap_fraction is None else extra / 2
         # These attributes use percentage points; the existing Effect magnitude
         # contract is multiplicative and must not be applied to them implicitly.
         if name in PERCENT_POINT_STATS:
@@ -2112,6 +2115,12 @@ def apply_dot_stacks(
     if not snapshots or duration <= 0 or not immunity_passed or not resistance_passed:
         return False
     dots = state.dot_states.get(target.id, [])
+    if kind == "poison" and duration > 0:
+        applier = state.fighters.get(_resolve_fighter_key(state, source))
+        if applier is not None and applier.passives and _set_happens(
+            state, applier, "fosso", 2, f"set:fosso:{source}:{application_event}"
+        ):
+            duration += 1
     current = next((dot for dot in dots if dot.kind == kind), None)
     cap = max(1, stack_cap or _DOT_STACK_CAPS.get(kind, 3))
     candidate = DotState(
@@ -2531,6 +2540,9 @@ def _pvp_adjusted_healing(state: Combat, amount: Decimal) -> Decimal:
 
 # Passivas de equipamento: o que já aconteceu na luta (golpe dado, Barreira usada...).
 PASSIVE_STATE_KEY = "passives"
+SET_LAST_KIND, SET_ARTS, SET_HURT = "set_last_kind", "set_arts", "set_hurt"
+SET_KILL_READY, SET_DEFEND_READY = "set_kill_ready", "set_defend_ready"
+SET_SURE_CRIT, SET_BLOCK_TURN = "set_sure_crit", "set_block_turn"
 
 
 def _passive(state: Combat, fighter: Fighter, passive_id: str) -> Decimal:
@@ -2650,6 +2662,10 @@ def _passive_heal(
         (amount * healing_received_multiplier(state, target_key)).quantize(D(1), ROUND_HALF_UP),
         target.stats.hp - target.hp,
     )
+    _set_overheal(
+        state, target_key,
+        (amount * healing_received_multiplier(state, target_key)) - (target.stats.hp - target.hp),
+    )
     if target.hp <= ZERO or healed <= ZERO:
         return
     target.hp += healed
@@ -2675,8 +2691,203 @@ def _passive_bond(state: Combat, healer_key: str, healed: Decimal) -> None:
         _passive_heal(state, healer_key, min(hurt)[2], passives.VINCULO, healed * value)
 
 
+def _set_value(state: Combat, fighter: Fighter, key: str, pieces: int) -> Decimal:
+    return _passive(state, fighter, f"conjunto_{key}_{pieces}")
+
+
+def _set_happens(state: Combat, fighter: Fighter, key: str, pieces: int, purpose: str) -> bool:
+    """Efeito de "sim ou não": sempre contra criaturas, metade das vezes entre jogadores."""
+    value = _set_value(state, fighter, key, pieces)
+    if not value:
+        return False
+    return not state.pvp_mode or _passive_chance(state, D("0.5"), purpose)
+
+
+def _set_barrier(state: Combat, fighter_key: str, passive_id: str, value: Decimal) -> None:
+    """Barreira de set, que pode repetir na mesma luta. O corte do PvP é da própria Barreira."""
+    fighter = state.fighters[fighter_key]
+    if value <= ZERO or fighter.hp <= ZERO:
+        return
+    granted = _apply_barrier(
+        fighter,
+        applier_id=fighter.id,
+        effect_definition_id=f"passive.{passive_id}",
+        value=game_ceil(D(value) * _barrier_received_multiplier(state, fighter_key)),
+        duration=passives.BARRIER_TURNS,
+        applied_opportunity=fighter.opportunity,
+        round_number=state.round,
+        source_label=f"passive.{passive_id}",
+    )
+    _passive_event(
+        state, fighter_key, passive_id, fighter,
+        barrier_value=granted, barrier_total_after=fighter.barrier,
+    )
+
+
+def _set_overheal(state: Combat, fighter_key: str, excess: Decimal) -> None:
+    fighter = state.fighters[fighter_key]
+    limit = fighter.passives.get("conjunto_hemrath_4", ZERO) if fighter.passives else ZERO
+    if limit and excess > ZERO:
+        _set_barrier(
+            state, fighter_key, "conjunto_hemrath_4",
+            min(excess, game_ceil(fighter.stats.hp * limit)),
+        )
+
+
+def _set_strike_bonus(
+    state: Combat, actor: Fighter, target: Fighter, is_art: bool
+) -> Decimal:
+    flags = actor.path_state.get(PASSIVE_STATE_KEY, {})
+    bonus = ZERO
+    if _has_valid_normal_debuff(target):
+        bonus += _set_value(state, actor, "nharvek", 2)
+    if actor.barrier > ZERO:
+        bonus += _set_value(state, actor, "korvann", 4)
+    last = flags.get(SET_LAST_KIND)
+    if last and last != ("art" if is_art else "basic"):
+        bonus += _set_value(state, actor, "vaelith", 4)
+    if flags.get(SET_KILL_READY):
+        bonus += _set_value(state, actor, "cripta", 4)
+    if flags.get(SET_DEFEND_READY):
+        bonus += _set_value(state, actor, "sentinela_vigia", 4)
+    poison = sum(
+        dot.stacks for dot in state.dot_states.get(target.id, ())
+        if dot.kind == "poison" and dot.remaining > 0
+    )
+    if poison >= 2:
+        bonus += _set_value(state, actor, "fosso", 4)
+    if target.hp > target.stats.hp * D("0.90"):
+        bonus += _set_value(state, actor, "meridiano", 2)
+    if not flags.get(SET_HURT):
+        bonus += _set_value(state, actor, "meridiano", 4)
+    if actor.hp < actor.stats.hp * D("0.50"):
+        bonus += _set_value(state, actor, "bastilha", 2)
+    if is_art:
+        bonus += _set_value(state, actor, "arquivo", 2)
+        if (int(flags.get(SET_ARTS, 0)) + 1) % 3 == 0:
+            bonus += _set_value(state, actor, "arquivo", 4)
+    return bonus + _set_value(state, actor, "camara", 2) + _set_value(state, actor, "camara", 4)
+
+
+def _sets_after_action(
+    state: Combat, actor_key: str, action_id: str, action: Action,
+    rows: list, hostile: list,
+) -> None:
+    actor = state.fighters[actor_key]
+    flags = _passive_flags(actor)
+    is_art = _is_art_action(action_id, action)
+    if action.coefficient > ZERO:
+        flags[SET_LAST_KIND] = "art" if is_art else "basic"
+        if is_art:
+            flags[SET_ARTS] = int(flags.get(SET_ARTS, 0)) + 1
+    flags.pop(SET_HURT, None)
+    if actor.hp <= ZERO:
+        return
+    fallen = any(
+        event.effective_damage > 0
+        and state.fighters[_resolve_fighter_key(state, event.target)].hp <= ZERO
+        for event in hostile
+    )
+    if fallen:
+        if fury := _set_value(state, actor, "hemrath", 2):
+            _apply_class_mechanic_buff(
+                actor, mechanic="conjunto_hemrath_2", stat="attack", magnitude=fury, duration=2
+            )
+        if reap := _set_value(state, actor, "cripta", 2):
+            _passive_heal(
+                state, actor_key, actor_key, "conjunto_cripta_2", actor.stats.hp * reap
+            )
+        if "conjunto_cripta_4" in actor.passives:
+            flags[SET_KILL_READY] = True
+    if any(event.critical for event in hostile) and _set_happens(
+        state, actor, "azharel", 4, f"set:azharel:{actor_key}:{action_id}"
+    ):
+        actions = player_actions_for(state, actor_key)
+        for key, deadline in actor.cooldowns.items():
+            option = actions.get(key)
+            if (
+                key != action_id and option is not None and _is_art_action(key, option)
+                and deadline > actor.opportunity
+            ):
+                actor.cooldowns[key] = deadline - 1
+                _passive_event(state, actor_key, "conjunto_azharel_4", actor)
+                break
+    drained = D(sum(event.effective_damage for event in hostile))
+    if actor.hp < actor.stats.hp * D("0.50") and drained > ZERO:
+        if leech := _set_value(state, actor, "bastilha", 4):
+            _passive_heal(state, actor_key, actor_key, "conjunto_bastilha_4", drained * leech)
+    if zeal := _set_value(state, actor, "santuario", 4):
+        side = _fighter_side(state, actor_key)
+        for event in rows:
+            key = _resolve_fighter_key(state, event.target)
+            if (
+                event.effective_healing > ZERO and key is not None and key != actor_key
+                and _fighter_side(state, key) == side
+            ):
+                _apply_class_mechanic_buff(
+                    state.fighters[key], mechanic="conjunto_santuario_4", stat="attack",
+                    magnitude=zeal, duration=2,
+                )
+
+
+def _set_on_block(state: Combat, attacker: Fighter, target: Fighter, target_key: str) -> None:
+    if weaken := _set_value(state, target, "nharvek", 4):
+        effect_id = f"conjunto.nharvek.{target.id}"
+        attacker.effects[:] = [e for e in attacker.effects if e.id != effect_id]
+        attacker.effects.append(
+            Effect(effect_id, "attack", weaken, 2, attacker.opportunity, kind="debuff")
+        )
+    if wall := target.passives.get("conjunto_pedreira_4", ZERO):
+        flags = _passive_flags(target)
+        if flags.get(SET_BLOCK_TURN) != target.opportunity:
+            flags[SET_BLOCK_TURN] = target.opportunity
+            _set_barrier(
+                state, target_key, "conjunto_pedreira_4", game_ceil(target.stats.hp * wall)
+            )
+
+
+def _set_on_defend(state: Combat, actor_key: str) -> None:
+    actor = state.fighters[actor_key]
+    if not actor.passives:
+        return
+    if "conjunto_sentinela_vigia_4" in actor.passives:
+        _passive_flags(actor)[SET_DEFEND_READY] = True
+    if guard := actor.passives.get("conjunto_korvann_2", ZERO):
+        _set_barrier(
+            state, actor_key, "conjunto_korvann_2", game_ceil(actor.stats.hp * guard)
+        )
+
+
+def _set_cleanse_one(state: Combat, fighter: Fighter) -> None:
+    dots = state.dot_states.get(fighter.id, [])
+    for index, dot in enumerate(dots):
+        if not (dot.unremovable or dot.fixed_mechanic or dot.protected) and dot.removable:
+            del dots[index]
+            return
+    for index, effect in enumerate(fighter.effects):
+        if effect.kind == "debuff" and not effect.fixed_mechanic and effect.remaining > 0:
+            del fighter.effects[index]
+            return
+
+
+def _set_after_flask(state: Combat, actor_key: str, family) -> None:
+    actor = state.fighters[actor_key]
+    if not actor.passives:
+        return
+    if family in {ConsumableFamily.HEALING, ConsumableFamily.LAST_BREATH} and _set_happens(
+        state, actor, "enfermaria", 2, f"set:enfermaria:{actor_key}:{state.version}"
+    ):
+        _set_cleanse_one(state, actor)
+    if shell := actor.passives.get("conjunto_enfermaria_4", ZERO):
+        _set_barrier(
+            state, actor_key, "conjunto_enfermaria_4", game_ceil(actor.stats.hp * shell)
+        )
+    if _set_happens(state, actor, "cisterna", 4, f"set:cisterna:{actor_key}:{state.version}"):
+        _hasten_arts_on_defend(state, actor_key)
+
+
 def _apply_passive_strike(
-    state: Combat, actor: Fighter, target: Fighter, entry: dict
+    state: Combat, actor: Fighter, target: Fighter, entry: dict, is_art: bool = False
 ) -> None:
     """Passivas que aumentam o dano de um golpe direto num inimigo."""
     flags = actor.path_state.get(PASSIVE_STATE_KEY, {})
@@ -2694,6 +2905,7 @@ def _apply_passive_strike(
     for passive_id in (passives.CONTRAGOLPE, passives.REVIDE, passives.SET_VIGILIA_4):
         if flags.get(passive_id):
             bonus += _passive(state, actor, passive_id)
+    bonus += _set_strike_bonus(state, actor, target, is_art)
     entry["damage_power"] *= D(1) + bonus
 
 
@@ -2749,6 +2961,7 @@ def _passives_after_action(
                 effect_id=passives.IMPETO_EFFECT,
             )
     _passive_bond(state, actor_key, sum((event.effective_healing for event in rows), ZERO))
+    _sets_after_action(state, actor_key, action_id, action, rows, hostile)
     if (
         action_id in actor.cooldowns
         and _is_art_action(action_id, action)
@@ -2824,11 +3037,21 @@ def _deal_combat_damage(
             D(amount) * (D(1) - _passive(state, target, passives.PELE_DE_CINZA))
         )
     amount = _component_damage(state, source_key, target, amount)
+    if target.passives and source_key != target_key:
+        risk = sum(
+            (D(taken) for pieces, taken in content_sets.CAMARA_TAKEN.items()
+             if _set_value(state, target, "camara", pieces)),
+            ZERO,
+        )
+        if risk:
+            amount = game_ceil(D(amount) * (D(1) + risk / (2 if state.pvp_mode else 1)))
     hp_before = target.hp
     layers_before = tuple(target.barrier_layers)
     actual_damage, barrier_absorbed = _deal_damage(
         target, amount, absorbed_sources=absorbed_sources
     )
+    if actual_damage > ZERO and "conjunto_meridiano_4" in target.passives:
+        _passive_flags(target)[SET_HURT] = True
     last_breath = (
         hp_before > ZERO
         and target.hp <= ZERO
@@ -3536,6 +3759,8 @@ def _settle_turn(state: Combat, actor_key: str) -> None:
             ),
         )
         modifier = actor.damage_taken_modifiers.get(dot.kind, D(1))
+        if source is not None and source.passives:
+            modifier *= D(1) + _set_value(state, source, "varkhenn", 2)
         if (
             actor.character_class == "errante"
             and _has_talent(actor, "pele_endurecida")
@@ -4608,7 +4833,9 @@ def _prepare_path_action(
             and actor.passives
             and _fighter_side(state, actor_id) != _fighter_side(state, target_key)
         ):
-            _apply_passive_strike(state, actor, target, entry)
+            _apply_passive_strike(
+                state, actor, target, entry, _is_art_action(action_id, action)
+            )
         if direct and _fighter_side(state, actor_id) != _fighter_side(state, target_key):
             opening_bonus = ZERO
             if contra_ataque_ready(actor):
@@ -4990,6 +5217,8 @@ def _commit_path_action(
             flags.pop(passives.CONTRAGOLPE, None)
             flags.pop(passives.REVIDE, None)
             flags.pop(passives.SET_VIGILIA_4, None)
+            flags.pop(SET_KILL_READY, None)
+            flags.pop(SET_DEFEND_READY, None)
             flags[passives.PRIMEIRO_SANGUE] = True
     if (
         action.coefficient > ZERO
@@ -5508,6 +5737,7 @@ def _perform(
             }
         _arm_guard_integrity(state, actor_id)
         _hasten_arts_on_defend(state, actor_id)
+        _set_on_defend(state, actor_id)
         state.events.append(
             CombatEvent(
                 len(state.events),
@@ -6219,6 +6449,8 @@ def _perform(
             for passive_id in (passives.CONTRAGOLPE, passives.SET_VIGILIA_4):
                 if passive_id in target.passives:
                     _passive_flags(target)[passive_id] = True
+            if "conjunto_observatorio_4" in target.passives:
+                _passive_flags(target)[SET_SURE_CRIT] = True
             event_index = len(state.events)
             if (
                 target.character_class == "errante"
@@ -6344,6 +6576,18 @@ def _perform(
                     else f"critical:{actor_id}:{action_id}"
                 )
                 critical = rng.chance(crit_chance, crit_purpose)
+        if (
+            direct_eligible
+            and actor.passives
+            and _fighter_side(state, actor_id) != _fighter_side(state, target_key)
+        ):
+            if actor.path_state.get(PASSIVE_STATE_KEY, {}).get(SET_SURE_CRIT) and _set_happens(
+                state, actor, "observatorio", 4, f"set:observatorio:{actor_id}:{action_id}"
+            ):
+                critical = True
+            _passive_flags(actor).pop(SET_SURE_CRIT, None)
+            if critical and (sharp := _set_value(state, actor, "vaelith", 2)):
+                damage_coefficient *= D(1) + sharp
 
         defender_reduction = ZERO
         if target.defending:
@@ -6358,6 +6602,8 @@ def _perform(
                 target, "postura_de_ferro"
             ):
                 defender_reduction += D("0.02")
+            if target.passives:
+                defender_reduction += _set_value(state, target, "sentinela_vigia", 2)
         blocked = False
         if current_ruleset and direct_eligible:
             # GDD §9.3: Bloqueio tem teto de 30% em qualquer combate.
@@ -6373,6 +6619,8 @@ def _perform(
                 )
         state.rng_cursor = rng.cursor
         if blocked:
+            if target.passives:
+                _set_on_block(state, actor, target, target_key)
             for passive_id in (passives.REVIDE, passives.SET_VIGILIA_4):
                 if passive_id in target.passives:
                     _passive_flags(target)[passive_id] = True
@@ -6976,6 +7224,17 @@ def _perform(
                         _passive_event(
                             state, actor_id, passive_id, target, dot_kind=dot_kind
                         )
+                if (
+                    _is_art_action(action_id, action)
+                    and _set_happens(
+                        state, actor, "varkhenn", 4,
+                        f"set:varkhenn:{actor_id}:{action_id}:{target.id}",
+                    )
+                    and _apply_consumable_dot(state, actor, target, "burn", 1)
+                ):
+                    _passive_event(
+                        state, actor_id, "conjunto_varkhenn_4", target, dot_kind="burn"
+                    )
 
         if actor.character_class == "errante":
             applied_event_ids = {
@@ -7056,6 +7315,11 @@ def _perform(
                 base_healing * received_healing_multiplier
             )
             calculated_healing = _pvp_adjusted_healing(state, calculated_healing)
+            ally = target_key != actor_id and _fighter_side(state, target_key) == _fighter_side(
+                state, actor_id
+            )
+            if ally and actor.passives and (mend := _set_value(state, actor, "santuario", 2)):
+                calculated_healing = game_ceil(calculated_healing * (D(1) + mend))
             target_healed = calculated_healing
             target_healed = min(
                 max(ZERO, target_healed),
@@ -7063,6 +7327,7 @@ def _perform(
             )
             overheal = max(ZERO, calculated_healing - target_healed)
             target.hp += target_healed
+            _set_overheal(state, target_key, overheal)
 
         target_barrier = ZERO
         if (
@@ -8264,7 +8529,10 @@ def _live_consumable_effect(
 
 def flask_damage_power(state: Combat, actor: Fighter) -> Decimal:
     """Mão do Alquimista: óleos e arremessáveis."""
-    return D(1) + _passive(state, actor, passives.MAO_DO_ALQUIMISTA)
+    return (
+        D(1) + _passive(state, actor, passives.MAO_DO_ALQUIMISTA)
+        + _set_value(state, actor, "cisterna", 2)
+    )
 
 
 def flask_heal_power(state: Combat, actor: Fighter) -> Decimal:
@@ -8354,7 +8622,10 @@ def _apply_consumable(
     item = definition(item_id)
     assert item is not None
     if not item.parts:
-        return _apply_flask(state, item, actor_key, target_id, effect_id)
+        outcome = _apply_flask(state, item, actor_key, target_id, effect_id)
+        if outcome is not None:
+            _set_after_flask(state, actor_key, item.family)
+        return outcome
     # Grande Mistura: as duas partes, uma depois da outra, contadas num evento só.
     merged: dict | None = None
     for part in item.parts:
@@ -8374,6 +8645,8 @@ def _apply_consumable(
         merged["healed"] += outcome["healed"]
         for key in ("effect_id", "barrier_value", "barrier_source", "barrier_duration"):
             merged[key] = merged[key] or outcome[key]
+    if merged is not None:
+        _set_after_flask(state, actor_key, item.parts[0].family)
     return merged
 
 
@@ -8402,6 +8675,13 @@ def _apply_flask(
         if healed <= 0:
             return None
         player.hp += healed
+        _set_overheal(
+            state, actor_key,
+            game_ceil(
+                player.stats.hp * item.heal_fraction * cup
+                * healing_received_multiplier(state, actor_key)
+            ) - healed,
+        )
     elif item.family == ConsumableFamily.PURIFICATION:
         assert effect_id is not None
         removed = _remove_selected_effect_component(

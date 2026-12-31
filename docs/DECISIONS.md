@@ -400,3 +400,12 @@ Substitui as quedas de Runa de Masmorra, Flagelo e Ruptura da fase 4. Criaturas 
 - Barreira na barra de Vida: quadrados 🟦 da direita para a esquerda, cobrindo primeiro a Vida que falta.
 
 Escolhas de implementação (autor pode mudar): os de efeito só caem em Masmorra, Flagelo e Ruptura, com o mesmo peso dos demais; não são fabricados; mesma Runa ou Encantamento em duas peças não soma; não entram na Runa Dupla; o valor não cai pela metade no PvP; a Barreira do Fôlego dura 2 turnos; o Óleo do Caçador não entra no Flagelo nem na Ruptura.
+
+## 2026-12-31: fase 6 da revisão de drops (sets de Flagelo e de Masmorra)
+
+- 6 sets de Flagelo (um por Flagelo, peças que já existem) e 12 de Masmorra (42 peças novas cada). Bônus com 2 e 4 peças: textos e valores em `domain/content_sets.py` (aprovados pelo autor).
+- Entre jogadores os bônus valem metade (os de "sim ou não" acontecem em metade das vezes). Arena e guilda sem mudança.
+- Masmorra: além do item garantido da Região, um sorteio por membro: 8% peça do set ou 15% Receita do set. O corte de Vigor vale para ele.
+
+Escolhas de implementação (autor pode mudar): Receita do set é Lendária, com o mesmo custo do Lendário regional e o Núcleo da própria Masmorra; sufixos das peças em `DUNGEON_SET_SUFFIX`; "Veneno dura mais" e outros efeitos valem também em Flagelo e Ruptura quando usam o combate comum.
+

@@ -155,6 +155,11 @@ from asterion.domain.confins_contradictions_dungeon import (
 from asterion.domain.confins_regent import REGENT_ID, REGENT_LAIR_PHASE_II
 from asterion.domain.consumables import HEALING_POTION_BY_REGION, boss_mixture_drop
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.content_sets import (
+    DUNGEON_SET_OF_FAMILY,
+    SET_PIECE_CHANCE,
+    SET_RECIPE_CHANCE,
+)
 from asterion.domain.dungeons import (
     BASIC_MATERIALS,
     CRYPT_FAMILY_ID,
@@ -169,6 +174,7 @@ from asterion.domain.dungeons import (
     material_for_ordinal,
     rarity_with_pity,
     roll_brazier,
+    roll_weighted,
     stable_draw,
     weighted_material_for_ordinal,
 )
@@ -224,15 +230,23 @@ from asterion.domain.nareth_dungeons import (
     nareth_dungeon_encounter_specs,
     nareth_dungeon_enemy_rewards,
 )
-from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
+from asterion.domain.professions import (
+    DUNGEON_SET_RECIPES,
+    RECIPE_BY_ID,
+    legendary_recipe_drop,
+)
 from asterion.domain.region_passage import REGION_NAMES
-from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
+from asterion.domain.regional_equipment import (
+    CONTENT_TEMPLATES,
+    REGION_KEY_BY_DISPLAY,
+)
 from asterion.domain.road import (
     CONFINS_ESTRADAS_AUSENTES,
     RULESET,
     PlayerCombatantSpec,
     enemy_xp,
     materialize_equipment,
+    materialize_regional_equipment,
     powerlevel_factor,
 )
 from asterion.domain.rounding import ceil_int
@@ -3379,6 +3393,49 @@ class DungeonService:
                         payload={"revealed": True},
                     )
                 )
+            # Set da Masmorra: peça, ou a Receita dela, ou nada.
+            set_key = DUNGEON_SET_OF_FAMILY[run.dungeon_family_id]
+            set_roll = stable_draw(member_seed, "set.drop", 100)
+            if set_roll < SET_PIECE_CHANCE + SET_RECIPE_CHANCE and vigor_keep_drop(
+                member_seed, "set.drop", penalized
+            ):
+                pick = stable_draw(member_seed, "set.pick", 10_000)
+                if set_roll < SET_PIECE_CHANCE:
+                    templates = CONTENT_TEMPLATES[set_key]
+                    template = templates[pick % len(templates)]
+                    piece_key = f"{source}:set"
+                    piece_rarity = roll_weighted(
+                        member_seed, "set.rarity", DUNGEON_RULES.equipment_bands
+                    )
+                    if piece_rarity == "Mítico" and getattr(template, "slot", "") == "Torso":
+                        piece_rarity = "Lendário"
+                    set_payload = materialize_regional_equipment(
+                        piece_key, piece_rarity, run.reference_level,
+                        template.template_id, bound=False,
+                    )
+                    components.append(
+                        RewardComponent(
+                            reward_event_id=event.id,
+                            kind="equipment",
+                            item_id=None,
+                            quantity=1,
+                            payload=set_payload,
+                        )
+                    )
+                    await self._deliver_equipment(session, character.id, piece_key, set_payload)
+                else:
+                    options = DUNGEON_SET_RECIPES[set_key]
+                    unlock = options[pick % len(options)]
+                    await grant_recipe_item(session, character.id, unlock, f"{source}:set.recipe")
+                    components.append(
+                        RewardComponent(
+                            reward_event_id=event.id,
+                            kind="unlock",
+                            item_id=unlock,
+                            quantity=1,
+                            payload={"revealed": True},
+                        )
+                    )
             if vigor_keep_drop(member_seed, "recipe.tier", penalized):
                 found = await drop_recipe(
                     session,

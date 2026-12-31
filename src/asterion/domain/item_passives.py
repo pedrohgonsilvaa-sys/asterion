@@ -17,6 +17,7 @@ from decimal import Decimal
 from hashlib import sha256
 from typing import Any
 
+from asterion.domain.content_sets import FLAGELO_SET_OF_REGION, SETS
 from asterion.domain.mission_effects import mission_effect_of
 from asterion.domain.special_components import BY_FAMILY, SPECIALS, special_value
 
@@ -189,6 +190,12 @@ SET_BONUSES: dict[str, tuple[tuple[int, Passive], ...]] = {
                  pvp=False)),
     ),
 }
+for _key, (_name, _two, _four) in SETS.items():
+    SET_NAMES[_key] = _name
+    SET_BONUSES[_key] = (
+        (2, _set(f"conjunto_{_key}_2", _key, *_two)),
+        (4, _set(f"conjunto_{_key}_4", _key, *_four)),
+    )
 DOT_OF[SET_VIGILIA_2] = "bleed"
 PASSIVE_BY_ID = {
     passive.id: passive
@@ -204,6 +211,8 @@ PASSIVE_BY_ID = {
 def set_of(template_id: str | None) -> str | None:
     """O set especial da peça: ``equipment.<set>.…``."""
     parts = str(template_id or "").split(".")
+    if len(parts) > 3 and parts[1] == "flagelo":
+        return FLAGELO_SET_OF_REGION.get(parts[2])
     return parts[1] if len(parts) > 2 and parts[1] in SET_BONUSES else None
 
 
