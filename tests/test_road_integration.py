@@ -1536,7 +1536,9 @@ async def test_exploration_receipt_is_acknowledgeable_and_not_rerolled(database,
     assert (await service.resume(actor)).kind == "refuge"  # Local antigo volta ao hub
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (68 + MARCO_VIAJANTES_XP) in (0, FEAT_XP)
+        # O XP pode ter completado o Nv.1, que agora pede menos (v1.170).
+        gained = character.xp + (level_requirement(1) if character.level == 2 else 0)
+        assert gained - (68 + MARCO_VIAJANTES_XP) in (0, FEAT_XP)
         attempt = await session.scalar(
             select(ExplorationAttempt).where(ExplorationAttempt.character_id == character.id)
         )

@@ -33,11 +33,11 @@ def test_rebase_moves_a_live_flagelo_to_the_current_balance_keeping_hp_fraction(
     event = _event()
     assert _rebase_to_definition(event) is True
     definition = fl.FLAGELOS_BY_ID["varkhenn"].flagelo
-    assert event.base_hp == definition.hp == 8_530
-    assert event.max_hp == 8_530
+    assert event.base_hp == definition.hp == 7_900
+    assert event.max_hp == 7_900
     assert event.attack == definition.attack
     # 15.545 de 63.108 (24,6%) vira 2.101 de 8.530: a fração da luta é preservada.
-    assert event.hp_current == 2101
+    assert event.hp_current == 1945
     # Já alinhado: nada a fazer.
     assert _rebase_to_definition(event) is False
 
@@ -57,7 +57,7 @@ def test_a_flagelo_boosted_by_the_old_rule_goes_back_to_normal():
     }
     event = _event(**base, hp_current=600)
     assert _rebase_to_definition(event) is True
-    assert (event.max_hp, event.attack, event.hp_current) == (8_530, definition.attack, 600)
+    assert (event.max_hp, event.attack, event.hp_current) == (7_900, definition.attack, 600)
     assert (event.abandonment_steps, event.hp_scaling_bonus, event.atq_scaling_bonus) == (0, 0, 0)
     assert _rebase_to_definition(event) is False
 

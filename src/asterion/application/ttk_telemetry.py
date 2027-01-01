@@ -20,12 +20,12 @@ from asterion.infrastructure.db.models import CombatTtkRecord
 
 logger = logging.getLogger(__name__)
 
-_ITEM_KEYS = ("slot", "item_slot", "item_level", "rarity", "enhancement", "passive")
+_ITEM_KEYS = ("slot", "item_slot", "item_level", "rarity", "enhancement", "passive_id")
 
 
 def equipment_summary(combat: Combat) -> list[dict[str, Any]]:
     """As peças com que o jogador lutou, só com o que serve para medir o balanceamento."""
-    items = (combat.configuration_snapshot or {}).get("items") or ()
+    items = (combat.configuration_snapshot or {}).get("equipment") or ()
     return [{key: item.get(key) for key in _ITEM_KEYS} for item in items]
 
 SOURCE_HUNT_MANUAL = "hunt_manual"
