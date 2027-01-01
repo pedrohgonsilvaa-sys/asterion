@@ -42,6 +42,8 @@ class ResearchOption:
     materials: int
     owned: int
     owned_crowns: int
+    grades: tuple[int, ...] = ()
+    recipes: tuple[tuple[str, str], ...] = ()  # (nome, raridade) que o sorteio pode dar
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,8 +131,11 @@ class RecipeResearchService:
             character = await self._character(session, actor)
             if character is None:
                 return None
-            if await self._level(session, character.id, profession_id) is None:
+            level = await self._level(session, character.id, profession_id)
+            if level is None:
                 return None
+            options = self._options(profession_id, grade, level)
+            possible = tuple((r.name, tier) for tier, found in options.items() for r in found)
             material_id = research_material(profession_id, grade)
             rows = await CraftingService._material_rows(session, character.id)
             return ResearchOption(
@@ -141,6 +146,12 @@ class RecipeResearchService:
                 RESEARCH_MATERIALS,
                 sum(row.quantity for row in rows if row.material_id == material_id),
                 int(character.crowns),
+                tuple(
+                    item
+                    for item in range(1, len(REGION_ORDER) + 1)
+                    if pick_tier(self._options(profession_id, item, level), "Comum")
+                ),
+                possible,
             )
 
     async def research(

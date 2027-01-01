@@ -33,7 +33,7 @@ from asterion.bot.professions_ui import (
 )
 from asterion.bot.region_npcs import localize
 from asterion.bot.research_ui import (
-    render_research_grades,
+    render_research_empty,
     render_research_preview,
     render_research_professions,
     render_research_result,
@@ -191,7 +191,7 @@ def profession_router(
 
     @router.callback_query(F.data.startswith("prof:res"))
     async def research_screens(query: CallbackQuery):
-        """``prof:res[:ofício[:grau]]`` e ``prof:resok:ofício:grau``."""
+        """``prof:res[:ofício[:grau[:página]]]`` e ``prof:resok:ofício:grau``."""
         parts = (query.data or "").split(":")[1:]
         action, values = parts[0], parts[1:]
         await query.answer()
@@ -202,23 +202,21 @@ def profession_router(
             return
         actor = query.from_user.id
         screen = None
-        if len(values) == 1:
+        if values:
             profession_id = PROFESSION_IDS[int(values[0])]
-            grades = await research.grades(actor, profession_id)
-            if grades is not None and len(grades) == 1:
-                # Um Grau só: não há o que escolher.
-                option = await research.preview(actor, profession_id, grades[0])
-                screen = render_research_preview(option, "prof:res") if option else None
-            elif grades is not None:
-                screen = render_research_grades(profession_id, grades)
-        elif len(values) == 2:
-            chosen = (actor, PROFESSION_IDS[int(values[0])], int(values[1]))
-            if action == "resok":
-                result = await research.research(*chosen)
+            if action == "resok" and len(values) == 2:
+                result = await research.research(actor, profession_id, int(values[1]))
                 screen = render_research_result(result) if result else None
             else:
-                option = await research.preview(*chosen)
-                screen = render_research_preview(option) if option else None
+                grade, page = (int(v) for v in [*values[1:], "0", "0"][:2])
+                if not grade:
+                    grades = await research.grades(actor, profession_id)
+                    if grades == ():
+                        screen = render_research_empty(profession_id)
+                    grade = grades[0] if grades else 0
+                if grade:
+                    option = await research.preview(actor, profession_id, grade)
+                    screen = render_research_preview(option, page) if option else None
         if screen is None:
             await show_research(query)
         else:

@@ -17,11 +17,11 @@ from asterion.application.crafting import (
     RecipeView,
 )
 from asterion.bot.creation_ui import Screen
-from asterion.bot.inventory_ui import page_buttons, page_slice
+from asterion.bot.inventory_ui import page_slice
 from asterion.bot.item_lines import consumable_level, level_line, rarity_emoji
 from asterion.bot.material_hints import material_hint
 from asterion.bot.recipe_texts import RECIPE_TEXTS
-from asterion.bot.ui_format import HOME_CALLBACK, mono
+from asterion.bot.ui_format import HOME_CALLBACK, mono, page_nav
 from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
 from asterion.domain.consumables import LEVEL_BY_GRADE
@@ -206,6 +206,8 @@ def _recipe_entry(recipe: RecipeDefinition) -> str:
     return "\n".join(rows)
 
 
+# Cinco por página: a legenda com a imagem vai até 1024 caracteres.
+RECIPE_PAGE_SIZE = 5
 _FILTER = re.compile(r"(all|\d)(?:g([1-6]))?(?:r([0-4]))?")
 _FILTER_RARITIES = (
     ("⚪️", {"Comum"}),
@@ -273,46 +275,20 @@ def filter_label(active_filter: str) -> str:
     return " · ".join(parts)
 
 
-def _recipe_filter_rows(
-    recipes: tuple[RecipeDefinition, ...],
-    state: RecipeFilter,
-) -> list[list[InlineKeyboardButton]]:
-    """O filtro ativo não tem botão; os demais ficam em duas colunas. Raridade, em três.
-
-    Sem filtro de Ofício: a lista abre dentro de um Ofício (decisão do autor 2027-01-01).
-    """
-
-    def option(label: str, **change) -> InlineKeyboardButton:
-        return _button(label, f"craft:list:{replace(state, **change)}:0")
-
-    def columns(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton]]:
-        return [buttons[start : start + 2] for start in range(0, len(buttons), 2)]
-
-    in_profession = [r for r in recipes if replace(state, grade=None, rarity=None).accepts(r)]
-    grades = sorted({r.grade for r in in_profession})
-    regions = []
-    if len(grades) > 1:
-        regions = [
-            option(f"🗺️ {_REGION_LABELS[grade - 1]}", grade=grade)
-            for grade in grades
-            if grade != state.grade
-        ]
-        if state.grade is not None:
-            regions.append(option("🗺️ Todas as Regiões", grade=None))
-    rarities = []
-    if any(r.rarity for r in in_profession):
-        rarities = [
-            option(f"{emoji} {name}", rarity=index)
-            for index, ((emoji, _), name) in enumerate(
-                zip(_FILTER_RARITIES, _FILTER_RARITY_NAMES, strict=True)
-            )
-            if index != state.rarity
-        ]
-        if state.rarity is not None:
-            rarities.append(option("✨ Todas", rarity=None))
-    return columns(regions) + [
-        rarities[start : start + 3] for start in range(0, len(rarities), 3)
+def _recipe_filter_rows(state: RecipeFilter) -> list[list[InlineKeyboardButton]]:
+    """Filtro por raridade, como no Inventário: o ativo não tem botão; duas colunas."""
+    options = [("📋 Todos", None)] + [
+        (f"{emoji} {name}", index)
+        for index, ((emoji, _), name) in enumerate(
+            zip(_FILTER_RARITIES, _FILTER_RARITY_NAMES, strict=True)
+        )
     ]
+    buttons = [
+        _button(label, f"craft:list:{replace(state, grade=None, rarity=rarity)}:0")
+        for label, rarity in options
+        if rarity != state.rarity
+    ]
+    return [buttons[start : start + 2] for start in range(0, len(buttons), 2)]
 
 
 def render_recipe_list(
@@ -321,13 +297,12 @@ def render_recipe_list(
     active_filter: str,
     page: int,
 ) -> Screen:
-    """Lista única de Receitas conhecidas, com filtro por Ofício como no Inventário."""
+    """Receitas conhecidas de um Ofício, com filtro por raridade e páginas."""
     state = parse_recipe_filter(active_filter) or RecipeFilter()
-    known = recipes
     # Regiões na ordem da jornada, sem separar o Ofício Principal do Secundário.
     recipes = tuple(
         sorted(
-            (item for item in known if state.accepts(item)),
+            (item for item in recipes if state.accepts(item)),
             key=lambda item: (
                 active_professions.index(item.profession_id)
                 if item.profession_id in active_professions
@@ -336,30 +311,26 @@ def render_recipe_list(
             ),
         )
     )
-    page, pages, _start, visible = page_slice(recipes, page)
+    page, pages, _start, visible = page_slice(recipes, page, RECIPE_PAGE_SIZE)
     title, back_to = "📚 <b>Receitas</b>", "prof:root"
     if state.profession != FILTER_ALL:
         profession_id = PROFESSION_IDS[int(state.profession)]
         title = f"📚 <b>Receitas de {PROFESSION_BY_ID[profession_id].name}</b>"
         back_to = f"prof:own:{state.profession}"
-    refined = state.grade is not None or state.rarity is not None
-    filtering = f"🔎 <b>Filtro</b> · <code>{filter_label(active_filter)}</code>"
+    rarity = "Todos" if state.rarity is None else _FILTER_RARITY_NAMES[state.rarity]
+    header = [f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>", ""] if pages > 1 else []
     lines = [
         title,
         "",
         "<i>Escolha uma Receita para ver os materiais e fabricar.</i>",
-        *(["", filtering] if refined else []),
-        *([f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>"] if pages > 1 else []),
-        *(
-            []
-            if visible
-            else ["", "Nenhuma Receita aqui ainda. Procure na loja ou na Pesquisa de Receitas."]
-        ),
+        "",
+        *header,
+        f"🔎 <b>Filtro</b> · <code>{rarity}</code>",
+        "",
+        "\n\n".join(_recipe_entry(item) for item in visible)
+        if visible
+        else "<i>Nenhuma Receita aqui ainda. Procure na loja ou na Pesquisa de Receitas.</i>",
     ]
-    if visible:
-        # Molde 11: cada Receita em bloco (nome, Tipo e Requisito), sem linha extra entre eles.
-        lines.append("")
-        lines.append("\n\n".join(_recipe_entry(item) for item in visible))
     rows = [
         [
             _button(
@@ -369,10 +340,11 @@ def render_recipe_list(
         ]
         for item in visible
     ]
-    rows.extend(page_buttons(page, pages, f"craft:list:{active_filter}"))
-    rows.extend(_recipe_filter_rows(known, state))
+    rows.extend(_recipe_filter_rows(state))
+    if nav := page_nav(page, pages, lambda target: f"craft:list:{active_filter}:{target}"):
+        rows.append(nav)
     rows.append([_button(RETURN, back_to)])
-    return _screen(lines, rows, "crafting")
+    return _screen(lines, rows, "character")
 
 
 def _ingredient_emoji(item: IngredientPreview) -> str:

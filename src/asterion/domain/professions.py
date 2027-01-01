@@ -2221,21 +2221,21 @@ def profession_perks(profession_id: str) -> tuple[tuple[int, str], ...]:
     """``(nível, vantagem)`` do Ofício, para as telas."""
     made = COMPONENT_NAMES[COMPONENT_MADE_BY[profession_id]]
     rows = [
-        (COMPONENT_LEVEL, f"Fabrica {made}"),
-        (SAVING_LEVEL, "10% de chance de não gastar os materiais básicos"),
+        (COMPONENT_LEVEL, f"Fabrica {made} para Receitas avançadas"),
+        (SAVING_LEVEL, "10% de chance de poupar os materiais básicos"),
         (FEE_DISCOUNT_LEVEL, f"Taxa em Coroas {FEE_DISCOUNT}% menor"),
-        (LEGENDARY_REQUIREMENT, "Itens Lendários"),
+        (LEGENDARY_REQUIREMENT, "Capaz de fabricar itens Lendários"),
         (SIGNATURE_LEVEL, "Seus equipamentos mostram “Feito por”"),
-        (MYTHIC_REQUIREMENT, "Itens Míticos"),
+        (MYTHIC_REQUIREMENT, "Capaz de fabricar itens Míticos"),
     ]
     mastery = {
-        "artificer": "Mestria: Runa Dupla",
-        "alchemist": "Mestria: Grande Mistura",
-        "blacksmith": "Mestria: você escolhe 1 de 3 passivas ao fabricar arma ou armadura "
+        "artificer": "Mestria: cria a Runa Dupla, uma Runa com dois atributos",
+        "alchemist": "Mestria: cria a Grande Mistura, duas misturas num só frasco",
+        "blacksmith": "Mestria: escolha 1 de 3 passivas ao forjar arma ou armadura "
         "Lendária ou Mítica",
-        "leatherworker": "Mestria: você escolhe 1 de 3 passivas ao fabricar armadura Lendária "
+        "leatherworker": "Mestria: escolha 1 de 3 passivas ao costurar armadura Lendária "
         "ou Mítica",
-        "jeweler": "Mestria: você escolhe 1 de 3 passivas ao fabricar Acessório ou Artefato "
+        "jeweler": "Mestria: escolha 1 de 3 passivas ao lapidar Acessório ou Artefato "
         "Épico, Lendário ou Mítico",
     }.get(profession_id)
     if mastery:

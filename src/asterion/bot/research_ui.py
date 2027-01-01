@@ -4,21 +4,31 @@ from html import escape
 
 from asterion.application.recipe_research import ResearchOption, ResearchResult
 from asterion.bot.creation_ui import Screen
+from asterion.bot.inventory_ui import page_slice
 from asterion.bot.thorin_ui import CHARACTER_IMAGE, _back, _button, _label, _menu, _screen
-from asterion.bot.ui_format import field, number
+from asterion.bot.ui_format import field, number, page_nav
 from asterion.domain.item_names import material_emoji
 from asterion.domain.npc_shop import REGION_ORDER
-from asterion.domain.professions import MATERIAL_NAMES, PROFESSION_IDS
+from asterion.domain.professions import MATERIAL_NAMES, PROFESSION_BY_ID, PROFESSION_IDS
 from asterion.domain.recipe_gate import RESEARCH_CHANCE
 from asterion.domain.region_passage import REGION_NAMES
 
 TITLE = "🔬 <b>Pesquisa de Receitas</b>"
 INTRO = (
-    "Entre anotações e amostras, você testa combinações até achar uma Receita que a loja "
-    "não vende."
+    "Entre anotações, amostras e muita tentativa, você mistura o que sabe com o que a estrada "
+    "deixou, até surgir uma Receita que nenhuma loja vende."
 )
-RULES = "🕕 1 pesquisa por dia, renova às 06:00. Pode vir uma Receita repetida."
+GRADE_INTRO = (
+    "Você espalha anotações e amostras sobre a bancada. Escolha o Grau: cada um guarda as "
+    "Receitas de uma Região, e o sorteio decide qual delas você descobre."
+)
+RULES = (
+    "Uma pesquisa por dia; a contagem renova às 06:00. A Receita sorteada pode ser uma que "
+    "você já conhece."
+)
 TIER_EMOJI = {"Comum": "⚪️", "Raro": "🔵", "Épico": "🟣", "Lendário": "🟠"}
+GRADE_EMOJI = {1: "🌘", 2: "🌲", 3: "🌾", 4: "🩸", 5: "⛰️", 6: "🌀"}
+POSSIBLE_PAGE_SIZE = 6
 ERRORS = {
     "daily": "Você já pesquisou hoje. Volte depois das 06:00.",
     "nothing": "Não há Receita a descobrir nesse Grau.",
@@ -42,43 +52,59 @@ def render_research_professions(profession_ids: tuple[str, ...]) -> Screen:
         field(TIER_EMOJI.get(tier, "📜"), tier, f"{chance}%")
         for tier, chance in RESEARCH_CHANCE.items()
     )
-    return _screen(TITLE, (INTRO,), rows, extra=(odds, RULES), image=CHARACTER_IMAGE)
+    return _screen(TITLE, (INTRO,), rows, extra=(odds, f"<i>{RULES}</i>"), image=CHARACTER_IMAGE)
 
 
-def render_research_grades(profession_id: str, grades: tuple[int, ...]) -> Screen:
-    index = PROFESSION_IDS.index(profession_id)
-    rows = [
-        [_button(f"Grau {grade} · {_region(grade)}", f"prof:res:{index}:{grade}")]
-        for grade in grades
+def _research_title(profession_id: str) -> str:
+    return f"🔬 <b>Pesquisa de Receitas de {PROFESSION_BY_ID[profession_id].name}</b>"
+
+
+def render_research_empty(profession_id: str) -> Screen:
+    rows = [_back("prof:res"), _menu()]
+    text = "<i>Não há Receita a descobrir agora. Suba o nível do Ofício e volte.</i>"
+    return _screen(
+        _research_title(profession_id), (), rows, extra=(text,), image=CHARACTER_IMAGE
+    )
+
+
+def render_research_preview(option: ResearchOption, page: int = 0) -> Screen:
+    """Grau escolhido: custo, o que pode sair e o botão de pesquisar, numa tela só."""
+    index = PROFESSION_IDS.index(option.profession_id)
+    page, pages, _start, visible = page_slice(option.recipes, page, POSSIBLE_PAGE_SIZE)
+    rows = [[_button("🔬 Pesquisar", f"prof:resok:{index}:{option.grade}")]]
+    grades = [
+        _button(f"{GRADE_EMOJI[g]} Grau {g} · {_region(g)}", f"prof:res:{index}:{g}")
+        for g in option.grades
+        if g != option.grade
     ]
+    rows.extend(grades[start : start + 2] for start in range(0, len(grades), 2))
+    if nav := page_nav(page, pages, lambda p: f"prof:res:{index}:{option.grade}:{p}"):
+        rows.append(nav)
     rows.append(_back("prof:res"))
     rows.append(_menu())
-    text = "Escolha o Grau da Receita." if grades else "Não há Receita a descobrir agora."
-    extra = (f"<b>{_label(profession_id)}</b>", text)
-    return _screen(TITLE, (INTRO,), rows, extra=extra, image=CHARACTER_IMAGE)
-
-
-def render_research_preview(option: ResearchOption, back: str | None = None) -> Screen:
-    """``back``: para onde Retornar leva quando não houve escolha de Grau."""
-    index = PROFESSION_IDS.index(option.profession_id)
-    rows = [
-        [_button("🔎 Pesquisar", f"prof:resok:{index}:{option.grade}")],
-        _back(back or f"prof:res:{index}"),
-        _menu(),
-    ]
-    body = "\n".join(
+    material = MATERIAL_NAMES.get(option.material_id, option.material_id)
+    cost = "\n".join(
         (
-            field("📜", "Grau", f"{option.grade} · {_region(option.grade)}"),
+            field(GRADE_EMOJI[option.grade], "Grau", f"{option.grade} · {_region(option.grade)}"),
             field("🪙", "Coroas", f"{number(option.crowns)} (tem {number(option.owned_crowns)})"),
             field(
-                material_emoji(MATERIAL_NAMES.get(option.material_id, option.material_id)),
-                escape(MATERIAL_NAMES.get(option.material_id, option.material_id)),
+                material_emoji(material),
+                escape(material),
                 f"{option.materials} (tem {option.owned})",
             ),
         )
     )
-    extra = (f"<b>{_label(option.profession_id)}</b>", body)
-    return _screen(TITLE, (INTRO,), rows, extra=extra, image=CHARACTER_IMAGE)
+    head = "📜 <b>Podem sair</b>" + (f" · <code>{page + 1}/{pages}</code>" if pages > 1 else "")
+    found = "\n".join(
+        [head, *(f"{TIER_EMOJI.get(tier, '📜')} {escape(name)}" for name, tier in visible)]
+    )
+    return _screen(
+        _research_title(option.profession_id),
+        (GRADE_INTRO,),
+        rows,
+        extra=(cost, found),
+        image=CHARACTER_IMAGE,
+    )
 
 
 def render_research_result(result: ResearchResult) -> Screen:

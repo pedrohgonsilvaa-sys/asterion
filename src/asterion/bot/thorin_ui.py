@@ -96,27 +96,32 @@ def _grid(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton
 # uma narração e uma fala, para a legenda não empurrar a imagem.
 PRIMARY_STORY: dict[str, tuple[str, ...]] = {
     "blacksmith": (
-        "Darian ergue uma peça ainda marcada pelo martelo e a examina contra a luz.",
+        "Darian ergue uma peça ainda marcada pelo martelo e a examina contra a luz. O fole "
+        "ainda sopra, e o cheiro de ferro quente toma a oficina.",
         "— O Ferreiro aquece, molda e reforça o metal. Daqui saem armas e armaduras que "
         "aguentam a batalha.",
     ),
     "artificer": (
-        "Darian aproxima da luz uma placa gravada e segue o traço de uma runa com o dedo.",
+        "Darian aproxima da luz uma placa gravada e segue o traço de uma runa com o dedo. A "
+        "bancada ao redor está coberta de buris, placas e restos de cera.",
         "— O Artífice trabalha com Runas e Encantamentos. Ele não refaz a peça: ensina a ela "
         "algo novo.",
     ),
     "alchemist": (
-        "Darian mede um reagente com cuidado e vê o líquido mudar de cor.",
+        "Darian mede um reagente com cuidado e vê o líquido mudar de cor. Em volta dele, "
+        "frascos rotulados à mão esperam sobre panos manchados.",
         "— O Alquimista prepara os frascos que você leva no cinto. Uma medida errada e o "
         "remédio vira veneno.",
     ),
     "leatherworker": (
-        "Darian dobra um couro entre as mãos e testa sua resistência.",
+        "Darian dobra um couro entre as mãos e testa sua resistência. Peles secam nas vigas, "
+        "e o cheiro de curtume fica na roupa.",
         "— O Curteiro transforma peles em peças firmes e leves, que protegem sem prender quem "
         "as veste.",
     ),
     "jeweler": (
-        "Darian gira uma pequena pedra contra a luz, procurando o defeito.",
+        "Darian gira uma pequena pedra contra a luz, procurando o defeito. Na bancada, pinças "
+        "e lixas finas esperam alinhadas sobre um pano escuro.",
         "— O Joalheiro lapida e encaixa. Dele saem acessórios e artefatos que guardam algo "
         "além da beleza.",
     ),
@@ -125,26 +130,31 @@ PRIMARY_STORY: dict[str, tuple[str, ...]] = {
 # Apresentação como Secundário (seção 9), no mesmo formato curto do Principal.
 SECONDARY_STORY: dict[str, tuple[str, ...]] = {
     "blacksmith": (
-        "Darian passa o martelo de uma mão para a outra.",
+        "Darian passa o martelo de uma mão para a outra. Depois aponta para uma lâmina "
+        "riscada, esquecida sobre a bigorna.",
         "— Como segundo Ofício, o Ferreiro ajuda a reforçar as peças que sua mão já sabe "
         "usar.",
     ),
     "artificer": (
-        "Darian acende a lâmpada sobre a bancada de runas.",
+        "Darian acende a lâmpada sobre a bancada de runas. A lente amplia marcas antigas numa "
+        "placa gasta.",
         "— Como segundo Ofício, o Artífice acrescenta pequenos ajustes ao seu caminho "
         "principal.",
     ),
     "alchemist": (
-        "Darian separa alguns reagentes sobre a bancada.",
+        "Darian separa alguns reagentes sobre a bancada. Um frasco ainda morno solta um fio "
+        "de vapor.",
         "— Como segundo Ofício, o Alquimista prepara o que a estrada pedir, sem tomar seu "
         "tempo todo.",
     ),
     "leatherworker": (
-        "Darian puxa de leve um pedaço de couro para testar a tensão.",
+        "Darian puxa de leve um pedaço de couro para testar a tensão. O couro estala de leve "
+        "e volta à forma.",
         "— Como segundo Ofício, o Curteiro lhe dá peças leves e resistentes para a jornada.",
     ),
     "jeweler": (
-        "Darian rola uma pedra sobre o tecido escuro.",
+        "Darian rola uma pedra sobre o tecido escuro. A pedra devolve um ponto de luz antes "
+        "de parar.",
         "— Como segundo Ofício, o Joalheiro acrescenta um detalhe valioso ao seu caminho.",
     ),
 }
@@ -183,6 +193,7 @@ SUMMARY_TEXTS = (
 HUB_TEXT = "Suas ferramentas esperam sobre a bancada, cada uma no lugar de sempre."
 PERKS_SECONDARY_NOTE = "O Secundário para no Nv. {cap}: estas vantagens são do Principal."
 # Emoji de cada vantagem, pelo nível em que ela abre.
+PERKS_INTRO = "Cada nível do Ofício abre algo novo na sua bancada."
 PERK_EMOJI = {16: "🧩", 18: "♻️", 20: "🪙", 22: "🟠", 25: "✍️", 28: "🔴", 30: "👑"}
 
 # Tela de cada Ofício: narração curta (1 base; as 3 variantes entram na Fase D).
@@ -198,9 +209,6 @@ WORKBENCH_TEXT = {
     "jeweler": "A pedra gira entre a pinça e a luz até mostrar o defeito escondido. Um corte "
     "errado e ela vira pó; um corte certo e ela guarda a luz para sempre.",
 }
-# Ferreiro e Curteiro trabalham na Forja; os demais usam o retrato do jogador.
-FORGE_IMAGE = "menu.forja"
-FORGE_PROFESSIONS = frozenset({"blacksmith", "leatherworker"})
 SECONDARY_CAP_WARNING = (
     "⚠️ O Ofício Secundário vai no máximo até o Nv. {cap}; níveis acima disso se perdem na "
     "troca."
@@ -332,7 +340,7 @@ def _progress_lines(progress: ProfessionProgress) -> str:
 
 def _perk_lines(progress: ProfessionProgress, *, primary: bool) -> tuple[str, ...]:
     """Vantagens do nível 16 ao 30: 🔒 as que faltam, ✅ as que já valem (só no Principal)."""
-    blocks = ["🏅 <b>Vantagens do Ofício</b>"]
+    blocks = [f"🏅 <b>Vantagens do Ofício</b>\n<i>{escape(PERKS_INTRO)}</i>"]
     if not primary:
         note = PERKS_SECONDARY_NOTE.format(cap=slot_cap(ProfessionSlot.SECONDARY))
         blocks.append(f"<i>{escape(note)}</i>")
@@ -364,8 +372,8 @@ def render_owned_detail(progress: ProfessionProgress, *, primary: bool) -> Scree
             *_perk_lines(progress, primary=primary),
         )
     )
-    image = FORGE_IMAGE if profession_id in FORGE_PROFESSIONS else CHARACTER_IMAGE
-    return Screen(text, image, InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
+    keyboard = InlineKeyboardMarkup(inline_keyboard=rows)
+    return Screen(text, CHARACTER_IMAGE, keyboard, parse_mode="HTML")
 
 
 def render_change_root(primary: ProfessionProgress, secondary: ProfessionProgress) -> Screen:

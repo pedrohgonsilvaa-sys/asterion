@@ -334,14 +334,11 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
         intro = f"<i>{escape(SHOP_CLOSED)}</i>"
         tagline = None
     text = blocks(_notice(notice), SHOP_TITLE, intro, tagline)
-    rows = column(
-        button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
-        button("⚔️ Equipamentos", "shop:e:0:0"),
-        button("📜 Receitas", "shop:r:0"),
-        button("📦 Materiais", "shop:m"),
-        button("🧩 Componentes", "shop:k"),
-        button("🧾 Vender", "shop:s:0"),
-    )
+    rows = [
+        [button("🧴 Consumíveis", CB_SHOP_CONSUMABLES), button("⚔️ Equipamentos", "shop:e:0:0")],
+        [button("📜 Receitas", "shop:r:0"), button("📦 Materiais", "shop:m")],
+        [button("🧩 Componentes", "shop:k"), button("🧾 Vender", "shop:s:0")],
+    ]
     return _shop_screen(text, *rows, back_to=CB_SILA_BACK)
 
 
@@ -419,6 +416,11 @@ COMPONENTS_INTRO = (
 )
 
 
+COMPONENT_CONFIRM_TEXT = (
+    "A peça vai para o balcão, embrulhada em pano. Confira antes de pagar."
+)
+
+
 def render_shop_components(view: ShopView, notice: str | None = None) -> Screen:
     """Componentes de Ofício vendidos nas lojas: 1 de cada por dia."""
     entries = shop_components(view.region_key)
@@ -440,6 +442,7 @@ def render_shop_component_confirm(view: ShopView, index: int) -> Screen:
     entry = shop_components(view.region_key)[index]
     text = blocks(
         "🧾 <b>Confirmar Compra</b>",
+        narrative(COMPONENT_CONFIRM_TEXT),
         _material_offer(view, entry),
         crowns_line(view),
     )
