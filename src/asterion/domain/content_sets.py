@@ -34,7 +34,7 @@ DUNGEON_SET_OF_FAMILY = {
 SETS: dict[str, tuple[str, tuple[str, str], tuple[str, str]]] = {
     "varkhenn": ("Conjunto de Varkhenn",
         ("causa +10% de dano de Queimadura, Veneno e Sangramento", "0.10"),
-        ("suas Artes de dano aplicam Queimadura", "1")),
+        ("suas Artes de dano têm 50% de chance de aplicar Queimadura", "0.50")),
     "nharvek": ("Conjunto de Nharvek",
         ("causa +8% de dano em alvo com atributo reduzido", "0.08"),
         ("ao bloquear, o atacante perde 10% de ataque por 2 turnos", "0.10")),
@@ -98,7 +98,8 @@ STAT_BONUSES = {
 
 # Queda no fim da Masmorra, por membro, além do item garantido da Região (autor, 2026-12-31):
 # um sorteio só, então cai a peça do set, ou a Receita dela, ou nada.
-SET_PIECE_CHANCE = 8
+# Igual na Masmorra, no Flagelo e na Ruptura; a Receita cai mais que a peça (autor, 2027-01-01).
+SET_PIECE_CHANCE = 12
 SET_RECIPE_CHANCE = 15
 # Nome das peças: a palavra da peça mais o sufixo do set.
 DUNGEON_SET_SUFFIX = {
