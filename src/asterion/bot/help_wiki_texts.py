@@ -737,6 +737,11 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "experiência de Ofício; instalar, remover e aplicar o que o cliente já tem, não. "
              "Se o seu nível de Ofício cair abaixo do exigido, o Serviço fica suspenso. Você "
              "não pode contratar o próprio Serviço."),
+            ("📜 Encomendas",
+             "Você publica o que precisa e o pagamento fica guardado. Numa Fabricação, os "
+             "materiais e a taxa da Receita também ficam, e um artesão com nível fabrica na "
+             "hora. Num pedido de Item, quem tiver o item sem vínculo entrega. Até 3 abertas "
+             "por vez; depois de 7 dias ou ao cancelar, o que estava guardado volta para você."),
             ("🔑 Loja e Código",
              "Toda Loja tem um Código único, que você passa a quem quiser. Quem tem o Código"
              " encontra a Loja pela busca Lojas. Para divulgá-la, use o botão Divulgar "

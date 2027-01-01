@@ -510,6 +510,7 @@ def render_root(trade: TradeView | None = None) -> Screen:
             [_button("🔎 Lojas", "mkt:search")],
             [_button("🏪 Loja Pessoal", "mkt:mine")],
             [_button("🤝 Negociação", "trd:root")],
+            [_button("📜 Encomendas", "ord:root")],
             home(),
         ),
         "HTML",
