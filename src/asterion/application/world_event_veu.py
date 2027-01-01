@@ -52,7 +52,6 @@ from asterion.application.progression import consolidate_character_level, level_
 from asterion.application.recipe_items import (
     drop_recipe,
     grant_recipe_item,
-    missing_recipes,
 )
 from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain import conquest_shop
@@ -1432,14 +1431,10 @@ class VeuEventService:
         ):
             return None
         if roll >= chance:
-            options = await missing_recipes(
-                session, character.id, VEU_RECIPES[profession_grade_of_item(character.level)]
-            )
-            if options:
-                unlock = options[(draw // 100) % len(options)]
-                await grant_recipe_item(session, character.id, unlock, f"{seed}:set.recipe")
-                return {"name": recipe_item_title(recipe_item_payload(unlock)["family"])}
-            # Sem Receita nova, cai a peça (autor, 2026-12-31).
+            options = VEU_RECIPES[profession_grade_of_item(character.level)]
+            unlock = options[(draw // 100) % len(options)]
+            await grant_recipe_item(session, character.id, unlock, f"{seed}:set.recipe")
+            return {"name": recipe_item_title(recipe_item_payload(unlock)["family"])}
         templates = CONTENT_TEMPLATES["veu"]
         template = templates[(draw // 100) % len(templates)]
         source_key = f"{seed}:equipment"

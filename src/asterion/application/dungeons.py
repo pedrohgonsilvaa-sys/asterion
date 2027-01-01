@@ -39,7 +39,6 @@ from asterion.application.progression import consolidate_character_level, level_
 from asterion.application.recipe_items import (
     drop_recipe,
     grant_recipe_item,
-    missing_recipes,
 )
 from asterion.application.road import (
     ALTOS_ABRIGO,
@@ -3412,9 +3411,9 @@ class DungeonService:
                 options = (
                     []
                     if set_roll < SET_PIECE_CHANCE
-                    else await missing_recipes(session, character.id, DUNGEON_SET_RECIPES[set_key])
+                    else DUNGEON_SET_RECIPES[set_key]
                 )
-                # Sem Receita nova, cai a peça (autor, 2026-12-31).
+                # A Receita pode repetir uma já sabida (autor, 2026-12-31).
                 if not options:
                     templates = CONTENT_TEMPLATES[set_key]
                     template = templates[pick % len(templates)]

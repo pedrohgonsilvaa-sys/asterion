@@ -415,3 +415,6 @@ Escolhas de implementação (autor pode mudar): Receita do set é Lendária, com
 - Flagelo: por participante premiado, um sorteio: 8% peça ou 15% Receita do Flagelo ainda desconhecida. Acaba o vencedor único.
 - Ruptura do Véu, por participante: um sorteio, 8% peça Épica do Véu ou 15% Receita de uma peça do Grau do personagem. Receitas do Véu: uma Épica por peça e por Grau (252, autor escolheu), com o custo da Épica regional equivalente; o nome leva o Grau.
 
+## 2026-12-31: Receita pode cair repetida
+
+Decisão do autor: nenhuma fonte bloqueia Receita já sabida ou carregada (Desbravar, Masmorra, Flagelo, Ruptura do Véu, missão secundária e Pesquisa). Substitui "Receita ainda desconhecida" e "sem Receita nova cai a peça". A Pesquisa segue limitada pelo nível do Ofício e cobra mesmo que venha repetida.

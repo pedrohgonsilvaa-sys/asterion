@@ -261,7 +261,7 @@ async def test_one_piece_per_lucky_player_and_duplicate_reward_callbacks_pay_onc
     assert len(unlocks) == len(set(unlocks)) <= 3  # no máximo uma descoberta por morte
 
 
-async def test_no_recipe_roll_once_all_nine_are_known(database):
+async def test_recipe_still_rolls_once_all_nine_are_known(database):
     service = FlageloService(database[1], SERVER, FakeSimulator(damage=1))
     players = await _characters(database, 3, base=880000)
     async with database[1].begin() as session:
@@ -275,7 +275,9 @@ async def test_no_recipe_roll_once_all_nine_are_known(database):
                 FlageloRewardSettlement.reward_type == "recipe",
             )
         )
-    assert row.status == "skipped" and row.payload == {"reason": "all_known"}
+    found = fl.recipe_roll(str(event.id), players[0][1], list(fl.FLAGELO_RECIPES["varkhenn"]))
+    assert row.status == ("granted" if found else "skipped")
+    assert row.payload == ({"recipe": found} if found else {})
 
 
 async def test_ineligible_participant_gets_nothing(database):

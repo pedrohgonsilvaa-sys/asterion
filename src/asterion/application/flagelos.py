@@ -122,7 +122,6 @@ from asterion.infrastructure.db.models import (
     FlageloRound,
     GameActivity,
     OutboxMessage,
-    Unlock,
     WorldState,
 )
 
@@ -2062,24 +2061,14 @@ class FlageloService:
         )
 
     async def _recipe(self, session, event, character, definition, reward: dict) -> None:
-        """Espec. final §12: quem não tirou a peça tem 15% de chance de uma Receita que ainda
-        não conhece daquele Flagelo (uniforme, sem pity). As Receitas são conhecimento do
-        personagem (``Unlock``, o mesmo das Receitas especiais do Crafting).
+        """Espec. final §12: quem não tirou a peça tem 15% de chance de uma Receita daquele
+        Flagelo (uniforme, sem pity; pode repetir uma já sabida, autor 2026-12-31). As Receitas
+        são conhecimento do personagem (``Unlock``, o mesmo das especiais do Crafting).
         """
         recipes = definition.recipe_unlock_ids()
-        known = set(
-            (
-                await session.scalars(
-                    select(Unlock.unlock_id).where(
-                        Unlock.character_id == character.id, Unlock.unlock_id.in_(recipes)
-                    )
-                )
-            ).all()
-        )
-        unknown = [recipe for recipe in recipes if recipe not in known]
-        found = fl.recipe_roll(str(event.id), character.id, unknown)
+        found = fl.recipe_roll(str(event.id), character.id, list(recipes))
         status = "granted" if found else "skipped"
-        payload = {"recipe": found} if found else ({} if unknown else {"reason": "all_known"})
+        payload = {"recipe": found} if found else {}
         if not await self._grant_once(session, event, character, "recipe", status, payload):
             return
         # Receita Lendária ou Mítica por raridade, além da Receita do próprio Flagelo.

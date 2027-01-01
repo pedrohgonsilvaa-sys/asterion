@@ -2,7 +2,7 @@
 
 import pytest
 
-from asterion.application.recipe_items import grant_recipe_item, missing_recipes
+from asterion.application.recipe_items import drop_recipe
 from asterion.domain.item_passives import set_of
 from asterion.domain.professions import (
     DUNGEON_SET_RECIPES,
@@ -10,8 +10,8 @@ from asterion.domain.professions import (
     VEU_RECIPES,
     recipe_materials,
 )
-from asterion.domain.recipe_items import recipe_item_payload
-from asterion.infrastructure.db.models import EquipmentItem, PendingItem, Unlock
+from asterion.domain.recipe_gate import drop_pool, recipe_drop_tier
+from asterion.infrastructure.db.models import EquipmentItem, Unlock
 from tests.test_oficios_etapa3 import _artisan, _craft, _rows
 from tests.test_professions_crafting_integration import _add_materials
 
@@ -58,18 +58,12 @@ def test_every_set_piece_has_its_screens():
 
 
 @pytest.mark.asyncio
-async def test_set_recipe_never_repeats_known_carried_or_pending(database):
-    service, character_id = await _artisan(database, 997003, "blacksmith", 30, second="jeweler")
-    known, carried, pending, free = DUNGEON_SET_RECIPES["cripta"][:4]
+async def test_recipe_drop_repeats_a_known_recipe(database):
+    _, character_id = await _artisan(database, 997003, "blacksmith", 30, second="jeweler")
     async with database[1].begin() as session:
-        session.add(Unlock(character_id=character_id, unlock_id=known))
-        await grant_recipe_item(session, character_id, carried, "teste:bolsa")
-        session.add(
-            PendingItem(
-                character_id=character_id, source_key="teste:pendente", kind="rune",
-                payload=recipe_item_payload(pending), quantity=1,
-            )
-        )
+        for recipe in drop_pool("tdo", "Comum"):
+            session.add(Unlock(character_id=character_id, unlock_id=recipe.recipe_id))
+    draw = next(d for d in range(10_000) if recipe_drop_tier("common", d) == "Comum")
     async with database[1].begin() as session:
-        options = (known, carried, pending, free)
-        assert await missing_recipes(session, character_id, options) == [free]
+        found = await drop_recipe(session, character_id, "common", "tdo", draw, 0, "teste:repetida")
+    assert found == drop_pool("tdo", "Comum")[0].recipe_id
