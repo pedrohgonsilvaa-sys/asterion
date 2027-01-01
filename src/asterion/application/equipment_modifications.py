@@ -93,6 +93,8 @@ from asterion.infrastructure.db.models import (
 FORGE_RUNE_INSTALL_FACTOR = Decimal(1)
 FORGE_RUNE_REMOVE_FACTOR = Decimal("0.5")
 FORGE_ENCHANT_FACTOR = Decimal("1.5")
+# Aprimorar e Reroll na Forja Pública: 3 vezes o custo que o Serviço de jogador cobra.
+FORGE_UPGRADE_FACTOR = 3
 
 
 def forge_cost(factor: Decimal, item_level: int) -> int:
@@ -142,10 +144,7 @@ class EquipmentModificationService:
             required = enhancement_fragment_cost(item.slot, target)
             owned = await self._material_total(session, character.id, fragment_id)
             owned += await self._legacy_fragments(session, character.id, item.item_level)
-            cost = discounted(
-                enhancement_crown_cost(item.item_level, item.slot, item.rarity, target),
-                (await character_work_levels(session, character.id)).enhancement_discount,
-            )
+            cost = FORGE_UPGRADE_FACTOR * await self.enhancement_tax(session, character, item)
             now = self._contribution(item, payload)
             next_payload = {**payload, "enhancement": target}
             next_stats = self._contribution(item, next_payload)
@@ -401,7 +400,7 @@ class EquipmentModificationService:
             payload = item.payload or {}
             secondaries = payload.get("secondaries", [])
             possible = reroll_candidates(item.slot, secondaries, index)
-            cost = reroll_crown_cost(item.item_level, int(payload.get("reroll_count", 0)))
+            cost = FORGE_UPGRADE_FACTOR * self.reroll_tax(item)
             reason = None
             if await self._mutation_blocked(session, character.id):
                 reason = "FOREGROUND"
@@ -425,8 +424,10 @@ class EquipmentModificationService:
             )
 
     async def _elevation(
-        self, session, character, item, *, lock: bool = False
+        self, session, character, item, *, lock: bool = False, crafter_id: UUID | None = None
     ) -> tuple[str | None, dict[str, Any]]:
+        """``crafter_id`` é o artesão no Serviço; na Forja, o próprio dono da peça."""
+        crafter_id = crafter_id or character.id
         """Motivo que impede elevar (ou ``None``) e o que a tela mostra."""
         rarity = item.rarity
         target = ELEVATION_TARGET.get(rarity)
@@ -440,7 +441,7 @@ class EquipmentModificationService:
             return "ELEVATION_LIMIT", {}
         required_level = HIGH_REQUIREMENTS.get(target) or RARITY_REQUIREMENTS[target]
         statement = select(CharacterProfession).where(
-            CharacterProfession.character_id == character.id,
+            CharacterProfession.character_id == crafter_id,
             CharacterProfession.profession_id == recipe.profession_id,
         )
         profession = await session.scalar(statement.with_for_update() if lock else statement)
@@ -528,24 +529,14 @@ class EquipmentModificationService:
                 raise EquipmentModificationRejected(reason)
             if details["token"] != expected_preview_token:
                 raise EquipmentModificationRejected("STALE")
-            old_configuration = await self._old_configuration(session, character, equipped)
-            for ingredient in details["ingredients"]:
-                await self._consume_exact_stacks(session, ingredient["stacks"])
             character.crowns -= details["crown_cost"]
-            payload = dict(item.payload or {})
-            if details["new_secondary"] is not None:
-                payload["secondaries"] = [
-                    *payload.get("secondaries", []), details["new_secondary"]
-                ]
-            item.rarity = payload["rarity"] = details["target_rarity"]
-            self._save_payload(item, payload)
+            await self.elevate_locked(session, character, item, equipped, details)
             recipe = details["recipe"]
             progress = await ProfessionService(
                 self.sessions, self.server_id
             ).progress_after_craft(
                 session, character, recipe.profession_id, recipe.required_level, recipe.grade
             )
-            await self._update_active_configuration(session, character, equipped, old_configuration)
             return progress[2] if progress is not None else 0
 
     async def choose_passive(
@@ -635,35 +626,11 @@ class EquipmentModificationService:
             if context is None:
                 return None
             character, item, equipped = context
-            payload = dict(item.payload or {})
-            target = int(payload.get("enhancement", 0)) + 1
-            if target > 10:
+            if int((item.payload or {}).get("enhancement", 0)) >= 10:
                 raise EquipmentModificationRejected("MAX_ENHANCEMENT")
-            cost = discounted(
-                enhancement_crown_cost(item.item_level, item.slot, item.rarity, target),
-                (await character_work_levels(session, character.id)).enhancement_discount,
-            )
-            fragment_id = fragment_material_id(item.item_level)
-            required = enhancement_fragment_cost(item.slot, target)
-            if character.crowns < cost:
-                raise EquipmentModificationRejected("CROWNS")
-            old_configuration = await self._old_configuration(session, character, equipped)
-            # O Pó antigo (id do Ocaso nos Graus II a IV) é gasto primeiro.
-            legacy = min(
-                required, await self._legacy_fragments(session, character.id, item.item_level)
-            )
-            if legacy:
-                await self._consume_material(
-                    session, character.id, legacy_fragment_material_id(item.item_level), legacy
-                )
-            if required > legacy:
-                await self._consume_material(
-                    session, character.id, fragment_id, required - legacy
-                )
-            character.crowns -= cost
-            payload["enhancement"] = target
-            self._save_payload(item, payload)
-            await self._update_active_configuration(session, character, equipped, old_configuration)
+            tax = await self.enhancement_tax(session, character, item)
+            self._charge(character, FORGE_UPGRADE_FACTOR * tax)
+            await self.enhance_locked(session, character, item, equipped)
         return await self.enhancement_preview(actor, item_id)
 
     async def install_rune(
@@ -864,6 +831,86 @@ class EquipmentModificationService:
         self._save_payload(item, payload)
         await self._update_active_configuration(session, character, equipped, old_configuration)
 
+    async def enhancement_tax(self, session, character, item) -> int:
+        """Custo base do próximo aprimoramento: a taxa do Serviço."""
+        target = int((item.payload or {}).get("enhancement", 0)) + 1
+        return discounted(
+            enhancement_crown_cost(item.item_level, item.slot, item.rarity, target),
+            (await character_work_levels(session, character.id)).enhancement_discount,
+        )
+
+    async def enhancement_fragments(self, session, character, item) -> tuple[int, int]:
+        """``(precisa, tem)`` de Fragmentos para o próximo aprimoramento."""
+        target = int((item.payload or {}).get("enhancement", 0)) + 1
+        owned = await self._material_total(
+            session, character.id, fragment_material_id(item.item_level)
+        )
+        owned += await self._legacy_fragments(session, character.id, item.item_level)
+        return enhancement_fragment_cost(item.slot, target), owned
+
+    async def enhance_locked(self, session, character, item, equipped) -> int:
+        """Gasta os Fragmentos e sobe 1 etapa; as Coroas são de quem chama."""
+        payload = dict(item.payload or {})
+        target = int(payload.get("enhancement", 0)) + 1
+        if target > 10:
+            raise EquipmentModificationRejected("MAX_ENHANCEMENT")
+        required = enhancement_fragment_cost(item.slot, target)
+        old_configuration = await self._old_configuration(session, character, equipped)
+        # O Pó antigo (id do Ocaso nos Graus II a IV) é gasto primeiro.
+        legacy = min(
+            required, await self._legacy_fragments(session, character.id, item.item_level)
+        )
+        if legacy:
+            await self._consume_material(
+                session, character.id, legacy_fragment_material_id(item.item_level), legacy
+            )
+        if required > legacy:
+            await self._consume_material(
+                session, character.id, fragment_material_id(item.item_level), required - legacy
+            )
+        payload["enhancement"] = target
+        self._save_payload(item, payload)
+        await self._update_active_configuration(session, character, equipped, old_configuration)
+        return target
+
+    @staticmethod
+    def reroll_tax(item) -> int:
+        return reroll_crown_cost(item.item_level, int((item.payload or {}).get("reroll_count", 0)))
+
+    async def reroll_locked(self, session, character, item, equipped, index: int):
+        payload = dict(item.payload or {})
+        secondaries = list(payload.get("secondaries", []))
+        if not reroll_candidates(item.slot, secondaries, index):
+            raise EquipmentModificationRejected("NO_CANDIDATES")
+        count = int(payload.get("reroll_count", 0))
+        old_configuration = await self._old_configuration(session, character, equipped)
+        replacement = reroll_secondary(
+            str(item.id),
+            item.slot,
+            item.rarity,
+            item.item_level,
+            secondaries,
+            index,
+            count + 1,
+        )
+        secondaries[index] = replacement
+        payload["secondaries"] = secondaries
+        payload["reroll_count"] = count + 1
+        self._save_payload(item, payload)
+        await self._update_active_configuration(session, character, equipped, old_configuration)
+        return replacement
+
+    async def elevate_locked(self, session, character, item, equipped, details) -> None:
+        old_configuration = await self._old_configuration(session, character, equipped)
+        for ingredient in details["ingredients"]:
+            await self._consume_exact_stacks(session, ingredient["stacks"])
+        payload = dict(item.payload or {})
+        if details["new_secondary"] is not None:
+            payload["secondaries"] = [*payload.get("secondaries", []), details["new_secondary"]]
+        item.rarity = payload["rarity"] = details["target_rarity"]
+        self._save_payload(item, payload)
+        await self._update_active_configuration(session, character, equipped, old_configuration)
+
     async def reroll(
         self,
         actor: int,
@@ -880,30 +927,8 @@ class EquipmentModificationService:
             if context is None:
                 return None
             character, item, equipped = context
-            payload = dict(item.payload or {})
-            secondaries = list(payload.get("secondaries", []))
-            if not reroll_candidates(item.slot, secondaries, index):
-                raise EquipmentModificationRejected("NO_CANDIDATES")
-            count = int(payload.get("reroll_count", 0))
-            cost = reroll_crown_cost(item.item_level, count)
-            if character.crowns < cost:
-                raise EquipmentModificationRejected("CROWNS")
-            old_configuration = await self._old_configuration(session, character, equipped)
-            replacement = reroll_secondary(
-                str(item.id),
-                item.slot,
-                item.rarity,
-                item.item_level,
-                secondaries,
-                index,
-                count + 1,
-            )
-            secondaries[index] = replacement
-            payload["secondaries"] = secondaries
-            payload["reroll_count"] = count + 1
-            character.crowns -= cost
-            self._save_payload(item, payload)
-            await self._update_active_configuration(session, character, equipped, old_configuration)
+            self._charge(character, FORGE_UPGRADE_FACTOR * self.reroll_tax(item))
+            await self.reroll_locked(session, character, item, equipped, index)
         return await self.reroll_preview(actor, item_id, index)
 
     async def dismantle(

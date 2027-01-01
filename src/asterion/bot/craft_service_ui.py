@@ -37,12 +37,18 @@ from asterion.bot.ui_format import (
 )
 from asterion.domain.craft_services import (
     ENCHANT,
+    ENHANCE,
+    PIECE_WORKS,
+    REROLL,
     SERVICE_SLOTS,
-    WORK_PROFESSION,
+    TRANSMUTABLE,
+    TRANSMUTE,
+    TRANSMUTE_RATIO,
     WORKS,
 )
 from asterion.domain.item_names import consumable_emoji, material_emoji, rune_title
 from asterion.domain.professions import (
+    MATERIAL_NAMES,
     PROFESSION_BY_ID,
     PROFESSION_IDS,
     RECIPE_DEFINITIONS,
@@ -87,6 +93,9 @@ ERROR_MESSAGES = {
     "no_rune": "Esta peça não tem Runa para remover.",
     "same_rune": "A peça já tem esta Runa.",
     "artisan_level": "O nível do artesão não alcança este trabalho.",
+    "maxed": "Esta peça não pode mais receber este trabalho.",
+    "fragments": "Você não tem os Fragmentos necessários.",
+    "no_secondary": "Este atributo não pode ser trocado.",
 }
 ERROR_FALLBACK = "Não foi possível concluir esta ação."
 
@@ -183,6 +192,16 @@ KIND_ARTIFICER_TEXT = (
     "cliente, ou trabalhar direto no equipamento dele: instalar uma Runa, retirar a que já "
     "existe ou gravar um Encantamento. Escolha o trabalho que vai anunciar na sua Loja."
 )
+KIND_MAKER_TEXT = (
+    "A forja está acesa. Você pode fabricar uma Receita ou um Componente com os materiais do "
+    "cliente, ou trabalhar numa peça que seja do seu Ofício: aprimorar, trocar um atributo "
+    "secundário ou elevar a raridade. Escolha o trabalho que vai anunciar na sua Loja."
+)
+KIND_ALCHEMIST_TEXT = (
+    "Os frascos estão no fogo. Você pode fabricar uma Receita ou um Componente com os materiais "
+    "do cliente, ou transmutar um material dele em outro do mesmo Grau. Escolha o trabalho que "
+    "vai anunciar na sua Loja."
+)
 KIND_TEXT = (
     "A bancada está pronta. Você pode fabricar uma Receita com os materiais do cliente ou "
     "preparar um Componente para ele. Escolha o trabalho que vai anunciar na sua Loja."
@@ -198,6 +217,9 @@ WORK_PRICE_TEXT = {
     "work.enchant": (
         "O cliente traz a peça e o Encantamento, ou os materiais para você criar um na hora."
     ),
+    "work.enhance": "O cliente traz a peça e os Fragmentos.",
+    "work.reroll": "O cliente traz a peça e escolhe o atributo secundário que quer trocar.",
+    "work.elevate": "O cliente traz a peça e os materiais da elevação.",
 }
 PIECE_TEXT = (
     "Escolha a peça que vai receber o trabalho. Ela continua com você; o artesão cobra só pelo "
@@ -256,7 +278,7 @@ def service_block(row: OfferView, position: int | None = None) -> str:
     lines = [
         f"{number}{service_emoji(row)} <b>{escape(row.title)}</b>",
         field(type_emoji, "Tipo", type_label),
-        *_profession_lines(row.recipe, row.work),
+        *_profession_lines(row.recipe, row.work, row.profession_id),
         field("🪙", "Preço", _crowns(row.price)),
     ]
     if suspended := _suspended_line(row):
@@ -274,16 +296,18 @@ def public_service_block(row: OfferView) -> str:
         lines.append(field(rarity_emoji(rarity), "Raridade", rarity))
     lines += [
         field(type_emoji, "Tipo", type_label),
-        *_profession_lines(row.recipe, row.work),
+        *_profession_lines(row.recipe, row.work, row.profession_id),
         field("🪙", "Preço", _crowns(row.price)),
     ]
     return "\n".join(lines)
 
 
-def _profession_lines(recipe: RecipeDefinition | None, work=None) -> list[str]:
+def _profession_lines(
+    recipe: RecipeDefinition | None, work=None, profession_id: str = "artificer"
+) -> list[str]:
     """v1.47: ``📜 Ofício · Ferreiro``, para o cliente ver que o item é um Serviço."""
     if work is not None:
-        return [field("📜", "Ofício", PROFESSION_BY_ID[WORK_PROFESSION].name)]
+        return [field("📜", "Ofício", PROFESSION_BY_ID[profession_id].name)]
     if recipe is None or recipe.profession_id not in PROFESSION_BY_ID:
         return []
     return [field("📜", "Ofício", PROFESSION_BY_ID[recipe.profession_id].name)]
@@ -437,12 +461,18 @@ def render_work_kind(profession_id: str) -> Screen:
         _button("📜 Fabricar Receita", f"svc:recs:{index}"),
         _button("🧩 Componente", f"svc:comp:{index}"),
     ]
-    if profession_id == WORK_PROFESSION:
-        buttons += [
-            _button(f"{work.emoji} {work.title}", f"svc:work:{work.work_id}")
-            for work in WORKS.values()
-        ]
-    text = KIND_ARTIFICER_TEXT if profession_id == WORK_PROFESSION else KIND_TEXT
+    buttons += [
+        _button(f"{work.emoji} {work.title}", f"svc:work:{work.work_id}:{index}")
+        for work in WORKS.values()
+        if profession_id in work.professions
+    ]
+    text = {
+        "artificer": KIND_ARTIFICER_TEXT,
+        "alchemist": KIND_ALCHEMIST_TEXT,
+        "blacksmith": KIND_MAKER_TEXT,
+        "leatherworker": KIND_MAKER_TEXT,
+        "jeweler": KIND_MAKER_TEXT,
+    }.get(profession_id, KIND_TEXT)
     return Screen(
         _html(f"{profession.emoji} <b>{escape(profession.name)}</b>", narrative(text)),
         IMAGE_KEY,
@@ -451,18 +481,31 @@ def render_work_kind(profession_id: str) -> Screen:
     )
 
 
-def render_work_price(work_id: str, *, error: str | None = None) -> Screen:
+def render_work_price(
+    work_id: str, profession_id: str, *, error: str | None = None
+) -> Screen:
     work = WORKS[work_id]
     request = (
         f"{WORK_PRICE_TEXT[work_id]} Você atende todo Grau que o seu nível de Ofício alcança. "
         "Envie no chat o preço em Coroas que deseja cobrar, usando apenas números."
     )
+    if work == TRANSMUTE:
+        request = (
+            f"O cliente traz {TRANSMUTE_RATIO} materiais e recebe 1 de outro tipo, do mesmo Grau. "
+            "Envie no chat o preço em Coroas por cada material criado, usando apenas números."
+        )
     return Screen(
         _html(f"{work.emoji} <b>{escape(work.title)}</b>", narrative(request), _warning(error)),
         IMAGE_KEY,
-        _keyboard(*back_home(f"svc:prof:{PROFESSION_IDS.index(WORK_PROFESSION)}")),
+        _keyboard(*back_home(f"svc:prof:{PROFESSION_IDS.index(profession_id)}")),
         "HTML",
     )
+
+
+MAKER_PIECE_TEXT = (
+    "Escolha a peça que vai receber o trabalho. Ela continua com você; só aparecem as que este "
+    "artesão sabe trabalhar."
+)
 
 
 def _piece_block(piece: WorkPiece) -> str:
@@ -488,7 +531,7 @@ def render_work_pieces(offer: OfferView, pieces: Sequence[WorkPiece], page: int 
     return Screen(
         _html(
             f"{offer.work.emoji} <b>{escape(offer.title)}</b>",
-            narrative(PIECE_TEXT),
+            narrative(MAKER_PIECE_TEXT if offer.work in PIECE_WORKS else PIECE_TEXT),
             field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None,
             "\n\n".join(_piece_block(p) for p in visible)
             or narrative("Nenhum equipamento disponível para este trabalho."),
@@ -514,6 +557,105 @@ def render_remove_affinity(offer: OfferView, piece: WorkPiece) -> Screen:
         ),
         IMAGE_KEY,
         _keyboard(*rows, *back_home(f"svc:wi:{token}:0")),
+        "HTML",
+    )
+
+
+def render_reroll_pick(offer: OfferView, piece: WorkPiece) -> Screen:
+    token, item = pack(offer.offer_id), pack(piece.item_id)
+    buttons = [
+        _button(f"🎲 {name}", f"svc:wk:{token}:{item}:{index}")
+        for index, (name, _value) in enumerate(piece.view.secondaries)
+    ]
+    return Screen(
+        _html(
+            "🎲 <b>Reroll</b>",
+            narrative(
+                "Escolha o atributo que o artesão vai trocar. O novo é sorteado entre os que "
+                "combinam com a peça."
+            ),
+            _piece_block(piece),
+        ),
+        IMAGE_KEY,
+        _keyboard(*column(*buttons), *back_home(f"svc:wi:{token}:0")),
+        "HTML",
+    )
+
+
+def render_transmute_sources(offer: OfferView, sources, page: int = 0) -> Screen:
+    token = pack(offer.offer_id)
+    page, pages, start = page_bounds(len(sources), page, OFFERABLE_PAGE_SIZE)
+    visible = sources[start : start + OFFERABLE_PAGE_SIZE]
+    rows = [
+        [_button(f"{material_emoji(name)} {name}", f"svc:wm:{token}:{position}")]
+        for position, name, _owned in visible
+    ]
+    rows.append(page_nav(page, pages, lambda target: f"svc:wt:{token}:{target}"))
+    listing = "\n".join(
+        _named(material_emoji(name), name, str(owned)) for _p, name, owned in visible
+    )
+    return Screen(
+        _html(
+            "♻️ <b>Transmutar</b>",
+            narrative(
+                f"Escolha o material que você vai entregar. São {TRANSMUTE_RATIO} para cada 1 "
+                "criado."
+            ),
+            listing or narrative("Você não tem materiais que este artesão possa transmutar."),
+        ),
+        IMAGE_KEY,
+        _keyboard(*rows, *back_home(f"svc:shop:{pack(offer.shop_id)}")),
+        "HTML",
+    )
+
+
+def render_transmute_targets(offer: OfferView, source: int) -> Screen:
+    token = pack(offer.offer_id)
+    grade, material_id = TRANSMUTABLE[source]
+    name = MATERIAL_NAMES[material_id]
+    buttons = [
+        _button(
+            f"{material_emoji(MATERIAL_NAMES[other])} {MATERIAL_NAMES[other]}",
+            f"svc:wn:{token}:{source}:{position}",
+        )
+        for position, (other_grade, other) in enumerate(TRANSMUTABLE)
+        if other_grade == grade and position != source
+    ]
+    return Screen(
+        _html(
+            "♻️ <b>Transmutar</b>",
+            narrative(
+                "Agora escolha o que o artesão vai criar. Só aparecem materiais do mesmo Grau."
+            ),
+            _named("🧱", "Entrega", name),
+        ),
+        IMAGE_KEY,
+        _keyboard(*column(*buttons), *back_home(f"svc:wt:{token}:0")),
+        "HTML",
+    )
+
+
+def render_transmute_quantity(offer: OfferView, source: int, target: int) -> Screen:
+    token = pack(offer.offer_id)
+    base = f"svc:wq:{token}:{source}:{target}"
+    given = MATERIAL_NAMES[TRANSMUTABLE[source][1]]
+    got = MATERIAL_NAMES[TRANSMUTABLE[target][1]]
+    return Screen(
+        _html(
+            "♻️ <b>Transmutar</b>",
+            narrative("Escolha quantos quer receber."),
+            "\n".join(
+                (
+                    _named("🧱", "Entrega", f"{TRANSMUTE_RATIO} {given} por 1"),
+                    _named("🟫", "Recebe", got),
+                )
+            ),
+        ),
+        IMAGE_KEY,
+        _keyboard(
+            [_button("1", f"{base}:1"), _button("5", f"{base}:5"), _button("Tudo", f"{base}:a")],
+            *back_home(f"svc:wm:{token}:{source}"),
+        ),
         "HTML",
     )
 
@@ -654,6 +796,8 @@ _WORK_HIRE_TEXT = {
 
 
 def render_work_preview(preview: WorkPreview) -> Screen:
+    if preview.lines:
+        return _render_upgrade_preview(preview)
     enchanting = preview.work == ENCHANT
     key = "bag_rune" if preview.mode == "bag" and not enchanting else preview.mode
     grade = f"Grau {roman(preview.thing_grade)}"
@@ -672,11 +816,64 @@ def render_work_preview(preview: WorkPreview) -> Screen:
                 preview.artisan_class,
                 preview.artisan_guild_tag,
                 preview.artisan_name,
-                WORK_PROFESSION,
+                preview.profession_id,
                 preview.profession_level,
             ),
             "\n".join(offer),
             _materials_block(preview.ingredients) if preview.ingredients else None,
+        ),
+        IMAGE_KEY,
+        _keyboard(
+            [_button("✅ Contratar", f"svc:cf:{pack(preview.order_id)}")],
+            *back_home(f"svc:shop:{pack(preview.shop_id)}"),
+        ),
+        "HTML",
+    )
+
+
+_UPGRADE_HIRE_TEXT = {
+    "enhance": (
+        "O artesão sobe a peça em uma etapa, sempre com sucesso. Os Fragmentos saem da sua bolsa."
+    ),
+    "reroll": (
+        "O atributo escolhido sai da peça e outro entra no lugar. Depois de confirmar não há volta."
+    ),
+    "elevate": (
+        "A peça sobe de raridade, ganha 1 atributo secundário e mantém o que já tinha. Sempre dá "
+        "certo."
+    ),
+    "transmute": "Os materiais entregues são consumidos e não voltam.",
+}
+
+
+def _render_upgrade_preview(preview: WorkPreview) -> Screen:
+    profession_id = preview.profession_id
+    offer = []
+    if preview.mode != "transmute":
+        offer.append(_named("⚒️", preview.piece_name, f"Nv. {preview.piece_level}"))
+    offer += [_named(emoji, name, value) for emoji, name, value in preview.lines]
+    if preview.mode != "transmute":
+        offer.append(_named("🪙", "Taxa da Forja", _crowns(preview.recipe_cost)))
+    offer.append(_named("🪙", "Preço", _crowns(preview.price)))
+    materials = None
+    if preview.materials:
+        materials = "📦 <b>Materiais Necessários</b>\n\n" + "\n".join(
+            _named(material_emoji(name), name, str(quantity))
+            for name, quantity in preview.materials
+        )
+    return Screen(
+        _html(
+            "✨ <b>Contratar Serviço</b>",
+            narrative(_UPGRADE_HIRE_TEXT[preview.mode]),
+            _provider(
+                preview.artisan_class,
+                preview.artisan_guild_tag,
+                preview.artisan_name,
+                profession_id,
+                preview.profession_level,
+            ),
+            "\n".join(offer),
+            materials,
         ),
         IMAGE_KEY,
         _keyboard(
@@ -861,6 +1058,20 @@ def _done_text(result: OrderResult) -> str:
                 "a sua bolsa."
             )
         return f"O trabalho está pronto: {result.title} saiu da bancada do artesão para você."
+    if result.work == ENHANCE:
+        return (
+            f"O artesão temperou {piece} até {thing} e devolveu a peça mais firme do que recebeu."
+        )
+    if result.work == REROLL:
+        new = payload.get("new_attribute", "")
+        return f"O artesão reforjou o detalhe de {piece}. Onde havia {thing} agora há {new}."
+    if result.work.work_id == "work.elevate":
+        return (
+            f"{piece} saiu da bigorna como peça de raridade {thing}, com as Runas e o "
+            "Encantamento no lugar."
+        )
+    if result.work == TRANSMUTE:
+        return f"O artesão desfez a matéria e a refez: {thing} já está na sua bolsa."
     if result.work.work_id == "work.rune_install":
         return (
             f"O artesão assentou {thing} em {piece} e devolveu a peça às suas mãos. A Runa já "
@@ -882,7 +1093,11 @@ def render_order_done(result: OrderResult) -> Screen:
     if result.item_level is not None and result.work is None:
         facts.append(_named("⭐", "Nível", str(result.item_level)))
     facts.append(_named("🪙", "Total Pago", _crowns(result.price + result.recipe_cost)))
-    if result.work is None or result.work.work_id == "work.rune_remove":
+    if result.work == REROLL:
+        facts.insert(
+            0, _named("🎯", "Novo Atributo", result.output_payload.get("new_attribute", ""))
+        )
+    if result.work is None or result.work in (TRANSMUTE, WORKS["work.rune_remove"]):
         facts.append(_named("🎒", "Destino", result.delivery))
     return Screen(
         _html("✅ <b>Serviço Concluído</b>", narrative(_done_text(result)), "\n".join(facts)),
@@ -900,6 +1115,10 @@ def service_notice(result: OrderResult) -> str:
             "work.rune_install": "Instalou Runa",
             "work.rune_remove": "Removeu Runa",
             "work.enchant": "Encantou uma peça",
+            "work.enhance": "Aprimorou uma peça",
+            "work.reroll": "Fez Reroll",
+            "work.elevate": "Elevou uma peça",
+            "work.transmute": "Transmutou materiais",
         }[result.work.work_id]
         done = verb
     return (

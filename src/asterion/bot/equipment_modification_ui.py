@@ -599,50 +599,63 @@ def render_passive_choice(item: Any, combat_configuration_version: int) -> Scree
     return _forge_screen(_html(*parts), rows)
 
 
+REROLL_CHOICE_TEXT = (
+    "Escolha o atributo secundário que quer trocar. O novo é sorteado entre os que combinam com "
+    "a peça."
+)
+REROLL_CONFIRM_TEXT = (
+    "Confira o atributo escolhido antes de confirmar. Ele sai da peça e outro entra no lugar, "
+    "sorteado entre os que combinam com ela."
+)
+
+
 def render_reroll_choices(item: Any, combat_configuration_version: int) -> Screen:
     item_id = item.item_instance_id.hex
-    lines = ["🎲 Reroll de Secundário", "", escape(item.name), "", "Escolha um secundário:"]
-    rows = []
-    for index, (name, value) in enumerate(item.secondaries):
-        lines.append(f"{index + 1} {escape(name)} +{escape(value)}")
-        rows.append(
-            [
-                _button(
-                    str(index + 1),
-                    f"em:lp:{item_id}:{index}:{item.item_version}:{combat_configuration_version}",
-                )
-            ]
-        )
+    rows = [
+        [
+            _button(
+                f"🎲 {name}",
+                f"em:lp:{item_id}:{index}:{item.item_version}:{combat_configuration_version}",
+            )
+        ]
+        for index, (name, _amount_) in enumerate(item.secondaries)
+    ]
+    parts = [
+        "<b>🎲 Reroll</b>",
+        f"<i>{escape(REROLL_CHOICE_TEXT)}</i>",
+        _forge_item_block(item),
+    ]
     rows.append([_button("↩️ Retornar", "forge:l:l:0")])
-    return _screen(lines, rows)
+    return _forge_screen(_html(*parts), rows)
 
 
 def render_reroll_preview(preview: Any, *, index: int) -> Screen:
     item_id = preview.item.item_instance_id.hex
     details = preview.details
-    lines = _item_header(preview, "🎲 Reroll · Preview")
-    lines.extend(
-        (
-            "",
-            f"Secundário selecionado · {_label(_value(details, 'current'))}",
-            "A identidade será substituída por outra compatível.",
-            f"🪙 Coroas · {_amount(_value(details, 'crown_cost', 0))}",
-        )
-    )
+    current = _value(details, "current")
+    parts = [
+        "<b>🎲 Reroll</b>",
+        f"<i>{escape(REROLL_CONFIRM_TEXT)}</i>",
+        _forge_item_block(preview.item),
+    ]
+    if current:
+        name = str(_value(current, "attribute", ""))
+        parts.append(_field("💥", name, f"+{_value(current, 'value', '')} → novo atributo"))
+    parts.append(_field("🪙", "Custo", f"{_amount(_value(details, 'crown_cost', 0))} Coroas"))
     rows = []
     if preview.available:
         rows.append(
             [
                 _button(
-                    "Confirmar Reroll",
+                    "🎲 Reroll",
                     f"em:lc:{item_id}:{index}:{preview.item_version}:{preview.combat_configuration_version}",
                 )
             ]
         )
     else:
-        lines.extend(("", _reason(preview)))
+        parts.append(_reason(preview))
     rows.append([_button("↩️ Retornar", f"em:l:{item_id}")])
-    return _screen(lines, rows)
+    return _forge_screen(_html(*parts), rows)
 
 
 def render_dismantle_preview(preview: Any, *, reinforced: bool = False) -> Screen:

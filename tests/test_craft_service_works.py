@@ -14,9 +14,10 @@ from asterion.application.equipment_modifications import (
     EquipmentModificationService,
     forge_cost,
 )
-from asterion.domain.craft_services import recipe_offerable, work_level
+from asterion.domain.craft_services import TRANSMUTABLE, recipe_offerable, work_level
 from asterion.domain.professions import (
     COMPONENT_NAMES,
+    FRAGMENT_I,
     RECIPE_DEFINITIONS,
     canonical_recipe,
     recipe_materials,
@@ -35,6 +36,9 @@ from tests.test_equipment_modifications_integration import _item, _rune, _seed
 def _recipes_already_known(monkeypatch):
     """Aqui o assunto é o Serviço: o aprendizado é de ``test_recipe_gate.py``."""
     monkeypatch.setattr("asterion.domain.recipe_gate.needs_learning", lambda recipe: False)
+
+
+SWORD = "recipe.tdo.blacksmith.weapon_espada.comum"
 
 
 def _enchant_recipe():
@@ -235,3 +239,78 @@ async def test_component_service_delivers_the_component_to_the_client(database):
             )
         )
     assert made and made > 0
+
+
+async def _fragments(database, character_id, amount):
+    async with database[1].begin() as session:
+        session.add(
+            MaterialStack(
+                character_id=character_id, material_id=FRAGMENT_I, quantity=amount, bound=False
+            )
+        )
+
+
+async def _maker_piece(database, client_id, key):
+    """Uma arma de Ferreiro: o nome da peça diz qual Ofício a faz."""
+    item_id = await _item(database, client_id, key, "Principal", rarity="Comum")
+    recipe = canonical_recipe(SWORD)
+    async with database[1].begin() as session:
+        item = await session.get(EquipmentItem, item_id)
+        item.item_name = recipe.output_name
+        item.payload = dict(item.payload or {}) | {"template_id": recipe.output_id}
+    return item_id
+
+
+@pytest.mark.asyncio
+async def test_enhance_service_charges_the_base_tax_and_the_forge_charges_triple(database):
+    await _artisan(database, 871601, level=30, profession="blacksmith")
+    client_id = await _seed(database, 871602, crowns=5000)
+    item_id = await _maker_piece(database, client_id, "w:enhance")
+    await _fragments(database, client_id, 50)
+    forge = EquipmentModificationService(database[1], "ocaso")
+    public = (await forge.enhancement_preview(871602, item_id)).details["crown_cost"]
+    service = CraftServiceService(database[1], "ocaso")
+    offer = await service.create_work_offer(871601, "work.enhance", 7, "blacksmith")
+
+    _, pieces = await service.work_pieces(871602, offer.offer_id)
+    assert [p.item_id for p in pieces] == [item_id]
+    preview = await service.prepare_work(871602, offer.offer_id, item_id)
+    assert public == 3 * preview.recipe_cost
+    done = await service.confirm_order(871602, preview.order_id)
+
+    item = await _get(database, EquipmentItem, item_id)
+    assert item.payload["enhancement"] == 1
+    client = await _get(database, Character, client_id)
+    assert client.crowns == 5000 - 7 - preview.recipe_cost
+    assert done.output_payload["thing_name"] == "+1"
+
+
+@pytest.mark.asyncio
+async def test_transmute_turns_three_basics_into_one_of_the_same_grade(database):
+    await _artisan(database, 871701, level=1, profession="alchemist")
+    client_id = await _seed(database, 871702, crowns=100)
+    source, target = TRANSMUTABLE[0][1], TRANSMUTABLE[1][1]
+    async with database[1].begin() as session:
+        session.add(
+            MaterialStack(character_id=client_id, material_id=source, quantity=10, bound=False)
+        )
+    service = CraftServiceService(database[1], "ocaso")
+    offer = await service.create_work_offer(871701, "work.transmute", 4)
+
+    _, sources = await service.transmute_sources(871702, offer.offer_id)
+    assert [position for position, _, _ in sources] == [0]
+    preview = await service.prepare_transmute(871702, offer.offer_id, 0, 1, None)
+    assert preview.price == 12
+    done = await service.confirm_order(871702, preview.order_id)
+    assert done.price == 12
+
+    async with database[1]() as session:
+        rows = (
+            await session.execute(
+                select(MaterialStack.material_id, MaterialStack.quantity).where(
+                    MaterialStack.character_id == client_id, MaterialStack.quantity > 0
+                )
+            )
+        ).all()
+    assert dict(rows) == {source: 1, target: 3}
+    assert (await _get(database, Character, client_id)).crowns == 88

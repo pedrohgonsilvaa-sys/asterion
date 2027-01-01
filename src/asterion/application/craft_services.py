@@ -47,7 +47,6 @@ from asterion.domain.craft_services import (
     SERVICE_DURATION,
     SERVICE_PREVIEW_TTL,
     SERVICE_SLOTS,
-    WORK_PROFESSION,
     WORKS,
     Work,
     guaranteed_secondaries,
@@ -117,6 +116,7 @@ class OfferView:
     executions: int
     # Trabalho na peça (Instalar Runa, Remover Runa, Encantar); ``recipe`` fica vazio.
     work: Work | None = None
+    profession_id: str = "artificer"
 
     @property
     def available(self) -> bool:
@@ -353,13 +353,20 @@ class CraftServiceService(CraftServiceWorks):
             return await self._create_offer_locked(session, character, recipe, price, now)
 
     async def create_work_offer(
-        self, actor: int, work_id: str, price: int, *, now: datetime | None = None
+        self,
+        actor: int,
+        work_id: str,
+        price: int,
+        profession_id: str | None = None,
+        *,
+        now: datetime | None = None,
     ) -> OfferView:
         """Anuncia um trabalho na peça; ocupa uma das mesmas vagas de Serviço."""
         now = _utcnow(now)
         _check_price(price)
         work = WORKS.get(work_id)
-        if work is None:
+        profession_id = profession_id or (work.professions[0] if work else None)
+        if work is None or profession_id not in work.professions:
             raise CraftServiceError("recipe_unavailable")
         async with self.sessions() as session:
             character = await self._require_character(session, actor)
@@ -370,9 +377,13 @@ class CraftServiceService(CraftServiceWorks):
             await self._settle_shop(shop_id, now)
         async with self.sessions.begin() as session:
             character = await self._require_character(session, actor, lock=True)
-            return await self._create_offer_locked(session, character, work, price, now)
+            return await self._create_offer_locked(
+                session, character, work, price, now, profession_id=profession_id
+            )
 
-    async def _create_offer_locked(self, session, character, recipe, price, now) -> OfferView:
+    async def _create_offer_locked(
+        self, session, character, recipe, price, now, *, profession_id: str | None = None
+    ) -> OfferView:
         """The caller holds the Character lock, which serialises the slot count.
 
         ``recipe`` é uma Receita ou um ``Work``.
@@ -380,7 +391,7 @@ class CraftServiceService(CraftServiceWorks):
         shop = await self.market._ensure_shop(session, character, now)
         rows = await self._profession_rows(session, character.id)
         is_work = isinstance(recipe, Work)
-        profession_id = WORK_PROFESSION if is_work else recipe.profession_id
+        profession_id = profession_id if is_work else recipe.profession_id
         row = next((item for item in rows if item.profession_id == profession_id), None)
         if is_work:
             reason = None if row is not None else "profession_inactive"
@@ -434,7 +445,14 @@ class CraftServiceService(CraftServiceWorks):
                 recipe = canonical_recipe(offer.recipe_id)
                 if recipe is None or not recipe_offerable(recipe):
                     raise CraftServiceError("recipe_unavailable")
-            view = await self._create_offer_locked(session, character, recipe, offer.price, now)
+            view = await self._create_offer_locked(
+                session,
+                character,
+                recipe,
+                offer.price,
+                now,
+                profession_id=offer.profession_id,
+            )
             offer.status = "republished"
             return view
 
@@ -801,7 +819,7 @@ class CraftServiceService(CraftServiceWorks):
         reason = None
         if work is not None:
             rows = await self._profession_rows(session, artisan_id)
-            if not any(item.profession_id == WORK_PROFESSION for item in rows):
+            if not any(item.profession_id == offer.profession_id for item in rows):
                 reason = "profession_inactive"
         elif recipe is None or recipe_signature(recipe) != offer.recipe_signature:
             reason = "recipe_changed"
@@ -824,6 +842,7 @@ class CraftServiceService(CraftServiceWorks):
             suspended_reason=reason,
             executions=offer.executions,
             work=work,
+            profession_id=offer.profession_id,
         )
 
     async def _lock_offer(self, session, offer_id: UUID) -> CraftServiceOffer | None:
@@ -940,7 +959,7 @@ def _order_result(order, client, artisan, notify: bool, *, already: bool) -> Ord
         if work is not None
         else (service_title(recipe) if recipe is not None else order.recipe_id),
         client_name=client.name if client is not None else "",
-        price=order.price,
+        price=order.gross or order.price,
         recipe_cost=order.recipe_cost,
         fee=order.fee or 0,
         net=order.net or 0,

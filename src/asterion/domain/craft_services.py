@@ -19,9 +19,13 @@ from datetime import timedelta
 from hashlib import sha256
 
 from asterion.domain.professions import (
+    _REGIONAL_MATERIALS,
     COMPONENT_NAMES,
+    HIGH_REQUIREMENTS,
+    RARITY_REQUIREMENTS,
     RECIPE_DEFINITIONS,
     RecipeDefinition,
+    elevation_recipe,
     is_mastery,
 )
 from asterion.domain.road import RARITY_SECONDARIES
@@ -44,13 +48,35 @@ class Work:
     title: str
     emoji: str
     type_label: str
+    # Ofícios que podem anunciar o trabalho.
+    professions: tuple[str, ...] = ("artificer",)
 
 
 RUNE_INSTALL = Work("work.rune_install", "Instalar Runa", "🔮", "Runa · Instalação")
 RUNE_REMOVE = Work("work.rune_remove", "Remover Runa", "🔮", "Runa · Remoção")
 ENCHANT = Work("work.enchant", "Encantar", "✨", "Encantamento")
-WORKS = {work.work_id: work for work in (RUNE_INSTALL, RUNE_REMOVE, ENCHANT)}
-WORK_PROFESSION = "artificer"
+_PIECE_MAKERS = ("blacksmith", "leatherworker", "jeweler")
+ENHANCE = Work("work.enhance", "Aprimorar", "⚒️", "Peça · Aprimoramento", _PIECE_MAKERS)
+REROLL = Work("work.reroll", "Reroll", "🎲", "Peça · Reroll", _PIECE_MAKERS)
+ELEVATE = Work("work.elevate", "Elevar", "🌟", "Peça · Raridade", _PIECE_MAKERS)
+TRANSMUTE = Work(
+    "work.transmute", "Transmutar", "♻️", "Material · Transmutação", ("alchemist",)
+)
+WORKS = {
+    work.work_id: work
+    for work in (RUNE_INSTALL, RUNE_REMOVE, ENCHANT, ENHANCE, REROLL, ELEVATE, TRANSMUTE)
+}
+PIECE_WORKS = (ENHANCE, REROLL, ELEVATE)
+
+# Transmutar (decisão do autor, 2027-01-01): 3 por 1, só ferro, couro e erva do mesmo Grau,
+# e o nível de Alquimista pedido em cada Grau.
+TRANSMUTE_RATIO = 3
+TRANSMUTE_LEVEL = {1: 1, 2: 3, 3: 5, 4: 5, 5: 5, 6: 5}
+TRANSMUTABLE: tuple[tuple[int, str], ...] = tuple(
+    (grade, material_id)
+    for grade, forge, leather, *_ in _REGIONAL_MATERIALS.values()
+    for material_id in (forge[0], leather[0], leather[1])
+)
 
 
 def work_signature(work: Work) -> str:
@@ -107,3 +133,11 @@ def guaranteed_secondaries(recipe: RecipeDefinition) -> int | None:
     if recipe.output_kind != "equipment":
         return None
     return RARITY_SECONDARIES.get(recipe.rarity or "Comum", 0)
+
+
+def piece_level(item_name: str, template_id: str | None, slot: str, level: int, rarity: str) -> int:
+    """Nível de Ofício para trabalhar nesta peça: o da Receita dela, ou o da raridade."""
+    recipe = elevation_recipe(item_name, template_id, slot, level, rarity)
+    if recipe is not None:
+        return recipe.required_level
+    return HIGH_REQUIREMENTS.get(rarity) or RARITY_REQUIREMENTS.get(rarity, 1)

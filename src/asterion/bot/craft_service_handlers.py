@@ -19,7 +19,11 @@ from asterion.bot.craft_service_ui import (
     render_pick_profession,
     render_price_request,
     render_remove_affinity,
+    render_reroll_pick,
     render_shop_services,
+    render_transmute_quantity,
+    render_transmute_sources,
+    render_transmute_targets,
     render_work_kind,
     render_work_options,
     render_work_pieces,
@@ -38,7 +42,15 @@ from asterion.bot.text_prompt import (
     consume_reply,
     show_on_prompt,
 )
-from asterion.domain.craft_services import ENCHANT, RUNE_INSTALL, WORKS
+from asterion.domain.craft_services import (
+    ELEVATE,
+    ENCHANT,
+    ENHANCE,
+    REROLL,
+    RUNE_INSTALL,
+    TRANSMUTE,
+    WORKS,
+)
 from asterion.domain.professions import PROFESSION_IDS, RECIPE_DEFINITIONS
 
 
@@ -82,9 +94,15 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
                 render_offerable(profession_id, recipes, page, grade, component=action == "comp"),
             )
         elif action == "work":
-            if parts[2] not in WORKS:
+            profession_id = PROFESSION_IDS[int(parts[3])]
+            if parts[2] not in WORKS or profession_id not in WORKS[parts[2]].professions:
                 raise ValueError(parts[2])
-            await ask(query, render_work_price(parts[2]), work=parts[2])
+            await ask(
+                query,
+                render_work_price(parts[2], profession_id),
+                work=parts[2],
+                profession=profession_id,
+            )
         elif action.startswith("w"):
             await work_step(query, actor, action, parts)
         elif action in {"rec", "rp"}:
@@ -112,7 +130,14 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
             )
         elif action in {"o", "ord"}:
             offer = await services.offer(actor, unpack(parts[2]))
-            if offer.work is not None:
+            if offer.work == TRANSMUTE:
+                await show(
+                    query,
+                    render_transmute_sources(
+                        *await services.transmute_sources(actor, offer.offer_id)
+                    ),
+                )
+            elif offer.work is not None:
                 await show(
                     query,
                     render_work_pieces(*await services.work_pieces(actor, offer.offer_id)),
@@ -134,6 +159,9 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
         if action == "wi":
             offer, pieces = await services.work_pieces(actor, offer_id)
             await show(query, render_work_pieces(offer, pieces, int(parts[3])))
+            return
+        if action in {"wt", "wm", "wn", "wq"}:
+            await transmute_step(query, actor, action, offer_id, parts)
             return
         item_id = unpack(parts[3])
         offer, piece = await services.work_piece(actor, offer_id, item_id)
@@ -157,7 +185,11 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
             )
 
         if action == "wp":
-            if offer.work == ENCHANT:
+            if offer.work in (ENHANCE, ELEVATE):
+                await preview()
+            elif offer.work == REROLL:
+                await show(query, render_reroll_pick(offer, piece))
+            elif offer.work == ENCHANT:
                 await show(query, render_enchant_mode(offer, piece))
             elif offer.work == RUNE_INSTALL:
                 await listing()
@@ -165,6 +197,8 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
                 await show(query, render_remove_affinity(offer, piece))
             else:
                 await preview(affinity=next(iter(piece.runes), "A"))
+        elif action == "wk":
+            await preview(index=int(parts[4]))
         elif action == "wx":
             await preview(affinity=parts[4])
         elif action == "wa":
@@ -181,6 +215,28 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
             await preview(recipe_id=chosen.recipe.recipe_id)
         else:
             raise ValueError(action)
+
+    async def transmute_step(
+        query: CallbackQuery, actor: int, action: str, offer_id, parts: list[str]
+    ) -> None:
+        if action == "wq":
+            quantity = None if parts[5] == "a" else int(parts[5])
+            result = await services.prepare_transmute(
+                actor, offer_id, int(parts[3]), int(parts[4]), quantity
+            )
+            await show(query, render_work_preview(result))
+            return
+        offer, sources = await services.transmute_sources(actor, offer_id)
+        if action == "wt":
+            await show(query, render_transmute_sources(offer, sources, int(parts[3])))
+            return
+        source = int(parts[3])
+        if source not in {position for position, _, _ in sources}:
+            raise CraftServiceError("materials")
+        if action == "wm":
+            await show(query, render_transmute_targets(offer, source))
+        else:
+            await show(query, render_transmute_quantity(offer, source, int(parts[4])))
 
     async def confirm(query: CallbackQuery, actor: int, token: str) -> None:
         order_id = unpack(token)
@@ -225,14 +281,18 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
             if row is not None:
                 await services.edit_price(actor, row.offer_id, price)
             elif work_id is not None:
-                await services.create_work_offer(actor, work_id, price)
+                await services.create_work_offer(
+                    actor, work_id, price, prompt.data.get("profession")
+                )
             else:
                 recipe = RECIPE_DEFINITIONS[int(recipe_index)]
                 await services.create_offer(actor, recipe.recipe_id, price)
         except CraftServiceError as exc:
             if exc.code == "invalid_price" or exc.code.startswith("price"):
                 if work_id is not None:
-                    screen = render_work_price(work_id, error=error_text(exc.code))
+                    screen = render_work_price(
+                        work_id, prompt.data.get("profession"), error=error_text(exc.code)
+                    )
                 else:
                     screen = render_price_request(
                         None if row is not None else int(recipe_index),

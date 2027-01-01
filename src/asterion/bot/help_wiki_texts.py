@@ -504,7 +504,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "um novo substitui e destrói o anterior, com aviso. O Grau do componente não "
              "pode passar o Grau do equipamento. O Artífice é o Ofício dos Encantamentos. Na "
              "Forja Pública, instalar ou remover uma Runa e aplicar um Encantamento custam "
-             "Coroas, conforme o nível da peça; o Serviço de um Artífice é a alternativa."),
+             "Coroas, conforme o nível da peça; o Serviço de um Artífice é a alternativa. "
+             "Aprimorar e Reroll na Forja custam 3 vezes o que custam por Serviço."),
             ("🔗 Vínculo",
              "Vinculado ao Adquirir prende o item a você assim que o recebe. Vinculado ao "
              "Equipar prende no primeiro uso. Item vinculado não pode ser vendido nem "
@@ -702,8 +703,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "e Mítico exigem, respectivamente, nível de Ofício 1, 5, 12, 22 e 28."),
             ("🛠️ Serviços",
              "Um Serviço é o seu trabalho vendido na sua Loja (ver a página Mercado): uma "
-             "Receita, um Componente ou, no Artífice, instalar Runa, remover Runa e "
-             "Encantar na peça do cliente."),
+             "Receita, um Componente, um trabalho na peça do cliente ou, no Alquimista, "
+             "transmutar materiais."),
             ("♻️ Desmontagem",
              "Destruir um equipamento devolve materiais, nunca Coroas. Ver a página "
              "Equipamentos."),
@@ -728,7 +729,10 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Componente, o cliente traz os materiais e paga o seu preço mais a taxa da "
              "Receita. O Artífice também instala Runa, remove Runa e encanta a peça do "
              "cliente, até o Grau que o nível dele alcança: o cliente paga só o seu preço, "
-             "mais a taxa da Receita quando o Encantamento é criado na hora. Fabricar dá "
+             "mais a taxa da Receita quando o Encantamento é criado na hora. Ferreiro, "
+             "Curtidor e Joalheiro aprimoram, fazem Reroll e elevam peças do próprio Ofício: "
+             "o cliente paga o custo da operação mais o seu preço. O Alquimista transmuta 3 "
+             "materiais em 1 de outro tipo do mesmo Grau (ferro, couro e erva). Fabricar dá "
              "experiência de Ofício; instalar, remover e aplicar o que o cliente já tem, não. "
              "Se o seu nível de Ofício cair abaixo do exigido, o Serviço fica suspenso. Você "
              "não pode contratar o próprio Serviço."),

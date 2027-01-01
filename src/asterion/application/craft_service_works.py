@@ -29,14 +29,24 @@ from asterion.application.crafting import CraftingErrorCode
 from asterion.application.equipment_modifications import EquipmentModificationRejected
 from asterion.application.equipment_view import EquipmentItemView
 from asterion.application.guild_works import character_work_levels
+from asterion.application.inventory_capacity import inventory_capacity
+from asterion.application.item_escrow import MATERIAL_STACK_LIMIT
 from asterion.domain.craft_services import (
+    ELEVATE,
     ENCHANT,
+    ENHANCE,
+    PIECE_WORKS,
+    REROLL,
     RUNE_INSTALL,
     RUNE_REMOVE,
     SERVICE_PREVIEW_TTL,
-    WORK_PROFESSION,
+    TRANSMUTABLE,
+    TRANSMUTE,
+    TRANSMUTE_LEVEL,
+    TRANSMUTE_RATIO,
     WORKS,
     Work,
+    piece_level,
     work_level,
 )
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
@@ -44,13 +54,18 @@ from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
     enchantment_compatible,
     equipment_grade,
+    reroll_candidates,
     rune_compatible,
 )
 from asterion.domain.item_names import rune_title
 from asterion.domain.market import BIGINT_MAX, split_sale
 from asterion.domain.professions import (
+    ELEVATION_TARGET,
+    MATERIAL_NAMES,
+    MaterialRequirement,
     RecipeDefinition,
     canonical_recipe,
+    equipment_profession,
     recipes_for,
     required_profession_level,
 )
@@ -62,6 +77,7 @@ from asterion.infrastructure.db.models import (
     EquipmentItem,
     Guild,
     GuildMember,
+    MaterialStack,
     PlayerShop,
     RuneStack,
 )
@@ -117,14 +133,21 @@ class WorkPreview:
     recipe_cost: int
     ingredients: tuple
     wallet: int
+    # Trabalhos na peça da entrega 2: linhas prontas ``(emoji, nome, valor)`` e materiais.
+    lines: tuple[tuple[str, str, str], ...] = ()
+    materials: tuple[tuple[str, int], ...] = ()
+    profession_id: str = "artificer"
 
 
-def _params(item_id: UUID, affinity: str, stack_id: UUID | None, recipe_id: str | None) -> dict:
+def _params(
+    item_id: UUID, affinity: str, stack_id: UUID | None, recipe_id: str | None, index: int | None
+) -> dict:
     return {
         "item_id": str(item_id),
         "affinity": affinity,
         "stack_id": str(stack_id) if stack_id else None,
         "recipe_id": recipe_id,
+        "index": index,
     }
 
 
@@ -149,6 +172,8 @@ class CraftServiceWorks:
             for item in items:
                 if assignment_for_item_slot(item.slot) is None:
                     continue
+                if work in PIECE_WORKS and not await self._workable(session, offer, work, item):
+                    continue
                 piece = await self._piece(session, client, item)
                 if work == RUNE_REMOVE and not piece.runes:
                     continue
@@ -171,13 +196,13 @@ class CraftServiceWorks:
             client = await self._require_character(session, actor)
             _, work, artisan_id = await self._work_offer(session, offer_id, client.id)
             item = await self._client_item(session, client.id, item_id)
-            row = await self._artificer(session, artisan_id)
+            row = await self._worker(session, artisan_id, "artificer")
             grade_limit = equipment_grade(item.item_level)
             if create:
                 known = await self._known_unlocks(session, artisan_id)
                 return tuple(
                     WorkOption(None, recipe, recipe.name, recipe.rarity or "Comum", recipe.grade)
-                    for recipe in recipes_for(WORK_PROFESSION)
+                    for recipe in recipes_for("artificer")
                     if self._can_create(recipe, row, known, item)
                 )
             stacks = (
@@ -222,6 +247,7 @@ class CraftServiceWorks:
         affinity: str = "A",
         stack_id: UUID | None = None,
         recipe_id: str | None = None,
+        index: int | None = None,
         now: datetime | None = None,
     ) -> WorkPreview:
         """Grava os termos mostrados ao cliente. Não move nada ainda."""
@@ -233,8 +259,8 @@ class CraftServiceWorks:
             shop = await session.get(PlayerShop, offer.shop_id)
             artisan = await self._lock_or_get_character(session, artisan_id)
             item = await self._client_item(session, client.id, item_id)
-            params = _params(item_id, affinity, stack_id, recipe_id)
-            terms = await self._work_terms(session, client, artisan, work, item, params)
+            params = _params(item_id, affinity, stack_id, recipe_id, index)
+            terms = await self._work_terms(session, client, artisan, offer, work, item, params)
             if client.crowns < offer.price + terms["fee"]:
                 raise self.error("not_enough_crowns")
             order_id = uuid4()
@@ -280,7 +306,169 @@ class CraftServiceWorks:
                 recipe_cost=terms["fee"],
                 ingredients=terms["ingredients"],
                 wallet=client.crowns,
+                lines=terms.get("lines", ()),
+                materials=terms.get("materials", ()),
+                profession_id=offer.profession_id,
             )
+
+    # ----------------------------------------------------------- transmutar
+
+    async def transmute_sources(self, actor: int, offer_id: UUID) -> tuple:
+        """``(oferta, ((índice, material, quantidade), ...))`` que dá para entregar."""
+        async with self.sessions() as session:
+            client = await self._require_character(session, actor)
+            offer, _, artisan_id = await self._work_offer(session, offer_id, client.id)
+            row = await self._worker(session, artisan_id, "alchemist")
+            rows = await self.crafting._material_rows(session, client.id)
+            owned: dict[str, int] = {}
+            for entry in rows:
+                owned[entry.material_id] = owned.get(entry.material_id, 0) + entry.quantity
+            sources = tuple(
+                (position, MATERIAL_NAMES[material_id], owned[material_id])
+                for position, (grade, material_id) in enumerate(TRANSMUTABLE)
+                if owned.get(material_id, 0) >= TRANSMUTE_RATIO
+                and row.level >= TRANSMUTE_LEVEL[grade]
+            )
+            return await self._offer_view(session, offer, artisan_id), sources
+
+    async def prepare_transmute(
+        self,
+        actor: int,
+        offer_id: UUID,
+        source: int,
+        target: int,
+        quantity: int | None,
+        *,
+        now: datetime | None = None,
+    ) -> WorkPreview:
+        """``quantity`` vazio é "Tudo": o máximo que os materiais do cliente rendem."""
+        now = _now(now)
+        await self._settle_offer(offer_id, now)
+        async with self.sessions.begin() as session:
+            client = await self._require_character(session, actor)
+            offer, work, artisan_id = await self._work_offer(session, offer_id, client.id)
+            if work != TRANSMUTE:
+                raise self.error("offer_unavailable")
+            shop = await session.get(PlayerShop, offer.shop_id)
+            artisan = await self._lock_or_get_character(session, artisan_id)
+            params = {"source": source, "target": target, "quantity": quantity}
+            terms = await self._transmute_terms(session, client, artisan, params)
+            params["quantity"] = terms["quantity"]
+            total = offer.price * terms["quantity"]
+            if client.crowns < total:
+                raise self.error("not_enough_crowns")
+            order_id = uuid4()
+            session.add(
+                CraftServiceOrder(
+                    id=order_id,
+                    offer_id=offer.id,
+                    client_character_id=client.id,
+                    artisan_character_id=artisan.id,
+                    recipe_id=work.work_id,
+                    service_offer_revision=offer.service_offer_revision,
+                    price=offer.price,
+                    recipe_cost=0,
+                    item_level=None,
+                    preview_fingerprint=_fingerprint(client, offer, params, terms),
+                    source_key=f"service:{order_id.hex}",
+                    seed=f"service:{order_id.hex}:materialization",
+                    output_payload={"params": params},
+                    status="preview",
+                    created_at=now,
+                    expires_at=now + SERVICE_PREVIEW_TTL,
+                )
+            )
+            return WorkPreview(
+                order_id=order_id,
+                offer_id=offer.id,
+                shop_id=shop.id,
+                work=work,
+                mode="transmute",
+                piece_name="",
+                piece_level=0,
+                thing_name=terms["thing_name"],
+                thing_grade=terms["thing_grade"],
+                artisan_name=artisan.name,
+                artisan_class=artisan.character_class,
+                artisan_guild_tag=await session.scalar(
+                    select(Guild.tag)
+                    .join(GuildMember, GuildMember.guild_id == Guild.id)
+                    .where(GuildMember.character_id == artisan.id, Guild.status == "active")
+                ),
+                profession_level=terms["row"].level,
+                price=total,
+                recipe_cost=0,
+                ingredients=(),
+                wallet=client.crowns,
+                lines=terms["lines"],
+                profession_id=offer.profession_id,
+            )
+
+    async def _transmute_terms(
+        self, session, client, artisan, params, *, lock: bool = False
+    ) -> dict:
+        if not await self.modifications._safe_location(session, client.id):
+            raise self.error("wrong_location")
+        if await self.modifications._mutation_blocked(session, client.id):
+            raise self.error("foreground_locked")
+        try:
+            grade, source = TRANSMUTABLE[params["source"]]
+            target_grade, target = TRANSMUTABLE[params["target"]]
+        except IndexError as exc:
+            raise self.error("piece_unavailable") from exc
+        if grade != target_grade or source == target:
+            raise self.error("incompatible")
+        row = await self._worker(session, artisan.id, "alchemist", lock=lock)
+        if row.level < TRANSMUTE_LEVEL[grade]:
+            raise self.error("artisan_level")
+        rows = await self.crafting._material_rows(session, client.id, lock=lock)
+        owned = sum(e.quantity for e in rows if e.material_id == source)
+        quantity = params["quantity"] or owned // TRANSMUTE_RATIO
+        if quantity < 1 or owned < quantity * TRANSMUTE_RATIO:
+            raise self.error("materials")
+        ingredients = self.crafting._plan_ingredients(
+            (MaterialRequirement(source, quantity * TRANSMUTE_RATIO),), rows
+        )
+        bound = any(b for i in ingredients for _, _, b in i.consumed_stacks)
+        stack = await session.scalar(
+            select(MaterialStack.quantity).where(
+                MaterialStack.character_id == client.id,
+                MaterialStack.material_id == target,
+                MaterialStack.bound.is_(bound),
+            )
+        )
+        if stack is None:
+            used = await self.modifications._inventory_slots(session, client.id)
+            if used >= await inventory_capacity(session, client.id):
+                raise self.error("inventory_full")
+        elif stack + quantity > MATERIAL_STACK_LIMIT:
+            raise self.error("inventory_full")
+        names = MATERIAL_NAMES[source], MATERIAL_NAMES[target]
+        return {
+            "row": row,
+            "quantity": quantity,
+            "target": target,
+            "bound": bound,
+            "fee": 0,
+            "ingredients": ingredients,
+            "state": [],
+            "thing_name": names[1],
+            "thing_grade": grade,
+            "lines": (
+                ("🧱", names[0], str(quantity * TRANSMUTE_RATIO)),
+                ("🟫", names[1], str(quantity)),
+            ),
+        }
+
+    async def _commit_transmute(self, session, client, artisan, params) -> dict:
+        terms = await self._transmute_terms(session, client, artisan, params, lock=True)
+        rows = await self.crafting._material_rows(session, client.id, lock=True)
+        await self.crafting._consume_materials(session, rows, terms["ingredients"])
+        await session.flush()
+        await self.modifications._put_material(
+            session, client.id, terms["target"], terms["quantity"], terms["bound"]
+        )
+        return terms
 
     async def _commit_work(self, session, offer, order, client, artisan, now) -> None:
         """Chamado por ``_commit_order`` com oferta, Personagens e pedido já travados."""
@@ -290,79 +478,58 @@ class CraftServiceWorks:
             locked = await lock_for_combat_configuration_mutation(session, client.id)
         except CombatConfigurationLocked as exc:
             raise self.error("foreground_locked") from exc
-        item = await self._client_item(session, client.id, UUID(params["item_id"]), lock=True)
-        terms = await self._work_terms(
-            session, locked, artisan, work, item, params, lock=True
-        )
+        item = equipped = None
+        if work == TRANSMUTE:
+            terms = await self._transmute_terms(session, locked, artisan, params, lock=True)
+        else:
+            item = await self._client_item(
+                session, client.id, UUID(params["item_id"]), lock=True
+            )
+            terms = await self._work_terms(
+                session, locked, artisan, offer, work, item, params, lock=True
+            )
         if terms["fee"] != order.recipe_cost:
             raise self.error("offer_updated")
         if _fingerprint(client, offer, params, terms) != order.preview_fingerprint:
             raise self.error("order_stale")
-        total = order.price + order.recipe_cost
+        gross = order.price * (params.get("quantity") or 1)
+        total = gross + order.recipe_cost
         if client.crowns < total:
             raise self.error("not_enough_crowns")
-        split = split_sale(offer.gross_total, offer.fee_total, order.price, offer.fee_bps)
+        split = split_sale(offer.gross_total, offer.fee_total, gross, offer.fee_bps)
         if artisan.crowns + split.net > BIGINT_MAX:
             raise self.error("artisan_wallet_limit")
         client.crowns -= total
-        equipped = await session.scalar(
-            select(CharacterEquipmentSlot)
-            .where(
-                CharacterEquipmentSlot.character_id == client.id,
-                CharacterEquipmentSlot.equipment_item_id == item.id,
+        if item is not None:
+            equipped = await session.scalar(
+                select(CharacterEquipmentSlot)
+                .where(
+                    CharacterEquipmentSlot.character_id == client.id,
+                    CharacterEquipmentSlot.equipment_item_id == item.id,
+                )
+                .with_for_update()
             )
-            .with_for_update()
-        )
-        mods = self.modifications
-        affinity = params["affinity"]
         try:
-            if work == RUNE_INSTALL:
-                await mods.install_rune_locked(
-                    session, client, item, equipped, affinity, UUID(params["stack_id"])
-                )
-            elif work == RUNE_REMOVE:
-                await mods.remove_rune_locked(session, client, item, equipped, affinity)
-            elif terms["mode"] == "bag":
-                stack = await mods.lock_enchantment_stack(
-                    session, client, item, UUID(params["stack_id"])
-                )
-                await mods.apply_stack_locked(session, client, item, equipped, stack)
-            else:
-                recipe = terms["recipe"]
-                material_rows = await self.crafting._material_rows(session, client.id, lock=True)
-                await self.crafting._consume_materials(
-                    session, material_rows, terms["ingredients"]
-                )
-                await mods.apply_enchantment_locked(
-                    session,
-                    client,
-                    item,
-                    equipped,
-                    recipe.name,
-                    recipe.rarity,
-                    recipe.grade,
-                    terms["result_bound"],
-                )
-                await self.crafting.professions.progress_after_craft(
-                    session, artisan, WORK_PROFESSION, recipe.required_level, recipe.grade
-                )
+            done = await self._apply_work(
+                session, client, artisan, work, item, equipped, params, terms
+            )
         except EquipmentModificationRejected as exc:
             raise self.error(_MODIFICATION_ERRORS.get(exc.code, "order_stale")) from exc
         artisan.crowns += split.net
-        offer.gross_total += order.price
+        offer.gross_total += gross
         offer.fee_total += split.fee
         offer.executions += 1
         order.status = "committed"
-        order.gross = order.price
+        order.gross = gross
         order.fee = split.fee
         order.net = split.net
         order.output_payload = {
             "params": params,
-            "mode": terms["mode"],
-            "piece_name": terms["piece"].view.name,
+            "mode": terms["mode"] if item is not None else "transmute",
+            "piece_name": terms["piece"].view.name if item is not None else "",
             "thing_name": terms["thing_name"],
             "delivery": "Inventário",
-        }
+        } | done
         order.committed_at = now
         await record_linked_cooccurrence(
             session,
@@ -373,20 +540,72 @@ class CraftServiceWorks:
             now=now,
         )
 
+    async def _apply_work(
+        self, session, client, artisan, work, item, equipped, params, terms
+    ) -> dict:
+        """Faz o trabalho e devolve o que a tela de conclusão precisa a mais."""
+        mods = self.modifications
+        if work == TRANSMUTE:
+            await self._commit_transmute(session, client, artisan, params)
+            return {}
+        affinity = params["affinity"]
+        if work == RUNE_INSTALL:
+            await mods.install_rune_locked(
+                session, client, item, equipped, affinity, UUID(params["stack_id"])
+            )
+        elif work == RUNE_REMOVE:
+            await mods.remove_rune_locked(session, client, item, equipped, affinity)
+        elif work == ENHANCE:
+            await mods.enhance_locked(session, client, item, equipped)
+        elif work == REROLL:
+            new = await mods.reroll_locked(session, client, item, equipped, params["index"])
+            return {"new_attribute": _secondary_text(new)}
+        elif work == ELEVATE:
+            details = terms["details"]
+            await mods.elevate_locked(session, client, item, equipped, details)
+            recipe = details["recipe"]
+            await self.crafting.professions.progress_after_craft(
+                session, artisan, recipe.profession_id, recipe.required_level, recipe.grade
+            )
+        elif terms["mode"] == "bag":
+            stack = await mods.lock_enchantment_stack(
+                session, client, item, UUID(params["stack_id"])
+            )
+            await mods.apply_stack_locked(session, client, item, equipped, stack)
+        else:
+            recipe = terms["recipe"]
+            material_rows = await self.crafting._material_rows(session, client.id, lock=True)
+            await self.crafting._consume_materials(session, material_rows, terms["ingredients"])
+            await mods.apply_enchantment_locked(
+                session,
+                client,
+                item,
+                equipped,
+                recipe.name,
+                recipe.rarity,
+                recipe.grade,
+                terms["result_bound"],
+            )
+            await self.crafting.professions.progress_after_craft(
+                session, artisan, "artificer", recipe.required_level, recipe.grade
+            )
+        return {}
+
     async def work_notify(self, session, artisan_id) -> bool:
         return await notification_enabled(session, artisan_id, "market")
 
     # ------------------------------------------------------------- auxiliares
 
     async def _work_terms(
-        self, session, client, artisan, work, item, params, *, lock: bool = False
+        self, session, client, artisan, offer, work, item, params, *, lock: bool = False
     ) -> dict:
         """Confere tudo o que o trabalho exige e devolve o que a tela mostra."""
         if not await self.modifications._safe_location(session, client.id):
             raise self.error("wrong_location")
         if await self.modifications._mutation_blocked(session, client.id):
             raise self.error("foreground_locked")
-        row = await self._artificer(session, artisan.id, lock=lock)
+        profession = offer.profession_id
+        row = await self._worker(session, artisan.id, profession, lock=lock)
         piece = await self._piece(session, client, item)
         affinity = params["affinity"]
         if affinity not in piece.affinities:
@@ -400,6 +619,10 @@ class CraftServiceWorks:
             "result_bound": False,
             "state": [self.modifications._item_version(item)],
         }
+        if work in PIECE_WORKS:
+            return terms | await self._piece_terms(
+                session, client, artisan, offer, work, item, row, params, lock=lock
+            )
         if work == RUNE_REMOVE:
             current = self.modifications._installed_rune(item, affinity)
             if current is None:
@@ -443,6 +666,92 @@ class CraftServiceWorks:
             "thing_name": stack.family if enchanting else rune_title(stack.family),
             "thing_grade": stack.grade,
         }
+
+    async def _piece_terms(
+        self, session, client, artisan, offer, work, item, row, params, *, lock: bool
+    ) -> dict:
+        """Aprimorar, Reroll e Elevar: a taxa é o custo base, sem o 3× da Forja Pública."""
+        if equipment_profession(item.item_name, _template(item)) != offer.profession_id:
+            raise self.error("incompatible")
+        if row.level < piece_level(
+            item.item_name, _template(item), item.slot, item.item_level, item.rarity
+        ):
+            raise self.error("artisan_level")
+        mods = self.modifications
+        payload = item.payload or {}
+        if work == ENHANCE:
+            current = int(payload.get("enhancement", 0))
+            if current >= 10:
+                raise self.error("maxed")
+            required, owned = await mods.enhancement_fragments(session, client, item)
+            if owned < required:
+                raise self.error("fragments")
+            step = f"+{current} → +{current + 1}"
+            return {
+                "mode": "enhance",
+                "fee": await mods.enhancement_tax(session, client, item),
+                "state": [mods._item_version(item), owned, required],
+                "thing_name": f"+{current + 1}",
+                "thing_grade": 0,
+                "lines": (("📈", "Aprimoramento", step), ("🧩", "Fragmentos", str(required))),
+            }
+        if work == REROLL:
+            secondaries = payload.get("secondaries", [])
+            index = params.get("index")
+            if index is None or not reroll_candidates(item.slot, secondaries, index):
+                raise self.error("no_secondary")
+            old = secondaries[index]
+            return {
+                "mode": "reroll",
+                "fee": mods.reroll_tax(item),
+                "state": [mods._item_version(item)],
+                "thing_name": str(old["attribute"]),
+                "thing_grade": 0,
+                "lines": (
+                    ("💥", str(old["attribute"]), f"+{old['value']} → novo atributo"),
+                ),
+            }
+        reason, details = await mods._elevation(
+            session, client, item, lock=lock, crafter_id=artisan.id
+        )
+        if reason == "PROFESSION_LEVEL":
+            raise self.error("artisan_level")
+        if reason == "MATERIALS":
+            raise self.error("materials")
+        if reason not in (None, "CROWNS"):
+            raise self.error("maxed")
+        target = details["target_rarity"]
+        lines = [("🟣", "Raridade", f"{item.rarity} → {target}")]
+        if extra := details["new_secondary"]:
+            lines.append(("🎯", "Novo Atributo", _secondary_text(extra)))
+        return {
+            "mode": "elevate",
+            "fee": details["crown_cost"],
+            "state": [mods._item_version(item), details["token"]],
+            "details": details,
+            "thing_name": target,
+            "thing_grade": 0,
+            "lines": tuple(lines),
+            "materials": tuple((m["name"], m["required"]) for m in details["ingredients"]),
+        }
+
+    async def _workable(self, session, offer, work, item) -> bool:
+        """A peça é do Ofício anunciado, o nível alcança e o trabalho ainda é possível."""
+        template = _template(item)
+        if equipment_profession(item.item_name, template) != offer.profession_id:
+            return False
+        shop = await session.get(PlayerShop, offer.shop_id)
+        row = await self._worker(session, shop.owner_character_id, offer.profession_id)
+        if row.level < piece_level(
+            item.item_name, template, item.slot, item.item_level, item.rarity
+        ):
+            return False
+        payload = item.payload or {}
+        if work == ENHANCE:
+            return int(payload.get("enhancement", 0)) < 10
+        if work == REROLL:
+            return bool(payload.get("secondaries"))
+        return item.rarity in ELEVATION_TARGET
 
     async def _create_terms(
         self, session, client, artisan, work, item, row, recipe_id, *, lock: bool
@@ -503,9 +812,11 @@ class CraftServiceWorks:
             raise self.error("own_service")
         return offer, WORKS[offer.recipe_id], shop.owner_character_id
 
-    async def _artificer(self, session, artisan_id, *, lock: bool = False) -> CharacterProfession:
+    async def _worker(
+        self, session, artisan_id, profession_id: str, *, lock: bool = False
+    ) -> CharacterProfession:
         rows = await self._profession_rows(session, artisan_id, lock=lock)
-        row = next((r for r in rows if r.profession_id == WORK_PROFESSION), None)
+        row = next((r for r in rows if r.profession_id == profession_id), None)
         if row is None:
             raise self.error("artisan_unavailable")
         return row
@@ -541,6 +852,14 @@ class CraftServiceWorks:
         return WorkPiece(
             item.id, view, affinities, runes, current.get("name") if current else None
         )
+
+
+def _template(item) -> str | None:
+    return (item.payload or {}).get("template_id")
+
+
+def _secondary_text(secondary) -> str:
+    return f"{secondary['attribute']} +{secondary['value']}"
 
 
 def _fingerprint(client, offer, params, terms) -> str:
