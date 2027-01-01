@@ -195,8 +195,6 @@ def test_every_encounter_scene_has_its_own_art():
     scenes = re.findall(r"Arquivo: `(\w+)\.v01\.jpg`", first)
     scenes += re.findall(r"Salvar como: `(\w+)\.v01`", second)
     assert len(set(scenes)) == 120
-    # Arte ainda não gerada: a cena mostra a imagem do lugar.
-    scenes.remove("vde_memoria_2")
     images = build_asset_images(())
     used = set()
     for scene in scenes:
