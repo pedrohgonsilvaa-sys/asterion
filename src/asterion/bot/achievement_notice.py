@@ -19,7 +19,7 @@ from asterion.application.outbox import OUTBOX_HANDLERS, PermanentOutboxError
 from asterion.bot.achievement_notice_texts import NOTICE_LORE
 from asterion.bot.creation_handlers import _player_character_image
 from asterion.bot.flagelo_handlers import community_media, community_target, send_community_notice
-from asterion.bot.ranking_ui import _roman
+from asterion.bot.ui_format import roman
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.infrastructure.db.models import Character
 
@@ -52,7 +52,7 @@ def render_notice(
     name = f"[{guild_tag}] {player}" if guild_tag else player
     rank = f"✨ <code>Nv. {level}</code>"
     if legacy_level:
-        rank = f"🏛️ <code>Legado {_roman(legacy_level)} · Nv. {level}</code>"
+        rank = f"🏛️ <code>Legado {roman(legacy_level)} · Nv. {level}</code>"
     parts = [
         "🏆 <b>Conquista Desbloqueada</b>",
         f"<i>{escape(narration)}</i>",

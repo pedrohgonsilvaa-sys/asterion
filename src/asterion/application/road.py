@@ -30,6 +30,7 @@ from asterion.application.contracts import (
     rastro_targets,
     record_hunt_victory,
 )
+from asterion.application.cosmetic_catalog import RARITY_EMOJI
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -8715,10 +8716,9 @@ class RoadService:
                 reward_lines.append(f"🪙 <code>{_thousands(row.quantity)} Coroas</code>")
             elif row.kind == "equipment":
                 reward_lines.append(
-                    "🛡️ "
+                    f"{RARITY_EMOJI.get(payload.get('rarity'), '⚪️')} "
                     f"{payload.get('item_name', row.item_id or 'Equipamento')} · "
                     f"+{payload.get('enhancement', 0)} · "
-                    f"{payload.get('rarity', 'Raridade desconhecida')} · "
                     f"{payload.get('slot', 'Slot desconhecido')} · "
                     f"Nível do Item {payload.get('item_level', '?')} · "
                     f"{'Vinculado' if payload.get('bound', False) else 'Negociável'}"
@@ -8904,7 +8904,7 @@ def _loot_line(kind: str, item_id: str | None, quantity: int, payload: dict) -> 
     """Linha do Saque no resultado do Desbravar: nome exibido do item, nunca o código."""
     if kind == "equipment":
         level = f" · Nv.{payload['item_level']}" if payload.get("item_level") else ""
-        return f"🛡️ {html_escape(str(payload['item_name']))} · {payload['rarity']}{level}"
+        return f"{RARITY_EMOJI.get(payload['rarity'], '⚪️')} {html_escape(str(payload['item_name']))}{level}"
     if kind == "unlock" and payload.get("revealed"):
         return f"📜 Receita · {html_escape(RECIPE_BY_ID[item_id].name)}"
     if kind == "rune":
