@@ -131,10 +131,10 @@ def test_consolidated_spec_screens_have_no_flavor_line(name, fixed_clock):
         FlavorContext(kind=FlavorKind.SYSTEM, scope="system", key=name, now_epoch=NOW_EPOCH),
     )
     assert entry is None or escape(entry.text, quote=False) not in screen.text
-    # Só a descrição fechada da tela; Ofícios não tem descrição (sem NPC).
+    # Só a descrição fechada da tela; em Ofícios, a narração do jogador (sem NPC).
     assert name != "oficios" or screen.image_key == "character"
     # Inventário vazio tem um segundo parágrafo em itálico: o aviso.
-    italics = {"oficios": 0, "inventario": 2}.get(name, 1)
+    italics = {"inventario": 2}.get(name, 1)
     assert screen.text.count("<i>") == italics
 
 

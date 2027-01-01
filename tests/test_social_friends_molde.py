@@ -28,7 +28,7 @@ def test_friends_show_number_class_level_and_legacy_without_date():
     assert screen.parse_mode == "HTML"
     assert "#1 🛡️ <b>Ana</b> · <code>Nv. 10</code>\n\n#2" in screen.text
     assert (
-        "#2 🏹 <b>Bea</b> · <code>Nv. 11</code>\n🏛️ <code>Legado II</code>"
+        "#2 🏹 <b>Bea</b>\n🏛️ Legado II · <code>Nv. 11</code>"
         in (screen.text)
     )
     assert "📅" not in screen.text and "desde" not in screen.text
@@ -41,7 +41,7 @@ def test_requests_number_received_then_sent_and_buttons_follow():
     sent = RequestView(uuid4(), PlayerCard(uuid4(), "Jogador", 4, "errante", 0, DAY))
     screen = render_requests(RequestsView((received,), (sent,)))
     assert (
-        "#1 🏹 <b>Dasto</b> · <code>Nv. 13</code>\n🏛️ <code>Legado I</code>"
+        "#1 🏹 <b>Dasto</b>\n🏛️ Legado I · <code>Nv. 13</code>"
         in (screen.text)
     )
     assert "#2 🗡️ <b>Jogador</b> · <code>Nv. 4</code>" in screen.text
@@ -102,8 +102,8 @@ def test_profile_follows_the_new_layout_and_returns_to_requests():
     assert screen.parse_mode == "HTML"
     assert screen.text.startswith(
         "👤 <b>Perfil do Jogador</b>\n\n"
-        "🏹 <b>[RSN] Dasto</b> · <code>Nv. 13</code>\n"
-        "🏛️ <code>Legado I</code>\n"
+        "🏹 <b>[RSN] Dasto</b>\n"
+        "🏛️ Legado I · <code>Nv. 13</code>\n"
         "🎖️ <code>Andarilho das Cinzas</code>\n"
         "🏰 <code>RosaNegra</code>\n\n"
         "📜 <b>Cinzas</b>\n\n<i>Uma &lt;i&gt;vida&lt;/i&gt; longa.</i>"

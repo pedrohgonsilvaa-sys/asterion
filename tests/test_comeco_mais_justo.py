@@ -12,7 +12,7 @@ from asterion.application.fallen_xp import apply_pve_death
 from asterion.application.first_steps import FIRST_STEPS, USE_ART, complete_first_step
 from asterion.application.road import RoadView
 from asterion.bot.combat_duel_hud import WARNED_BLOW_TIP, history_lines
-from asterion.bot.road_ui import DEFEAT_TIP, LOW_HP_NOTICE, render_road
+from asterion.bot.road_ui import LOW_HP_NOTICE, render_road
 from asterion.bot.world_ui import render_adventure, render_first_steps
 from asterion.domain import balance
 from asterion.domain.balance import D, contra_ataque_bonus, defend_reduction
@@ -149,9 +149,8 @@ def test_victory_offers_rest_only_when_wounded():
     assert LOW_HP_NOTICE not in fine.text and "🔥 Descansar" not in _buttons(fine)
 
 
-def test_defeat_teaches_while_xp_is_protected():
-    assert DEFEAT_TIP in _victory(combat_outcome="defeat", level=2).text
-    assert DEFEAT_TIP not in _victory(combat_outcome="defeat", level=5).text
+def test_defeat_screen_leaves_the_xp_tip_to_the_help():
+    assert "não tira XP" not in _victory(combat_outcome="defeat", level=2).text
 
 
 def test_first_steps_screen_and_button():

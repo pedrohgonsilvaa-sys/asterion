@@ -5274,6 +5274,11 @@ class DungeonService:
         member_first_clear = progress.get("first_clear_by_character", {}).get(
             member_key, progress.get("first_clear", False)
         )
+        keys_bought = (
+            character.dungeon_keys_bought or 0
+            if character.dungeon_key_cycle == daily_consumable_cycle(datetime.now(UTC))
+            else 0
+        )
         return DungeonView(
             kind=kind,
             character_id=character.id,
@@ -5305,12 +5310,8 @@ class DungeonService:
             first_clear=bool(member_first_clear),
             fallen_xp=fallen_from(character, f"dungeon:{run.id}") if run is not None else 0,
             reason=reason,
-            key_price=dungeon_keys.dungeon_key_price(character.level),
-            keys_bought=(
-                character.dungeon_keys_bought or 0
-                if character.dungeon_key_cycle == daily_consumable_cycle(datetime.now(UTC))
-                else 0
-            ),
+            key_price=dungeon_keys.dungeon_key_price(character.level, keys_bought),
+            keys_bought=keys_bought,
             family_id=family.family_id,
             dungeon_name=family.name,
             range_label=family.range_label,
@@ -5418,7 +5419,9 @@ class DungeonService:
             if character.dungeon_key_cycle != cycle:
                 character.dungeon_key_cycle = cycle
                 character.dungeon_keys_bought = 0
-            price = dungeon_keys.dungeon_key_price(character.level)
+            price = dungeon_keys.dungeon_key_price(
+                character.level, character.dungeon_keys_bought
+            )
             if character.dungeon_keys_bought >= dungeon_keys.DUNGEON_KEY_DAILY_BUY_LIMIT:
                 reason = "key_limit"
             elif character.crowns < price:

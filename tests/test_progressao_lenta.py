@@ -20,7 +20,10 @@ CRYPT = "dungeon.tdo.cripta_ocaso"
 
 
 def test_level_requirement_is_two_and_a_half_times_the_reference():
-    assert (level_requirement(1), level_requirement(59)) == (300, 2480)
+    # 1x até o Nv.5, subindo até 2,5x no Nv.10 (v1.171).
+    assert (level_requirement(1), level_requirement(59)) == (120, 2480)
+    assert level_requirement(5) == level_xp(5)
+    assert level_requirement(10) == 630  # 2,5x de 250, arredondado à dezena
     assert level_xp(1) == 120
 
 
@@ -92,17 +95,17 @@ async def test_each_group_member_spends_their_own_key(database):
 
 @pytest.mark.key_cost
 @pytest.mark.asyncio
-async def test_key_shop_sells_two_per_day(database):
+async def test_key_shop_sells_five_per_day_doubling_after_the_second(database):
     sessions, (character_id,) = await _seed_party(database, (782020,))
     service = DungeonService(sessions, "ocaso")
     assert (await service.buy_key(782020, CRYPT)).reason == "key_crowns"
-    await _set(sessions, character_id, crowns=100)
-    for expected in ("key_bought", "key_bought", "key_limit"):
+    await _set(sessions, character_id, crowns=200)
+    for expected in (*("key_bought",) * 5, "key_limit"):
         view = await service.buy_key(782020, CRYPT)
         assert view.reason == expected
-    assert (view.keys, view.keys_bought) == (2, 2)
+    assert (view.keys, view.keys_bought) == (5, 5)
     async with sessions() as session:
-        assert (await session.get(Character, character_id)).crowns == 80
+        assert (await session.get(Character, character_id)).crowns == 200 - (10 + 10 + 20 + 40 + 80)
 
 
 @pytest.mark.asyncio

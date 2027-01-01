@@ -389,7 +389,7 @@ def test_group_screen_follows_the_approved_mold():
     kael = _member("Kael", guild_tag=None, away=True)
     group = _view([leader, lyra, kael])
     text = render_group(group).text
-    assert "#1 👑 🏹 <b>Aldren</b> · <code>Nv. 12</code>\n🏛️ <code>Legado I</code>\n🟩" in text
+    assert "#1 👑 🏹 <b>Aldren</b>\n🏛️ Legado I · <code>Nv. 12</code>\n🟩" in text
     assert "<code>50%</code>\n🔔 🔥\n\n#3" in text and text.endswith("<code>50%</code>\n💤")
     assert "Quando o líder inicia uma atividade, quem segue o líder entra junto" in text
 

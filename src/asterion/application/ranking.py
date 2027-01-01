@@ -24,8 +24,10 @@ from asterion.domain.guilds import (
     Recruitment,
     accepts_entry,
 )
+from asterion.domain.professions import PROFESSION_IDS
 from asterion.infrastructure.db.models import (
     Character,
+    CharacterProfession,
     DungeonRun,
     DungeonRunMember,
     Guild,
@@ -53,6 +55,7 @@ class LevelBoardRow:
     is_self: bool = False
     kills: int = 0
     dungeons: int = 0
+    craft_level: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,10 +187,41 @@ class RankingService:
             Character.xp.desc(),
             Character.id,
         )
-        return await self._character_board(actor, [done > 0], order, page, dungeons=done)
+        return await self._character_board(actor, [done > 0], order, page, extra=done)
+
+    async def craft_board(
+        self, actor: int, profession_id: str, *, page: int = 0
+    ) -> LevelBoardView:
+        """Nível do Ofício e o progresso nele; Legado e Nível desempatam. Sem ele, fica fora."""
+        if profession_id not in PROFESSION_IDS:
+            raise ValueError("Unknown profession")
+
+        def of(column):
+            return (
+                select(column)
+                .where(
+                    CharacterProfession.character_id == Character.id,
+                    CharacterProfession.profession_id == profession_id,
+                )
+                .correlate(Character)
+                .scalar_subquery()
+            )
+
+        level = of(CharacterProfession.level)
+        order = (
+            level.desc(),
+            of(CharacterProfession.pxp).desc(),
+            Character.legacy_level.desc(),
+            Character.level.desc(),
+            Character.xp.desc(),
+            Character.id,
+        )
+        return await self._character_board(
+            actor, [level.is_not(None)], order, page, extra=level, extra_field="craft_level"
+        )
 
     async def _character_board(
-        self, actor: int, filters, order, page: int, *, dungeons=None
+        self, actor: int, filters, order, page: int, *, extra=None, extra_field="dungeons"
     ) -> LevelBoardView:
         filters = [Character.server_id == self.server_id, *filters]
         async with self.sessions() as session:
@@ -199,7 +233,7 @@ class RankingService:
             page = min(max(0, page), pages - 1)
             found = (
                 await session.execute(
-                    select(Character, literal(0) if dungeons is None else dungeons)
+                    select(Character, literal(0) if extra is None else extra)
                     .where(*filters)
                     .order_by(*order)
                     .offset(page * RANKING_PAGE_SIZE)
@@ -237,9 +271,9 @@ class RankingService:
                 character.id in friends,
                 character.id == me,
                 character.road_kills,
-                completed,
+                **{extra_field: value},
             )
-            for index, (character, completed) in enumerate(found, start=1)
+            for index, (character, value) in enumerate(found, start=1)
         )
         return LevelBoardView(rows, page, pages, int(own) if own is not None else None)
 

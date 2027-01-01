@@ -230,7 +230,9 @@ def test_combat_screen_actions_and_telegraph():
     acted = render_combat(
         CombatScreen(uuid4(), view.name, 7, 8, 1, 2, "Ana", 1, 2, (), True, False, None, (), 0)
     )
-    assert _callbacks(acted) == ["flg:a:con:7", "flg:leave"]
+    # Dá para trocar a ação até o turno virar: os botões continuam.
+    assert _callbacks(acted)[0] == "flg:a:atk:7"
+    assert _callbacks(acted)[-2:] == ["flg:a:con:7", "flg:leave"]
     assert "Ação registrada" not in acted.text
 
 
@@ -431,8 +433,8 @@ def test_ranking_has_profile_buttons_like_the_classification():
     notice = profile_keyboard(ranks, "bot").inline_keyboard
     assert len(notice) == 2
     assert notice[1][0].url == f"https://t.me/bot?start=perfil_{other.hex}"
-    assert notice[0][0].text.startswith("#1 🥇") and "Ana" not in notice[0][0].text
-    assert notice[1][0].text.startswith("#2 🥈")
+    assert notice[0][0].text.startswith("#1 ") and "Ana" not in notice[0][0].text
+    assert notice[1][0].text.startswith("#2 ") and "🥈" not in notice[1][0].text
     spawn = spawn_keyboard("bot").inline_keyboard[0][0]
     assert spawn.url == "https://t.me/bot?start=flagelo"
     won = render_outcome(OutcomeView("victory", uuid4(), "tdo", 0, 1, ranks, None, me))

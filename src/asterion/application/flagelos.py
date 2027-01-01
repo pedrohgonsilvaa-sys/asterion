@@ -1191,14 +1191,10 @@ class FlageloService:
                 )
                 existing.flask_id = target_ref
                 return True
+            same = (action_type, art_slot, target_ref)
             if existing is not None and not flask_only:
-                if (existing.action_type, existing.art_slot, existing.target_ref) != (
-                    action_type,
-                    art_slot,
-                    target_ref,
-                ):
-                    raise FlageloError("already_registered")
-                return False
+                if (existing.action_type, existing.art_slot, existing.target_ref) == same:
+                    return False
             if action_type in {"art", "defend"}:
                 recharge = await self._recharge(
                     session, event, character, participant, round_number
@@ -1212,6 +1208,8 @@ class FlageloService:
                 )
             if flask_only:
                 existing.flask_id = existing.target_ref
+            if existing is not None:
+                # Troca de ação: vale a última escolha enquanto o turno está aberto.
                 existing.action_type = action_type
                 existing.art_slot = art_slot
                 existing.target_ref = target_ref

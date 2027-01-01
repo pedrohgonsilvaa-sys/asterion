@@ -2,8 +2,7 @@
 
 Vale em Covil, Juramento, Expedição e Masmorra. Cada passiva, Runa, Encantamento, espaço extra de
 cinto e mistura sobe um pouco o HP e o ATQ dos inimigos, menos do que dá ao jogador. Quem não tem
-nada disso enfrenta só o reforço fixo de ``BASE_HP`` e ``BASE_ATTACK``. Os
-pesos seguem o quanto cada fonte pesou em
+nada disso enfrenta os mesmos inimigos de antes. Os pesos seguem o quanto cada fonte pesou em
 ``scripts/sim_chefes.py``.
 """
 
@@ -13,7 +12,6 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from decimal import Decimal
 
-from asterion.domain.balance import by_level
 from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.rounding import game_ceil
@@ -29,18 +27,6 @@ PART_WEIGHT = {
 # todas, os 7 espaços extras e as 10 posições com mistura.
 FULL_PASSIVES, FULL_PARTS, FULL_EXTRA_SLOTS, FULL_MIXTURES = D(7), D(14), D(7), D(10)
 BASE_SLOTS = 3
-# HP e ATQ de todo inimigo deste conteúdo, com ou sem equipamento (Pedro, 2027-01-01): as Artes e as
-# raridades ficaram mais fortes, e sem isto o jogador simples vencia quase todo Chefe. O conteúdo do
-# começo fica como estava. Entre dois níveis varia aos poucos.
-BASE_LEVELS = (10, 20, 30)
-BASE_HP = (D(1), D("1.06"), D("1.10"))
-BASE_ATTACK = (D(1), D("1.03"), D("1.06"))
-
-
-def base_toughness(level: int) -> tuple[Decimal, Decimal]:
-    """(HP, ATQ) fixos do inimigo deste nível, antes do equipamento do grupo."""
-    return by_level(BASE_HP, BASE_LEVELS, level), by_level(BASE_ATTACK, BASE_LEVELS, level)
-
 # Peso de cada fonte cheia.
 PASSIVES, EXTRA_SLOTS, PARTS, MIXTURES = D(1), D("0.7"), D("0.5"), D("0.4")
 
@@ -121,16 +107,13 @@ def raise_enemies(
     scale = CONTENT_SCALE[content]
     extra = scale[min(len(members), len(scale)) - 1] * threat
     for fighter in combat.fighters.values():
-        if fighter.character_class:  # jogadores têm Classe
-            continue
-        hp, attack = base_toughness(fighter.level)
-        if hp == attack == 1 and not threat:
+        if fighter.character_class or not threat:  # jogadores têm Classe
             continue
         full = fighter.hp >= fighter.stats.hp
         fighter.stats = replace(
             fighter.stats,
-            hp=game_ceil(fighter.stats.hp * hp * (1 + extra)),
-            attack=fighter.stats.attack * attack * (1 + extra),
+            hp=game_ceil(fighter.stats.hp * (1 + extra)),
+            attack=fighter.stats.attack * (1 + extra),
         )
         if full:
             fighter.hp = fighter.stats.hp

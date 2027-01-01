@@ -33,7 +33,8 @@ from asterion.bot.professions_ui import (
 )
 from asterion.bot.region_npcs import localize
 from asterion.bot.research_ui import (
-    render_research_grades,
+    ERRORS,
+    render_research_empty,
     render_research_preview,
     render_research_professions,
     render_research_result,
@@ -194,27 +195,35 @@ def profession_router(
         """``prof:res[:ofício[:grau]]`` e ``prof:resok:ofício:grau``."""
         parts = (query.data or "").split(":")[1:]
         action, values = parts[0], parts[1:]
-        await query.answer()
         if not all(value.isdigit() for value in values) or (
             values and not _profession_index(int(values[0]))
         ):
+            await query.answer()
             await show_research(query)
             return
         actor = query.from_user.id
         screen = None
-        if len(values) == 1:
+        if values:
             profession_id = PROFESSION_IDS[int(values[0])]
-            grades = await research.grades(actor, profession_id)
-            if grades is not None:
-                screen = render_research_grades(profession_id, grades)
-        elif len(values) == 2:
-            chosen = (actor, PROFESSION_IDS[int(values[0])], int(values[1]))
-            if action == "resok":
-                result = await research.research(*chosen)
+            if action == "resok" and len(values) == 2:
+                result = await research.research(actor, profession_id, int(values[1]))
+                if result and result.error:
+                    # Erro só avisa: a tela do Grau continua como está (autor, 2027-01-01).
+                    await query.answer(ERRORS[result.error], show_alert=True)
+                    return
                 screen = render_research_result(result) if result else None
             else:
-                option = await research.preview(*chosen)
-                screen = render_research_preview(option) if option else None
+                grade = int(values[1]) if len(values) > 1 else 0
+                if not grade:
+                    grades = await research.grades(actor, profession_id)
+                    levels = await research.levels(actor, profession_id) if grades == () else None
+                    if levels:
+                        screen = render_research_empty(profession_id, *levels)
+                    grade = grades[0] if grades else 0
+                if grade:
+                    option = await research.preview(actor, profession_id, grade)
+                    screen = render_research_preview(option) if option else None
+        await query.answer()
         if screen is None:
             await show_research(query)
         else:

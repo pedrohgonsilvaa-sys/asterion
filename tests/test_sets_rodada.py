@@ -266,6 +266,8 @@ async def test_varkhenn_two_ruptura_and_fosso_two(monkeypatch):
 
 
 async def test_varkhenn_two_flagelo_ticks(monkeypatch):
+    # O bônus de 4 peças é sorteio (50%); aqui a Queimadura precisa sair.
+    monkeypatch.setattr("asterion.domain.combat._passive_chance", lambda *_: True)
     totals = []
     for sets in ((), [("varkhenn", 2)]):
         fight = Fight(monkeypatch, *sets, ("varkhenn", 4), flagelo=True)

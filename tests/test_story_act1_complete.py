@@ -178,13 +178,13 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
     weapon, armor, jewel, menu = labels()
     # Só espadas (a proficiência dele) e armadura pesada (a classe de armadura dele).
     swords = usable_weapons("vigia", "sentinela", frozenset({ProficiencyFamily.SWORDS}))
-    assert weapon.removeprefix("⚔️ ") in {template.display_name for template in swords}
+    assert weapon.split(" ", 1)[1] in {template.display_name for template in swords}
     heavy = {t.display_name for t in MISSION_TEMPLATES["vigia"]
              if getattr(t, "armor_class", None) == "pesada"}
-    assert armor.removeprefix("🛡️ ") in heavy
+    assert armor.split(" ", 1)[1] in heavy
     jewels = {t.display_name for t in MISSION_TEMPLATES["vigia"]
               if getattr(t, "slot", None) == "Acessório"}
-    assert jewel.removeprefix("💍 ") in jewels
+    assert jewel.split(" ", 1)[1] in jewels
     assert menu == "🏠 Menu Principal"
     detail = await tap(armor)
     assert "Raridade" in detail and "Vinculado" in detail and "🔄 Trocar" not in labels()
@@ -196,7 +196,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
     await tap(weapon)
     paid = await tap("✅ Escolher Item")
     assert "225 XP" in paid and "50 Coroas" in paid
-    assert f"🟣 <code>{weapon.removeprefix('⚔️ ')}</code>" in paid
+    assert f"🟣 <code>{weapon.split(' ', 1)[1]}</code>" in paid
     await tap("↩️ Retornar")
     assert "🌇 Câmara do Poente" not in labels()
 
@@ -219,7 +219,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
             )
         ).all()
         assert [(i.rarity, i.item_level, i.bound) for i in items] == [("Épico", 10, True)]
-        assert items[0].item_name == weapon.removeprefix("⚔️ ")
+        assert items[0].item_name == weapon.split(" ", 1)[1]
         paid_missions = await session.scalar(
             select(func.count(RewardEvent.id)).where(RewardEvent.source_id.like("story:1:%"))
         )

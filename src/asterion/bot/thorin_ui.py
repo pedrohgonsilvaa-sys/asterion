@@ -92,157 +92,70 @@ def _grid(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton
 
 # --- Textos por Ofício (aprovados no fluxo) --------------------------------------------------
 
-# Apresentação como Principal (seções 3 a 7 do fluxo): três ações/falas de Darian.
+# Apresentação como Principal (seções 3 a 7 do fluxo), encurtada pelo autor em 2027-01-01:
+# uma narração e uma fala, para a legenda não empurrar a imagem.
 PRIMARY_STORY: dict[str, tuple[str, ...]] = {
     "blacksmith": (
-        "Darian se aproxima da forja. O calor sobe lentamente enquanto ele segura uma peça de "
-        "metal ainda marcada pelas pancadas do martelo. Ele ergue a peça contra a luz, examina "
-        "as marcas e a coloca novamente sobre a bigorna.",
-        "— É daqui que começa o trabalho de um Ferreiro. Metal bruto não serve para muita coisa "
-        "até que alguém saiba como aquecê-lo, moldá-lo e dar a ele uma forma que possa suportar "
-        "o uso.",
-        "Darian pega o martelo e dá uma única pancada precisa sobre a peça.",
-        "— Você aprende a reconhecer o calor certo, a força de cada golpe e até o momento de "
-        "parar. Se insistir demais, estraga o metal. Se trabalhar de menos, a peça não aguenta.",
-        "Ele passa os dedos por uma espada inacabada sobre a bancada.",
-        "— Uma arma precisa suportar o peso da batalha. Uma armadura precisa proteger sem "
-        "impedir quem a veste de se mover. Por isso, um bom Ferreiro não trabalha apenas o "
-        "metal. Ele precisa entender para quem aquela peça está sendo feita e o que ela "
-        "precisará suportar.",
+        "Darian ergue uma peça ainda marcada pelo martelo e a examina contra a luz. O fole "
+        "ainda sopra, e o cheiro de ferro quente toma a oficina.",
+        "— O Ferreiro aquece, molda e reforça o metal. Daqui saem armas e armaduras que "
+        "aguentam a batalha.",
     ),
     "artificer": (
-        "Darian conduz você até uma bancada coberta por pequenas peças, ferramentas delicadas e "
-        "placas marcadas por símbolos. Ele pega uma peça gravada com runas e aproxima o objeto "
-        "da luz, mostrando os detalhes de cada símbolo.",
-        "— Aqui, você precisa aprender a enxergar aquilo que quase ninguém percebe. Uma marca "
-        "fora do lugar pode mudar completamente o resultado.",
-        "Darian passa o dedo cuidadosamente por uma das runas e vira a peça entre as mãos.",
-        "— O Artífice trabalha com Runas e Encantamentos. Em vez de simplesmente substituir "
-        "aquilo que já existe, ele procura uma maneira de aprimorar a peça e acrescentar algo "
-        "novo a ela.",
-        "Ele observa outra sequência de símbolos antes de colocar a peça de volta sobre a "
-        "bancada.",
-        "— Cada símbolo precisa estar no lugar certo. Cada alteração precisa ter um propósito. "
-        "O Artífice não precisa criar tudo do zero. Às vezes, o trabalho mais difícil é olhar "
-        "para algo que já existe e descobrir como torná-lo melhor.",
+        "Darian aproxima da luz uma placa gravada e segue o traço de uma runa com o dedo. A "
+        "bancada ao redor está coberta de buris, placas e restos de cera.",
+        "— O Artífice trabalha com Runas e Encantamentos. Ele não refaz a peça: ensina a ela "
+        "algo novo.",
     ),
     "alchemist": (
-        "Darian conduz você até uma bancada cercada por frascos, recipientes de vidro e pequenas "
-        "porções de reagentes. Ele pega dois recipientes e os aproxima, observando a reação entre "
-        "os líquidos.",
-        "— Aqui, um erro pequeno pode mudar tudo. Uma medida a mais, uma substância colocada "
-        "cedo demais… e aquilo que deveria ajudar pode acabar fazendo exatamente o contrário.",
-        "Ele mede cuidadosamente uma pequena quantidade de reagente e a coloca dentro de um "
-        "frasco, observando o conteúdo mudar.",
-        "— O Alquimista aprende a combinar reagentes e essências para preparar Consumíveis. São "
-        "coisas que um aventureiro pode levar consigo quando sabe que a estrada não vai facilitar "
-        "sua vida.",
-        "Darian fecha o frasco e o coloca diante de você.",
-        "— Você precisa conhecer os materiais, entender como eles reagem e saber o que está "
-        "tentando produzir antes de começar uma mistura. Nem tudo que mantém um aventureiro de "
-        "pé precisa estar preso à sua cintura. Às vezes, a coisa mais importante que você carrega "
-        "cabe dentro de um pequeno frasco.",
+        "Darian mede um reagente com cuidado e vê o líquido mudar de cor. Em volta dele, "
+        "frascos rotulados à mão esperam sobre panos manchados.",
+        "— O Alquimista prepara os frascos que você leva no cinto. Uma medida errada e o "
+        "remédio vira veneno.",
     ),
     "leatherworker": (
-        "Darian se aproxima de uma bancada onde peles e couros repousam em diferentes estágios de "
-        "preparação. Ele pega uma das peças e dobra o material lentamente entre as mãos, "
-        "verificando sua espessura e resistência.",
-        "— Esse material parece simples agora. Mas, antes de chegar aqui, passou por um trabalho "
-        "que muita gente nem percebe.",
-        "Darian estica o couro e observa como ele responde ao movimento.",
-        "— O Curteiro precisa saber preparar o couro, tratar suas fibras e entender como cada "
-        "peça vai ser usada. Um trabalho malfeito pode deixar o material rígido demais, fraco "
-        "demais ou incapaz de acompanhar quem depende dele.",
-        "Ele dobra novamente a peça e a deixa sobre a bancada.",
-        "— É esse cuidado que permite transformar o couro em peças que acompanham o corpo sem "
-        "tomar o lugar daquilo que precisa ser feito de metal. Resistentes o bastante para uma "
-        "longa jornada, mas flexíveis o bastante para não atrapalhar quem precisa se mover.",
-        "Darian passa a mão sobre o couro uma última vez.",
-        "— Couro mal preparado quebra quando você mais precisa dele. Um bom trabalho quase não "
-        "chama atenção… até chegar a hora de confiar nele.",
+        "Darian dobra um couro entre as mãos e testa sua resistência. Peles secam nas vigas, "
+        "e o cheiro de curtume fica na roupa.",
+        "— O Curteiro transforma peles em peças firmes e leves, que protegem sem prender quem "
+        "as veste.",
     ),
     "jeweler": (
-        "Darian conduz você até uma bancada coberta por pequenas pedras e fragmentos de metais "
-        "preciosos. Ele escolhe uma pedra e a aproxima da luz, girando-a lentamente entre os "
-        "dedos.",
-        "— Está vendo essa marca aqui? Um olhar distraído pode não perceber. Mas, para quem "
-        "trabalha com isso, pode ser a diferença entre aproveitar uma pedra ou perder horas de "
-        "trabalho.",
-        "Darian pega uma pequena ferramenta e toca cuidadosamente a superfície da pedra antes de "
-        "colocá-la sobre o tecido escuro.",
-        "— O Joalheiro trabalha com precisão. Cada corte, cada encaixe e cada acabamento precisa "
-        "ser pensado antes de ser feito. É assim que pedras e metais podem ganhar forma e se "
-        "tornar acessórios feitos para acompanhar quem os carrega.",
-        "Ele observa a peça contra a luz e depois separa outro fragmento sobre a bancada.",
-        "— E algumas dessas peças carregam um propósito maior. Um trabalho mais cuidadoso pode "
-        "transformar materiais preciosos em artefatos, feitos para guardar algo além de sua "
-        "própria beleza.",
-        "Darian fecha lentamente a mão sobre a pedra antes de devolvê-la à bancada.",
-        "— Há coisas que não precisam ser grandes para serem valiosas. Às vezes, o detalhe é "
-        "justamente aquilo que faz uma peça ser lembrada.",
+        "Darian gira uma pequena pedra contra a luz, procurando o defeito. Na bancada, pinças "
+        "e lixas finas esperam alinhadas sobre um pano escuro.",
+        "— O Joalheiro lapida e encaixa. Dele saem acessórios e artefatos que guardam algo "
+        "além da beleza.",
     ),
 }
 
-# Apresentação como Secundário (seção 9). Só o Alquimista veio pronto do fluxo; os outros são
-# rascunhos na mesma estrutura, para revisão do autor.
+# Apresentação como Secundário (seção 9), no mesmo formato curto do Principal.
 SECONDARY_STORY: dict[str, tuple[str, ...]] = {
     "blacksmith": (
-        "Darian passa o martelo de uma mão para a outra enquanto você se aproxima da forja. O "
-        "calor ainda paira sobre a bigorna.",
-        "— Você já tem um caminho principal. O Ferreiro, como segunda especialidade, não precisa "
-        "tomar o lugar dele: serve para ajustar, reforçar e manter peças que sua mão já sabe usar.",
-        "Ele aponta para uma lâmina riscada por um golpe mal dado.",
-        "— Não é preciso forjar tudo do zero. Às vezes, o que você precisa é reconhecer o metal "
-        "que não aguenta a próxima batalha.",
-        "Darian devolve o martelo à bancada e observa você por um instante.",
-        "— Pense nele como uma ferramenta a mais. Útil justamente porque o seu caminho principal "
-        "segue outra direção.",
+        "Darian passa o martelo de uma mão para a outra. Depois aponta para uma lâmina "
+        "riscada, esquecida sobre a bigorna.",
+        "— Como segundo Ofício, o Ferreiro ajuda a reforçar as peças que sua mão já sabe "
+        "usar.",
     ),
     "artificer": (
-        "Darian acende a lâmpada sobre a bancada de runas e ajusta a lente de aumento.",
-        "— Você já escolheu onde colocar a maior parte do seu esforço. O Artífice, como segunda "
-        "especialidade, pode acompanhar esse caminho com pequenos ajustes que acrescentam algo à "
-        "peça.",
-        "Ele traça uma runa no ar, sem tocar em nada, como quem testa a linha antes de gravá-la.",
-        "— Você não precisa dominar cada símbolo. Basta saber quando um deles faz diferença.",
-        "Darian guarda a placa de volta na gaveta.",
-        "— Uma segunda mão para as runas. Nada além disso, e nada menos.",
+        "Darian acende a lâmpada sobre a bancada de runas. A lente amplia marcas antigas numa "
+        "placa gasta.",
+        "— Como segundo Ofício, o Artífice acrescenta pequenos ajustes ao seu caminho "
+        "principal.",
     ),
     "alchemist": (
-        "Darian observa os frascos sobre a bancada enquanto você se aproxima. Alguns ainda "
-        "guardam pequenas quantidades de reagentes, enquanto outros permanecem vazios. Ele pega "
-        "um pequeno frasco e examina seu conteúdo contra a luz.",
-        "— Você já escolheu onde pretende colocar a maior parte do seu esforço. O segundo Ofício "
-        "não precisa disputar esse lugar.",
-        "Darian coloca o frasco sobre a bancada e separa alguns reagentes.",
-        "— Como segunda especialidade, o Alquimista pode acompanhar o seu caminho. Você aprende a "
-        "preparar aquilo que precisar, sem transformar esse conhecimento no centro da sua "
-        "jornada.",
-        "Ele olha novamente para você antes de devolver os reagentes à bancada.",
-        "— Pense nele como mais uma ferramenta nas suas mãos. Uma ferramenta que pode ser útil "
-        "justamente porque você decidiu seguir outro caminho como principal.",
+        "Darian separa alguns reagentes sobre a bancada. Um frasco ainda morno solta um fio "
+        "de vapor.",
+        "— Como segundo Ofício, o Alquimista prepara o que a estrada pedir, sem tomar seu "
+        "tempo todo.",
     ),
     "leatherworker": (
-        "Darian passa um pedaço de couro entre os dedos e ajusta a tensão com um puxão leve.",
-        "— Você já escolheu seu caminho principal. O Curteiro, como segunda especialidade, pode "
-        "acompanhar sua jornada com peças de couro que protegem sem pesar.",
-        "Ele dobra o couro em forma de luva e mostra a costura por dentro.",
-        "— Não é um ofício para substituir o outro. É para que suas mãos tenham algo leve e "
-        "resistente quando a estrada exigir.",
-        "Darian deixa a peça sobre a bancada, ainda marcada pela agulha.",
-        "— Um trabalho discreto, mas que faz falta na hora de vestir a armadura certa.",
+        "Darian puxa de leve um pedaço de couro para testar a tensão. O couro estala de leve "
+        "e volta à forma.",
+        "— Como segundo Ofício, o Curteiro lhe dá peças leves e resistentes para a jornada.",
     ),
     "jeweler": (
-        "Darian rola uma pedra pequena sobre o tecido escuro, procurando a luz que atravessa a "
-        "superfície.",
-        "— Você já tem um caminho principal. O Joalheiro, como segunda especialidade, pode "
-        "acompanhar esse caminho com acessórios que acompanham quem os usa.",
-        "Ele encaixa um fragmento de metal em uma pequena moldura e ajusta a pinça.",
-        "— Não é preciso lapidar todas as pedras da estrada. Basta reconhecer a que vale o "
-        "trabalho.",
-        "Darian fecha a caixa de ferramentas com cuidado.",
-        "— Um detalhe a mais para quem já tem seu caminho. Às vezes, é o que faz a peça ser "
-        "lembrada.",
+        "Darian rola uma pedra sobre o tecido escuro. A pedra devolve um ponto de luz antes "
+        "de parar.",
+        "— Como segundo Ofício, o Joalheiro acrescenta um detalhe valioso ao seu caminho.",
     ),
 }
 
@@ -266,21 +179,27 @@ CHOOSE_TEXTS = (
 # Seção 8: seleção do Secundário (sem o Principal).
 SECONDARY_CHOICE_TEXTS = (
     "Darian observa sua escolha e aponta para as outras bancadas.",
-    "— Esse será seu caminho principal. Mas suas mãos podem aprender um segundo Ofício, "
-    "para complementar o que o primeiro não alcança.",
-    "— Só não confunda com domínio. O principal é o que você terá mais tempo para "
-    "aperfeiçoar; o secundário é uma segunda ferramenta.",
+    "— Agora o segundo Ofício. O principal é o que você vai dominar; o secundário completa "
+    "o que ele não alcança.",
 )
 
 # Seção 10: resumo antes da confirmação (falas com os nomes escolhidos).
 SUMMARY_TEXTS = (
     "Darian olha para uma bancada, depois para a outra.",
-    "— Então… {primary} como principal e {secondary} como secundário.",
-    "— Boas escolhas. {primary} dá às suas mãos um caminho para dominar; {secondary} "
-    "acompanha a jornada.",
-    "Ele estende a mão em direção às duas bancadas.",
-    "— Se é esse o caminho, podemos começar.",
+    "— {primary} como principal e {secondary} como secundário. Se é esse o caminho, podemos "
+    "começar.",
 )
+
+HUB_TEXT = "Suas ferramentas esperam sobre a bancada, cada uma no lugar de sempre."
+# Emoji de cada vantagem, pelo nível em que ela abre.
+PERKS_INTRO = (
+    "Cada nível do Ofício abre algo novo na sua bancada. Continue fabricando para ganhar XP "
+    "e liberar as próximas."
+)
+PERK_EMOJI = {
+    8: "♻️", 12: "🪙", 15: "🧩",  # Secundário
+    16: "🧩", 18: "♻️", 20: "🪙", 22: "🟠", 25: "✍️", 28: "🔴", 30: "👑",
+}
 
 # Tela de cada Ofício: narração curta (1 base; as 3 variantes entram na Fase D).
 WORKBENCH_TEXT = {
@@ -295,9 +214,6 @@ WORKBENCH_TEXT = {
     "jeweler": "A pedra gira entre a pinça e a luz até mostrar o defeito escondido. Um corte "
     "errado e ela vira pó; um corte certo e ela guarda a luz para sempre.",
 }
-# Ferreiro e Curteiro trabalham na Forja; os demais usam o retrato do jogador.
-FORGE_IMAGE = "menu.forja"
-FORGE_PROFESSIONS = frozenset({"blacksmith", "leatherworker"})
 SECONDARY_CAP_WARNING = (
     "⚠️ O Ofício Secundário vai no máximo até o Nv. {cap}; níveis acima disso se perdem na "
     "troca."
@@ -398,13 +314,21 @@ def render_professions_hub(primary: ProfessionProgress, secondary: ProfessionPro
     rows = [
         [_button(_label(primary.profession_id), f"prof:own:{_index(primary.profession_id)}")],
         [_button(_label(secondary.profession_id), f"prof:own:{_index(secondary.profession_id)}")],
-        [_button("🔎 Pesquisa de Receitas", "prof:res")],
-        [_button("🧩 Comprar Componentes", "shop:k")],
+        [_button("🔬 Pesquisa de Receitas", "prof:res")],
         [_button("🔄 Trocar Ofícios", "prof:change")],
         _back(HUB_EXIT_CALLBACK),
         _menu(),
     ]
-    return _screen(OFICIOS_TITLE, (), rows, image=CHARACTER_IMAGE)
+    summary = tuple(
+        f"{_title(progress.profession_id)} · {role}\n{_progress_lines(progress)}"
+        for progress, role in ((primary, "Principal"), (secondary, "Secundário"))
+    )
+    return _screen(OFICIOS_TITLE, (HUB_TEXT,), rows, extra=summary, image=CHARACTER_IMAGE)
+
+
+def _title(profession_id: str) -> str:
+    item = PROFESSION_BY_ID[profession_id]
+    return f"{item.emoji} <b>{escape(item.name)}</b>"
 
 
 def _progress_lines(progress: ProfessionProgress) -> str:
@@ -420,14 +344,16 @@ def _progress_lines(progress: ProfessionProgress) -> str:
 
 
 def _perk_lines(progress: ProfessionProgress, *, primary: bool) -> tuple[str, ...]:
-    """Vantagens do Ofício Principal, do nível 16 ao 30: as que já valem e as que faltam."""
-    if not primary:
-        return ()
-    rows = [
-        f"{'✅' if progress.level >= level else '🔒'} <b>Nv. {level}</b> · {escape(text)}"
-        for level, text in profession_perks(progress.profession_id)
-    ]
-    return ("🏅 <b>Vantagens do Ofício</b>\n" + "\n".join(rows),)
+    """Vantagens da posição: 🔒 as que faltam, ✅ as que já valem."""
+    blocks = [f"🏅 <b>Vantagens do Ofício</b>\n\n<i>{escape(PERKS_INTRO)}</i>"]
+    slot = "primary" if primary else "secondary"
+    for level, text in profession_perks(progress.profession_id, slot):
+        emoji = PERK_EMOJI[level]
+        if progress.profession_id == "alchemist" and level == 25:
+            emoji = "🧪"
+        mark = "✅" if progress.level >= level else "🔒"
+        blocks.append(f"{mark} <b>Nv. {level}</b>\n{emoji} {escape(text)}.")
+    return tuple(blocks)
 
 
 def render_owned_detail(progress: ProfessionProgress, *, primary: bool) -> Screen:
@@ -436,7 +362,6 @@ def render_owned_detail(progress: ProfessionProgress, *, primary: bool) -> Scree
     Os botões de Forja de cada Ofício (Aprimorar, Rerrolar, Runas...) entram na Fase E2.
     """
     profession_id = progress.profession_id
-    item = PROFESSION_BY_ID[profession_id]
     rows = [
         [_button("🛠️ Receitas", f"craft:list:{_index(profession_id)}:0")],
         _back("prof:root"),
@@ -444,14 +369,14 @@ def render_owned_detail(progress: ProfessionProgress, *, primary: bool) -> Scree
     ]
     text = "\n\n".join(
         (
-            f"{item.emoji} <b>{escape(item.name)}</b>",
+            _title(profession_id),
             _line(WORKBENCH_TEXT[profession_id]),
             _progress_lines(progress),
             *_perk_lines(progress, primary=primary),
         )
     )
-    image = FORGE_IMAGE if profession_id in FORGE_PROFESSIONS else CHARACTER_IMAGE
-    return Screen(text, image, InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
+    keyboard = InlineKeyboardMarkup(inline_keyboard=rows)
+    return Screen(text, CHARACTER_IMAGE, keyboard, parse_mode="HTML")
 
 
 def render_change_root(primary: ProfessionProgress, secondary: ProfessionProgress) -> Screen:

@@ -442,15 +442,49 @@ Pedido do Pedro depois das reclamações dos jogadores (morrer muito no começo,
 
 Personagens e itens antigos não são convertidos: o Pedro vai zerar os dados do beta.
 
+## 2027-01-01 — v1.170: queda de peça de set e Conjunto de Varkhenn
+
+Substitui os valores da fase 6 nos mesmos pontos.
+
+- Peça de set na Masmorra, no Flagelo e na Ruptura do Véu: 12% nas três (era 8%; autor quer chances iguais). Receita continua 15%: a Receita tem de cair mais que a peça (autor).
+- Varkhenn com 4 peças: Arte de dano tem 50% de chance de aplicar Queimadura (era sempre); entre jogadores, 25%. Medição: a luta 17% mais curta passa a cerca de 9%.
+- A peça continua sorteada entre todas do set, não só as da Classe (autor).
+
+## 2027-01-01 — v1.171: fim do muro do Nv. 11 e XP mais rápido no começo
+
+Pedido do Pedro: a v1.169 deixou os monstros fortes demais. Substitui a v1.169 nos pontos abaixo; o resto dela continua.
+
+- **Desfeito:** o aumento de HP e dano dos monstros do Desbravar a partir do Nv. 12, o reforço fixo de Chefes (Covil, Juramento, Expedição e Masmorra) e os +8% de HP dos Flagelos.
+- **Desbravar do Nv. 11 ao 59:** HP e dano dos monstros recalibrados nível a nível (`FIELD_HP` e `FIELD_DAMAGE`). No Nv. 10, alívio um pouco maior.
+- **Meta aprovada, jogador fraco** (Comum +0, sem joias, 3 níveis atrás): com Arte e Poção, até 10% de derrota do Nv. 1 ao 10 e até 15% depois; só atacando, até 35% e até 60%.
+- **XP para subir:** 1x do Nv. 1 ao 5, subindo 0,3 por nível até 2,5x no Nv. 10.
+- **Telemetria:** a luta solo do Desbravar passa a ser gravada, com nível, itens e resultado (migration `20270101_0101`). Fuga e grupo não gravam.
+- **Fica para outro PR:** números menores e mais diferença entre Arte e ataque básico.
+- **Não medido:** Chefes e Flagelos depois de tirar o reforço. Quem tem equipamento bom ficou com o Desbravar bem mais fácil.
+
+## 2027-01-01 — v1.172: monstros mais fracos do Nv. 1 ao 5
+
+Meta aprovada pelo Pedro: até 10% de derrota só atacando, do Nv. 1 ao 5. A v1.171 não mexia nesses níveis, onde estavam todos os personagens; nas lutas reais de 01/01 a derrota era de 22% a 26%.
+
+- Alívio do Desbravar solo (`EARLY_RELIEF`), Nv. 1 ao 5: 0,90, 0,80, 0,80, 0,72 e 0,64 (antes 1,00, 0,90, 0,91, 0,91 e 0,78). O ATQ do inimigo é multiplicado pelo alívio; o HP, pela metade da redução.
+- Medido com o jogador fraco, só atacando: 6% a 9% de derrota (antes 27% a 44%).
+- Nv. 6 e 7 ficam no meio do caminho até o Nv. 8, que não mudou (cerca de 32%).
+- Grupo, Masmorra e Chefes não mudam.
+
+## 2027-01-01 — v1.173: telas de Ofícios e vantagens do Secundário
+
+Aprovado pelo Pedro.
+
+- Secundário (para no Nv. 15): Nv. 8, 5% de chance de poupar os materiais básicos; Nv. 12, taxa em Coroas 5% menor; Nv. 15, fabrica o componente do Ofício. O Principal não mudou.
+- Telas de Ofícios, Receitas, Pesquisa, loja e treinadores conforme as telas aprovadas.
+- Componentes de Ofício passam a ser vendidos nas lojas das Regiões.
+
 ## Ajustes de telas de 2027-01-01 (pedido do Pedro)
 
 - Covil da história: primeiro a câmara e a escolha da soleira, depois Solo ou Grupo. Substitui o Solo/Grupo na tela 3.2.
-- Elevar raridade passa a valer também de Comum para Raro, com a mesma fórmula de custo (Receita Rara + Núcleo). Lendário para Mítico segue sem regra definida.
+- Elevar raridade passa a valer também de Comum para Raro, com a mesma fórmula de custo (Receita Rara + Núcleo).
 - Receita nas recompensas: `(emoji da raridade) Nome (Receita)`, em monoespaçado.
-
-
 - Lendário sobe para Mítico (custo da receita Mítica + 1 Núcleo de Masmorra por SW, Ofício 28).
-- Contrato cumprido: "Continuar" abre a tela de concluir dos Meus Contratos.
 - Receita de consumível usa o emoji da raridade do consumível. "+0" não aparece.
 - Faltando material, Coroas ou Ofício: o botão fica e o motivo sai num pop-up.
 - Contrato cumprido no Desbravar: pop-up e menu Aventura, sem tela de Continuar.

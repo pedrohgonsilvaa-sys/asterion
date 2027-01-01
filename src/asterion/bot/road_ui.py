@@ -6,7 +6,6 @@ from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from asterion.application.fallen_xp import FALLEN_XP_MIN_LEVEL
 from asterion.application.prologue import CombatView
 from asterion.application.road import (
     ALTOS_ABRIGO_LABEL,
@@ -412,7 +411,6 @@ def render_road(view: RoadView) -> Screen:
                     "💀 <b>Derrota</b>",
                     f"<i>{_defeat_narration(view)}</i>",
                     fallen_xp_notice(view.fallen_xp, view.fallen_xp_place),
-                    DEFEAT_TIP if 0 < view.level < FALLEN_XP_MIN_LEVEL else None,
                 ),
                 brazier_id or location_key(view.location or view.recovery_location),
                 _defeat_keyboard(rest_row),
@@ -707,13 +705,6 @@ def render_tdo_hunt_fled(view: RoadView) -> Screen:
         ),
         parse_mode="HTML",
     )
-
-
-DEFEAT_TIP = (
-    f"💡 Até o Nv. {FALLEN_XP_MIN_LEVEL - 1}, a derrota não tira XP. Para a próxima: entre de vida "
-    "cheia, use a Arte sempre que ela estiver pronta, beba Poção abaixo da metade da vida e, se "
-    "for cair, fuja."
-)
 
 
 def _defeat_narration(view: RoadView) -> str:

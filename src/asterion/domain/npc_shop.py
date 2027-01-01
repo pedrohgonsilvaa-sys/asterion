@@ -126,7 +126,7 @@ def shop_materials(region_key: str) -> tuple[ShopMaterial, ...]:
     return (*basics, powder)
 
 
-# Componentes de Ofício na tela de Ofícios (autor, 2026-12-31): 1 de cada por dia, caro de
+# Componentes de Ofício nas lojas das Regiões (autor, 2027-01-01): 1 de cada por dia, caro de
 # propósito. Preço = 40 vezes o Material básico da Região.
 SHOP_COMPONENT_PRICE_MULTIPLIER = 40
 SHOP_COMPONENT_LIMIT = 1

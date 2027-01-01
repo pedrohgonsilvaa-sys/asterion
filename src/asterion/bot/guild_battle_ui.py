@@ -43,7 +43,7 @@ from asterion.bot.combat_ui import (
 )
 from asterion.bot.creation_ui import Screen
 from asterion.bot.prologue_ui import art_label, class_emoji
-from asterion.bot.pvp_flask_ui import FLASK_LABEL, render_flasks
+from asterion.bot.pvp_flask_ui import flask_label, render_flasks
 from asterion.bot.ui_format import back_home, home, points_text
 from asterion.domain.combat import Combat, player_actions_for
 from asterion.domain.guild_battle import (
@@ -578,7 +578,9 @@ def _action_rows(view: GuildBattleFightView) -> list[list[InlineKeyboardButton]]
         )
         if remaining > 0:
             rows.append([_button(f"⏳{label} ({remaining})", data(0, "b"))])
-    rows.append([_button(FLASK_LABEL, data(FLASK_ACTION, "s"))])
+    label, waiting = flask_label(state, key)
+    target = data(0, "b") if waiting else data(FLASK_ACTION, "s")
+    rows.append([_button(label, target)])
     return rows
 
 
@@ -641,7 +643,12 @@ def _render_fight(view: GuildBattleFightView) -> Screen:
         data = GuildBattleCombatCallback.for_intent(
             view.battle.activity_id, state.version, FLASK_ACTION, "s"
         )
-        rows = [[_button(FLASK_LABEL, data.pack())]]
+        label, waiting = flask_label(state, key)
+        if waiting:
+            data = GuildBattleCombatCallback.for_intent(
+                view.battle.activity_id, state.version, 0, "b"
+            )
+        rows = [[_button(label, data.pack())]]
     return Screen(
         "\n".join(lines).rstrip(),
         "guild_battle",

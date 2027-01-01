@@ -9,7 +9,7 @@ from asterion.application.encounters import EncounterView, Gains
 from asterion.bot.asset_catalog import encounter_key, location_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import marked_html
-from asterion.bot.item_lines import consumable_level, level_line
+from asterion.bot.item_lines import consumable_level, level_line, rarity_emoji
 from asterion.bot.ui_format import (
     back,
     blocks,
@@ -94,7 +94,7 @@ def _gain_block(gains: Gains) -> str:
     won.extend(_item_line(*item) for item in gains.items)
     if gains.equipment:
         name, rarity = gains.equipment
-        won.append(f"🛡️ <code>{escape(name)}</code> · {escape(rarity)}")
+        won.append(f"{rarity_emoji(rarity)} <code>{escape(name)}</code>")
     if gains.codex:
         won.append("📖 <code>Códice Atualizado</code>")
     if gains.level:

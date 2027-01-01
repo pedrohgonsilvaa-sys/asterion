@@ -176,7 +176,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
 
     screen = await driver.press(screen, "⚒️ Ferreiro")
     assert screen.text.startswith("<b>⚒️ Ferreiro</b>")
-    assert "Darian pega o martelo" in screen.text
+    assert "Darian ergue uma peça" in screen.text
     assert _rows(screen) == [["✅ Escolher Principal"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert _button(screen, "↩️ Retornar").callback_data == "prof:init"
 
@@ -199,7 +199,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     assert _button(screen, "↩️ Retornar").callback_data == "prof:p:0"
 
     screen = await driver.press(screen, "✅ Escolher Secundário")
-    assert "— Então… Ferreiro como principal e Artífice como secundário." in screen.text
+    assert "— Ferreiro como principal e Artífice como secundário." in screen.text
     assert _rows(screen) == [["✅ Confirmar Escolha"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert _button(screen, "↩️ Retornar").callback_data == "prof:is:0:1"
     # Nada é gravado antes de Confirmar Escolha.
@@ -209,12 +209,12 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     # Confirmado: menu Personagem, com o retrato do jogador.
     assert screen.text.startswith("👤 <b>Personagem</b>")
     screen = await driver.click("character:professions")
-    assert screen.text == "🔨 <b>Ofícios</b>"
+    assert screen.text.startswith("🔨 <b>Ofícios</b>")
+    assert "📈 <b>Nível</b>" in screen.text and "· Secundário" in screen.text
     assert _rows(screen) == [
         ["⚒️ Ferreiro"],
         ["⚙️ Artífice"],
-        ["🔎 Pesquisa de Receitas"],
-        ["🧩 Comprar Componentes"],
+        ["🔬 Pesquisa de Receitas"],
         ["🔄 Trocar Ofícios"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
@@ -271,20 +271,15 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
 
     # Decisão do autor 2026-12-02: o molde de Darian não tem mais o botão Receitas no Hub;
     # a lista de Receitas segue acessível pelo callback direto (ponto em aberto).
-    screen = await driver.click("craft:list:all:0")
-    assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
+    screen = await driver.click("craft:list:0:0")
+    assert "📚 <b>Receitas de Ferreiro</b>" in screen.text
     assert "📄 <b>Página</b> · <code>1/" in screen.text
-    # Filtro ativo sem botão, demais em duas colunas (lógica do Inventário).
-    assert ["⚒️ Ferreiro", "⚙️ Artífice"] in _rows(screen)
+    # A lista abre dentro do Ofício: sem botões de outros Ofícios (autor, 2027-01-01).
     assert "📚 Todos" not in _labels(screen)
-    assert _button(screen, "↩️ Retornar").callback_data == "prof:root"
+    assert "⚙️ Artífice" not in _labels(screen)
+    assert _button(screen, "↩️ Retornar").callback_data == "prof:own:0"
     # Sem status de disponibilidade na lista.
     assert "🔒" not in screen.text and "Disponível" not in screen.text
-
-    screen = await driver.press(screen, "⚒️ Ferreiro")
-    assert "🔎 <b>Filtro</b> · <code>Ferreiro</code>" in screen.text
-    assert ["⚙️ Artífice", "📚 Todos"] in _rows(screen)
-    assert "⚒️ Ferreiro" not in _labels(screen)
     recipe_buttons = [
         button
         for row in screen.reply_markup.inline_keyboard
@@ -298,7 +293,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
         assert recipe.unlock_id is None  # Receitas especiais desconhecidas não aparecem
 
     # Filtro de um Ofício inativo cai em Todos.
-    assert "🔎 <b>Filtro</b> · <code>Todos</code>" in (await driver.click("craft:list:2:0")).text
+    assert "📚 <b>Receitas</b>" in (await driver.click("craft:list:2:0")).text
 
     index = next(
         i

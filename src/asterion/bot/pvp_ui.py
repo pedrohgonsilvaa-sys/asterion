@@ -31,7 +31,7 @@ from asterion.bot import combat_duel_hud as duel
 from asterion.bot.combat_ui import HISTORY_HEADING, PvpCombatCallback, art_label, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
-from asterion.bot.pvp_flask_ui import FLASK_LABEL
+from asterion.bot.pvp_flask_ui import flask_label
 from asterion.bot.ui_format import back_home, home, options
 from asterion.domain.arena import (
     ARENA_TIMEZONE,
@@ -247,8 +247,7 @@ def player_buttons(rows, origin: str) -> list[list[InlineKeyboardButton]]:
         key = row.character_id.hex
         line = [
             _button(
-                f"#{row.position} {_MEDALS.get(row.position, '')}"
-                f"{class_emoji(row.character_class)}",
+                f"#{row.position} {class_emoji(row.character_class)}",
                 f"so:p:{key}:{origin}",
             )
         ]
@@ -632,7 +631,12 @@ def _render_combat(view: PvpCombatView) -> Screen:
         callback = PvpCombatCallback.for_intent(
             battle.activity_id, state.version, FLASK_ACTION, "s"
         )
-        rows.append([_button(FLASK_LABEL, callback.pack())])
+        label, waiting = flask_label(state, me)
+        if waiting:
+            callback = PvpCombatCallback.for_intent(
+                battle.activity_id, state.version, 0, "b"
+            )
+        rows.append([_button(label, callback.pack())])
     if view.can_surrender:
         rows.append([_button("🏳️ Render", f"pvp:sur:{token}")])
     # Retrato do adversário (aparência e moldura, como no Personagem); sem ele, a arte da arena.
@@ -852,7 +856,7 @@ def render_pvp(view: PvpView) -> Screen:
 
 def render_level_ranking(view) -> Screen:
     """Ranking de Nível (§34.3): Classe, nome, Elo real (quando existir), Nível e Legado."""
-    from asterion.bot.ui_format import roman
+    from asterion.bot.ui_format import legacy_line
     from asterion.bot.world_ui import CLASS_EMOJI
 
     parts = [
@@ -862,9 +866,11 @@ def render_level_ranking(view) -> Screen:
     ]
     lines = []
     for row in view.rows:
-        detail = f"<code>Nv. {row.level}</code>"
-        if row.legacy_level > 0:
-            detail += f" · <code>Legado {roman(row.legacy_level)}</code>"
+        detail = (
+            legacy_line(row.legacy_level, row.level)
+            if row.legacy_level > 0
+            else f"<code>Nv. {row.level}</code>"
+        )
         emoji = elo_emoji(row.elo)
         lines.append(
             f"#{row.position} {_MEDALS.get(row.position, '')}"

@@ -34,6 +34,7 @@ from asterion.bot.combat_ui import (
     CombatCallback,
     CombatConsumableCallback,
     CombatConsumableFlowCallback,
+    TargetCombatCallback,
     art_cooldown_notice,
     render_combat,
 )
@@ -49,7 +50,7 @@ from asterion.bot.prologue_ui import (
 from asterion.bot.road_ui import completion_notice, render_road
 from asterion.bot.world_event_ui import render_world_event
 from asterion.bot.world_ui import render_world
-from asterion.domain.combat import active_player_key
+from asterion.domain.combat import action_target_ids, active_player_key, slot_action_id
 
 # De quanto em quanto tempo a tela de quem espera a vez é relida, numa luta em Grupo.
 GROUP_POLL_SECONDS = 3.0
@@ -413,6 +414,41 @@ def combat_router(
                 images,
                 edit=True,
             )
+
+    @router.callback_query(F.data.startswith("gt:"))
+    async def targeted_action(query: CallbackQuery):
+        """Luta em Grupo com vários inimigos: o botão já diz em quem bater."""
+        try:
+            data = TargetCombatCallback.unpack(query.data or "")
+            activity_id = data.activity_id
+        except (KeyError, ValueError, TypeError):
+            await query.answer()
+            return
+        view = await road.resume(query.from_user.id) if road else None
+        if (
+            view is not None
+            and view.kind == "combat"
+            and view.combat is not None
+            and view.activity_id == activity_id
+            and view.combat.version == data.version
+            and view.combat_actor_key
+        ):
+            targets = action_target_ids(
+                view.combat,
+                slot_action_id(view.combat, data.action, view.combat_actor_key),
+                actor_key=view.combat_actor_key,
+            )
+            if 0 <= data.target < len(targets):
+                view = await road.action(
+                    query.from_user.id,
+                    activity_id,
+                    data.version,
+                    data.action,
+                    target_id=targets[data.target],
+                )
+        await query.answer()
+        if view is not None and isinstance(query.message, Message):
+            await present(query.message, render_road(view), images, edit=True)
 
     @router.callback_query(F.data.startswith("cu:"))
     async def consumable(query: CallbackQuery):
