@@ -357,7 +357,7 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
     assert _labels(intro) == [
         ["👤 Solo"],
         ["👥 Grupo"],
-        ["🗝 Comprar Chave · 0 Coroas (0/2)"],
+        ["🗝 Comprar Chave · 0 Coroas (0/5)"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
