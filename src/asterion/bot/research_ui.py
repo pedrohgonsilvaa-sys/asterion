@@ -4,9 +4,8 @@ from html import escape
 
 from asterion.application.recipe_research import ResearchOption, ResearchResult
 from asterion.bot.creation_ui import Screen
-from asterion.bot.inventory_ui import page_slice
 from asterion.bot.thorin_ui import CHARACTER_IMAGE, _back, _button, _label, _menu, _screen
-from asterion.bot.ui_format import field, number, page_nav
+from asterion.bot.ui_format import field, number
 from asterion.domain.item_names import material_emoji
 from asterion.domain.npc_shop import REGION_ORDER
 from asterion.domain.professions import MATERIAL_NAMES, PROFESSION_BY_ID, PROFESSION_IDS
@@ -28,7 +27,6 @@ RULES = (
 )
 TIER_EMOJI = {"Comum": "⚪️", "Raro": "🔵", "Épico": "🟣", "Lendário": "🟠"}
 GRADE_EMOJI = {1: "🌘", 2: "🌲", 3: "🌾", 4: "🩸", 5: "⛰️", 6: "🌀"}
-POSSIBLE_PAGE_SIZE = 6
 ERRORS = {
     "daily": "Você já pesquisou hoje. Volte depois das 06:00.",
     "nothing": "Não há Receita a descobrir nesse Grau.",
@@ -72,11 +70,14 @@ def render_research_empty(profession_id: str, level: int, needed: int) -> Screen
         "resultado quando o Ofício alcança o nível necessário.</i>"
     )
     levels = "\n".join(
-        (field("📈", "Seu nível", f"Nv. {level}"), field("🔓", "Necessário", f"Nv. {needed}"))
+        (field("📈", "Nível Atual", f"Nv. {level}"),
+         field("🔓", "Nível Necessário", f"Nv. {needed}"))
     )
     how = (
         "<b>Como subir o Ofício</b>\n"
-        "🛠️ Fabrique as Receitas que você já conhece: cada criação dá XP de Ofício."
+        "<i>Cada item que você fabrica dá XP de Ofício. Consiga Receitas comprando na loja ou "
+        "de outros jogadores, ou como recompensa ao enfrentar inimigos, e junte os materiais "
+        "para criar.</i>"
     )
     return _screen(
         _research_title(profession_id),
@@ -87,25 +88,22 @@ def render_research_empty(profession_id: str, level: int, needed: int) -> Screen
     )
 
 
-def render_research_preview(option: ResearchOption, page: int = 0) -> Screen:
-    """Grau escolhido: custo, o que pode sair e o botão de pesquisar, numa tela só."""
+def render_research_preview(option: ResearchOption) -> Screen:
+    """Grau escolhido: custo e o botão de pesquisar, numa tela só."""
     index = PROFESSION_IDS.index(option.profession_id)
-    page, pages, _start, visible = page_slice(option.recipes, page, POSSIBLE_PAGE_SIZE)
     rows = [[_button("🔬 Pesquisar", f"prof:resok:{index}:{option.grade}")]]
-    grades = [
-        _button(f"{GRADE_EMOJI[g]} Grau {g} · {_region(g)}", f"prof:res:{index}:{g}")
+    rows.extend(
+        [_button(f"{GRADE_EMOJI[g]} Grau {g} ({_region(g)})", f"prof:res:{index}:{g}")]
         for g in option.grades
         if g != option.grade
-    ]
-    rows.extend(grades[start : start + 2] for start in range(0, len(grades), 2))
-    if nav := page_nav(page, pages, lambda p: f"prof:res:{index}:{option.grade}:{p}"):
-        rows.append(nav)
+    )
     rows.append(_back("prof:res"))
     rows.append(_menu())
     material = MATERIAL_NAMES.get(option.material_id, option.material_id)
     cost = "\n".join(
         (
-            field(GRADE_EMOJI[option.grade], "Grau", f"{option.grade} · {_region(option.grade)}"),
+            f"{GRADE_EMOJI[option.grade]} <b>{escape(_region(option.grade))}</b>",
+            field("📜", "Grau", str(option.grade)),
             field("🪙", "Coroas", f"{number(option.owned_crowns)}/{number(option.crowns)}"),
             field(
                 material_emoji(material),
@@ -114,23 +112,32 @@ def render_research_preview(option: ResearchOption, page: int = 0) -> Screen:
             ),
         )
     )
-    head = "📜 <b>Podem sair</b>" + (f" · <code>{page + 1}/{pages}</code>" if pages > 1 else "")
-    found = "\n".join(
-        [head, *(f"{TIER_EMOJI.get(tier, '📜')} {escape(name)}" for name, tier in visible)]
-    )
     return _screen(
         _research_title(option.profession_id),
         (GRADE_INTRO,),
         rows,
-        extra=(cost, found),
+        extra=(cost,),
         image=CHARACTER_IMAGE,
     )
 
 
 def render_research_result(result: ResearchResult) -> Screen:
+    """Só o sucesso tem tela; os erros viram aviso (pop-up) no botão."""
     rows = [_back("prof:res"), _menu()]
-    if result.error:
-        text = ERRORS[result.error]
-    else:
-        text = f"📜 <b>{escape(result.title)}</b>\nA Receita está na sua bolsa."
-    return _screen(TITLE, (INTRO,), rows, extra=(text,), image=CHARACTER_IMAGE)
+    found = "\n".join(
+        (
+            f"{TIER_EMOJI.get(result.rarity, '📜')} <b>{escape(result.name)}</b>",
+            field("📜", "Grau", str(result.grade)),
+        )
+    )
+    done = (
+        "<i>Pesquisa concluída! Suas anotações enfim fazem sentido. A Receita foi guardada na "
+        "sua bolsa: use-a por lá para aprender.</i>"
+    )
+    return _screen(
+        _research_title(result.profession_id),
+        (INTRO,),
+        rows,
+        extra=(found, done),
+        image=CHARACTER_IMAGE,
+    )
