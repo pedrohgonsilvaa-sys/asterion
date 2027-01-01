@@ -461,3 +461,12 @@ Pedido do Pedro: a v1.169 deixou os monstros fortes demais. Substitui a v1.169 n
 - **Telemetria:** a luta solo do Desbravar passa a ser gravada, com nível, itens e resultado (migration `20270101_0101`). Fuga e grupo não gravam.
 - **Fica para outro PR:** números menores e mais diferença entre Arte e ataque básico.
 - **Não medido:** Chefes e Flagelos depois de tirar o reforço. Quem tem equipamento bom ficou com o Desbravar bem mais fácil.
+
+## 2027-01-01 — v1.172: monstros mais fracos do Nv. 1 ao 5
+
+Meta aprovada pelo Pedro: até 10% de derrota só atacando, do Nv. 1 ao 5. A v1.171 não mexia nesses níveis, onde estavam todos os personagens; nas lutas reais de 01/01 a derrota era de 22% a 26%.
+
+- Alívio do Desbravar solo (`EARLY_RELIEF`), Nv. 1 ao 5: 0,90, 0,80, 0,80, 0,72 e 0,64 (antes 1,00, 0,90, 0,91, 0,91 e 0,78). O ATQ do inimigo é multiplicado pelo alívio; o HP, pela metade da redução.
+- Medido com o jogador fraco, só atacando: 6% a 9% de derrota (antes 27% a 44%).
+- Nv. 6 e 7 ficam no meio do caminho até o Nv. 8, que não mudou (cerca de 32%).
+- Grupo, Masmorra e Chefes não mudam.

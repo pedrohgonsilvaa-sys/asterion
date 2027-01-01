@@ -301,9 +301,9 @@ def test_group_blows_shift_only_group_end_game_content() -> None:
         assert found == expected, (content, size, level)
 
 
-def test_early_solo_desbravar_relief_only_between_levels_2_and_10() -> None:
-    for level in (1, 11, 30, 60):
+def test_early_solo_desbravar_relief_only_between_levels_1_and_10() -> None:
+    for level in (11, 30, 60):
         assert balance.early_solo_factors(level) == (1, 1)
-    for level in range(2, 11):
+    for level in range(1, 11):
         hp, attack = balance.early_solo_factors(level)
         assert attack < hp < 1

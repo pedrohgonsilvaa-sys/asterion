@@ -136,12 +136,14 @@ def field_hp_factor(level: int) -> Decimal:
 
 
 # --- Início do Desbravar solo ----------------------------------------------------------------
-# Do Nv.2 ao Nv.10 o inimigo de quem está sozinho bate menos (ATQ pelo fator inteiro, HP pela
-# metade do alívio). Meta: quem só ataca, com o kit do nível, perde cerca de 30% das lutas.
+# Do Nv.1 ao Nv.10 o inimigo de quem está sozinho bate menos (ATQ pelo fator inteiro, HP pela
+# metade do alívio). Meta do autor (2027-01-01): do Nv.1 ao 5, quem só ataca com item Comum
+# perde até 10% das lutas (``scripts/sim_tres_jogadores.py``, jogador fraco). Do Nv.8 ao 10,
+# cerca de 30%.
 # Grupo, Masmorra e Chefes não mudam. Medir com ``scripts/sim_desbravar.py`` (jogador básico).
 EARLY_LEVELS = (1, 2, 3, 4, 5, 8, 9, 10, 11)
 EARLY_RELIEF = (
-    D("1.00"), D("0.90"), D("0.91"), D("0.91"), D("0.78"),
+    D("0.90"), D("0.80"), D("0.80"), D("0.72"), D("0.64"),
     D("0.77"), D("0.83"), D("0.93"), D("1.00"),
 )
 
