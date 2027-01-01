@@ -106,6 +106,25 @@ class RecipeResearchService:
             {profession_id: level},
         )
 
+    async def levels(self, actor: int, profession_id: str) -> tuple[int, int] | None:
+        """(nível do Ofício, nível da primeira Receita pesquisável)."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return None
+            level = await self._level(session, character.id, profession_id)
+        if level is None:
+            return None
+        needed = next(
+            value
+            for value in range(1, 31)
+            if any(
+                pick_tier(self._options(profession_id, grade, value), "Comum")
+                for grade in range(1, len(REGION_ORDER) + 1)
+            )
+        )
+        return level, needed
+
     async def grades(self, actor: int, profession_id: str) -> tuple[int, ...] | None:
         """Graus com alguma Receita a descobrir; ``None`` sem o Ofício."""
         if profession_id not in PROFESSION_IDS:

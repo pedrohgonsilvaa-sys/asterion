@@ -193,7 +193,10 @@ SUMMARY_TEXTS = (
 HUB_TEXT = "Suas ferramentas esperam sobre a bancada, cada uma no lugar de sempre."
 PERKS_SECONDARY_NOTE = "O Secundário para no Nv. {cap}: estas vantagens são do Principal."
 # Emoji de cada vantagem, pelo nível em que ela abre.
-PERKS_INTRO = "Cada nível do Ofício abre algo novo na sua bancada."
+PERKS_INTRO = (
+    "Cada nível do Ofício abre algo novo na sua bancada. Continue fabricando para ganhar XP "
+    "e liberar as próximas."
+)
 PERK_EMOJI = {16: "🧩", 18: "♻️", 20: "🪙", 22: "🟠", 25: "✍️", 28: "🔴", 30: "👑"}
 
 # Tela de cada Ofício: narração curta (1 base; as 3 variantes entram na Fase D).
@@ -340,7 +343,7 @@ def _progress_lines(progress: ProfessionProgress) -> str:
 
 def _perk_lines(progress: ProfessionProgress, *, primary: bool) -> tuple[str, ...]:
     """Vantagens do nível 16 ao 30: 🔒 as que faltam, ✅ as que já valem (só no Principal)."""
-    blocks = [f"🏅 <b>Vantagens do Ofício</b>\n<i>{escape(PERKS_INTRO)}</i>"]
+    blocks = [f"🏅 <b>Vantagens do Ofício</b>\n\n<i>{escape(PERKS_INTRO)}</i>"]
     if not primary:
         note = PERKS_SECONDARY_NOTE.format(cap=slot_cap(ProfessionSlot.SECONDARY))
         blocks.append(f"<i>{escape(note)}</i>")
@@ -349,7 +352,7 @@ def _perk_lines(progress: ProfessionProgress, *, primary: bool) -> tuple[str, ..
         if progress.profession_id == "alchemist" and level == 25:
             emoji = "🧪"
         mark = "✅" if primary and progress.level >= level else "🔒"
-        blocks.append(f"{mark} <b>Nv. {level}</b>\n{emoji} {escape(text)}")
+        blocks.append(f"{mark} <b>Nv. {level}</b>\n{emoji} {escape(text)}.")
     return tuple(blocks)
 
 

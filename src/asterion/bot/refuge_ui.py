@@ -40,7 +40,45 @@ CB_BRAZIER = "refuge:brazier"
 CB_REST = "refuge:rest"
 CB_DARIAN = "refuge:darian"
 CB_PROFICIENCY = "refuge:proficiency"
-PROFICIENCY_TEXT = "Os suportes de treino guardam armas, peças de armadura e escudos."
+# Narração e fala do treinador de cada Região no submenu de Proficiências.
+PROFICIENCY_LINES: dict[str, tuple[str, str]] = {
+    "tdo": (
+        "Darian caminha entre os suportes, onde lâminas gastas, peitorais amassados e escudos "
+        "lascados esperam o próximo par de mãos.",
+        "— Ninguém nasce sabendo carregar isto. Escolha uma arma, uma armadura ou um escudo, e "
+        "treine até o peso deixar de ser estranho.",
+    ),
+    "vde": (
+        "Edras passa a mão pelos suportes de treino, ainda úmidos da neblina do vale, e separa "
+        "uma peça de cada.",
+        "— Aqui o chão cede e a raiz agarra. Aprenda a lutar com o que veste antes que o vale "
+        "ensine do jeito dele.",
+    ),
+    "nareth": (
+        "Varek enfileira armas, couraças e escudos sobre uma lona esticada no chão, enquanto o "
+        "vento levanta a poeira da planície.",
+        "— Lá fora você carrega tudo o dia inteiro. Escolha o que vai aprender e se acostume "
+        "com o peso antes de sair.",
+    ),
+    "varzeas": (
+        "Oris confere os suportes na passarela, alinhando cada peça longe da água que sobe "
+        "entre as tábuas.",
+        "— Arma boa em mão errada só faz você cair mais depressa. Escolha uma, plante os pés e "
+        "repita até acertar.",
+    ),
+    "altos": (
+        "Hesa solta as correias que prendem os equipamentos à parede de pedra e os deixa ao "
+        "seu alcance.",
+        "— Na escarpa não há segunda chance para aprender a segurar. Pegue o que quiser treinar "
+        "e me mostre onde o equilíbrio falha.",
+    ),
+    "confins": (
+        "Talen acende uma lamparina sobre os suportes, e cada peça ganha uma sombra um pouco "
+        "atrasada.",
+        "— O que você sabe de cor é o que ainda funciona quando o caminho some. Escolha, e "
+        "treine até não precisar pensar.",
+    ),
+}
 CB_ALDA = "refuge:alda"
 CB_SILA = "refuge:sila"
 CB_SHOP = "shop:root"
@@ -254,8 +292,10 @@ def render_darian(
     liga a fala das três juntas, que substitui as falas de categoria. ``shield=False`` (a
     Classe não aprende escudo) tira o botão de Escudos: a tela não aparece para ela.
     """
-    trainings = [button("🎓 Treinamento de Proficiências", CB_PROFICIENCY)]
-    trainings.append(button("🔨 Forja Pública", CB_FORGE))
+    trainings = [
+        button("🔨 Forja Pública", CB_FORGE),
+        button("🎓 Treinamento de Proficiências", CB_PROFICIENCY),
+    ]
     if all_done:
         extra = DARIAN_ALL_DONE_SCENE
     else:
@@ -305,7 +345,7 @@ def render_proficiency(*, shield: bool = True, region_key: str = "tdo") -> Scree
         *([button("🛡️ Escudos", "wpt:shield")] if shield else []),
     )
     return Screen(
-        blocks("🎓 <b>Treinamento de Proficiências</b>", narrative(PROFICIENCY_TEXT)),
+        npc_text("🎓 Treinamento de Proficiências", PROFICIENCY_LINES[region_key]),
         image,
         keyboard(*rows, *back_home(CB_DARIAN)),
         "HTML",

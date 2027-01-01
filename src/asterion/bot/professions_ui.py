@@ -208,6 +208,10 @@ def _recipe_entry(recipe: RecipeDefinition) -> str:
 
 # Cinco por página: a legenda com a imagem vai até 1024 caracteres.
 RECIPE_PAGE_SIZE = 5
+NO_RECIPES = (
+    "Nenhuma Receita aqui ainda. Compre na loja ou de outros jogadores, descubra na Pesquisa "
+    "de Receitas ou consiga como recompensa ao enfrentar inimigos."
+)
 _FILTER = re.compile(r"(all|\d)(?:g([1-6]))?(?:r([0-4]))?")
 _FILTER_RARITIES = (
     ("⚪️", {"Comum"}),
@@ -329,7 +333,7 @@ def render_recipe_list(
         "",
         "\n\n".join(_recipe_entry(item) for item in visible)
         if visible
-        else "<i>Nenhuma Receita aqui ainda. Procure na loja ou na Pesquisa de Receitas.</i>",
+        else f"<i>{NO_RECIPES}</i>",
     ]
     rows = [
         [

@@ -59,11 +59,31 @@ def _research_title(profession_id: str) -> str:
     return f"🔬 <b>Pesquisa de Receitas de {PROFESSION_BY_ID[profession_id].name}</b>"
 
 
-def render_research_empty(profession_id: str) -> Screen:
-    rows = [_back("prof:res"), _menu()]
-    text = "<i>Não há Receita a descobrir agora. Suba o nível do Ofício e volte.</i>"
+def render_research_empty(profession_id: str, level: int, needed: int) -> Screen:
+    """``needed``: nível do Ofício da primeira Receita que a pesquisa pode achar."""
+    index = PROFESSION_IDS.index(profession_id)
+    rows = [
+        [_button("🛠️ Ver Receitas do Ofício", f"craft:list:{index}:0")],
+        _back("prof:res"),
+        _menu(),
+    ]
+    text = (
+        "<i>Suas anotações ainda não levam a nenhuma Receita nova. A pesquisa começa a dar "
+        "resultado quando o Ofício alcança o nível necessário.</i>"
+    )
+    levels = "\n".join(
+        (field("📈", "Seu nível", f"Nv. {level}"), field("🔓", "Necessário", f"Nv. {needed}"))
+    )
+    how = (
+        "<b>Como subir o Ofício</b>\n"
+        "🛠️ Fabrique as Receitas que você já conhece: cada criação dá XP de Ofício."
+    )
     return _screen(
-        _research_title(profession_id), (), rows, extra=(text,), image=CHARACTER_IMAGE
+        _research_title(profession_id),
+        (),
+        rows,
+        extra=(text, levels, how),
+        image=CHARACTER_IMAGE,
     )
 
 
@@ -86,11 +106,11 @@ def render_research_preview(option: ResearchOption, page: int = 0) -> Screen:
     cost = "\n".join(
         (
             field(GRADE_EMOJI[option.grade], "Grau", f"{option.grade} · {_region(option.grade)}"),
-            field("🪙", "Coroas", f"{number(option.crowns)} (tem {number(option.owned_crowns)})"),
+            field("🪙", "Coroas", f"{number(option.owned_crowns)}/{number(option.crowns)}"),
             field(
                 material_emoji(material),
                 escape(material),
-                f"{option.materials} (tem {option.owned})",
+                f"{option.owned}/{option.materials}",
             ),
         )
     )

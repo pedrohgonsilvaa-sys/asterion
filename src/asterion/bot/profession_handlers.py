@@ -211,8 +211,9 @@ def profession_router(
                 grade, page = (int(v) for v in [*values[1:], "0", "0"][:2])
                 if not grade:
                     grades = await research.grades(actor, profession_id)
-                    if grades == ():
-                        screen = render_research_empty(profession_id)
+                    levels = await research.levels(actor, profession_id) if grades == () else None
+                    if levels:
+                        screen = render_research_empty(profession_id, *levels)
                     grade = grades[0] if grades else 0
                 if grade:
                     option = await research.preview(actor, profession_id, grade)
