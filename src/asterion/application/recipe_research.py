@@ -55,6 +55,7 @@ class ResearchResult:
     name: str = ""
     rarity: str = ""
     grade: int = 0
+    recipe_id: str = ""
 
 
 def research_material(profession_id: str, grade: int) -> str:
@@ -247,4 +248,5 @@ class RecipeResearchService:
                 name=recipe.name,
                 rarity=recipe.rarity or "Raro",
                 grade=recipe.grade,
+                recipe_id=recipe.recipe_id,
             )

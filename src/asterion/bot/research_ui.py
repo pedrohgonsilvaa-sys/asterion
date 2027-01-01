@@ -4,11 +4,17 @@ from html import escape
 
 from asterion.application.recipe_research import ResearchOption, ResearchResult
 from asterion.bot.creation_ui import Screen
+from asterion.bot.professions_ui import recipe_icon, recipe_tipo
 from asterion.bot.thorin_ui import CHARACTER_IMAGE, _back, _button, _label, _menu, _screen
 from asterion.bot.ui_format import field, number
 from asterion.domain.item_names import material_emoji
 from asterion.domain.npc_shop import REGION_ORDER
-from asterion.domain.professions import MATERIAL_NAMES, PROFESSION_BY_ID, PROFESSION_IDS
+from asterion.domain.professions import (
+    MATERIAL_NAMES,
+    PROFESSION_BY_ID,
+    PROFESSION_IDS,
+    RECIPE_BY_ID,
+)
 from asterion.domain.recipe_gate import RESEARCH_CHANCE
 from asterion.domain.region_passage import REGION_NAMES
 
@@ -73,17 +79,11 @@ def render_research_empty(profession_id: str, level: int, needed: int) -> Screen
         (field("📈", "Nível Atual", f"Nv. {level}"),
          field("🔓", "Nível Necessário", f"Nv. {needed}"))
     )
-    how = (
-        "<b>Como subir o Ofício</b>\n"
-        "<i>Cada item que você fabrica dá XP de Ofício. Consiga Receitas comprando na loja ou "
-        "de outros jogadores, ou como recompensa ao enfrentar inimigos, e junte os materiais "
-        "para criar.</i>"
-    )
     return _screen(
         _research_title(profession_id),
         (),
         rows,
-        extra=(text, levels, how),
+        extra=(text, levels),
         image=CHARACTER_IMAGE,
     )
 
@@ -124,12 +124,14 @@ def render_research_preview(option: ResearchOption) -> Screen:
 def render_research_result(result: ResearchResult) -> Screen:
     """Só o sucesso tem tela; os erros viram aviso (pop-up) no botão."""
     rows = [_back("prof:res"), _menu()]
-    found = "\n".join(
-        (
-            f"{TIER_EMOJI.get(result.rarity, '📜')} <b>{escape(result.name)}</b>",
-            field("📜", "Grau", str(result.grade)),
-        )
-    )
+    lines = [
+        f"{TIER_EMOJI.get(result.rarity, '📜')} <b>{escape(result.name)}</b>",
+        field("📜", "Grau", str(result.grade)),
+    ]
+    recipe = RECIPE_BY_ID.get(result.recipe_id)
+    if recipe and (kind := recipe_tipo(recipe)):
+        lines.append(field(recipe_icon(recipe), "Tipo", kind))
+    found = "\n".join(lines)
     done = (
         "<i>Pesquisa concluída! Suas anotações enfim fazem sentido. A Receita foi guardada na "
         "sua bolsa: use-a por lá para aprender.</i>"
