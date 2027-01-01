@@ -488,7 +488,7 @@ async def test_mastery_offers_three_passives_to_who_crafted(database):
     # Até escolher (ou se vender sem escolher), vale a primeira.
     assert detail.item.passive_line == ip.passive_line(options[0], "Lendário")
     screen = render_passive_choice(detail.item, detail.combat_configuration_version)
-    assert len(screen.keyboard.inline_keyboard) == 4
+    assert len(screen.keyboard.inline_keyboard) == 5
     assert "Escolher Passiva" in str(render_equipment_detail(detail, context="i").keyboard)
     service = EquipmentModificationService(database[1], "ocaso")
     versions = {

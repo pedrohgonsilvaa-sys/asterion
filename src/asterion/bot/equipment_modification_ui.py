@@ -11,6 +11,7 @@ from typing import Any
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import home
 from asterion.domain.equipment_modifications import POINT_ATTRIBUTES, rune_attributes
 from asterion.domain.item_names import material_emoji
 from asterion.domain.professions import profession_name
@@ -252,7 +253,7 @@ def _forge_screen(text: str, rows: list[list[InlineKeyboardButton]]) -> Screen:
     return Screen(
         text,
         "equipment_item",
-        InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row]),
+        InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row] + [home()]),
         parse_mode="HTML",
     )
 
@@ -363,6 +364,50 @@ def render_runes(preview: Any, *, affinity: str, page: int = 0) -> Screen:
     return _forge_screen(_html(*parts), rows)
 
 
+RUNE_REMOVE_TEXT = (
+    "A Runa volta para a sua bolsa. A Forja Pública cobra pela retirada."
+)
+
+
+def render_rune_removal(preview: Any, *, affinity: str) -> Screen:
+    item_id = preview.item.item_instance_id.hex
+    details = preview.details
+    current = _value(details, "current")
+    cost = _value(details, "remove_cost", 0)
+    parts = [
+        "🔮 <b>Remover Runa</b>",
+        f"<i>{escape(RUNE_REMOVE_TEXT)}</i>",
+        "\n".join(
+            (
+                _forge_item_block(preview.item),
+                _field(
+                    "🔮", "Runa Instalada", rune_title(str(_value(current, "family", "")))
+                ),
+            )
+        ),
+        _field("🪙", "Custo", f"{_amount(cost)} Coroas"),
+    ]
+    rows = []
+    if not preview.available:
+        parts.append(_reason(preview))
+    elif _value(details, "wallet", 0) < cost:
+        parts.append("🔒 Coroas · Insuficientes")
+    elif not _value(details, "can_remove", False):
+        parts.append("🔒 Inventário · Sem espaço")
+    else:
+        rows.append(
+            [
+                _button(
+                    "✅ Remover Runa",
+                    f"em:rx:{item_id}:{affinity}:{preview.item_version}:"
+                    f"{preview.combat_configuration_version}",
+                )
+            ]
+        )
+    rows.append([_button("↩️ Retornar", f"em:r:{item_id}:{affinity}")])
+    return _forge_screen(_html(*parts), rows)
+
+
 def render_rune_preview(preview: Any, *, affinity: str) -> Screen:
     from asterion.bot.item_lines import rarity_emoji
 
@@ -393,6 +438,7 @@ def render_rune_preview(preview: Any, *, affinity: str) -> Screen:
             )
         ),
     ]
+    parts.append(_field("🪙", "Custo", f"{_amount(_value(details, 'crown_cost', 0))} Coroas"))
     rows = []
     if preview.available:
         rows.append(
@@ -442,8 +488,7 @@ def render_enchantments(preview: Any, *, page: int = 0) -> Screen:
         rows.append(
             [
                 _button(
-                    f"{rarity_emoji(_value(candidate, 'rarity'))} {_value(candidate, 'name', '')}"
-                    f" ×{_value(candidate, 'quantity', 1)}",
+                    f"{rarity_emoji(_value(candidate, 'rarity'))} {_value(candidate, 'name', '')}",
                     f"em:ep:{item_id}:{index}:{preview.item_version}:{preview.combat_configuration_version}",
                 )
             ]
@@ -477,6 +522,7 @@ def render_enchantment_preview(preview: Any, *, candidate_index: int) -> Screen:
             )
         ),
     ]
+    parts.append(_field("🪙", "Custo", f"{_amount(_value(details, 'crown_cost', 0))} Coroas"))
     rows = []
     if preview.available:
         token = str(_value(details, "token", ""))
@@ -573,6 +619,7 @@ def render_passive_choice(item: Any, combat_configuration_version: int) -> Scree
     ]
     rows.append([_button("↩️ Retornar", f"eq:v:{token}")])
     return _forge_screen(_html(*parts), rows)
+
 
 
 def render_reroll_choices(

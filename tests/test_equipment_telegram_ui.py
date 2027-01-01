@@ -556,11 +556,11 @@ def test_forge_root_lists_the_four_actions_and_each_list_opens_the_operation():
     assert root.text.startswith("<b>⚒️ Forja Pública</b>\n\n<i>Prepare seus equipamentos")
     assert _texts(root) == [
         ["🔮 Runas", "✨ Encantamentos"], ["⚒️ Aprimorar", "🔧 Desmontar"],
-        ["🎲 Reroll", "🌟 Elevar"], ["↩️ Retornar"],
+        ["🎲 Reroll", "🌟 Elevar"], ["↩️ Retornar"], ["🏠 Menu Principal"],
     ]  # fmt: skip
     assert [b.callback_data for b in _buttons(root)] == [
         "forge:l:r:0", "forge:l:e:0", "forge:l:h:0", "forge:l:d:0", "forge:l:l:0",
-        "forge:l:v:0", "refuge:darian",
+        "forge:l:v:0", "refuge:darian", "menu:back",
     ]  # fmt: skip
 
     item_id = uuid4()
@@ -576,7 +576,7 @@ def test_forge_root_lists_the_four_actions_and_each_list_opens_the_operation():
     assert runes.text.startswith("<b>🔮 Runas</b>")
     assert "Ferro" not in runes.text
     assert [b.callback_data for b in _buttons(runes)] == [
-        f"em:r:{item_id.hex}", f"em:r:{maxed_id.hex}", "forge:root",
+        f"em:r:{item_id.hex}", f"em:r:{maxed_id.hex}", "forge:root", "menu:back",
     ]  # fmt: skip
     assert _texts(runes)[0] == ["⚪️ Adaga"]
     enhance = render_forge_list(entries, "h")

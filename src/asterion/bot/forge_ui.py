@@ -26,15 +26,14 @@ from asterion.bot.item_lines import (
     rarity_emoji,
     stat_parts,
 )
-from asterion.bot.ui_format import page_nav
+from asterion.bot.ui_format import home, page_nav
 from asterion.domain.professions import ELEVATION_TARGET
 
 FORGE_TITLE = "⚒️ Forja Pública"
 FORGE_TEXT = (
-    "Prepare seus equipamentos para a próxima etapa da jornada. Na Forja Pública, você pode "
-    "instalar "
-    "ou remover Runas, aplicar ou substituir Encantamentos, aprimorar equipamentos ou "
-    "desmontar peças para recuperar materiais."
+    "Prepare seus equipamentos para a próxima etapa da jornada. A Forja Pública faz o serviço "
+    "na hora, mas cobra caro: o artesão de outro aventureiro costuma sair mais em conta. "
+    "Procure os Serviços nas Lojas."
 )
 ENHANCE_LIST_TEXT = (
     "Escolha um equipamento para aumentar sua etapa de aprimoramento. Ao selecionar uma peça, "
@@ -81,6 +80,7 @@ def render_forge_root() -> Screen:
             InlineKeyboardButton(text="🌟 Elevar", callback_data="forge:l:v:0"),
         ],
         [InlineKeyboardButton(text="↩️ Retornar", callback_data=BACK_TO_TRAINER)],
+        home(),
     ]
     return Screen(
         f"<b>{FORGE_TITLE}</b>\n\n<i>{escape(FORGE_TEXT)}</i>",
@@ -141,6 +141,7 @@ def render_forge_list(
     if nav:
         rows.append(nav)
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="forge:root")])
+    rows.append(home())
     parts = [f"<b>{escape(title)}</b>", f"<i>{escape(text)}</i>"]
     if blocks:
         parts.extend(page_line(page, pages))
