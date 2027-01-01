@@ -223,7 +223,7 @@ def test_dungeon_enemies_grow_with_the_party_and_are_lighter_alone():
 
 def test_field_reinforcement_starts_after_the_first_levels():
     assert balance.field_hp_factor(1) == balance.region_damage_factor(1) == 1
-    assert balance.field_hp_factor(12) > 1
+    assert balance.field_hp_factor(20) > 1
     assert balance.region_damage_factor(12) > 1
 
 
@@ -301,9 +301,9 @@ def test_group_blows_shift_only_group_end_game_content() -> None:
         assert found == expected, (content, size, level)
 
 
-def test_early_solo_desbravar_relief_only_between_levels_2_and_10() -> None:
-    for level in (1, 11, 30, 60):
+def test_early_solo_desbravar_relief_only_between_levels_1_and_10() -> None:
+    for level in (11, 30, 60):
         assert balance.early_solo_factors(level) == (1, 1)
-    for level in range(2, 11):
+    for level in range(1, 11):
         hp, attack = balance.early_solo_factors(level)
         assert attack < hp < 1

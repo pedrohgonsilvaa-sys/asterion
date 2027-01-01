@@ -32,6 +32,9 @@ from asterion.bot.invite_notices import send_answer_notice
 from asterion.bot.oath_ui import error_text as oath_error_text
 from asterion.bot.social_ui import error_text as social_error_text
 
+# Tópico de grupos da comunidade; a configuração do servidor tem prioridade.
+GROUP_CHAT_ID = -1003918371529
+GROUP_TOPIC_ID = 1260
 LFG_PREFIX = "lfg_"
 # Quanto tempo o botão do pedido vale, e o intervalo entre dois pedidos do mesmo jogador.
 LFG_TTL = timedelta(hours=1)

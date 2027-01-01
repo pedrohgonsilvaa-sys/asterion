@@ -42,6 +42,7 @@ class ResearchOption:
     materials: int
     owned: int
     owned_crowns: int
+    grades: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +51,11 @@ class ResearchResult:
 
     error: str | None = None
     title: str | None = None
+    profession_id: str = ""
+    name: str = ""
+    rarity: str = ""
+    grade: int = 0
+    recipe_id: str = ""
 
 
 def research_material(profession_id: str, grade: int) -> str:
@@ -104,6 +110,25 @@ class RecipeResearchService:
             {profession_id: level},
         )
 
+    async def levels(self, actor: int, profession_id: str) -> tuple[int, int] | None:
+        """(nível do Ofício, nível da primeira Receita pesquisável)."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return None
+            level = await self._level(session, character.id, profession_id)
+        if level is None:
+            return None
+        needed = next(
+            value
+            for value in range(1, 31)
+            if any(
+                pick_tier(self._options(profession_id, grade, value), "Comum")
+                for grade in range(1, len(REGION_ORDER) + 1)
+            )
+        )
+        return level, needed
+
     async def grades(self, actor: int, profession_id: str) -> tuple[int, ...] | None:
         """Graus com alguma Receita a descobrir; ``None`` sem o Ofício."""
         if profession_id not in PROFESSION_IDS:
@@ -129,7 +154,8 @@ class RecipeResearchService:
             character = await self._character(session, actor)
             if character is None:
                 return None
-            if await self._level(session, character.id, profession_id) is None:
+            level = await self._level(session, character.id, profession_id)
+            if level is None:
                 return None
             material_id = research_material(profession_id, grade)
             rows = await CraftingService._material_rows(session, character.id)
@@ -141,6 +167,11 @@ class RecipeResearchService:
                 RESEARCH_MATERIALS,
                 sum(row.quantity for row in rows if row.material_id == material_id),
                 int(character.crowns),
+                tuple(
+                    item
+                    for item in range(1, len(REGION_ORDER) + 1)
+                    if pick_tier(self._options(profession_id, item, level), "Comum")
+                ),
             )
 
     async def research(
@@ -211,4 +242,11 @@ class RecipeResearchService:
                     payload={"title": title},
                 )
             )
-            return ResearchResult(title=title)
+            return ResearchResult(
+                title=title,
+                profession_id=profession_id,
+                name=recipe.name,
+                rarity=recipe.rarity or "Raro",
+                grade=recipe.grade,
+                recipe_id=recipe.recipe_id,
+            )

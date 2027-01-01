@@ -206,6 +206,11 @@ def cosmetic_lines(
     return [f"🎖️ {mono(title or DEFAULT_TITLE)}"]
 
 
+def legacy_line(legacy_level: int, level: int) -> str:
+    """Com Legado, o Nível vai na frente dele, sem o emoji do Nível."""
+    return f"🏛️ Legado {roman(legacy_level)} · {mono(f'Nv. {level}')}"
+
+
 def identity(
     *,
     emoji: str,
@@ -218,20 +223,20 @@ def identity(
     appearance_id: str | None = None,
     frame_id: str | None = None,
 ) -> str:
-    """``🗡️ **[RSN] Oheen** · `Nv. 1` · `Legado I` `` e, logo abaixo, sem espaço entre elas,
+    """``🗡️ **[RSN] Oheen** · `Nv. 1` `` e, logo abaixo, sem espaço entre elas,
     as linhas de Título, Aparência e Moldura (se equipada).
 
-    TAG da Guilda e nome em negrito; sem Guilda, a TAG some; sem Legado, ``· Legado I``
-    some; o Título fica em monoespaçado e, sem Título, vale o Título inicial persistido.
+    TAG da Guilda e nome em negrito; sem Guilda, a TAG some. Com Legado, o Nível sai da
+    primeira linha e vai para a do Legado (``🏛️ Legado I · `Nv. 1` ``).
+    O Título fica em monoespaçado e, sem Título, vale o Título inicial persistido.
     """
     tag = f"[{guild_tag}] " if guild_tag else ""
-    # Correções oficiais 2026-11-26 §4.1: nível e Legado em monos separados.
-    level_text = mono(f"Nv. {level}")
-    # v3.4: o Legado só aparece quando já existe, numa linha própria em texto normal.
-    legacy_lines = [f"🏛️ Legado {roman(legacy_level)}"] if legacy_level > 0 else []
+    # v3.4: o Legado só aparece quando já existe, numa linha própria.
+    level_text = "" if legacy_level > 0 else f" · {mono(f'Nv. {level}')}"
+    legacy_lines = [legacy_line(legacy_level, level)] if legacy_level > 0 else []
     return "\n".join(
         (
-            f"{emoji} <b>{escape(tag + name)}</b> · {level_text}",
+            f"{emoji} <b>{escape(tag + name)}</b>{level_text}",
             *legacy_lines,
             *cosmetic_lines(
                 title=title, title_id=title_id, appearance_id=appearance_id, frame_id=frame_id

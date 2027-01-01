@@ -645,7 +645,9 @@ class CraftServiceService:
 
         client.crowns -= total
         material_rows = await self.crafting._material_rows(session, client.id, lock=True)
-        saved = basics_saved(view.profession_level or 0, order.seed)
+        saved = basics_saved(
+            view.profession_level or 0, order.seed, view.profession_slot
+        )
         await self.crafting._consume_materials(
             session, material_rows, view.ingredients, basics_saved=saved
         )

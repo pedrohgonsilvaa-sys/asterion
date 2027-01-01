@@ -57,3 +57,7 @@ Os "depois" são do último passo da calibração, não de um sorteio novo.
 - Batalha de Guildas: os fatores acompanham a mudança da Arena, sem medição própria.
 - PvPvE, e Classe sem Caminho do Nv. 10 em diante: sem medição.
 - Personagem com Runas e Encantamentos de topo contra Chefes.
+
+## 6. Depois (v1.171)
+
+A v1.169 foi medida com itens Raros +3 e joias do Nv. 11 em diante, e escondeu um muro para quem só tem item Comum. Os números acima de HP e dano dos monstros não valem mais. Medir agora com `scripts/sim_tres_jogadores.py` (jogador fraco, médio e bem equipado).

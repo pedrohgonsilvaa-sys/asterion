@@ -166,7 +166,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
     text = await tap("✅ Concluir Missão")
     assert "🟣" not in text and "Equipa no Nv." not in text
     weapon, armor, jewel, _menu = labels()
-    assert jewel.startswith("💍 ")
+    assert jewel[0] in "⚪🔵🟣🟠🔴"
     version = (await _row(sessions, character_id)).state_version
     await tap(weapon)
     paid = await tap("✅ Escolher Item")

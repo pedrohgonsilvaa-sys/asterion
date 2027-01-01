@@ -30,6 +30,7 @@ from asterion.application.contracts import (
     rastro_targets,
     record_hunt_victory,
 )
+from asterion.application.cosmetic_catalog import RARITY_EMOJI
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -60,6 +61,7 @@ from asterion.application.progression import consolidate_character_level, level_
 from asterion.application.recipe_items import drop_recipe, grant_recipe_item
 from asterion.application.scene_fights import SceneFight
 from asterion.application.ttk_telemetry import (
+    SOURCE_EXPLORE,
     SOURCE_HUNT_MANUAL,
     record_abandoned_hunt,
     record_hunt,
@@ -1053,6 +1055,11 @@ def _desbravar_unrestricted(attempt_local_id: str) -> bool:
 def _location_label(local_id: str | None) -> str:
     profile = hunt_profile_for_local_id(local_id)
     return profile.label
+
+
+def _ttk_source(activity) -> str:
+    """De onde veio a luta solo gravada na telemetria: Desbravar ou a antiga Caçada."""
+    return SOURCE_EXPLORE if activity.content_id == EXPLORE_CONTENT else SOURCE_HUNT_MANUAL
 
 
 def _grade_fragment_for_level(level: int) -> str:
@@ -2318,6 +2325,7 @@ class RoadService:
                         .where(ExplorationAttempt.activity_id == activity.id)
                         .with_for_update()
                     )
+                    await self._record_ttk(s, c, context, updated, source=SOURCE_EXPLORE)
                     if attempt is not None:
                         attempt.status = "completed"
                         attempt.state_version += 1
@@ -6798,7 +6806,7 @@ class RoadService:
             region_id = self._travel_region(_location_label(context.local_id))
             if abandoned_activity is not None:
                 await record_abandoned_hunt(
-                    s, c, abandoned_activity, context, region_id=region_id
+                    s, c, abandoned_activity, context, region_id=region_id, source=source
                 )
                 return
             await record_hunt(
@@ -6808,7 +6816,7 @@ class RoadService:
                 combat,
                 source=source,
                 region_id=region_id,
-                started_at=context.started_at if source == SOURCE_HUNT_MANUAL else None,
+                started_at=context.started_at,
             )
         except Exception:
             logging.getLogger(__name__).warning("TTK telemetry skipped", exc_info=True)
@@ -6843,8 +6851,7 @@ class RoadService:
             )
         if context is not None:
             await self._record_bestiary_combat_events(s, c.id, context, combat)
-            if activity.content_id == HUNT_CONTENT:
-                await self._record_ttk(s, c, context, combat, source=SOURCE_HUNT_MANUAL)
+            await self._record_ttk(s, c, context, combat, source=_ttk_source(activity))
         self._drop_road_xp(c, activity, context)
         recovery_brazier, recovery_location = await self._recover_normal_pve_defeat(
             s,
@@ -7081,10 +7088,9 @@ class RoadService:
         context = await s.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == activity.id)
         )
-        if activity.content_id == HUNT_CONTENT:
-            await self._record_ttk(
-                s, c, context, None, source=SOURCE_HUNT_MANUAL, abandoned_activity=activity
-            )
+        await self._record_ttk(
+            s, c, context, None, source=_ttk_source(activity), abandoned_activity=activity
+        )
         if context is not None and context.pvpve_collision_id is not None:
             await self.pvpve.finish_prey_member(
                 s, context.pvpve_collision_id, c.id, victory=False
@@ -8710,10 +8716,9 @@ class RoadService:
                 reward_lines.append(f"🪙 <code>{_thousands(row.quantity)} Coroas</code>")
             elif row.kind == "equipment":
                 reward_lines.append(
-                    "🛡️ "
+                    f"{RARITY_EMOJI.get(payload.get('rarity'), '⚪️')} "
                     f"{payload.get('item_name', row.item_id or 'Equipamento')} · "
                     f"+{payload.get('enhancement', 0)} · "
-                    f"{payload.get('rarity', 'Raridade desconhecida')} · "
                     f"{payload.get('slot', 'Slot desconhecido')} · "
                     f"Nível do Item {payload.get('item_level', '?')} · "
                     f"{'Vinculado' if payload.get('bound', False) else 'Negociável'}"
@@ -8899,7 +8904,7 @@ def _loot_line(kind: str, item_id: str | None, quantity: int, payload: dict) -> 
     """Linha do Saque no resultado do Desbravar: nome exibido do item, nunca o código."""
     if kind == "equipment":
         level = f" · Nv.{payload['item_level']}" if payload.get("item_level") else ""
-        return f"🛡️ {html_escape(str(payload['item_name']))} · {payload['rarity']}{level}"
+        return f"{RARITY_EMOJI.get(payload['rarity'], '⚪️')} {html_escape(str(payload['item_name']))}{level}"
     if kind == "unlock" and payload.get("revealed"):
         return f"📜 Receita · {html_escape(RECIPE_BY_ID[item_id].name)}"
     if kind == "rune":

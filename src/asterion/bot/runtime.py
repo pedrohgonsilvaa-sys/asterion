@@ -95,7 +95,7 @@ from asterion.bot.equipment_modification_handlers import equipment_modification_
 from asterion.bot.expedition_handlers import expedition_router, runtime_expedition_notifier
 from asterion.bot.flagelo_handlers import flagelo_router
 from asterion.bot.group_pull import GroupStarter
-from asterion.bot.groups_handlers import groups_router
+from asterion.bot.groups_handlers import GROUP_CHAT_ID, GROUP_TOPIC_ID, groups_router
 from asterion.bot.guards import FloodGuardMiddleware, SuspensionMiddleware
 from asterion.bot.guild_activity import GuildActivityMiddleware
 from asterion.bot.guild_battle_handlers import guild_battle_router
@@ -444,8 +444,8 @@ def get_bot_runtime() -> BotRuntime:
         groups_router(
             groups,
             settings.creation_images,
-            community_chat_id=settings.community_chat_id,
-            group_topic_id=settings.community_group_topic_id,
+            community_chat_id=settings.community_chat_id or GROUP_CHAT_ID,
+            group_topic_id=settings.community_group_topic_id or GROUP_TOPIC_ID,
             road=road,
             oaths=oaths,
             chronicle=chronicle_encounters,

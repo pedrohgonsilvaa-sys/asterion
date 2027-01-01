@@ -6,6 +6,7 @@ Telas puras (sem banco) e fluxos completos no Telegram (com banco descartável).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -33,6 +34,7 @@ from asterion.bot.character_progression_handlers import character_progression_ro
 from asterion.bot.character_progression_ui import render_art_detail, render_art_root
 from asterion.bot.character_surfaces_handlers import character_surfaces_router
 from asterion.bot.character_surfaces_ui import (
+    history_post_text,
     render_achievement_category,
     render_achievement_detail,
     render_achievement_root,
@@ -911,3 +913,17 @@ async def test_deactivated_doctrine_stays_deactivated(database):
     await service.ensure_doctrines(actor)
     view = await service.view(actor)
     assert not any(item.is_active for item in view.doctrines)
+
+
+def test_shared_history_ends_with_the_author_signature():
+    plain = ProfileView("Olev", 7, "sentinela", None, "Veio do sul.", 1)
+    assert history_post_text(plain).endswith(
+        "</blockquote>\n\n🛡️ <b>Olev</b>\n✨ <code>Nv. 7</code>"
+    )
+    legacy = replace(plain, legacy_level=2, guild_tag="CIN")
+    post = history_post_text(legacy, max_visible=1024)
+    assert post.endswith(
+        "\n\n🛡️ <code>[CIN]</code> <b>Olev</b>\n🏛️ Legado II · <code>Nv. 7</code>"
+    )
+    long = replace(legacy, history="a" * 2000)
+    assert "Legado II" in history_post_text(long, max_visible=1024)

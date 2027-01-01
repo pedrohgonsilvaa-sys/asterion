@@ -5549,7 +5549,9 @@ class CombatTtkRecord(Base):
 
     __tablename__ = "combat_ttk_records"
     __table_args__ = (
-        CheckConstraint("source IN ('hunt_manual','round_auto')", name="ck_ttk_source"),
+        CheckConstraint(
+            "source IN ('hunt_manual','round_auto','explore_manual')", name="ck_ttk_source"
+        ),
         CheckConstraint("result IN ('victory','defeat','abandoned')", name="ck_ttk_result"),
         CheckConstraint(
             "player_actions >= 0 AND rounds >= 0 AND consumable_uses >= 0",
@@ -5581,6 +5583,8 @@ class CombatTtkRecord(Base):
     duration_seconds: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
     ruleset_version: Mapped[str] = mapped_column(String(48), nullable=False)
     build_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Peças usadas na luta; vazio nas lutas gravadas antes da coluna existir.
+    equipment: Mapped[list | None] = mapped_column(JSONB)
 
 
 class GuildMaterialStack(Base):

@@ -44,12 +44,14 @@ from asterion.bot.ui_format import (
     BACK_LABEL,
     back_home,
     home,
+    legacy_line,
     number,
     options,
     page_bounds,
     page_nav,
     rewards,
 )
+from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS, reward_materials
 from asterion.domain.achievement_texts import ACHIEVEMENT_DESCRIPTIONS
 from asterion.domain.item_names import display_name, material_emoji
@@ -234,7 +236,7 @@ def render_history(
 
 
 def history_post_text(view: ProfileView, *, max_visible: int | None = None) -> str:
-    """Mensagem publicada no grupo: só o título e o corpo da História, sem rodapé.
+    """Mensagem publicada no grupo: título, corpo da História e a assinatura do autor.
 
     Com ``max_visible``, a História é cortada (com "…") até o texto visível caber nesse
     limite, como a legenda de uma foto.
@@ -242,9 +244,18 @@ def history_post_text(view: ProfileView, *, max_visible: int | None = None) -> s
     import re
     from html import escape, unescape
 
+    tag = f"<code>[{escape(view.guild_tag)}]</code> " if view.guild_tag else ""
+    rank = (
+        legacy_line(view.legacy_level, view.level)
+        if view.legacy_level > 0
+        else f"✨ <code>Nv. {view.level}</code>"
+    )
+    emoji = CLASS_EMOJI.get(view.character_class, "👤")
+    signature = f"{emoji} {tag}<b>{escape(view.name)}</b>\n{rank}"
+
     def build(text: str) -> str:
         head = f"📜 <b>{escape(view.history_title)}</b>\n\n" if view.history_title else ""
-        return f"{head}<blockquote>{escape(text)}</blockquote>"
+        return f"{head}<blockquote>{escape(text)}</blockquote>\n\n{signature}"
 
     def visible(text: str) -> int:
         return len(unescape(re.sub(r"<[^>]+>", "", text)))

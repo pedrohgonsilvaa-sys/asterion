@@ -170,7 +170,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Varkhenn, o Flagelo das Cinzas",
             "Varkhenn",
             10,
-            8_530,  # era 2_640; grupos de 5 (2026-12-24)
+            7_900,  # era 2_640; grupos de 5 (2026-12-24)
             560,  # era 75
             90,
             80,
@@ -204,7 +204,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Nharvek, o Flagelo dos Laços",
             "Nharvek",
             20,
-            14_470,  # era 4_450; grupos de 5 (2026-12-24)
+            13_400,  # era 4_450; grupos de 5 (2026-12-24)
             950,  # era 127
             130,
             110,
@@ -231,7 +231,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Azharel, o Flagelo do Meridiano",
             "Azharel",
             30,
-            23_330,  # era 7_190; grupos de 5 (2026-12-24)
+            21_600,  # era 7_190; grupos de 5 (2026-12-24)
             1360,  # era 181
             220,
             220,
@@ -266,7 +266,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Hemrath, o Flagelo Rubro",
             "Hemrath",
             40,
-            32_830,  # era 10_125; grupos de 5 (2026-12-24)
+            30_400,  # era 10_125; grupos de 5 (2026-12-24)
             2030,  # era 270
             310,
             320,
@@ -310,7 +310,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Korvann, o Flagelo do Contrapeso",
             "Korvann",
             50,
-            55_300,  # era 17_050; grupos de 5 (2026-12-24)
+            51_200,  # era 17_050; grupos de 5 (2026-12-24)
             3300,  # era 440
             660,
             430,
@@ -348,7 +348,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Vaelith, o Flagelo da Fratura",
             "Vaelith",
             60,
-            97_850,  # era 30_210; grupos de 5 (2026-12-24)
+            90_600,  # era 30_210; grupos de 5 (2026-12-24)
             5400,  # era 720
             880,
             880,

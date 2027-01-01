@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from asterion.bot.refuge_ui import render_darian
+from asterion.bot.refuge_ui import render_darian, render_proficiency
 from asterion.domain.weapon_proficiency import ProficiencyFamily
 
 
@@ -43,3 +43,8 @@ async def trainer_menu(trainers, professions, actor: int, region_key: str):
         region_key=region_key,
         professions=home is not None and not home.configured,
     )
+
+
+async def proficiency_menu(trainers, actor: int, region_key: str):
+    _done, _all_done, shield = await trainings_done(trainers, actor)
+    return render_proficiency(shield=shield, region_key=region_key)

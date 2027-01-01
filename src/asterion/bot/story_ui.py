@@ -106,11 +106,9 @@ def _body(screen: dict) -> list[str]:
 
 def _render_items(view: StoryView, title: str, narration: list[str]) -> Screen:
     """Os 3 itens só nos botões: atributos e efeito ficam no detalhe de cada um."""
-    # A joia é acessório nos atos ímpares e artefato nos pares.
-    emojis = ("⚔️", "🛡️", "💍" if view.act % 2 else "🔮")
     rows = [
-        [button(f"{emoji} {item.name}", f"story:item:{view.version}:{index}")]
-        for index, (emoji, item) in enumerate(zip(emojis, view.items, strict=True))
+        [button(f"{rarity_emoji(item.rarity)} {item.name}", f"story:item:{view.version}:{index}")]
+        for index, item in enumerate(view.items)
     ]
     image = _image(view.act, story.ITEM_SCREEN)
     return Screen(blocks(title, *narration), image, keyboard(*rows, home()), "HTML")

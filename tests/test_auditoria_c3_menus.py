@@ -158,6 +158,7 @@ def test_ranking_root_lists_all_categories_of_molde_25():
         ["🕯️ Raça", "🔥 Elo"],
         ["🗝️ Masmorras", "🐉 Flagelos"],
         ["⚔️ Abates", "🏰 Guildas"],
+        ["⚒️ Ofícios"],
         ["🏠 Menu Principal"],
     ]
 
@@ -180,7 +181,7 @@ def test_level_board_shows_legacy_only_when_present():
         None,
     )
     text = render_level_board(view).text
-    assert "<b>Malethra</b>\n🏛️ Legado I\n✨ <code>Nv. 60</code> (32.600 XP)" in text
+    assert "<b>Malethra</b>\n🏛️ Legado I · <code>Nv. 60</code> (32.600 XP)" in text
     plain = LevelBoardView((LevelBoardRow(2, "Dasto", "vigia", 12, 2371, None),), 0, 1, None)
     assert "Legado" not in render_level_board(plain).text
 

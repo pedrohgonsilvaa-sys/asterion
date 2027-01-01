@@ -17,7 +17,7 @@ from asterion.application.groups import (
     IncomingInviteView,
 )
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import HP_FILL, back_home, bar, button, home, mono, roman
+from asterion.bot.ui_format import HP_FILL, back_home, bar, button, home, legacy_line, mono
 
 
 def _tagged(tag: str | None, name: str) -> str:
@@ -71,11 +71,10 @@ def member_lines(member: GroupMemberView, number: int) -> list[str]:
     """Cartão da tela do Grupo: identidade, Legado, vida e estado (só emojis)."""
     crown = "👑 " if member.is_leader else ""
     name = escape(_tagged(member.guild_tag, member.name))
-    lines = [
-        f"#{number} {crown}{_class_emoji(member)} <b>{name}</b> · {mono(f'Nv. {member.level}')}"
-    ]
+    level = "" if member.legacy_level > 0 else f" · {mono(f'Nv. {member.level}')}"
+    lines = [f"#{number} {crown}{_class_emoji(member)} <b>{name}</b>{level}"]
     if member.legacy_level > 0:
-        lines.append(f"🏛️ {mono(f'Legado {roman(member.legacy_level)}')}")
+        lines.append(legacy_line(member.legacy_level, member.level))
     lines.append(life_line(member.hp, member.max_hp))
     state = []
     if member.follows_leader and not member.is_leader:

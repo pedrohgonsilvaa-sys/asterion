@@ -431,8 +431,8 @@ def test_ranking_has_profile_buttons_like_the_classification():
     notice = profile_keyboard(ranks, "bot").inline_keyboard
     assert len(notice) == 2
     assert notice[1][0].url == f"https://t.me/bot?start=perfil_{other.hex}"
-    assert notice[0][0].text.startswith("#1 🥇") and "Ana" not in notice[0][0].text
-    assert notice[1][0].text.startswith("#2 🥈")
+    assert notice[0][0].text.startswith("#1 ") and "Ana" not in notice[0][0].text
+    assert notice[1][0].text.startswith("#2 ") and "🥈" not in notice[1][0].text
     spawn = spawn_keyboard("bot").inline_keyboard[0][0]
     assert spawn.url == "https://t.me/bot?start=flagelo"
     won = render_outcome(OutcomeView("victory", uuid4(), "tdo", 0, 1, ranks, None, me))

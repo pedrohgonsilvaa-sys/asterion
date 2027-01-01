@@ -12,13 +12,21 @@ from asterion.application.belt import FLASK_ACTION
 from asterion.bot.combat_ui import consumable_block, consumable_choice_name
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import button, keyboard
-from asterion.domain.combat import Combat
+from asterion.domain.combat import CONSUMABLE_COOLDOWN_KEY, Combat, choice_state
 from asterion.domain.consumables import PVP_CONSUMABLE_LIMIT, definition
 from asterion.domain.item_names import consumable_emoji, consumable_short_name
 
 NO_FLASK = "Nenhum frasco do seu cinto pode ser usado agora."
 FLASK_LABEL = "🧪 Consumíveis"
 FLASK_QUEUED = "🧪 Frasco separado, sem gastar sua ação."
+
+
+def flask_label(state: Combat, key: str) -> tuple[str, bool]:
+    """Rótulo do botão e se os frascos estão em recarga, como no PvE."""
+    fighter = choice_state(state, key).fighters[key]
+    if fighter.cooldowns.get(CONSUMABLE_COOLDOWN_KEY, 0) > fighter.opportunity:
+        return f"⏳{FLASK_LABEL} (1)", True
+    return FLASK_LABEL, False
 
 
 def render_flasks(
