@@ -121,10 +121,11 @@ def test_diary_follows_the_story_and_fits_the_caption():
         page = DiaryPage(1, "Terras do Ocaso", (texts[act]["act"],), name, objective)
         text = render_diary_main((page,)).text
         assert "<b>Ato 1, Terras do Ocaso</b>" in text
-        assert ("Missão Atual" in text) is (mission is not None)
-        assert "Página" not in text  # uma página só não mostra o contador
+        assert "Missão Atual" not in text
+        assert (f"<b>{name}</b>" in text) is (mission is not None)
+        assert "1/6" in text  # sempre uma página por ato
         two = render_diary_main((page, page), 1)
-        assert "2/2" in two.text and len(re.sub(r"<[^>]+>", "", two.text)) <= 1024
+        assert "2/6" in two.text and len(re.sub(r"<[^>]+>", "", two.text)) <= 1024
         labels = [b.text for row in two.keyboard.inline_keyboard for b in row]
-        assert labels == ["◀️ Anterior", "↩️ Retornar", "🏠 Menu Principal"]
+        assert labels == ["◀️ Anterior", "▶️ Próxima", "↩️ Retornar", "🏠 Menu Principal"]
     assert "em branco" in render_diary_main(()).text

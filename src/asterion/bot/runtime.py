@@ -444,6 +444,8 @@ def get_bot_runtime() -> BotRuntime:
         groups_router(
             groups,
             settings.creation_images,
+            community_chat_id=settings.community_chat_id,
+            group_topic_id=settings.community_group_topic_id,
             road=road,
             oaths=oaths,
             chronicle=chronicle_encounters,

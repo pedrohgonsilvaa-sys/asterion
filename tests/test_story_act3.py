@@ -161,7 +161,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
                 shown.append(render_dungeons(won))
 
     diary = await tap(data="story:diary:main")
-    assert re.search(r"(\d+)/\1<", diary) and "procure por ele no Posto" in diary
+    assert re.search(r"\d/6<", diary) and "procure por ele no Posto" in diary
     await tap(data="refuge:local")
     assert "Guardei o seu lugar" in await tap("🍞 Ansel")
     row = await _row(sessions, character_id)
@@ -176,7 +176,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
         await tap("✍️ Aceitar Missão")
         assert "Nera" in shown[-1].text
         diary = await tap(data="story:diary:main")
-        assert re.search(r"(\d+)/\1<", diary) and mission.partition(" ")[2] in diary
+        assert re.search(r"\d/6<", diary) and mission.partition(" ")[2] in diary
         await tap(data="tdo:explore")
         await scenes()
         assert "Aventura" in shown[-1].text
@@ -211,7 +211,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
     assert "Pão Repartido" in await tap(data="tdo:explore")
     assert (await _row(sessions, character_id)).node == "done:3"
     diary = await tap(data="story:diary:main")
-    assert re.search(r"(\d+)/\1<", diary) and "Missão Atual" not in diary
+    assert re.search(r"\d/6<", diary) and "Missão Atual" not in diary
     # Com o Ato 4 programado, a última página passa a ser a de antes dele.
     closed, before = (await story.diary(ACTOR))[-2:]
     assert "guardas quebrados" in " ".join(closed.narration) and before.act == 4

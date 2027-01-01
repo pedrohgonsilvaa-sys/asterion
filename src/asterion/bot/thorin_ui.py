@@ -299,8 +299,12 @@ WORKBENCH_TEXT = {
 FORGE_IMAGE = "menu.forja"
 FORGE_PROFESSIONS = frozenset({"blacksmith", "leatherworker"})
 SECONDARY_CAP_WARNING = (
-    "⚠️ O Ofício Secundário vai no máximo até o Nv. {cap}; níveis acima disso se perdem na "
+    "O Ofício Secundário vai no máximo até o Nv. {cap}; níveis acima disso se perdem na "
     "troca."
+)
+CHANGE_TEXT = (
+    "Mãos que aprenderam um trabalho podem aprender outro. Escolha qual Ofício deixar "
+    "para trás e pense bem: recomeçar custa caro."
 )
 
 
@@ -399,7 +403,6 @@ def render_professions_hub(primary: ProfessionProgress, secondary: ProfessionPro
         [_button(_label(primary.profession_id), f"prof:own:{_index(primary.profession_id)}")],
         [_button(_label(secondary.profession_id), f"prof:own:{_index(secondary.profession_id)}")],
         [_button("🔎 Pesquisa de Receitas", "prof:res")],
-        [_button("🧩 Comprar Componentes", "shop:k")],
         [_button("🔄 Trocar Ofícios", "prof:change")],
         _back(HUB_EXIT_CALLBACK),
         _menu(),
@@ -460,18 +463,17 @@ def render_change_root(primary: ProfessionProgress, secondary: ProfessionProgres
     extra = (
         f"{field(first.emoji, first.name, 'Principal')}\n{_progress_lines(primary)}",
         f"{field(second.emoji, second.name, 'Secundário')}\n{_progress_lines(secondary)}",
-        escape(SECONDARY_CAP_WARNING.format(cap=slot_cap(ProfessionSlot.SECONDARY))),
+        f"<i>{escape(SECONDARY_CAP_WARNING.format(cap=slot_cap(ProfessionSlot.SECONDARY)))}</i>",
     )
     rows = [
-        [
-            _button("🔄 Alterar Principal", "prof:slot:p"),
-            _button("🔄 Alterar Secundário", "prof:slot:s"),
-        ],
+        [_button("🔄 Alterar Principal", "prof:slot:p")],
+        [_button("🔄 Alterar Secundário", "prof:slot:s")],
         _back("prof:root"),
         _menu(),
     ]
     return _screen(
-        "🔄 <b>Trocar Ofícios</b>", (), rows, extra=extra, image=CHARACTER_IMAGE
+        "🔄 <b>Trocar Ofícios</b>", (), rows,
+        extra=(f"<i>{CHANGE_TEXT}</i>", *extra), image=CHARACTER_IMAGE,
     )
 
 

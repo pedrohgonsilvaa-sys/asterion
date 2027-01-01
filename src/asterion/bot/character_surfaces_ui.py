@@ -676,7 +676,7 @@ def _claimable(view: KnowledgeView) -> list[AchievementView]:
 
 def _achievement_status(entry: AchievementView) -> tuple[str, str]:
     if entry.claimable:
-        return "🎁", "Resgatável"
+        return "🔔", "Resgatável"
     return ("✅", "Concluído") if entry.completed else ("⏳", "Pendente")
 
 
@@ -718,7 +718,7 @@ def render_achievement_claims(view: KnowledgeView, page: int = 0) -> Screen:
     if page < pages - 1:
         turn.append(_button("➡️ Próxima", f"kb:cm:{page + 1}"))
     listing = "\n\n".join(
-        f"{_achievement_emoji(entry)} <b>{escape(entry.name)}</b>\n🎁 <code>Resgatável</code>"
+        f"{_achievement_emoji(entry)} <b>{escape(entry.name)}</b>\n🔔 <code>Resgatável</code>"
         for entry in shown
     )
     return _achievement_screen(
@@ -803,7 +803,10 @@ def render_achievement_detail(view: KnowledgeView, achievement_id: str) -> Scree
     category_entries = _category_entries(view, entry.category)
     page = category_entries.index(entry) // ACHIEVEMENTS_PER_PAGE
     back = f"kb:ac:{ACHIEVEMENT_CATEGORY_KEYS[entry.category]}"
-    description = ACHIEVEMENT_DESCRIPTIONS.get(achievement_id, entry.description)
+    # Texto corrido: o catálogo quebra por frase, e a tela picotava o parágrafo.
+    description = " ".join(
+        ACHIEVEMENT_DESCRIPTIONS.get(achievement_id, entry.description).split()
+    )
     claim = f"kb:cl:{_base36(ACHIEVEMENT_INDEX[achievement_id])}"
     rows = back_home(f"{back}:{page}" if page else back)
     if entry.claimable:

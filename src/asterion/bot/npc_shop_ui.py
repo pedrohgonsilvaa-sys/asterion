@@ -44,6 +44,7 @@ from asterion.bot.item_lines import (
     stat_parts,
 )
 from asterion.bot.market_ui import item_description
+from asterion.bot.professions_ui import recipe_tipo
 from asterion.bot.ui_format import (
     back,
     blocks,
@@ -57,6 +58,7 @@ from asterion.bot.ui_format import (
     number,
     page_bounds,
     page_nav,
+    pairs,
     roman,
 )
 from asterion.domain.chronicle import daily_cycle
@@ -334,12 +336,15 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
         intro = f"<i>{escape(SHOP_CLOSED)}</i>"
         tagline = None
     text = blocks(_notice(notice), SHOP_TITLE, intro, tagline)
-    rows = column(
-        button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
-        button("⚔️ Equipamentos", "shop:e:0:0"),
-        button("📜 Receitas", "shop:r:0"),
-        button("📦 Materiais", "shop:m"),
-        button("🧾 Vender", "shop:s:0"),
+    rows = pairs(
+        [
+            button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
+            button("⚔️ Equipamentos", "shop:e:0:0"),
+            button("📜 Receitas", "shop:r:0"),
+            button("📦 Materiais", "shop:m"),
+            button("🧩 Componentes", "shop:k"),
+            button("🧾 Vender", "shop:s:0"),
+        ]
     )
     return _shop_screen(text, *rows, back_to=CB_SILA_BACK)
 
@@ -413,11 +418,9 @@ def render_shop_material_confirm(view: ShopView, index: int, quantity: int) -> S
 
 
 COMPONENTS_INTRO = (
-    "Darian abre um baú de peças prontas, feitas por outras mãos. São poucas, e ele não "
-    "tem pressa de vendê-las."
+    "Sila abre um baú de peças prontas, feitas por outras mãos. São poucas, e não há "
+    "pressa nenhuma de vendê-las."
 )
-COMPONENTS_BACK = "prof:root"
-DARIAN_IMAGE = npc_key("darian veyr")
 
 
 def render_shop_components(view: ShopView, notice: str | None = None) -> Screen:
@@ -434,33 +437,31 @@ def render_shop_components(view: ShopView, notice: str | None = None) -> Screen:
         button(f"{material_emoji(entry.name)} {entry.name}", f"shop:kc:{index}")
         for index, entry in enumerate(entries)
     ]
-    return Screen(
-        text,
-        DARIAN_IMAGE,
-        keyboard(*column(*buttons), back(COMPONENTS_BACK), home()),
-        "HTML",
-    )
+    return _shop_screen(text, *column(*buttons))
 
 
 def render_shop_component_confirm(view: ShopView, index: int) -> Screen:
     entry = shop_components(view.region_key)[index]
     text = blocks(
         "🧾 <b>Confirmar Compra</b>",
-        _material_offer(view, entry),
-        crowns_line(view),
-    )
-    return Screen(
-        text,
-        DARIAN_IMAGE,
-        keyboard(
+        narrative(CONFIRM_BUY_TEXT),
+        "\n".join(
             [
-                button("✅ Confirmar", f"shop:kb:{index}:{view.region_key}"),
-                button("❌ Cancelar", "shop:k"),
-            ],
-            back("shop:k"),
-            home(),
+                f"{material_emoji(entry.name)} <b>{escape(entry.name)}</b>",
+                field("📦", "Quantidade", "1"),
+                field("🪙", "Preço", f"{number(entry.price)} Coroas"),
+                field("💰", "Total", f"{number(entry.price)} Coroas"),
+            ]
         ),
-        "HTML",
+        field("👛", "Carteira", f"{number(view.crowns)} Coroas"),
+    )
+    return _shop_screen(
+        text,
+        [
+            button("✅ Confirmar", f"shop:kb:{index}:{view.region_key}"),
+            button("❌ Cancelar", "shop:k"),
+        ],
+        back_to="shop:k",
     )
 
 
@@ -468,6 +469,10 @@ RECIPES_INTRO = (
     "Sila abre uma gaveta de folhas amarradas com barbante. Cada uma ensina um ofício a "
     "repetir o que a estrada exige."
 )
+
+
+def _recipe_emoji(recipe) -> str:
+    return rarity_emoji(recipe.rarity or "Comum")
 
 
 def render_shop_recipes(view: ShopView, notice: str | None = None, page: int = 0) -> Screen:
@@ -483,13 +488,14 @@ def render_shop_recipes(view: ShopView, notice: str | None = None, page: int = 0
         items.append(
             "\n".join(
                 [
-                    f"📜 <b>{escape(recipe.name)}</b>",
+                    f"{_recipe_emoji(recipe)} <b>{escape(recipe.name)}</b>",
+                    field("🏷️", "Tipo", recipe_tipo(recipe)),
                     field("🛠️", "Ofício", profession_name(recipe.profession_id)),
                     f"🪙 <b>Preço</b> · {mono(f'{number(shop_recipe_price(recipe))} Coroas')}",
                 ]
             )
         )
-        buttons.append(button(f"📜 {recipe.name}", f"shop:rc:{index}"))
+        buttons.append(button(f"{_recipe_emoji(recipe)} {recipe.name}", f"shop:rc:{index}"))
     text = blocks(
         _notice(notice),
         "📜 <b>Receitas</b>",
@@ -509,7 +515,8 @@ def render_shop_recipe_confirm(view: ShopView, index: int) -> Screen:
         narrative(CONFIRM_BUY_TEXT),
         "\n".join(
             [
-                f"📜 <b>Receita: {escape(recipe.name)}</b>",
+                f"{_recipe_emoji(recipe)} <b>Receita: {escape(recipe.name)}</b>",
+                field("🏷️", "Tipo", recipe_tipo(recipe)),
                 field("🛠️", "Ofício", profession_name(recipe.profession_id)),
                 field("🪙", "Preço", f"{number(shop_recipe_price(recipe))} Coroas"),
             ]

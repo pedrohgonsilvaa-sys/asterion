@@ -112,7 +112,39 @@ GROUP_DESCRIPTION = (
 )
 
 
-def render_group_pick(friends, recents) -> Screen:
+LFG_BUTTON = "📣 Procurar Grupo"
+
+
+def lfg_post_text(group: GroupView) -> str:
+    """Pedido publicado no tópico de grupos: o líder primeiro, depois quem já está."""
+    members = sorted(group.members, key=lambda member: not member.is_leader)
+    leader = escape(members[0].name)
+    blocks = [
+        "📣 <b>Formação de Grupo</b>",
+        f"<i>{leader} procura companhia para a estrada. Enquanto houver vaga, quem quiser "
+        "dividir o perigo pode entrar.</i>",
+    ]
+    for number, member in enumerate(members, start=1):
+        crown = "👑" if member.is_leader else ""
+        name = escape(_tagged(member.guild_tag, member.name))
+        blocks.append(
+            "\n".join(
+                [
+                    f"#{number} {crown}{_class_emoji(member)} <b>{name}</b> · "
+                    f"{mono(f'Nv. {member.level}')}",
+                    f"❤️ {mono(f'{int(member.hp)}/{int(member.max_hp)}')}",
+                    bar(member.hp, member.max_hp, HP_FILL),
+                ]
+            )
+        )
+    return "\n\n".join(blocks)
+
+
+def lfg_keyboard(link: str) -> InlineKeyboardMarkup:
+    return _keyboard([[InlineKeyboardButton(text="⚔️ Entrar no Grupo", url=link)]])
+
+
+def render_group_pick(friends, recents, *, finder: bool = False) -> Screen:
     """Tela Convidar: uma lista numerada só, Amigos primeiro e depois Recentes."""
     from asterion.bot.social_ui import _entry, _profile_button
 
@@ -144,11 +176,18 @@ def render_group_pick(friends, recents) -> Screen:
                 ),
             ]
         )
+    if finder:
+        rows.append([button(LFG_BUTTON, "group:lfg")])
     rows.extend(back_home("group:root"))
     return Screen("\n".join(lines), "menu.grupo", _keyboard(rows), "HTML")
 
 
-def render_group(group: GroupView | None, friend_ids: Collection | None = None) -> Screen:
+def render_group(
+    group: GroupView | None,
+    friend_ids: Collection | None = None,
+    *,
+    finder: bool = False,
+) -> Screen:
     """``friend_ids``: amigos de quem olha; None esconde o botão de amizade."""
     lines = ["🛡️ <b>Grupo</b>", "", f"<i>{escape(GROUP_DESCRIPTION)}</i>"]
     invite_row = [button("👥 Convidar", "group:pick")]
@@ -188,7 +227,10 @@ def render_group(group: GroupView | None, friend_ids: Collection | None = None) 
                 else button("🤝", f"group:friend:{key}")
             )
         rows.append(row)
-    rows.extend([invite_row, *back_home("links:root")])
+    rows.append(invite_row)
+    if finder and group.is_leader and len(group.members) < 4:
+        rows.append([button(LFG_BUTTON, "group:lfg")])
+    rows.extend(back_home("links:root"))
     return Screen("\n".join(lines), "menu.grupo", _keyboard(rows), "HTML")
 
 
