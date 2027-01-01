@@ -189,9 +189,12 @@ def test_every_encounter_scene_has_its_own_art():
     folder = assets_root() / "encontros"
     if not folder.is_dir():
         pytest.skip("assets/ not present")
-    prompts = Path(__file__).parents[1] / "docs/specs/encontros/PROMPTS_MIDJOURNEY_V9.md"
-    scenes = re.findall(r"Arquivo: `(\w+)\.v01\.jpg`", prompts.read_text(encoding="utf-8"))
-    assert len(set(scenes)) == 36
+    docs = Path(__file__).parents[1] / "docs/specs/encontros"
+    first = (docs / "PROMPTS_MIDJOURNEY_V9.md").read_text(encoding="utf-8")
+    second = (docs / "PROMPTS_MIDJOURNEY_V9_PARTE2.md").read_text(encoding="utf-8")
+    scenes = re.findall(r"Arquivo: `(\w+)\.v01\.jpg`", first)
+    scenes += re.findall(r"Salvar como: `(\w+)\.v01`", second)
+    assert len(set(scenes)) == 120
     images = build_asset_images(())
     used = set()
     for scene in scenes:
