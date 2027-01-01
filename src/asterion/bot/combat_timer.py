@@ -270,6 +270,11 @@ class CombatTicker:
                 reason = exc.message.lower()
                 if "not modified" in reason:
                     return attempt
+                if "canceled by new edit" in reason:
+                    # Outra edição da mesma mensagem cruzou com esta: repete, não desiste.
+                    failure = exc
+                    await self._sleep(1.0)
+                    continue
                 if not switched and ("no caption" in reason or "no text" in reason):
                     attempt, switched = not attempt, True
                     continue

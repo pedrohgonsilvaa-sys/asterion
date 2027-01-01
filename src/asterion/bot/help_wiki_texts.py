@@ -343,8 +343,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🗝 Chave da Masmorra",
              "Cada entrada gasta 1 Chave, inclusive a primeira, e em Grupo cada um gasta a "
              "sua. A mesma Chave abre qualquer Masmorra. Ela cai em 3% das lutas vencidas "
-             "no Desbravar e é vendida na tela da Masmorra, até 2 por dia, por 10 a 52 "
-             "Coroas conforme o seu nível. O Covil da história não pede Chave."),
+             "no Desbravar e é vendida na tela da Masmorra, até 5 por dia. As 2 primeiras "
+             "custam de 10 a 52 Coroas conforme o seu nível; depois o preço dobra a cada "
+             "compra. O Covil da história não pede Chave."),
             ("⚔️ Encontros",
              "Uma run tem 5 encontros: introdutório, misto, Elite ou minichefe, mecânico ou "
              "Elite, e o Chefe final. Você avança um de cada vez com o botão Avançar; o "

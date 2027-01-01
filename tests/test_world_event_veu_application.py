@@ -284,9 +284,8 @@ async def test_action_is_deterministic_idempotent_and_validated(svc, database):
     key = ev.occurrence_key(SLOT)
     assert first.id == again.id == ev.action_id(key, "A", 1, alfa)
     assert first.created and not again.created
-    with pytest.raises(VeuEventError) as error:
-        await svc.register_action(round_.id, alfa, "defend", now=SLOT)
-    assert error.value.code == "action_already_registered"
+    changed = await svc.register_action(round_.id, alfa, "defend", now=SLOT)
+    assert changed.id == first.id and changed.action_type == "defend"
     with pytest.raises(VeuEventError) as error:
         await svc.register_action(round_.id, beta, "attack", now=SLOT)
     assert error.value.code == "not_in_nucleus"
