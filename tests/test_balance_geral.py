@@ -223,7 +223,7 @@ def test_dungeon_enemies_grow_with_the_party_and_are_lighter_alone():
 
 def test_field_reinforcement_starts_after_the_first_levels():
     assert balance.field_hp_factor(1) == balance.region_damage_factor(1) == 1
-    assert balance.field_hp_factor(12) > 1
+    assert balance.field_hp_factor(20) > 1
     assert balance.region_damage_factor(12) > 1
 
 

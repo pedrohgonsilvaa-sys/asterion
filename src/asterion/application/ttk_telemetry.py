@@ -20,7 +20,16 @@ from asterion.infrastructure.db.models import CombatTtkRecord
 
 logger = logging.getLogger(__name__)
 
+_ITEM_KEYS = ("slot", "item_slot", "item_level", "rarity", "enhancement", "passive_id")
+
+
+def equipment_summary(combat: Combat) -> list[dict[str, Any]]:
+    """As peças com que o jogador lutou, só com o que serve para medir o balanceamento."""
+    items = (combat.configuration_snapshot or {}).get("equipment") or ()
+    return [{key: item.get(key) for key in _ITEM_KEYS} for item in items]
+
 SOURCE_HUNT_MANUAL = "hunt_manual"
+SOURCE_EXPLORE = "explore_manual"
 RESULT_ABANDONED = "abandoned"
 
 # ``Combat.version`` is 0 when ``start_combat`` returns and grows by one per valid
@@ -97,6 +106,7 @@ async def record_ttk(
             "duration_seconds": duration,
             "ruleset_version": combat.ruleset,
             "build_version": _state["build_version"],
+            "equipment": equipment_summary(combat),
         }
         async with session.begin_nested():
             created = await session.scalar(
@@ -138,9 +148,15 @@ async def record_hunt(
 
 
 async def record_abandoned_hunt(
-    session: AsyncSession, character: Any, activity: Any, context: Any, *, region_id: str
+    session: AsyncSession,
+    character: Any,
+    activity: Any,
+    context: Any,
+    *,
+    region_id: str,
+    source: str = SOURCE_HUNT_MANUAL,
 ) -> bool:
-    """An expired manual hunt: load its last persisted state and record it as abandoned."""
+    """An expired solo fight: load its last persisted state and record it as abandoned."""
     if not is_enabled():
         return False
     try:
@@ -159,7 +175,7 @@ async def record_abandoned_hunt(
         character,
         context,
         combat,
-        source=SOURCE_HUNT_MANUAL,
+        source=source,
         region_id=region_id,
         result=RESULT_ABANDONED,
         started_at=context.started_at,
