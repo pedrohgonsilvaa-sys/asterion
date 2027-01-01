@@ -630,7 +630,7 @@ def test_art_detail_chooses_the_slot_directly():
         "🛡️ <b>Golpe de Guarda</b>\n\n<i>"
         + ART_DESCRIPTIONS[SENTINEL_ART_IDS["golpe_de_guarda"]]
         + " Se houver Retaliação ativa, a Arte a consome.</i>\n\n"
-        "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
+        "⚔️ <b>Dano</b> · <code>130% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
         "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
         "🏷️ <b>Status</b> · <code>Desbloqueada</code>\n"
         "🔓 <b>Desbloqueio</b> · <code>Nv. 1</code>"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -30,8 +31,10 @@ from asterion.bot.combat_ui import class_trial_action_ids
 from asterion.bot.oath_ui import render_community_notice, render_oath
 from asterion.domain.combat import active_player_key
 from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
+from asterion.domain.gear_threat import base_toughness
 from asterion.domain.oaths import OathEncounter, OathTrialDefinition, encounter_stats, reward_bundle
 from asterion.domain.road import Creature
+from asterion.domain.rounding import game_ceil
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Account,
@@ -60,6 +63,12 @@ PLAYING = OPENING + timedelta(hours=1)
 DEADLINE = OPENING + timedelta(hours=48)
 GRACE_END = DEADLINE + timedelta(minutes=30)
 A, B, C = 880001, 880002, 880003
+
+
+def _tough(stats):
+    """O reforço fixo do Juramento (``gear_threat.base_toughness``)."""
+    hp, attack = base_toughness(30)
+    return replace(stats, hp=game_ceil(stats.hp * hp), attack=stats.attack * attack)
 
 
 def _creature(category: str) -> Creature:
@@ -240,9 +249,9 @@ async def test_start_is_clean_consumes_one_provacao_and_never_touches_character_
     assert (await _binding(database, A)).provacoes_used == 1
     async with database[1]() as session:
         assert (await _char(session, A)).hp == D("50")
-    assert view.combat.fighters["enemy"].stats == encounter_stats(
+    assert view.combat.fighters["enemy"].stats == _tough(encounter_stats(
         TRIAL.encounter(1).creature, 30, 1
-    )
+    ))
 
 
 async def test_configuration_is_locked_through_the_whole_provacao(database):
@@ -311,9 +320,9 @@ async def test_next_combat_keeps_hp_and_a_growing_version(database):
     after = await _press(service, before, "attack")
     assert after.combat.fighters["player"].hp == hurt
     assert after.combat.version > before.combat.version
-    assert after.combat.fighters["enemy"].stats == encounter_stats(
+    assert after.combat.fighters["enemy"].stats == _tough(encounter_stats(
         TRIAL.encounter(2).creature, 30, 1
-    )
+    ))
     # A button from the previous combat cannot act on the new one.
     index = list(class_trial_action_ids(before.combat, actor_key="player")).index("attack")
     stale = await service.action(
@@ -618,9 +627,9 @@ async def test_group_provacao_scales_and_counts_collective_once(database):
     sent.clear()
     views = {actor: await service.foreground(actor) for actor in (A, B)}
     assert views[A].combat.party_mode
-    assert views[A].combat.fighters["enemy"].stats == encounter_stats(
+    assert views[A].combat.fighters["enemy"].stats == _tough(encounter_stats(
         TRIAL.encounter(1).creature, 30, 2
-    )
+    ))
     # Simultâneo: os dois podem escolher ao mesmo tempo.
     for view in views.values():
         assert active_player_key(view.combat) == view.combat_actor_key
@@ -831,9 +840,9 @@ async def test_room_gathers_the_guild_and_starts_one_shared_fight(database):
     assert await _code(service.start_room(B, now=PLAYING)) == "not_room_opener"
     fight = await service.start_room(A, now=PLAYING)
     assert isinstance(fight, CombatView)
-    assert fight.combat.fighters["enemy"].stats == encounter_stats(
+    assert fight.combat.fighters["enemy"].stats == _tough(encounter_stats(
         TRIAL.encounter(1).creature, 30, 3
-    )
+    ))
     # A sala vira a luta sozinha: ninguém recebe aviso no privado (decisão do autor).
     assert sent == []
     for actor in (A, B, C):

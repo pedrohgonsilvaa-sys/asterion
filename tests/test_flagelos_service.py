@@ -181,8 +181,8 @@ async def test_500_spawns_exactly_one_flagelo_and_freezes_the_bar(service, datab
     assert (event.region_id, event.flagelo_id, event.hp_current, event.attack) == (
         "vde",
         "nharvek",
-        1_340,
-        95,
+        14_470,
+        950,
     )
     bar = await _bar(database, "vde")
     assert (bar.current_points, bar.active_flagelo_id) == (500, event.id)

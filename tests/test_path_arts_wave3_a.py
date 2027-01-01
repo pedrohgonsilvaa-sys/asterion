@@ -97,7 +97,7 @@ def test_contra_golpe_uses_retaliation_snapshot_and_consumes_once_on_commit():
     no_retaliation = _battle("sentinela", "bastiao", (art_id,))
     no_retaliation_result = act(no_retaliation, art_id, target_id="enemy")
     assert _event(no_retaliation_result, art_id).calculated_damage == direct_damage(
-        D(100), D("1.20"), D(0), 38
+        D(100), D("1.40"), D(0), 38
     )
     assert not any(
         effect.id == art_id for effect in no_retaliation_result.fighters["enemy"].effects
@@ -111,7 +111,7 @@ def test_contra_golpe_uses_retaliation_snapshot_and_consumes_once_on_commit():
     result = act(empowered, art_id, target_id="enemy")
     event = _event(result, art_id)
     effect = next(effect for effect in result.fighters["enemy"].effects if effect.id == art_id)
-    assert event.calculated_damage == direct_damage(D(100), D("1.20") * D("1.30"), D(0), 38)
+    assert event.calculated_damage == direct_damage(D(100), D("1.40") * D("1.30"), D(0), 38)
     assert effect.stat == "attack" and effect.magnitude == D("0.10")
     assert effect.remaining == 2
     assert event.retaliation_used
@@ -129,7 +129,7 @@ def test_abalo_resolves_each_target_and_consumes_retaliation_once_for_action():
 
     events = [event for event in result.events if event.action == art_id]
     assert {event.target for event in events} == {"e1", "e2", "e3"}
-    expected_damage = direct_damage(D(100), D("0.90") * D("1.30"), D(0), 38)
+    expected_damage = direct_damage(D(100), D("1.05") * D("1.30"), D(0), 38)
     assert all(event.calculated_damage == expected_damage for event in events)
     assert result.fighters["player"].retaliation_charges == 0
     for enemy_id in ("e1", "e2", "e3"):
@@ -147,7 +147,7 @@ def test_marca_da_morte_prepares_one_carrasco_art_without_strengthening_itself()
     combat = _battle("errante", "carrasco", (marca, corte))
     prepared = act(combat, marca, target_id="enemy")
     mark_event = _event(prepared, marca)
-    assert mark_event.calculated_damage == direct_damage(D(100), D("1.45"), D(0), 38)
+    assert mark_event.calculated_damage == direct_damage(D(100), D("1.65"), D(0), 38)
     chain = prepared.fighters["player"].action_chains[CARRASCO_MARCA_DA_MORTE_CHAIN]
     assert chain["remaining"] == 2
     assert chain["prepared_by_action_id"] == marca
@@ -158,7 +158,7 @@ def test_marca_da_morte_prepares_one_carrasco_art_without_strengthening_itself()
     assert event.chain_consumed and event.chain_empowered
     assert event.chain_window_before == 2
     assert event.damage_power_multiplier == D("1.12")
-    assert event.calculated_damage == direct_damage(D(100), D("1.35") * D("1.12"), D(0), 38)
+    assert event.calculated_damage == direct_damage(D(100), D("1.55") * D("1.12"), D(0), 38)
     assert CARRASCO_MARCA_DA_MORTE_CHAIN not in empowered.fighters["player"].action_chains
 
 
@@ -182,6 +182,6 @@ def test_trava_de_passos_uses_saboteur_duration_without_retroactive_opportunism(
     result = act(combat, art_id, target_id="enemy")
     event = _event(result, art_id)
     effect = next(effect for effect in result.fighters["enemy"].effects if effect.id == art_id)
-    assert event.calculated_damage == direct_damage(D(100), D("0.80"), D(0), 38)
+    assert event.calculated_damage == direct_damage(D(100), D("1.00"), D(0), 38)
     assert effect.stat == "agility" and effect.magnitude == D("0.18")
     assert effect.remaining == 3

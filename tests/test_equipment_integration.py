@@ -309,7 +309,7 @@ async def test_equipment_hp_changes_preserve_percentage_and_never_revive(databas
             select(Character).where(Character.telegram_id == actor)
         )
         assert character.max_hp == equipped_max
-        assert character.hp == Decimal(75)  # Baseline 2.0: ceil(metade do novo máximo)
+        assert character.hp == Decimal(272)  # Baseline 2.0: ceil(metade do novo máximo)
     unchanged = await service.equip_item(actor, item_id, expected_configuration_version=1)
     assert unchanged is not None and unchanged.status == EquipmentMutationStatus.ALREADY_EQUIPPED
     async with database[1]() as session:
@@ -317,7 +317,7 @@ async def test_equipment_hp_changes_preserve_percentage_and_never_revive(databas
             select(Character).where(Character.telegram_id == actor)
         )
         assert (character.hp, character.max_hp, character.combat_configuration_version) == (
-            Decimal(75), equipped_max, 1
+            Decimal(272), equipped_max, 1
         )
 
     removed = await service.unequip_slot(
@@ -329,7 +329,7 @@ async def test_equipment_hp_changes_preserve_percentage_and_never_revive(databas
             select(Character).where(Character.telegram_id == actor)
         )
         assert character.max_hp == base_hp
-        assert character.hp == Decimal(24)
+        assert character.hp == Decimal(222)
 
     dead_actor = 907121
     dead_character_id = await _seed_actor(database, dead_actor)
@@ -394,7 +394,7 @@ async def test_equipment_hp_changes_preserve_percentage_and_never_revive(databas
             select(Character).where(Character.telegram_id == legacy_actor)
         )
         assert legacy.max_hp == expected_legacy_stats.hp
-        assert legacy.hp == Decimal(28)
+        assert legacy.hp == Decimal(226)
 
 
 @pytest.mark.asyncio
@@ -733,7 +733,7 @@ async def test_road_freezes_equipment_reconciles_legacy_hp_and_reconnects_from_s
             select(Character).where(Character.telegram_id == actor)
         )
         assert character.max_hp == expected_stats.hp
-        assert character.hp == Decimal(28)  # Baseline 2.0: proporção mantida, com ceil
+        assert character.hp == Decimal(226)  # Baseline 2.0: proporção mantida, com ceil
         item = await session.scalar(select(EquipmentItem).where(EquipmentItem.id == item_id))
         item.payload = item.payload | {"core": {"HP": 999}}
 

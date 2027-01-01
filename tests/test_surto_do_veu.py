@@ -111,7 +111,7 @@ def test_surto_is_level_34_class_art_for_both_paths_and_no_path_without_weapon_g
         action = class_player_actions("tecelao", (SURTO,), path)[SURTO]
         assert action.id == SURTO
         assert action.name == "Surto do Véu"
-        assert action.coefficient == D("1.45")
+        assert action.coefficient == D("1.65")
         assert action.cooldown == 3
         assert action.target_mode == "opponent"
         assert action.hit_count == 1
@@ -137,7 +137,7 @@ def test_surto_resolves_one_145_percent_direct_attack_then_generates_its_origin(
     event = _event(result)
 
     assert event.calculated_damage == direct_damage(
-        D("100"), D("1.45"), D(0), 34, critical=False
+        D("100"), D("1.65"), D(0), 34, critical=False
     )
     assert event.path_power_multiplier == D(1)
     assert event.hit_count == 1
@@ -200,7 +200,7 @@ def test_surto_consumes_a_different_arts_trama_once_with_the_path_damage_bonus(
     view = CombatView(uuid4(), uuid4(), uuid4(), result, "combat", 0, context="road")
     assert "instância(s) consumida(s)" not in render_combat(view).text
     assert event.calculated_damage == direct_damage(
-        D("100"), D("1.45") * expected_multiplier, D(0), 34, critical=False
+        D("100"), D("1.65") * expected_multiplier, D(0), 34, critical=False
     )
     assert "trama_state" not in result.fighters["player"].path_state
 
@@ -336,7 +336,7 @@ def test_trama_duradoura_extends_surto_origin_and_consumption_talents_apply_once
     assert event.path_crit_bonus == D(6)
     # The crit roll is random (Trama Precisa raises its chance): follow the event's roll.
     assert event.calculated_damage == direct_damage(
-        D("100"), D("1.45") * D("1.19"), D(0), 55, critical=event.critical
+        D("100"), D("1.65") * D("1.19"), D(0), 55, critical=event.critical
     )
     assert "trama_state" not in result.fighters["player"].path_state
     assert any(
@@ -430,7 +430,7 @@ async def test_surto_level_gate_three_slots_persistence_and_ui(database):
     detail = render_art_detail(view, SURTO)
     assert "Surto do Véu" in plain(detail.text)
     assert "Desbloqueada" in plain(detail.text)  # v1.66: sem linha Desbloqueio quando liberada
-    assert "145% ATQ" in plain(detail.text)
+    assert "165% ATQ" in plain(detail.text)
     assert "1 Inimigo" in plain(detail.text)
     assert "3 Rodadas" in plain(detail.text)
     assert "Requisito de arma" not in plain(detail.text)

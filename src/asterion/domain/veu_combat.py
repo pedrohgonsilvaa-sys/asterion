@@ -8,7 +8,7 @@ aqui só entram a soma em lote, a Barreira/Defender, a resposta inimiga e as mor
 Decisões técnicas (a fonte não define; comportamento existente mais próximo):
 
 - Desempate da IA: ação válida escolhida por ``seed`` entre as que não estão em recarga.
-- Defender reduz o dano recebido em 45% (``combat.py``, ``defender_reduction``).
+- Defender reduz o dano recebido em 60% (``combat.py``, ``defender_reduction``).
 - Dano inimigo usa ``combat_math.direct_damage`` com o ATQ e o nível de referência do Evento.
 - Debuffs dos kits sobre jogadores não persistem entre rodadas nesta primeira versão
   (só a parte de dano é aplicada); buffs próprios e Barreiras do inimigo duram os turnos do kit.
@@ -24,7 +24,7 @@ from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from asterion.domain import item_passives as passives
-from asterion.domain.balance import agility_damage
+from asterion.domain.balance import DEFEND_REDUCTION, agility_damage
 from asterion.domain.combat import (
     DOT_DEFAULT_TICK_COEFFICIENT,
     DOT_DURATIONS,
@@ -51,7 +51,7 @@ from asterion.domain.veu_bestiary import (
 )
 
 D = Decimal
-DEFEND_MITIGATION = D("0.45")
+DEFEND_MITIGATION = DEFEND_REDUCTION
 
 
 @dataclass(slots=True)

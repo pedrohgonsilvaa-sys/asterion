@@ -113,10 +113,10 @@ def test_tier45_static_precision_is_two_percentage_points(talent_id):
 @pytest.mark.parametrize(
     ("pvp", "round_number", "race", "talents", "expected_reduction"),
     (
-        (False, 1, "remanescente", (), D("0.45")),
-        (False, 1, "remanescente", (POSTURA,), D("0.47")),
-        (False, 1, "cinereo", (), D("0.52")),
-        (False, 1, "cinereo", (POSTURA,), D("0.54")),
+        (False, 1, "remanescente", (), D("0.60")),
+        (False, 1, "remanescente", (POSTURA,), D("0.62")),
+        (False, 1, "cinereo", (), D("0.67")),
+        (False, 1, "cinereo", (POSTURA,), D("0.69")),
         (True, 25, "remanescente", (), D("0.30")),
         (True, 25, "remanescente", (POSTURA,), D("0.32")),
         (True, 25, "cinereo", (), D("0.37")),

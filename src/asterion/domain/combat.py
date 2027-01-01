@@ -11,12 +11,13 @@ from asterion.domain import mission_effects as missions
 from asterion.domain import special_components as components
 from asterion.domain import turn_clock
 from asterion.domain.balance import (
-    CONTRA_ATAQUE_BONUS,
     PVP_BARRIER_RATE,
     PVP_DAMAGE_SPREAD,
     PVP_HEALING_RATE,
     PVP_RUNICO_BARRIER_RATE,
     agility_damage,
+    contra_ataque_bonus,
+    defend_reduction,
     pvp_comeback,
     pvp_damage,
     pvpve_damage,
@@ -1565,7 +1566,7 @@ def action_target_ids(
     return tuple(state.fighters[key].id for key in keys)
 
 
-# Aberto ao Defender um golpe Preparado; vale até a próxima vez do personagem.
+# Aberto ao Defender um golpe (ou ao responder a um Preparado); vale até a próxima vez.
 CONTRA_ATAQUE_KEY = "contra_ataque"
 # Marca quem luta no PvPvE do Desbravar, que tem um fator próprio (balance.pvpve_damage).
 PVPVE_KEY = "pvpve"
@@ -4416,7 +4417,7 @@ def _apply_mission_strike(
 
 
 def contra_ataque_ready(actor: Fighter) -> bool:
-    """O personagem defendeu um golpe Preparado e ainda não respondeu."""
+    """O personagem segurou um golpe com Defender e ainda não respondeu."""
     entry = actor.path_state.get(CONTRA_ATAQUE_KEY)
     return isinstance(entry, dict) and actor.opportunity <= int(
         entry.get("expires_opportunity", -1)
@@ -4611,7 +4612,7 @@ def _prepare_path_action(
         if direct and _fighter_side(state, actor_id) != _fighter_side(state, target_key):
             opening_bonus = ZERO
             if contra_ataque_ready(actor):
-                opening_bonus += CONTRA_ATAQUE_BONUS
+                opening_bonus += contra_ataque_bonus(state.pvp_mode)
                 entry["triggers"].append("contra_ataque.consumido")
                 context["contra_ataque_consumed"] = True
             if (
@@ -5501,7 +5502,8 @@ def _perform(
         actor.last_action = action_id
         if missions.REGENTE in actor.mission_effects:
             actor.path_state["mission_guarded"] = True
-        if response_to_prepared_action_instance_id:
+        # Turnos simultâneos: o golpe pode ter chegado antes da vez de quem Defende.
+        if response_to_prepared_action_instance_id or contra_ataque_ready(actor):
             actor.path_state[CONTRA_ATAQUE_KEY] = {
                 "expires_opportunity": actor.opportunity + 1
             }
@@ -6346,10 +6348,11 @@ def _perform(
 
         defender_reduction = ZERO
         if target.defending:
-            defender_reduction = (
-                D("0.30")
-                if state.pvp_mode and state.round >= 25
-                else D("0.45")
+            defender_reduction = defend_reduction(
+                creature=not target.character_class,
+                pvp=state.pvp_mode,
+                art=_is_art_action(action_id, action),
+                round_=state.round,
             )
             if target.race == "cinereo":
                 defender_reduction += D("0.07")
@@ -7239,6 +7242,8 @@ def _perform(
         )
         action_event_indices.append(action_event_sequence)
 
+        if current_ruleset and defender_prevented_damage > 0 and target.character_class:
+            target.path_state[CONTRA_ATAQUE_KEY] = {"expires_opportunity": target.opportunity + 1}
         if (
             current_ruleset
             and defender_prevented_damage > 0
@@ -8324,7 +8329,9 @@ def _thrown_damage(state: Combat, actor_key: str, target_key: str) -> int:
         if actor.path_state.get(PVPVE_KEY):
             coefficient *= pvpve_damage(actor.selected_path, actor.level, team)
         coefficient *= pvp_comeback(actor.hp / actor.stats.hp, target.hp / target.stats.hp)
-    defending = D("0.30") if state.pvp_mode and state.round >= 25 else D("0.45")
+    defending = defend_reduction(
+        creature=not target.character_class, pvp=state.pvp_mode, round_=state.round
+    )
     damage = direct_damage(
         _fighter_stat(state, actor_key, "attack"),
         coefficient,

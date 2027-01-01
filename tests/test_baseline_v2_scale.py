@@ -75,32 +75,32 @@ def test_ca1_growth_endpoints():
 
 
 def test_ca2_pure_class_vectors():
-    assert _ints(resolve_combat_stats("errante", 1, "velado")) == (39, 8, 5, 6)
-    assert _ints(resolve_combat_stats("errante", 60, "velado")) == (614, 126, 77, 87)
-    assert _ints(resolve_combat_stats("sentinela", 60, "velado")) == (698, 109, 89, 73)
+    assert _ints(resolve_combat_stats("errante", 1, "velado")) == (384, 79, 49, 55)
+    assert _ints(resolve_combat_stats("errante", 60, "velado")) == (6140, 1260, 770, 870)
+    assert _ints(resolve_combat_stats("sentinela", 60, "velado")) == (6980, 1090, 890, 730)
 
 
 def test_ca3_errante_with_level_kit():
-    assert _ints(resolve_combat_stats("errante", 1, "velado", _kit(1))) == (47, 10, 8, 7)
-    assert _ints(resolve_combat_stats("errante", 60, "velado", _kit(60))) == (742, 148, 93, 93)
+    assert _ints(resolve_combat_stats("errante", 1, "velado", _kit(1))) == (479, 103, 75, 64)
+    assert _ints(resolve_combat_stats("errante", 60, "velado", _kit(60))) == (7435, 1490, 945, 935)
 
 
 def test_ca4_creature_categories():
     balanced = ARCHETYPE["balanced"]
-    assert _ints(enemy_stats(1, CATEGORY["common"], balanced)) == (40, 14, 5, 5)
-    assert _ints(enemy_stats(60, CATEGORY["common"], balanced)) == (640, 210, 72, 76)
-    assert _ints(enemy_stats(60, CATEGORY["boss"], balanced)) == (1280, 180, 88, 80)
+    assert _ints(enemy_stats(1, CATEGORY["common"], balanced)) == (400, 132, 45, 48)
+    assert _ints(enemy_stats(60, CATEGORY["common"], balanced)) == (6400, 2100, 720, 760)
+    assert _ints(enemy_stats(60, CATEGORY["boss"], balanced)) == (12800, 1800, 880, 800)
 
 
 def test_ca5_remanescente_errante():
-    assert _ints(resolve_combat_stats("errante", 1, "remanescente")) == (39, 8, 5, 6)
-    assert _ints(resolve_combat_stats("errante", 60, "remanescente")) == (621, 128, 78, 88)
+    assert _ints(resolve_combat_stats("errante", 1, "remanescente")) == (388, 80, 49, 55)
+    assert _ints(resolve_combat_stats("errante", 60, "remanescente")) == (6202, 1273, 778, 879)
 
 
 def test_ca6_scales_enter_before_the_single_ceil():
     # K × escala exata: 507 × 0,20 = 101,4 vira 102, nunca 101.
     unit = StatMultipliers(D(1), D(1), D(1), D(1))
-    target_hp = D(507) / (D(640) * growth(60))
+    target_hp = D(507) / (D(6400) * growth(60))
     stats = enemy_stats(60, StatMultipliers(target_hp, D(1), D(1), D(1)), unit)
     assert stats.hp == 507
     add = enemy_stats(
@@ -120,8 +120,8 @@ def test_campaign_boss_scale_is_a_multiplier_before_the_ceil():
 def test_ca7_errante_level_one_against_common_level_one():
     errante = resolve_combat_stats("errante", 1, "velado", _kit(1))
     common = enemy_stats(1, CATEGORY["common"], ARCHETYPE["balanced"])
-    assert direct_damage(errante.attack, D(1), common.defense, 1) == 6
-    assert direct_damage(common.attack, D(1), errante.defense, 1) == 7
+    assert direct_damage(errante.attack, D(1), common.defense, 1) == 65
+    assert direct_damage(common.attack, D(1), errante.defense, 1) == 66
 
 
 def test_ca8_potion_heals_ceil_of_22_percent():
@@ -181,12 +181,12 @@ def test_ca15_market_fee_ceil():
 @pytest.mark.parametrize(
     "slot, level, expected",
     [
-        ("Principal", 1, {"ATQ": 1}),
-        ("Principal", 60, {"ATQ": 16}),
-        ("2H", 30, {"ATQ": 6}),
-        ("Torso", 1, {"HP": 4, "DEF": 1}),
-        ("Torso", 50, {"HP": 41, "DEF": 6}),
-        ("Artefato", 40, {"HP": 13, "ATQ": 3, "DEF": 2, "AGI": 2}),
+        ("Principal", 1, {"ATQ": 15}),
+        ("Principal", 60, {"ATQ": 165}),
+        ("2H", 30, {"ATQ": 64}),
+        ("Torso", 1, {"HP": 45, "DEF": 10}),
+        ("Torso", 50, {"HP": 406, "DEF": 56}),
+        ("Artefato", 40, {"HP": 131, "ATQ": 29, "DEF": 21, "AGI": 21}),
     ],
 )
 def test_equipment_core_table(slot, level, expected):
@@ -194,11 +194,11 @@ def test_equipment_core_table(slot, level, expected):
 
 
 def test_flat_secondary_scale_and_escudo_template():
-    assert SECONDARY_SCALE["HP"] == D("5.5")
-    assert SECONDARY_SCALE["ATQ"] == D("0.86")
-    assert SECONDARY_SCALE["DEF"] == D("1.5")
-    assert SECONDARY_SCALE["AGI"] == D("2.25")
-    assert equipment_core("Secundária", 60, "weapon.type.base.escudo") == {"HP": 16, "DEF": 6}
+    assert SECONDARY_SCALE["HP"] == D("55")
+    assert SECONDARY_SCALE["ATQ"] == D("8.6")
+    assert SECONDARY_SCALE["DEF"] == D("15")
+    assert SECONDARY_SCALE["AGI"] == D("22.5")
+    assert equipment_core("Secundária", 60, "weapon.type.base.escudo") == {"HP": 165, "DEF": 65}
 
 
 def test_new_ruleset_label():

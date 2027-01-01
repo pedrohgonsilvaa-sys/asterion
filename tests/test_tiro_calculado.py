@@ -110,7 +110,7 @@ def test_tiro_calculado_uses_target_mira_snapshot_and_keeps_marks(
 
     assert event.path_crit_bonus == expected_crit_bonus
     assert event.hit_count == 1
-    assert updated.player_actions[TIRO_CALCULADO].coefficient == D("1.25")
+    assert updated.player_actions[TIRO_CALCULADO].coefficient == D("1.45")
     assert updated.player_actions[TIRO_CALCULADO].cooldown == 3
     aim_after = updated.fighters["enemy"].path_state.get("aim_from", {}).get(
         actor.id, {}
@@ -210,7 +210,7 @@ def test_tiro_calculado_conditional_definition_survives_snapshot_and_ui():
 
     assert restored_action == action
     details = "\n".join(_art_mechanics_lines(restored_action))
-    assert "125% ATQ" in details
+    assert "145% ATQ" in details
     assert "2+ Miras no alvo no início da ação" in details
     assert "+10% CRIT" in details
     assert "3 Rodadas" in details

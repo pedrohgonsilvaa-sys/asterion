@@ -78,20 +78,20 @@ def test_other_entry_creature_keeps_its_kit_coefficients():
         assert actions[specification[0]].coefficient == pytest.approx(expected)
 
 
-def test_twenty_damage_hit_cannot_come_from_dog_level_3():
-    """Reproduz domain/combat_math.py:319-342 para o Cão Nv.3 (ATQ 16) contra DEF 9.
+def test_two_hundred_damage_hit_cannot_come_from_dog_level_3():
+    """Reproduz domain/combat_math.py:319-342 para o Cão Nv.3 (ATQ 160) contra DEF 90.
 
-    ATQ x coef (x1,5 crítico) x (1 - DEF/(DEF + 120 x G(nível))) x (1 - mitigação), teto.
+    ATQ x coef (x1,5 crítico) x (1 - DEF/(DEF + 1200 x G(nível))) x (1 - mitigação), teto.
     """
-    attack, defense, level = D(16), D(9), 3
+    attack, defense, level = D(160), D(90), 3
     reduction = defense_reduction(defense, level)
-    assert D("0.51") < reduction < D("0.53")  # 9 / (9 + 8,2)
+    assert D("0.51") < reduction < D("0.53")  # 90 / (90 + 82)
     normal = direct_damage(attack, D("1.00"), defense, level)
     best_crit = direct_damage(attack, D("1.10"), defense, level, critical=True)
-    assert normal == 8  # 16 x 0,478 = 7,6 -> 8
-    assert best_crit == 13  # 16 x 1,10 x 1,5 x 0,478 = 12,6 -> 13
-    assert best_crit < 20
-    # Para chegar a 20 com estes números faltaria ATQ ou DEF diferentes (ex.: DEF 0).
-    assert direct_damage(attack, D("1.10"), D(0), level, critical=True) == 27
-    # Defender (mitigação 0,45) reduz ainda mais.
-    assert direct_damage(attack, D("1.00"), defense, level, mitigation=D("0.45")) == 5
+    assert normal == 77  # 160 x 0,478 = 76,4 -> 77
+    assert best_crit == 127  # 160 x 1,10 x 1,5 x 0,478 = 126
+    assert best_crit < 200
+    # Para chegar a 200 com estes números faltaria ATQ ou DEF diferentes (ex.: DEF 0).
+    assert direct_damage(attack, D("1.10"), D(0), level, critical=True) == 264
+    # Defender (mitigação 0,60) reduz ainda mais.
+    assert direct_damage(attack, D("1.00"), defense, level, mitigation=D("0.60")) == 31

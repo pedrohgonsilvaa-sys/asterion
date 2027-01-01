@@ -145,9 +145,9 @@ def _corte_duplo_combat() -> tuple:
 def test_errante_templates_and_cycles_match_tdo_v1_0_12():
     # Escala v1.0.0 (seções E.2 e G): regra A pela razão da Comum Nv.10, calibrada por Prova.
     expected = {
-        1: ("trial_entity.errante.primeiro_corte", "64", "26", "8", "8"),
-        2: ("trial_entity.errante.passo", "68", "19", "8", "8"),
-        3: ("trial_entity.errante.brecha", "82", "28", "8", "8"),
+        1: ("trial_entity.errante.primeiro_corte", "636", "260", "72", "74"),
+        2: ("trial_entity.errante.passo", "680", "190", "72", "74"),
+        3: ("trial_entity.errante.brecha", "820", "280", "76", "78"),
     }
     for stage, (entity_id, hp, attack, defense, agility) in expected.items():
         definition = errante_stage_definition(stage)
@@ -181,11 +181,11 @@ def test_errante_templates_and_cycles_match_tdo_v1_0_12():
     assert errante_enemy_actions(3)[ERRANTE_EXPOSE_ACTION_ID].self_effect_magnitude == 0
 
 
-def test_errante_corte_duplo_resolves_two_sixty_percent_hits_as_one_action():
+def test_errante_corte_duplo_resolves_two_seventy_percent_hits_as_one_action():
     art_id = ERRANTE_ART_IDS["corte_duplo"]
     action = errante_player_actions((art_id,))[art_id]
     assert (action.coefficient, action.hit_count, action.cooldown) == (
-        Decimal("0.60"),
+        Decimal("0.70"),
         2,
         3,
     )
@@ -210,7 +210,7 @@ def test_errante_corte_duplo_resolves_two_sixty_percent_hits_as_one_action():
         event.calculated_damage
         == direct_damage(
             player.stat("attack"),
-            Decimal("0.60"),
+            Decimal("0.70"),
             enemy.stat("defense"),
             player.level,
             critical=event.critical,

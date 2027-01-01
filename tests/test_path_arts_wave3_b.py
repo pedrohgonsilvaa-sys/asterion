@@ -103,7 +103,7 @@ def test_rajada_controlada_resolves_three_hits_and_generates_at_most_one_mira():
     events = [event for event in result.events if event.action == art_id]
     assert len(events) == 3
     assert [event.calculated_damage for event in events] == [
-        direct_damage(D(100), D("0.45"), D(0), 38)
+        direct_damage(D(100), D("0.52"), D(0), 38)
     ] * 3
     assert result.fighters["enemy"].path_state["aim_from"]["player"]["stacks"] == 1
     assert result.fighters["player"].action_use_counts[art_id] == 1
@@ -146,7 +146,7 @@ def test_chuva_de_rastros_grants_one_mira_per_eligible_target_without_exceeding_
     assert {event.target for event in events} == {"e1", "e2", "e3", "e4"}
     miras = {"e1": 1, "e2": 2, "e3": 1, "e4": 0}  # +2% de potência por Mira no alvo
     for event in events:
-        power = D("0.70") * (1 + D("0.02") * miras[event.target])
+        power = D("0.85") * (1 + D("0.02") * miras[event.target])
         assert event.calculated_damage == direct_damage(D(100), power, D(0), 38)
     assert result.fighters["e1"].path_state["aim_from"]["player"]["stacks"] == 2
     assert result.fighters["e2"].path_state["aim_from"]["player"]["stacks"] == 2
@@ -167,7 +167,7 @@ def test_convergencia_arcana_consumes_one_trama_for_three_hits_and_respects_orig
     assert len(events) == 3
     assert all(event.path_power_multiplier == D("1.15") for event in events)
     assert all(
-        event.calculated_damage == direct_damage(D(100), D("0.50") * D("1.15"), D(0), 38)
+        event.calculated_damage == direct_damage(D(100), D("0.57") * D("1.15"), D(0), 38)
         for event in events
     )
     assert "trama_state" not in consumed.fighters["player"].path_state

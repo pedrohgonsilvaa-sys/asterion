@@ -359,7 +359,8 @@ def test_tombstone_defense_aura_tracks_living_sources_and_snapshot_roundtrips():
         damage_by_active_sources.append(attack_event.effective_damage)
 
     assert damage_by_active_sources == sorted(damage_by_active_sources)
-    assert len(set(damage_by_active_sources)) == 1
+    # Na escala ×10 cada lápide caída aparece no dano; antes o arredondamento escondia.
+    assert damage_by_active_sources[0] < damage_by_active_sources[-1]
 
     legacy = encode(base)
     legacy.pop("stat_auras")

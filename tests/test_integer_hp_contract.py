@@ -13,7 +13,7 @@ from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 D = Decimal
 
 
-def _character(*, hp: str, max_hp: str = "45", xp: int = 0):
+def _character(*, hp: str, max_hp: str = "441", xp: int = 0):
     return SimpleNamespace(
         character_class="sentinela",
         level=1,
@@ -30,22 +30,22 @@ def _character(*, hp: str, max_hp: str = "45", xp: int = 0):
 
 def test_remanescente_sentinel_persists_closed_max_hp():
     stats = resolve_combat_stats("sentinela", 1, "remanescente")
-    assert stats.hp == D(45)
+    assert stats.hp == D(441)
     assert stats.hp == stats.hp.to_integral_value()
 
 
 def test_reconcile_ceils_legacy_sub_one_hp_to_one():
     character = _character(hp="0.75")
     stats = reconcile_character_hp(character, EquipmentConfigurationSnapshot(0))
-    assert stats.hp == D(45)
-    assert character.max_hp == D(45)
+    assert stats.hp == D(441)
+    assert character.max_hp == D(441)
     assert character.hp == D(1)
 
 
 def test_reconcile_ceils_sub_one_hp_before_legacy_fractional_max_ratio_change():
-    character = _character(hp="0.75", max_hp="44.279375")
+    character = _character(hp="0.75", max_hp="440.6125")
     reconcile_character_hp(character, EquipmentConfigurationSnapshot(0))
-    assert character.max_hp == D(45)
+    assert character.max_hp == D(441)
     assert character.hp == D(1)
 
 
@@ -57,18 +57,18 @@ def test_reconcile_ceils_fractional_current_hp_when_max_is_already_current():
 
 def test_equipment_boundary_never_preserves_fractional_hp_when_max_is_unchanged():
     character = _character(hp="1.99")
-    assert hp_after_equipment_change(character, D(45)) == D(2)
+    assert hp_after_equipment_change(character, D(441)) == D(2)
 
 
 def test_equipment_boundary_keeps_legacy_sub_one_hp_alive_during_max_change():
-    character = _character(hp="0.99", max_hp="44.279375")
-    # ceil(0,99 × 45 / 44,279375) = ceil(1,006...) = 2.
-    assert hp_after_equipment_change(character, D(45)) == D(2)
+    character = _character(hp="0.99", max_hp="440.6125")
+    # ceil(0,99 × 441 / 440,6125) = ceil(0,9909) = 1.
+    assert hp_after_equipment_change(character, D(441)) == D(1)
 
 
 def test_equipment_boundary_keeps_zero_hp_at_zero():
-    character = _character(hp="0", max_hp="44.279375")
-    assert hp_after_equipment_change(character, D(45)) == D(0)
+    character = _character(hp="0", max_hp="440.6125")
+    assert hp_after_equipment_change(character, D(441)) == D(0)
 
 
 def test_progression_boundary_normalizes_legacy_fractional_hp_without_level_up():

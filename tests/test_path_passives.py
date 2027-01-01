@@ -158,7 +158,7 @@ def test_bastiao_barrier_bonus_and_defender_retaliation_fortaleza_do_not_stack()
     _perform(state, "enemy", "hit")
     # The second attack consumes the existing barrier, without adding another
     # Fortaleza barrier to the remaining amount.
-    assert player.barrier == first_barrier - D(6)
+    assert player.barrier == first_barrier - D(4)
     fortaleza_events = [
         event for event in state.mechanic_events if event.action == "path.bastiao.fortaleza"
     ]

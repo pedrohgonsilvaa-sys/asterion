@@ -295,14 +295,14 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
         "Válvula": "Bloqueio",
     }
     rune_power = {
-        "HP": ("1.60%", "2.35%", "3.15%"),
-        "ATQ": ("1.60%", "2.35%", "3.15%"),
-        "DEF": ("2.35%", "3.55%", "4.75%"),
-        "AGI": ("2.35%", "3.55%", "4.75%"),
-        "PER": ("0.80 p.p.", "1.20 p.p.", "1.60 p.p."),
-        "CRIT": ("0.80 p.p.", "1.20 p.p.", "1.60 p.p."),
-        "Esquiva": ("0.20 p.p.", "0.30 p.p.", "0.40 p.p."),
-        "Bloqueio": ("0.80 p.p.", "1.20 p.p.", "1.60 p.p."),
+        "HP": ("3.15%", "4.15%", "5.05%"),
+        "ATQ": ("3.15%", "4.15%", "5.05%"),
+        "DEF": ("4.75%", "6.25%", "7.60%"),
+        "AGI": ("4.75%", "6.25%", "7.60%"),
+        "PER": ("1.60 p.p.", "2.10 p.p.", "2.55 p.p."),
+        "CRIT": ("1.60 p.p.", "2.10 p.p.", "2.55 p.p."),
+        "Esquiva": ("0.40 p.p.", "0.55 p.p.", "0.65 p.p."),
+        "Bloqueio": ("1.60 p.p.", "2.10 p.p.", "2.55 p.p."),
     }
     assert {family: RUNE_FAMILIES[family][0] for family in rune_attributes} == rune_attributes
     assert len(
@@ -365,14 +365,14 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
         "Selo da Válvula": "Bloqueio",
     }
     enchantment_power = {
-        "HP": ("0.80%", "1.20%", "1.60%"),
-        "ATQ": ("0.80%", "1.20%", "1.60%"),
-        "DEF": ("1.20%", "1.80%", "2.35%"),
-        "AGI": ("1.20%", "1.80%", "2.35%"),
-        "PER": ("0.40 p.p.", "0.80 p.p.", "1.20 p.p."),
-        "CRIT": ("0.40 p.p.", "0.80 p.p.", "1.20 p.p."),
-        "Esquiva": ("0.20 p.p.", "0.30 p.p.", "0.40 p.p."),
-        "Bloqueio": ("0.40 p.p.", "0.80 p.p.", "1.20 p.p."),
+        "HP": ("1.60%", "2.10%", "2.55%"),
+        "ATQ": ("1.60%", "2.10%", "2.55%"),
+        "DEF": ("2.35%", "3.10%", "3.80%"),
+        "AGI": ("2.35%", "3.10%", "3.80%"),
+        "PER": ("0.80 p.p.", "1.40 p.p.", "1.90 p.p."),
+        "CRIT": ("0.80 p.p.", "1.40 p.p.", "1.90 p.p."),
+        "Esquiva": ("0.40 p.p.", "0.45 p.p.", "0.65 p.p."),
+        "Bloqueio": ("0.80 p.p.", "1.40 p.p.", "1.90 p.p."),
     }
     enchantment_slugs = {
         "Fio do Dique": "dike_wire",
@@ -530,7 +530,7 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
         if recipe_id == "recipe.varzeas.matriz.regulacao":
             assert recipe.fixed_crown_cost == expected_crowns
             assert recipe.output_id == slot_or_stat
-            assert enchantment_potency_for("Regulação da Matriz", "Épico", 4) == "1.20%"
+            assert enchantment_potency_for("Regulação da Matriz", "Épico", 4) == "2.10%"
         else:
             assert recipe.fixed_crown_cost is None
             assert recipe.output_slot == slot_or_stat

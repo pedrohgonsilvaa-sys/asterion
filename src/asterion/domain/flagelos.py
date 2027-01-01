@@ -171,10 +171,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Varkhenn, o Flagelo das Cinzas",
             "Varkhenn",
             10,
-            790,  # era 2_640; grupos de 5 (2026-12-24)
-            56,  # era 75
-            9,
-            8,
+            8_530,  # era 2_640; grupos de 5 (2026-12-24)
+            560,  # era 75
+            90,
+            80,
             (
                 _hit("golpe_de_cinza", "Golpe de Cinza", "1.00"),
                 _aoe(
@@ -205,10 +205,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Nharvek, o Flagelo dos Laços",
             "Nharvek",
             20,
-            1_340,  # era 4_450; grupos de 5 (2026-12-24)
-            95,  # era 127
-            13,
-            11,
+            14_470,  # era 4_450; grupos de 5 (2026-12-24)
+            950,  # era 127
+            130,
+            110,
             (
                 _hit("golpe_do_laco", "Golpe do Laço", "1.00"),
                 _hit_debuff("tranco_das_raizes", "Tranco das Raízes", "0.90", "AGI", 3),
@@ -232,10 +232,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Azharel, o Flagelo do Meridiano",
             "Azharel",
             30,
-            2_160,  # era 7_190; grupos de 5 (2026-12-24)
-            136,  # era 181
-            22,
-            22,
+            23_330,  # era 7_190; grupos de 5 (2026-12-24)
+            1360,  # era 181
+            220,
+            220,
             (
                 _hit("golpe_de_referencia", "Golpe de Referência", "1.00"),
                 _hit_debuff("correcao_de_linha", "Correção de Linha", "0.90", "DEF", 3),
@@ -267,10 +267,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Hemrath, o Flagelo Rubro",
             "Hemrath",
             40,
-            3_040,  # era 10_125; grupos de 5 (2026-12-24)
-            203,  # era 270
-            31,
-            32,
+            32_830,  # era 10_125; grupos de 5 (2026-12-24)
+            2030,  # era 270
+            310,
+            320,
             (
                 _hit("golpe_de_salmoura", "Golpe de Salmoura", "1.00"),
                 _hit_debuff("pressao_de_valvula", "Pressão de Válvula", "0.90", "DEF", 3),
@@ -311,10 +311,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Korvann, o Flagelo do Contrapeso",
             "Korvann",
             50,
-            5_120,  # era 17_050; grupos de 5 (2026-12-24)
-            330,  # era 440
-            66,
-            43,
+            55_300,  # era 17_050; grupos de 5 (2026-12-24)
+            3300,  # era 440
+            660,
+            430,
             (
                 _hit("golpe_de_contrapeso", "Golpe de Contrapeso", "1.00"),
                 _hit_debuff("carga_distribuida", "Carga Distribuída", "0.90", "DEF", 3),
@@ -349,10 +349,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Vaelith, o Flagelo da Fratura",
             "Vaelith",
             60,
-            9_060,  # era 30_210; grupos de 5 (2026-12-24)
-            540,  # era 720
-            88,
-            88,
+            97_850,  # era 30_210; grupos de 5 (2026-12-24)
+            5400,  # era 720
+            880,
+            880,
             (
                 _hit("golpe_desalinhado", "Golpe Desalinhado", "1.00"),
                 _hit_debuff("duas_leituras", "Duas Leituras", "0.90", "ATQ", 3),

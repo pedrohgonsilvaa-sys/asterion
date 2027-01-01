@@ -394,3 +394,26 @@ Substitui as quedas de Runa de Masmorra, Flagelo e Ruptura da fase 4. Criaturas 
 - Barreira na barra de Vida: quadrados 🟦 da direita para a esquerda, cobrindo primeiro a Vida que falta.
 
 Escolhas de implementação (autor pode mudar): os de efeito só caem em Masmorra, Flagelo e Ruptura, com o mesmo peso dos demais; não são fabricados; mesma Runa ou Encantamento em duas peças não soma; não entram na Runa Dupla; o valor não cai pela metade no PvP; a Barreira do Fôlego dura 2 turnos; o Óleo do Caçador não entra no Flagelo nem na Ruptura.
+
+## 2027-01-01 — v1.169: começo mais justo e números ×10
+
+Pedido do Pedro depois das reclamações dos jogadores (morrer muito no começo, Arte igual ao ataque, Defender que não compensa). Números aprovados por ele, com liberdade para ajustar pelos testes. Substitui os valores anteriores nos mesmos pontos.
+
+- **Escala ×10.** HP, ATQ, DEF, AGI e dano valem 10 vezes os de antes, para jogadores, monstros, Flagelos e Provações. Coroas, XP, Vigor e valores em % não mudam. Cada linha do núcleo de uma peça ganha +5 fixos, que repõem o que o arredondamento para cima dava.
+- **Artes de dano:** +20 pontos de ATQ em todas (+15 ou +16 nas que acertam todos). As iniciais vão de 105 a 120% para 125 a 140%.
+- **Defender contra monstros:** corta 60% (era 45%), e segurar qualquer golpe direto abre o Contra-ataque de +60% (antes, só o golpe avisado). Criatura que se defende continua em 45%.
+- **Defender entre jogadores:** 60% contra Arte, 45% contra Ataque Básico, Contra-ataque de +40% para quem foi atingido. Da 25ª rodada em diante continua 30%.
+- **Teto de Defender + Bloqueio:** 70% (era 65%).
+- **Raridade:** Raro +12%, Épico +25%, Lendário +40%, Mítico +65% (eram 7, 15, 24 e 45).
+- **Runas e Encantamentos:** Comum e Raro valem o dobro; Épico ×1,75, Lendário ×1,6 e Mítico ×1,5. O dobro em tudo foi pedido, mas no topo decidiria o PvP sozinho.
+- **Monstros:** a partir do Nv. 12, mais HP e dano no Desbravar. Chefes de Covil, Juramento, Expedição e Masmorra: +6% HP e +3% ATQ no Nv. 20, +10% e +6% do Nv. 30 em diante. Flagelos: +8% de HP.
+- **Monstros do Nv. 2 ao 4, sozinho:** ATQ cerca de 9% menor que o normal (antes 2 a 8%).
+- **PvP:** fatores de dano por Caminho e Classe recalibrados. Medições em `docs/balance/BALANCEAMENTO_COMECO_E_ESCALA_2027-01-01.md`.
+- **XP:** a derrota não tira XP antes do Nv. 5.
+- **Drops do Desbravar até o Nv. 10:** cerca de 70% servem para a Classe, e o 5º inimigo derrotado sem item útil entrega um.
+- **Braseiro para feridos:** com menos da metade da vida, 25% de chance por Desbravar, +25% a cada tentativa. A Vitória com vida baixa mostra Descansar.
+- **Primeiros Passos:** vencer usando uma Arte, descansar, equipar um item achado e concluir um Contrato. Cada um dá 1 Poção de Cura, uma vez.
+- **Ajuda:** página "Como Sobreviver" e dicas no golpe avisado (até o Nv. 4) e na Derrota (até o Nv. 4).
+- **Descartado:** durabilidade de equipamento, que continua fora do jogo.
+
+Personagens e itens antigos não são convertidos: o Pedro vai zerar os dados do beta.

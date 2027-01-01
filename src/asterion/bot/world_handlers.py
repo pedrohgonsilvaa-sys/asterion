@@ -75,6 +75,7 @@ from asterion.bot.world_ui import (
     CLASS_EMOJI,
     render_adventure,
     render_campaign,
+    render_first_steps,
     render_legacy,
     render_refuge_dashboard,
     render_world,
@@ -169,7 +170,8 @@ def world_router(
     async def adventure_menu(actor: int, region_key: str | None) -> Screen:
         """⛰️ Aventura, com o botão fixo do covil da história se ele já foi achado."""
         lair = await story.lair_button(actor) if story is not None else None
-        return render_adventure(region_key, lair)
+        steps = await road.first_steps(actor) if road is not None else None
+        return render_adventure(region_key, lair, len(steps) if steps is not None else None)
 
     async def refuge_home(actor: int, view=None, *, navigation_only: bool = False) -> Screen | None:
         view = view or await service.resume(actor)
@@ -784,6 +786,15 @@ def world_router(
             images,
             edit=True,
         )
+
+    @router.callback_query(F.data == "steps:root")
+    async def first_steps(query: CallbackQuery):
+        await query.answer()
+        if road is None or not isinstance(query.message, Message):
+            return
+        done = await road.first_steps(query.from_user.id)
+        if done is not None:
+            await present(query.message, render_first_steps(done), images, edit=True)
 
     @router.callback_query(F.data == "tdo:explore:back")
     async def tdo_explore_back(query: CallbackQuery):

@@ -236,27 +236,27 @@ def scale_trial_values(
 # Cada tupla lista, por inimigo ativo com ATQ > 0 (na ordem das entidades), os campos
 # alterados.
 TRIAL_TUNING: dict[tuple[str, int], tuple[dict[str, int], ...]] = {
-    ("sentinela", 1): ({"attack": 22},),
-    ("sentinela", 2): ({"attack": 17},),
-    ("sentinela", 3): ({"attack": 19},),
-    ("errante", 1): ({"attack": 26},),
-    ("errante", 2): ({"attack": 19},),
-    ("errante", 3): ({"hp": 82, "attack": 28},),
-    ("vigia", 1): ({"attack": 18, "defense": 11},),
-    ("vigia", 2): ({"attack": 17, "defense": 10},),
-    ("vigia", 3): ({"hp": 80, "attack": 12},),
-    ("tecelao", 1): ({"attack": 17},),
-    ("tecelao", 2): ({"attack": 12}, {"attack": 12}, {"attack": 12}),
-    ("tecelao", 3): ({"attack": 23},),
-    ("oraculo", 1): ({"attack": 19, "defense": 10},),
-    ("oraculo", 2): ({"attack": 21},),
-    ("oraculo", 3): ({"hp": 83, "attack": 18},),
-    ("luminar", 1): ({"attack": 17},),
-    ("luminar", 2): ({"hp": 64, "attack": 27},),
-    ("luminar", 3): ({"hp": 72, "attack": 25},),
+    ("sentinela", 1): ({"attack": 220},),
+    ("sentinela", 2): ({"attack": 170},),
+    ("sentinela", 3): ({"attack": 190},),
+    ("errante", 1): ({"attack": 260},),
+    ("errante", 2): ({"attack": 190},),
+    ("errante", 3): ({"hp": 820, "attack": 280},),
+    ("vigia", 1): ({"attack": 180, "defense": 110},),
+    ("vigia", 2): ({"attack": 170, "defense": 100},),
+    ("vigia", 3): ({"hp": 800, "attack": 120},),
+    ("tecelao", 1): ({"attack": 170},),
+    ("tecelao", 2): ({"attack": 120}, {"attack": 120}, {"attack": 120}),
+    ("tecelao", 3): ({"attack": 230},),
+    ("oraculo", 1): ({"attack": 190, "defense": 100},),
+    ("oraculo", 2): ({"attack": 210},),
+    ("oraculo", 3): ({"hp": 830, "attack": 180},),
+    ("luminar", 1): ({"attack": 170},),
+    ("luminar", 2): ({"hp": 640, "attack": 270},),
+    ("luminar", 3): ({"hp": 720, "attack": 250},),
 }
-# Aliado do Luminar (HP 74 = HP do kit) nos estágios 1 e 3.
-LUMINAR_ALLY_TUNED_HP: Decimal | None = Decimal(74)
+# Aliado do Luminar (HP 740 = HP do kit) nos estágios 1 e 3.
+LUMINAR_ALLY_TUNED_HP: Decimal | None = Decimal(740)
 
 
 def tune_trial_values(
@@ -474,11 +474,11 @@ def sentinel_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Actio
         raise ValueError("Unknown Sentinela Art in trial combat configuration.")
     definitions = {
         SENTINEL_ART_IDS["golpe_de_guarda"]: Action(
-            SENTINEL_ART_IDS["golpe_de_guarda"], "Golpe de Guarda", Decimal("1.10"),
+            SENTINEL_ART_IDS["golpe_de_guarda"], "Golpe de Guarda", Decimal("1.30"),
             cooldown=2,
         ),
         SENTINEL_ART_IDS["quebra_postura"]: Action(
-            SENTINEL_ART_IDS["quebra_postura"], "Quebra-Postura", Decimal("0.90"),
+            SENTINEL_ART_IDS["quebra_postura"], "Quebra-Postura", Decimal("1.10"),
             attack_debuff=Decimal("0.10"), duration=2, cooldown=3,
             effect_stat="defense", effect_id="sentinel.quebra_postura",
         ),
@@ -488,7 +488,7 @@ def sentinel_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Actio
             self_barrier_duration=2,
         ),
         SENTINEL_ART_IDS["impacto_resoluto"]: Action(
-            SENTINEL_ART_IDS["impacto_resoluto"], "Impacto Resoluto", Decimal("1.35"),
+            SENTINEL_ART_IDS["impacto_resoluto"], "Impacto Resoluto", Decimal("1.55"),
             cooldown=3,
         ),
         SENTINEL_ART_IDS["firmeza"]: Action(
@@ -505,7 +505,7 @@ def sentinel_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Actio
         SENTINEL_ART_IDS["golpe_de_rechaco"]: Action(
             SENTINEL_ART_IDS["golpe_de_rechaco"],
             "Golpe de Rechaço",
-            Decimal("1.45"),
+            Decimal("1.65"),
             cooldown=4,
             conditional_modifiers=(
                 ActionConditionalModifier(
@@ -655,11 +655,11 @@ def errante_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action
         raise ValueError("Unknown Errante Art in trial combat configuration.")
     definitions = {
         ERRANTE_ART_IDS["corte_veloz"]: Action(
-            ERRANTE_ART_IDS["corte_veloz"], "Corte Veloz", Decimal("1.15"),
+            ERRANTE_ART_IDS["corte_veloz"], "Corte Veloz", Decimal("1.35"),
             cooldown=2,
         ),
         ERRANTE_ART_IDS["ferida_profunda"]: Action(
-            ERRANTE_ART_IDS["ferida_profunda"], "Ferida Profunda", Decimal("0.90"),
+            ERRANTE_ART_IDS["ferida_profunda"], "Ferida Profunda", Decimal("1.10"),
             native_dot_kind="bleed", native_dot_stacks=1, cooldown=2,
         ),
         ERRANTE_ART_IDS["passo_velado"]: Action(
@@ -677,17 +677,17 @@ def errante_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action
             target_mode="self",
         ),
         ERRANTE_ART_IDS["golpe_oportuno"]: Action(
-            ERRANTE_ART_IDS["golpe_oportuno"], "Golpe Oportuno", Decimal("1.25"),
+            ERRANTE_ART_IDS["golpe_oportuno"], "Golpe Oportuno", Decimal("1.45"),
             cooldown=3, crit_bonus_if_target_debuffed=Decimal("15"),
         ),
         ERRANTE_ART_IDS["corte_duplo"]: Action(
-            ERRANTE_ART_IDS["corte_duplo"], "Corte Duplo", Decimal("0.60"),
+            ERRANTE_ART_IDS["corte_duplo"], "Corte Duplo", Decimal("0.70"),
             cooldown=3, hit_count=2,
         ),
         ERRANTE_ART_IDS["brecha_mortal"]: Action(
             ERRANTE_ART_IDS["brecha_mortal"],
             "Brecha Mortal",
-            Decimal("1.30"),
+            Decimal("1.50"),
             cooldown=3,
             conditional_modifiers=(
                 ActionConditionalModifier(
@@ -849,21 +849,21 @@ def vigia_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action]:
         raise ValueError("Unknown Vigia Art in trial combat configuration.")
     definitions = {
         VIGIA_ART_IDS["disparo_preciso"]: Action(
-            VIGIA_ART_IDS["disparo_preciso"], "Disparo Preciso", Decimal("1.15"), cooldown=2
+            VIGIA_ART_IDS["disparo_preciso"], "Disparo Preciso", Decimal("1.35"), cooldown=2
         ),
         VIGIA_ART_IDS["marca_da_presa"]: Action(
-            VIGIA_ART_IDS["marca_da_presa"], "Marca da Presa", Decimal("0.85"),
+            VIGIA_ART_IDS["marca_da_presa"], "Marca da Presa", Decimal("1.05"),
             attack_debuff=Decimal("0.08"), duration=2, cooldown=3,
             effect_stat="defense", effect_id=VIGIA_MARK_EFFECT_ID,
         ),
         VIGIA_ART_IDS["saraivada"]: Action(
-            VIGIA_ART_IDS["saraivada"], "Saraivada", Decimal("0.40"),
+            VIGIA_ART_IDS["saraivada"], "Saraivada", Decimal("0.47"),
             cooldown=3, hit_count=3,
         ),
         VIGIA_ART_IDS["tiro_calculado"]: Action(
             VIGIA_ART_IDS["tiro_calculado"],
             "Tiro Calculado",
-            Decimal("1.25"),
+            Decimal("1.45"),
             cooldown=3,
             conditional_modifiers=(
                 ActionConditionalModifier(
@@ -880,7 +880,7 @@ def vigia_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action]:
         VIGIA_ART_IDS["voleio"]: Action(
             VIGIA_ART_IDS["voleio"],
             "Voleio",
-            Decimal("0.80"),
+            Decimal("0.96"),
             cooldown=3,
             lone_target_power=Decimal("0.625"),
             target_mode="all_opponents",
@@ -1059,16 +1059,16 @@ def tecelao_player_actions(
     )
     definitions = {
         TECELAO_ART_IDS["fio_cortante"]: Action(
-            TECELAO_ART_IDS["fio_cortante"], "Fio Cortante", Decimal("1.20"), cooldown=2,
+            TECELAO_ART_IDS["fio_cortante"], "Fio Cortante", Decimal("1.40"), cooldown=2,
             **trama_fields,
         ),
         TECELAO_ART_IDS["chama_tecida"]: Action(
-            TECELAO_ART_IDS["chama_tecida"], "Chama Tecida", Decimal("0.85"),
+            TECELAO_ART_IDS["chama_tecida"], "Chama Tecida", Decimal("1.05"),
             cooldown=2, native_dot_kind="burn", native_dot_stacks=1,
             **trama_fields,
         ),
         TECELAO_ART_IDS["ruptura_da_trama"]: Action(
-            TECELAO_ART_IDS["ruptura_da_trama"], "Ruptura da Trama", Decimal("0.80"),
+            TECELAO_ART_IDS["ruptura_da_trama"], "Ruptura da Trama", Decimal("0.96"),
             cooldown=3, target_mode="all_opponents", lone_target_power=Decimal("0.50"),
             **trama_fields,
         ),
@@ -1080,7 +1080,7 @@ def tecelao_player_actions(
         TECELAO_ART_IDS["geada_tecida"]: Action(
             TECELAO_ART_IDS["geada_tecida"],
             "Geada Tecida",
-            Decimal("1.05"),
+            Decimal("1.25"),
             attack_debuff=Decimal("0.20"),
             duration=2,
             cooldown=3,
@@ -1091,7 +1091,7 @@ def tecelao_player_actions(
         TECELAO_ART_IDS["surto_do_veu"]: Action(
             TECELAO_ART_IDS["surto_do_veu"],
             "Surto do Véu",
-            Decimal("1.45"),
+            Decimal("1.65"),
             cooldown=3,
             **trama_fields,
         ),
@@ -1226,7 +1226,7 @@ def oraculo_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action
         raise ValueError("Unknown Oráculo Art in trial combat configuration.")
     definitions = {
         ORACULO_ART_IDS["sinal_funesto"]: Action(
-            ORACULO_ART_IDS["sinal_funesto"], "Sinal Funesto", Decimal("1.05"),
+            ORACULO_ART_IDS["sinal_funesto"], "Sinal Funesto", Decimal("1.25"),
             attack_debuff=Decimal("0.08"), duration=2, cooldown=2,
             effect_stat="attack", effect_id=ORACULO_SINAL_EFFECT_ID,
         ),
@@ -1238,7 +1238,7 @@ def oraculo_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action
             ),),
         ),
         ORACULO_ART_IDS["ruina_predita"]: Action(
-            ORACULO_ART_IDS["ruina_predita"], "Ruína Predita", Decimal("1.20"),
+            ORACULO_ART_IDS["ruina_predita"], "Ruína Predita", Decimal("1.40"),
             cooldown=2,
         ),
         ORACULO_ART_IDS["veu_premonitorio"]: Action(
@@ -1260,7 +1260,7 @@ def oraculo_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action
             ),),
         ),
         ORACULO_ART_IDS["selo_da_queda"]: Action(
-            ORACULO_ART_IDS["selo_da_queda"], "Selo da Queda", Decimal("1.00"),
+            ORACULO_ART_IDS["selo_da_queda"], "Selo da Queda", Decimal("1.20"),
             attack_debuff=Decimal("0.10"), duration=2, cooldown=3,
             effect_stat="defense", effect_id=ORACULO_SELO_EFFECT_ID,
         ),
@@ -1421,7 +1421,7 @@ def luminar_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action
         raise ValueError("Unknown Luminar Art in trial combat configuration.")
     definitions = {
         LUMINAR_ART_IDS["fulgor"]: Action(
-            LUMINAR_ART_IDS["fulgor"], "Fulgor", Decimal("1.10"), cooldown=2
+            LUMINAR_ART_IDS["fulgor"], "Fulgor", Decimal("1.30"), cooldown=2
         ),
         LUMINAR_ART_IDS["renovacao"]: Action(
             LUMINAR_ART_IDS["renovacao"], "Renovação", Decimal(0),
@@ -1433,7 +1433,7 @@ def luminar_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action
             target_barrier_duration=2,
         ),
         LUMINAR_ART_IDS["julgamento"]: Action(
-            LUMINAR_ART_IDS["julgamento"], "Julgamento", Decimal("1.30"),
+            LUMINAR_ART_IDS["julgamento"], "Julgamento", Decimal("1.50"),
             attack_debuff=Decimal("0.15"), duration=2, cooldown=3,
             effect_stat="healing_received", effect_id="luminar.julgamento.cura",
         ),
@@ -1450,7 +1450,7 @@ def luminar_player_actions(allowed_art_ids: tuple[str, ...]) -> dict[str, Action
         LUMINAR_ART_IDS["explosao_solar"]: Action(
             LUMINAR_ART_IDS["explosao_solar"],
             "Explosão Solar",
-            Decimal("0.85"),
+            Decimal("1.00"),
             cooldown=3,
             target_mode="all_opponents",
         ),

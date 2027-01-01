@@ -605,7 +605,7 @@ async def test_alchemy_and_tdo_rune_crafts_use_existing_stack_models(database):
         )
         assert consumable is not None and consumable.quantity == 1
         assert rune_stack is not None and rune_stack.quantity == 1
-        assert rune_stack.potency == "1.10%"
+        assert rune_stack.potency == "2.20%"
         assert rune_stack.bound is False
 
 
@@ -698,7 +698,7 @@ async def test_enchantment_is_crafted_as_an_item_in_the_bag(database):
             )
         )
     assert stack is not None and stack.quantity == 1
-    assert (stack.rarity, stack.grade, stack.potency) == ("Raro", 1, "0.85%")
+    assert (stack.rarity, stack.grade, stack.potency) == ("Raro", 1, "1.70%")
 
 
 @pytest.mark.asyncio

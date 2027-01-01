@@ -99,10 +99,10 @@ def test_component_pools_and_two_handed_affinities():
     assert enchantment_multiplier("2H", "CRIT") == 2
     assert enchantment_multiplier("2H", "Bloqueio") == 1
     assert effective_enchantment_potency("2H", "Eco do Vigia Partido", "Épico", 1) == (
-        "1.10 p.p."
+        "1.90 p.p."
     )
     assert effective_enchantment_potency("2H", "Selo de Guarda", "Épico", 1) == (
-        "0.55 p.p."
+        "0.95 p.p."
     )
     assert rune_compatible("Torso", "Brasa")  # v1.4: Runa serve em qualquer peça
 
@@ -136,17 +136,17 @@ def test_all_rune_and_enchantment_slot_pools(slot, pool):
 
 
 def test_regional_and_global_component_potencies_are_exact():
-    assert rune_potency_for("Brasa", "Rara", 1) == "1.10%"
-    assert rune_potency_for("Guarda", "Épica", 1) == "0.85 p.p."
-    assert rune_potency_for("Brasa", "Rara", 2) == "1.25%"
-    assert rune_potency_for("Brasa", "Rara", 6) == "2.00%"
-    assert enchantment_potency_for("Fio Cinéreo", "Raro", 1) == "0.55%"
-    assert enchantment_potency_for("Eco do Vigia Partido", "Épico", 1) == "0.55 p.p."
-    assert enchantment_potency_for("Fio Cinéreo", "Raro", 6) == "1.00%"
+    assert rune_potency_for("Brasa", "Rara", 1) == "2.20%"
+    assert rune_potency_for("Guarda", "Épica", 1) == "1.50 p.p."
+    assert rune_potency_for("Brasa", "Rara", 2) == "2.50%"
+    assert rune_potency_for("Brasa", "Rara", 6) == "4.00%"
+    assert enchantment_potency_for("Fio Cinéreo", "Raro", 1) == "1.10%"
+    assert enchantment_potency_for("Eco do Vigia Partido", "Épico", 1) == "0.95 p.p."
+    assert enchantment_potency_for("Fio Cinéreo", "Raro", 6) == "2.00%"
     assert parse_component_potency("1.10%", "ATQ") == D("0.011")
     assert parse_component_potency("0.25 p.p.", "PER") == D("0.25")
-    assert rune_potency("Brasa", "Rara") == "1.10%"
-    assert rune_potency("Brasa", "Rara", 6) == "2.00%"
+    assert rune_potency("Brasa", "Rara") == "2.20%"
+    assert rune_potency("Brasa", "Rara", 6) == "4.00%"
 
 
 def test_dungeon_rupture_materializes_grade_six_potency():
@@ -164,7 +164,7 @@ def test_two_handed_materializer_and_reroll_keep_weight_28():
     item = materialize_equipment(
         "0", "Raro", 60, forced_name="Arma Pesada do Caminhante", forced_slot="2H"
     )
-    assert item["secondaries"] == [{"attribute": "AGI", "value": "5"}]
+    assert item["secondaries"] == [{"attribute": "AGI", "value": "76"}]
     choices = reroll_candidates("2H", item["secondaries"], 0)
     assert choices == ("ATQ", "PER", "CRIT")
     replacement = reroll_secondary(
@@ -175,7 +175,7 @@ def test_two_handed_materializer_and_reroll_keep_weight_28():
     assert replacement == reroll_secondary(
         "item-2h", "2H", "Raro", 60, item["secondaries"], 0, 1
     )
-    expected_magnitudes = {"ATQ": "2", "PER": "1.50", "CRIT": "1.25"}
+    expected_magnitudes = {"ATQ": "29", "PER": "2.75", "CRIT": "2.25"}
     assert replacement["value"] == expected_magnitudes[replacement["attribute"]]
 
 
@@ -253,9 +253,9 @@ def test_item_snapshot_freezes_two_handed_runes_and_enchantment_with_stages():
     )
     contribution = equipment_stat_contribution(item)
     assert contribution.attack == D("43.8")
-    assert contribution.rune_percent[1] == D("0.011")
-    assert contribution.rune_points[7] == D("0.55")
-    assert contribution.enchantment_points[4] == D("1.10")
+    assert contribution.rune_percent[1] == D("0.022")
+    assert contribution.rune_points[7] == D("1.10")
+    assert contribution.enchantment_points[4] == D("1.90")
     frozen = EquipmentConfigurationSnapshot(7, (item,)).to_data("legacy")
     assert frozen["equipment"][0]["runes"]["B"]["bound"] is True
     restored = equipment_configuration_from_data(frozen)
@@ -303,13 +303,13 @@ def test_rune_and_enchantment_percentage_follow_enhancement_before_race():
     )
     bonus = EquipmentConfigurationSnapshot(1, (item,)).contribution()
     resolved = resolve_combat_stats("sentinela", 10, "remanescente", bonus)
-    expected = (class_stats("sentinela", 10).attack + D("13"))
-    expected *= D("1.0035")
-    expected *= D("1.001")
-    expected *= D("1.015")
+    expected = (class_stats("sentinela", 10).attack + D("12.5"))
+    expected *= D("1.022")
+    expected *= D("1.011")
+    expected *= D("1.01")
     assert resolved.attack == expected.to_integral_value(rounding=ROUND_CEILING)
     incorrect_flat_rune = (
-        (class_stats("sentinela", 10).attack + D("13")) * D("1.015")
-        + D("0.35")
+        (class_stats("sentinela", 10).attack + D("12.5")) * D("1.01")
+        + D("2.20")
     )
     assert resolved.attack != incorrect_flat_rune
