@@ -301,7 +301,7 @@ def test_screens_and_diary_render_every_mission():
         for region in ("tdo", "confins")
     )
     screen = render_diary_side(side_app.SideDiary(regions, "tdo"))
-    assert "Missão Atual" in screen.text
+    assert "Missão Atual" not in screen.text and "<b>Carga Perdida</b>" in screen.text
     empty = render_diary_side(side_app.SideDiary((), None))
     assert "Nenhuma missão secundária" in empty.text
     assert add_mission_buttons(empty, NpcRole.LEADER, ()) is empty

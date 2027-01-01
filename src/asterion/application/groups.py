@@ -295,6 +295,30 @@ class GroupService:
                     return await self._group_view(session, character, group)
         return await self.create_group(actor)
 
+    async def join_open(self, actor: int, leader_character_id: UUID) -> GroupInviteView:
+        """Entrada pelo pedido público: o convite do líder, já aceito por quem tocou."""
+        async with self.sessions() as session:
+            joiner = await self._character(session, actor)
+            if joiner is None:
+                raise GroupError("character_missing")
+            leader = await session.get(Character, leader_character_id)
+            if leader is None or leader.server_id != self.server_id:
+                raise GroupError("group_closed")
+            membership = await session.get(SocialGroupMember, joiner.id)
+            if membership is not None and (
+                await self._member_count(session, membership.group_id) > 1
+            ):
+                raise GroupError("already_in_group")
+            name, leader_actor = joiner.name, leader.telegram_id
+        group = await self.open_group(leader_actor)
+        if not group.is_leader:
+            raise GroupError("group_closed")
+        invite = await self.invite(leader_actor, name)
+        await self.respond_invite(
+            actor, invite.invite_id, expected_revision=invite.revision, accept=True
+        )
+        return invite
+
     async def create_group(self, actor: int) -> GroupView:
         try:
             async with self.sessions.begin() as session:

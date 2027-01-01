@@ -426,6 +426,7 @@ class StoryService:
                     if mission_key and not waiting
                     else None
                 ),
+                max((mission or 1) - 1, 0),
             )
         )
         if (following := story.next_act(state)) is not None:
@@ -434,12 +435,20 @@ class StoryService:
 
     @staticmethod
     def _page(
-        act: int, moment: str, mission: str | None = None, objective: str | None = None
+        act: int,
+        moment: str,
+        mission: str | None = None,
+        objective: str | None = None,
+        done_missions: int = 0,
     ) -> DiaryPage:
         catalog = story.diary(act)
-        order = ("before", "1", "2", "3", "done")
-        told = order[1 : order.index(moment) + 1] if moment != "before" else ("before",)
-        narration = tuple(catalog[key]["act"] for key in told)
+        # Um resumo por missão já concluída; a atual vem à parte, na mesma página.
+        narration = {
+            "before": (catalog.get("before", {}).get("act"),),
+            "done": story.DIARY_SUMMARIES[act],
+        }
+        told = story.DIARY_SUMMARIES[act][:done_missions]
+        narration = tuple(text for text in narration.get(moment, told) if text)
         return DiaryPage(act, story.ACTS[act].region_label, narration, mission, objective)
 
     async def current(self, actor: int) -> StoryView | None:
