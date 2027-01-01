@@ -236,6 +236,12 @@ FEE_DISCOUNT_LEVEL = 20
 FEE_DISCOUNT = 10  # % da taxa em Coroas
 SIGNATURE_LEVEL = 25  # o equipamento mostra "Feito por"
 MASTERY_LEVEL = 30
+# O Secundário para no Nv. 15 e tem vantagens próprias (autor, 2027-01-01).
+SECONDARY_SAVING_LEVEL = 8
+SECONDARY_SAVING_CHANCE = D("0.05")
+SECONDARY_FEE_LEVEL = 12
+SECONDARY_FEE_DISCOUNT = 5
+SECONDARY_COMPONENT_LEVEL = 15
 # Receitas deste nível em diante pedem 1 componente de outro Ofício.
 COMPONENT_NEEDED_FROM = 18
 
@@ -2204,22 +2210,44 @@ BASIC_MATERIALS = frozenset(
 )
 
 
-def basics_saved(profession_level: int, seed: str) -> bool:
-    """Ofício 18: esta fabricação não gastou os materiais básicos? O sorteio é o do recibo."""
-    if profession_level < SAVING_LEVEL:
+def basics_saved(profession_level: int, seed: str, slot: str = "primary") -> bool:
+    """Esta fabricação não gastou os materiais básicos? O sorteio é o do recibo."""
+    level, chance = (
+        (SECONDARY_SAVING_LEVEL, SECONDARY_SAVING_CHANCE)
+        if slot == "secondary"
+        else (SAVING_LEVEL, SAVING_CHANCE)
+    )
+    if profession_level < level:
         return False
     draw = int.from_bytes(sha256(f"{seed}:basics".encode()).digest()[:8], "big")
-    return D(draw) < SAVING_CHANCE * (1 << 64)
+    return D(draw) < chance * (1 << 64)
 
 
-def fee_discount(profession_level: int) -> int:
+def fee_discount(profession_level: int, slot: str = "primary") -> int:
     """Desconto do Ofício na taxa em Coroas, em %."""
+    if slot == "secondary":
+        return SECONDARY_FEE_DISCOUNT if profession_level >= SECONDARY_FEE_LEVEL else 0
     return FEE_DISCOUNT if profession_level >= FEE_DISCOUNT_LEVEL else 0
 
 
-def profession_perks(profession_id: str) -> tuple[tuple[int, str], ...]:
-    """``(nível, vantagem)`` do Ofício, para as telas."""
+def required_profession_level(recipe: RecipeDefinition, slot: str = "primary") -> int:
+    """Nível de Ofício que a Receita pede; o Secundário faz o componente no teto dele."""
+    if slot == "secondary" and recipe.output_id in COMPONENT_NAMES:
+        return SECONDARY_COMPONENT_LEVEL
+    return recipe.required_level
+
+
+def profession_perks(
+    profession_id: str, slot: str = "primary"
+) -> tuple[tuple[int, str], ...]:
+    """``(nível, vantagem)`` do Ofício na posição, para as telas."""
     made = COMPONENT_NAMES[COMPONENT_MADE_BY[profession_id]]
+    if slot == "secondary":
+        return (
+            (SECONDARY_SAVING_LEVEL, "5% de chance de poupar os materiais básicos"),
+            (SECONDARY_FEE_LEVEL, f"Taxa em Coroas {SECONDARY_FEE_DISCOUNT}% menor"),
+            (SECONDARY_COMPONENT_LEVEL, f"Fabrica {made} para Receitas avançadas"),
+        )
     rows = [
         (COMPONENT_LEVEL, f"Fabrica {made} para Receitas avançadas"),
         (SAVING_LEVEL, "10% de chance de poupar os materiais básicos"),

@@ -48,6 +48,7 @@ from asterion.domain.professions import (
     RUNE_INGREDIENT,
     RecipeDefinition,
     is_mastery,
+    required_profession_level,
 )
 from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.regional_equipment import regional_template
@@ -195,14 +196,14 @@ def recipe_level_line(
     return level_line(item_level or LEVEL_BY_GRADE[recipe.grade - 1], character_level)
 
 
-def _recipe_entry(recipe: RecipeDefinition) -> str:
+def _recipe_entry(recipe: RecipeDefinition, slot: str = "primary") -> str:
     tipo = recipe_tipo(recipe)
     rows = [f"<b>{_recipe_icon_rarity(recipe)} {escape(recipe.name)}</b>"]
     if tipo:
         rows.append(f"🧩 <b>Tipo</b> · {mono(tipo)}")
     if level := recipe_level_line(recipe):
         rows.append(level)
-    rows.append(f"🔓 <b>Requisito</b> · {mono(f'Nv. {recipe.required_level}')}")
+    rows.append(f"🔓 <b>Requisito</b> · {mono(f'Nv. {required_profession_level(recipe, slot)}')}")
     return "\n".join(rows)
 
 
@@ -331,7 +332,15 @@ def render_recipe_list(
         *header,
         f"🔎 <b>Filtro</b> · <code>{rarity}</code>",
         "",
-        "\n\n".join(_recipe_entry(item) for item in visible)
+        "\n\n".join(
+            _recipe_entry(
+                item,
+                "secondary"
+                if item.profession_id in active_professions[1:]
+                else "primary",
+            )
+            for item in visible
+        )
         if visible
         else f"<i>{NO_RECIPES}</i>",
     ]
@@ -432,7 +441,8 @@ def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Scr
     if effect := _component_effect(recipe):
         attributes.append(effect)
     attributes.append(f"⚒️ <b>Ofício</b> · <code>{escape(profession.name)}</code>")
-    attributes.append(f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>")
+    needed = required_profession_level(recipe, view.profession_slot)
+    attributes.append(f"🔓 <b>Requisito</b> · <code>Nv. {needed}</code>")
     lines = [
         f"<b>{title_icon} {escape(recipe.name)}</b>",
         "",

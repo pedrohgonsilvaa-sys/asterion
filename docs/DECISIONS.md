@@ -461,3 +461,12 @@ Pedido do Pedro: a v1.169 deixou os monstros fortes demais. Substitui a v1.169 n
 - **Telemetria:** a luta solo do Desbravar passa a ser gravada, com nível, itens e resultado (migration `20270101_0101`). Fuga e grupo não gravam.
 - **Fica para outro PR:** números menores e mais diferença entre Arte e ataque básico.
 - **Não medido:** Chefes e Flagelos depois de tirar o reforço. Quem tem equipamento bom ficou com o Desbravar bem mais fácil.
+
+## 2027-01-01 — v1.172: telas de Ofícios e vantagens do Secundário
+
+Aprovado pelo Pedro.
+
+- Secundário (para no Nv. 15): Nv. 8, 5% de chance de poupar os materiais básicos; Nv. 12, taxa em Coroas 5% menor; Nv. 15, fabrica o componente do Ofício. O Principal não mudou.
+- Telas de Ofícios, Receitas, Pesquisa, loja e treinadores conforme as telas aprovadas.
+- Componentes de Ofício passam a ser vendidos nas lojas das Regiões.
+
