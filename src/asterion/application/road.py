@@ -6678,14 +6678,19 @@ class RoadService:
         discovered = set(
             await s.scalars(select(Brazier.brazier_id).where(Brazier.character_id == c.id))
         )
-        recovery_location = next(
-            (
-                place
-                for place in nearest_first
-                if place == hub_location or BRAZIER_FOR_LOCATION[place] in discovered
-            ),
-            hub_location,
-        )
+        # Decisão do Pedro 2027-01-01: a queda só leva a Local já descoberto. O Desbravar do
+        # Refúgio acha Braseiro de Local não descoberto, e lá o botão não respondia.
+        gated = {CHARNECA: CHARNECA_LOCATION, BOSQUE: BOSQUE_LOCATION, RUINS: RUINS_LOCATION}
+        recovery_location = hub_location
+        for place in nearest_first:
+            if place == hub_location:
+                break
+            if BRAZIER_FOR_LOCATION[place] not in discovered:
+                continue
+            if place in gated and not await self._has_location(s, c.id, gated[place]):
+                continue
+            recovery_location = place
+            break
         if world is not None:
             world.region = REGION_NAMES[region_key]
             world.location = recovery_location
