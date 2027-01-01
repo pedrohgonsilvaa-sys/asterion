@@ -198,10 +198,11 @@ def test_fight_follows_the_flagelo_format():
     ]  # fmt: skip
 
 
-def test_after_acting_only_the_way_out_stays():
-    for over in ({"acted": True}, {"waiting": True}, {"seconds_left": 0}):
-        flask = ["veu:a:con:A:12"] if over == {"acted": True} else []
-        assert _callbacks(ui.render_fight(_screen(**over))) == [*flask, "veu:leave"]
+def test_actions_stay_after_acting_and_leave_when_the_turn_closes():
+    acted = _callbacks(ui.render_fight(_screen(acted=True)))
+    assert acted == _callbacks(ui.render_fight(_screen()))
+    for over in ({"waiting": True}, {"seconds_left": 0}):
+        assert _callbacks(ui.render_fight(_screen(**over))) == ["veu:leave"]
 
 
 def test_big_groups_use_pages_and_then_the_summary():

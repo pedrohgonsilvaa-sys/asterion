@@ -511,11 +511,9 @@ def render_fight(
     ]
     heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.round_number}</code>"
     rows: list[list[InlineKeyboardButton]] = []
-    if view.seconds_left > 0 and not view.waiting and not view.acted:
+    if view.seconds_left > 0 and not view.waiting:
+        # Os botões ficam depois da escolha: dá para trocar até o turno virar.
         rows.extend(action_rows(view, "veu:a", f"{view.key}:{view.round_number}"))
-    elif view.seconds_left > 0 and not view.waiting:
-        # Ação já escolhida: o frasco ainda vale nesta rodada.
-        rows.append(action_rows(view, "veu:a", f"{view.key}:{view.round_number}")[-1])
     if pages > 1:
         nav = [_button(PREVIOUS_LABEL, f"veu:pg:{page - 1}")] if page > 0 else []
         if page < pages - 1:

@@ -12,6 +12,8 @@ from asterion.application import group_hunts as group_hunts_module
 from asterion.application.group_hunts import group_hunt_scaling
 from asterion.application.groups import GroupError, GroupService
 from asterion.application.road import ROAD, RoadService
+from asterion.bot.combat_ui import TargetCombatCallback
+from asterion.bot.road_ui import render_road
 from asterion.domain.combat import active_player_key
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -870,6 +872,16 @@ async def test_group_hunt_pack_offers_targets_and_pays_one_reward(database, monk
         for character_id in ids.values():
             character = await session.get(Character, character_id)
             character.hp = character.max_hp
+    turn = next(m for m in members if m.actor_key == active_player_key(view.combat))
+    actor = next(actors[n] for n in NAMES[:2] if ids[n] == turn.character_id)
+    screen = render_road(await road.resume(actor))
+    attacks = [
+        button.callback_data
+        for row in screen.keyboard.inline_keyboard
+        for button in row
+        if button.text.startswith("⚔️ Atacar")
+    ]
+    assert [TargetCombatCallback.unpack(data).target for data in attacks] == [0, 1]
     actor_of = {m.actor_key: actors[n] for m in members for n in NAMES[:2]
                 if ids[n] == m.character_id}
     activity_of = {m.actor_key: m.game_activity_id for m in members}
