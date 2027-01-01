@@ -502,7 +502,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Uma Runa é um componente que entra e sai do equipamento e guarda a própria "
              "identidade. Um Encantamento é uma modificação do item: cada item aceita 1, e "
              "um novo substitui e destrói o anterior, com aviso. O Grau do componente não "
-             "pode passar o Grau do equipamento. O Artífice é o Ofício dos Encantamentos."),
+             "pode passar o Grau do equipamento. O Artífice é o Ofício dos Encantamentos. Na "
+             "Forja Pública, instalar ou remover uma Runa e aplicar um Encantamento custam "
+             "Coroas, conforme o nível da peça; o Serviço de um Artífice é a alternativa."),
             ("🔗 Vínculo",
              "Vinculado ao Adquirir prende o item a você assim que o recebe. Vinculado ao "
              "Equipar prende no primeiro uso. Item vinculado não pode ser vendido nem "
@@ -699,9 +701,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Comum e Raro é menor. Comum, Raro, Épico, Lendário "
              "e Mítico exigem, respectivamente, nível de Ofício 1, 5, 12, 22 e 28."),
             ("🛠️ Serviços",
-             "Um Serviço é a sua Receita vendida como trabalho, na sua Loja (ver a página "
-             "Mercado). O cliente traz os materiais e paga o preço; você ganha as Coroas e a"
-             " experiência."),
+             "Um Serviço é o seu trabalho vendido na sua Loja (ver a página Mercado): uma "
+             "Receita, um Componente ou, no Artífice, instalar Runa, remover Runa e "
+             "Encantar na peça do cliente."),
             ("♻️ Desmontagem",
              "Destruir um equipamento devolve materiais, nunca Coroas. Ver a página "
              "Equipamentos."),
@@ -722,12 +724,14 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "bolsa, ou para Entregas Pendentes se a bolsa estiver cheia. Itens equipados, "
              "vinculados ou travados não podem ser anunciados."),
             ("🛠️ Serviços",
-             "Cada Loja oferece até 3 Serviços, cada um válido por 7 dias. Um Serviço é uma "
-             "Receita que você conhece, vendida como trabalho: o cliente traz os materiais e"
-             " paga o seu preço mais a taxa da Receita, e você ganha as Coroas e a "
-             "experiência de Ofício. Se o seu nível de Ofício cair abaixo do exigido, o "
-             "Serviço fica suspenso até você voltar a atender. Você não pode contratar o "
-             "próprio Serviço."),
+             "Cada Loja oferece até 3 Serviços, cada um válido por 7 dias. Numa Receita ou "
+             "Componente, o cliente traz os materiais e paga o seu preço mais a taxa da "
+             "Receita. O Artífice também instala Runa, remove Runa e encanta a peça do "
+             "cliente, até o Grau que o nível dele alcança: o cliente paga só o seu preço, "
+             "mais a taxa da Receita quando o Encantamento é criado na hora. Fabricar dá "
+             "experiência de Ofício; instalar, remover e aplicar o que o cliente já tem, não. "
+             "Se o seu nível de Ofício cair abaixo do exigido, o Serviço fica suspenso. Você "
+             "não pode contratar o próprio Serviço."),
             ("🔑 Loja e Código",
              "Toda Loja tem um Código único, que você passa a quem quiser. Quem tem o Código"
              " encontra a Loja pela busca Lojas. Para divulgá-la, use o botão Divulgar "

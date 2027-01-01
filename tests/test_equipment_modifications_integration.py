@@ -258,7 +258,7 @@ async def test_enchantment_item_is_consumed_and_replaces_existing_component(data
     assert item.payload["enchantment"]["potency"] == "1.50%"
     async with database[1]() as session:
         assert await session.get(RuneStack, UUID(epic_id)) is None
-    assert character.crowns == 5000  # aplicar o item não cobra Coroas
+    assert character.crowns == 5000 - 2 * 38  # Forja Pública: 1,5 × C(10) por aplicação
     assert character.combat_configuration_version == preview.combat_configuration_version + 2
 
 

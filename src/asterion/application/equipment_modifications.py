@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 from hashlib import sha256
 from typing import Any
 from uuid import UUID
@@ -30,6 +31,7 @@ from asterion.domain.dungeons import (
     fragment_material_id,
     legacy_fragment_material_id,
 )
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import supply_for
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_modifications import (
@@ -86,6 +88,15 @@ from asterion.infrastructure.db.models import (
     RuneStack,
     WorldState,
 )
+
+# Forja Pública (decisão do autor 2026-12-31): fator sobre C(n), n = nível da peça.
+FORGE_RUNE_INSTALL_FACTOR = Decimal(1)
+FORGE_RUNE_REMOVE_FACTOR = Decimal("0.5")
+FORGE_ENCHANT_FACTOR = Decimal("1.5")
+
+
+def forge_cost(factor: Decimal, item_level: int) -> int:
+    return ceil_crowns(factor, item_level)
 
 
 class EquipmentModificationRejected(ValueError):
@@ -205,6 +216,8 @@ class EquipmentModificationService:
                     "current": current,
                     "candidates": candidates,
                     "can_remove": can_remove,
+                    "remove_cost": forge_cost(FORGE_RUNE_REMOVE_FACTOR, item.item_level),
+                    "wallet": character.crowns,
                 },
             )
 
@@ -232,7 +245,10 @@ class EquipmentModificationService:
             fits = await self._rune_return_fits(
                 session, character_id, view.details.get("current"), release_stack=release
             )
+        cost = forge_cost(FORGE_RUNE_INSTALL_FACTOR, view.item.item_level)
         reason = view.reason or (None if fits else "INVENTORY_FULL")
+        if reason is None and view.details["wallet"] < cost:
+            reason = "CROWNS"
         return OperationPreview(
             view.item,
             view.item_version,
@@ -244,6 +260,7 @@ class EquipmentModificationService:
                 "current": view.details["current"],
                 "candidate": candidate,
                 "replacement": view.details["current"] is not None,
+                "crown_cost": cost,
             },
         )
 
@@ -353,6 +370,9 @@ class EquipmentModificationService:
                 item.slot, stack.family
             ):
                 reason = "INCOMPATIBLE"
+            cost = forge_cost(FORGE_ENCHANT_FACTOR, item.item_level)
+            if reason is None and character.crowns < cost:
+                reason = "CROWNS"
             return await self._preview(
                 session,
                 character,
@@ -364,7 +384,7 @@ class EquipmentModificationService:
                     "current": (item.payload or {}).get("enchantment"),
                     "candidate": self._enchantment_candidate(item, stack),
                     "materials": [],
-                    "crown_cost": 0,
+                    "crown_cost": cost,
                     "result_bound": stack.bound or item.bound,
                     "token": self._enchantment_token(stack, item),
                 },
@@ -663,46 +683,8 @@ class EquipmentModificationService:
             if context is None:
                 return None
             character, item, equipped = context
-            if affinity not in self._affinities(item):
-                raise EquipmentModificationRejected("AFFINITY")
-            stack = await session.scalar(
-                select(RuneStack)
-                .where(
-                    RuneStack.id == stack_id,
-                    RuneStack.character_id == character.id,
-                )
-                .with_for_update()
-            )
-            if stack is None or stack.quantity <= 0:
-                raise EquipmentModificationRejected("RUNE_UNAVAILABLE")
-            if stack.grade > equipment_grade(item.item_level) or not rune_compatible(
-                item.slot, stack.family, affinity
-            ):
-                raise EquipmentModificationRejected("INCOMPATIBLE")
-            old = self._installed_rune(item, affinity)
-            new = self._rune_data(stack)
-            if old is not None and self._same_rune(old, new):
-                raise EquipmentModificationRejected("SAME_RUNE")
-            if not await self._rune_return_fits(
-                session, character.id, old, release_stack=stack.quantity == 1
-            ):
-                raise EquipmentModificationRejected("INVENTORY_FULL")
-            old_configuration = await self._old_configuration(session, character, equipped)
-            stack.quantity -= 1
-            if stack.quantity == 0:
-                await session.delete(stack)
-                await session.flush()
-            if old is not None:
-                await self._put_rune(session, character.id, old)
-            payload = dict(item.payload or {})
-            self._set_installed_rune(
-                payload,
-                item,
-                affinity,
-                {key: new[key] for key in ("family", "rarity", "grade", "potency", "bound")},
-            )
-            self._save_payload(item, payload)
-            await self._update_active_configuration(session, character, equipped, old_configuration)
+            self._charge(character, forge_cost(FORGE_RUNE_INSTALL_FACTOR, item.item_level))
+            await self.install_rune_locked(session, character, item, equipped, affinity, stack_id)
         return await self.runes(actor, item_id, affinity)
 
     async def remove_rune(
@@ -721,19 +703,8 @@ class EquipmentModificationService:
             if context is None:
                 return None
             character, item, equipped = context
-            if affinity not in self._affinities(item):
-                raise EquipmentModificationRejected("AFFINITY")
-            old = self._installed_rune(item, affinity)
-            if old is None:
-                raise EquipmentModificationRejected("NO_RUNE")
-            if not await self._rune_return_fits(session, character.id, old, release_stack=False):
-                raise EquipmentModificationRejected("INVENTORY_FULL")
-            old_configuration = await self._old_configuration(session, character, equipped)
-            await self._put_rune(session, character.id, old)
-            payload = dict(item.payload or {})
-            self._set_installed_rune(payload, item, affinity, None)
-            self._save_payload(item, payload)
-            await self._update_active_configuration(session, character, equipped, old_configuration)
+            self._charge(character, forge_cost(FORGE_RUNE_REMOVE_FACTOR, item.item_level))
+            await self.remove_rune_locked(session, character, item, equipped, affinity)
         return await self.runes(actor, item_id, affinity)
 
     async def apply_enchantment(
@@ -759,52 +730,139 @@ class EquipmentModificationService:
                 stack_id = UUID(recipe_id)
             except ValueError as exc:
                 raise EquipmentModificationRejected("RECIPE") from exc
-            stack = await session.scalar(
-                select(RuneStack)
-                .where(RuneStack.id == stack_id, RuneStack.character_id == character.id)
-                .with_for_update()
-            )
-            if stack is None or stack.quantity <= 0 or stack.family not in ENCHANTMENT_FAMILIES:
-                raise EquipmentModificationRejected("RECIPE")
-            if stack.grade > equipment_grade(item.item_level) or not enchantment_compatible(
-                item.slot, stack.family
-            ):
-                raise EquipmentModificationRejected("INCOMPATIBLE")
+            stack = await self.lock_enchantment_stack(session, character, item, stack_id)
             if self._enchantment_token(stack, item) != expected_preview_token:
                 raise EquipmentModificationRejected("STALE")
-            old_configuration = await self._old_configuration(session, character, equipped)
-            family, rarity, grade, bound = stack.family, stack.rarity, stack.grade, stack.bound
-            stack.quantity -= 1
-            if stack.quantity == 0:
-                await session.delete(stack)
-                await session.flush()
-            payload = dict(item.payload or {})
-            payload["enchantment"] = {
-                "enchantment_id": family,
-                "name": family,
-                "family": family,
-                "rarity": rarity,
-                "grade": grade,
-                "potency": enchantment_potency_for(family, rarity, grade),
-                "bound": bound,
-            }
-            for recipe in RECIPE_BY_ID.values():
-                if (
-                    recipe.output_kind == "enchantment"
-                    and recipe.name == family
-                    and recipe.rarity == rarity
-                    and recipe.grade == grade
-                ):
-                    payload["enchantment"]["enchantment_id"] = recipe.recipe_id
-                    if recipe.output_id and recipe.output_id.startswith("enchant."):
-                        payload["enchantment"]["effect_id"] = recipe.output_id
-                    break
-            if bound:
-                item.bound = True
-                payload["bound"] = True
-            self._save_payload(item, payload)
-            await self._update_active_configuration(session, character, equipped, old_configuration)
+            self._charge(character, forge_cost(FORGE_ENCHANT_FACTOR, item.item_level))
+            await self.apply_stack_locked(session, character, item, equipped, stack)
         return await self.enchantments(actor, item_id)
+
+    # ------------------------------------- mudanças com as linhas já travadas
+    # Usadas pela Forja Pública (acima) e pelos Serviços de outro jogador
+    # (application/craft_service_works.py). Quem chama cobra e trava o Personagem e a peça.
+
+    @staticmethod
+    def _charge(character: Character, cost: int) -> None:
+        # Falha depois disto desfaz a transação inteira, Coroas inclusive.
+        if character.crowns < cost:
+            raise EquipmentModificationRejected("CROWNS")
+        character.crowns -= cost
+
+    async def install_rune_locked(
+        self, session, character, item, equipped, affinity: str, stack_id: UUID
+    ) -> dict[str, Any]:
+        if affinity not in self._affinities(item):
+            raise EquipmentModificationRejected("AFFINITY")
+        stack = await session.scalar(
+            select(RuneStack)
+            .where(RuneStack.id == stack_id, RuneStack.character_id == character.id)
+            .with_for_update()
+        )
+        if stack is None or stack.quantity <= 0:
+            raise EquipmentModificationRejected("RUNE_UNAVAILABLE")
+        if stack.grade > equipment_grade(item.item_level) or not rune_compatible(
+            item.slot, stack.family, affinity
+        ):
+            raise EquipmentModificationRejected("INCOMPATIBLE")
+        old = self._installed_rune(item, affinity)
+        new = self._rune_data(stack)
+        if old is not None and self._same_rune(old, new):
+            raise EquipmentModificationRejected("SAME_RUNE")
+        if not await self._rune_return_fits(
+            session, character.id, old, release_stack=stack.quantity == 1
+        ):
+            raise EquipmentModificationRejected("INVENTORY_FULL")
+        old_configuration = await self._old_configuration(session, character, equipped)
+        stack.quantity -= 1
+        if stack.quantity == 0:
+            await session.delete(stack)
+            await session.flush()
+        if old is not None:
+            await self._put_rune(session, character.id, old)
+        payload = dict(item.payload or {})
+        self._set_installed_rune(
+            payload,
+            item,
+            affinity,
+            {key: new[key] for key in ("family", "rarity", "grade", "potency", "bound")},
+        )
+        self._save_payload(item, payload)
+        await self._update_active_configuration(session, character, equipped, old_configuration)
+        return new
+
+    async def remove_rune_locked(
+        self, session, character, item, equipped, affinity: str
+    ) -> dict[str, Any]:
+        if affinity not in self._affinities(item):
+            raise EquipmentModificationRejected("AFFINITY")
+        old = self._installed_rune(item, affinity)
+        if old is None:
+            raise EquipmentModificationRejected("NO_RUNE")
+        if not await self._rune_return_fits(session, character.id, old, release_stack=False):
+            raise EquipmentModificationRejected("INVENTORY_FULL")
+        old_configuration = await self._old_configuration(session, character, equipped)
+        await self._put_rune(session, character.id, old)
+        payload = dict(item.payload or {})
+        self._set_installed_rune(payload, item, affinity, None)
+        self._save_payload(item, payload)
+        await self._update_active_configuration(session, character, equipped, old_configuration)
+        return old
+
+    async def lock_enchantment_stack(self, session, character, item, stack_id: UUID) -> RuneStack:
+        stack = await session.scalar(
+            select(RuneStack)
+            .where(RuneStack.id == stack_id, RuneStack.character_id == character.id)
+            .with_for_update()
+        )
+        if stack is None or stack.quantity <= 0 or stack.family not in ENCHANTMENT_FAMILIES:
+            raise EquipmentModificationRejected("RECIPE")
+        if stack.grade > equipment_grade(item.item_level) or not enchantment_compatible(
+            item.slot, stack.family
+        ):
+            raise EquipmentModificationRejected("INCOMPATIBLE")
+        return stack
+
+    async def apply_stack_locked(self, session, character, item, equipped, stack) -> None:
+        family, rarity, grade, bound = stack.family, stack.rarity, stack.grade, stack.bound
+        stack.quantity -= 1
+        if stack.quantity == 0:
+            await session.delete(stack)
+            await session.flush()
+        await self.apply_enchantment_locked(
+            session, character, item, equipped, family, rarity, grade, bound
+        )
+
+    async def apply_enchantment_locked(
+        self, session, character, item, equipped, family, rarity, grade, bound
+    ) -> None:
+        """Grava o Encantamento na peça; o anterior é destruído."""
+        old_configuration = await self._old_configuration(session, character, equipped)
+        payload = dict(item.payload or {})
+        payload["enchantment"] = {
+            "enchantment_id": family,
+            "name": family,
+            "family": family,
+            "rarity": rarity,
+            "grade": grade,
+            "potency": enchantment_potency_for(family, rarity, grade),
+            "bound": bound,
+        }
+        for recipe in RECIPE_BY_ID.values():
+            if (
+                recipe.output_kind == "enchantment"
+                and recipe.name == family
+                and recipe.rarity == rarity
+                and recipe.grade == grade
+            ):
+                payload["enchantment"]["enchantment_id"] = recipe.recipe_id
+                if recipe.output_id and recipe.output_id.startswith("enchant."):
+                    payload["enchantment"]["effect_id"] = recipe.output_id
+                break
+        if bound:
+            item.bound = True
+            payload["bound"] = True
+        self._save_payload(item, payload)
+        await self._update_active_configuration(session, character, equipped, old_configuration)
 
     async def reroll(
         self,

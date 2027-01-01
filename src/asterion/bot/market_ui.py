@@ -539,7 +539,10 @@ def render_public_shop(
         [_button(f"{_listing_icon(row)} {row.title}", f"mkt:l:{pack(row.listing_id)}")]
         for row in shop.listings
     ]
-    rows += [[_button(f"🛠️ {offer.title}", f"svc:o:{pack(offer.offer_id)}")] for offer in services]
+    rows += [
+        [_button(f"{service_emoji(offer)} {offer.title}", f"svc:o:{pack(offer.offer_id)}")]
+        for offer in services
+    ]
     blocks = [listing_block(row) for row in shop.listings] or [narrative(EMPTY_SHOWCASE)]
     blocks += [public_service_block(offer) for offer in services]
     return Screen(

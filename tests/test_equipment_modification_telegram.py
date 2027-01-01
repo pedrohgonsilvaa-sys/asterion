@@ -162,7 +162,7 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
     labels = [button.text for row in screen.reply_markup.inline_keyboard for button in row]
     assert labels == [
         "🔮 Runas", "✨ Encantamentos", "⚒️ Aprimorar", "🔧 Desmontar", "🎲 Reroll", "🌟 Elevar",
-        "↩️ Retornar",
+        "↩️ Retornar", "🏠 Menu Principal",
     ]
     screen = await _click(dispatcher, bot, "forge:l:h:0", actor=actor, update_id=index)
     index += 1
@@ -214,9 +214,9 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
     screen = await _click(dispatcher, bot, f"em:e:{token}", actor=actor, update_id=index)
     index += 1
     assert screen.text.startswith("<b>✨ Encantamentos</b>")
-    assert _button(screen, "Pele de Pedra ×1").callback_data.startswith("em:ep:")
+    assert _button(screen, "Pele de Pedra").callback_data.startswith("em:ep:")
     screen = await _click(
-        dispatcher, bot, _button(screen, "Pele de Pedra ×1").callback_data,
+        dispatcher, bot, _button(screen, "Pele de Pedra").callback_data,
         actor=actor, update_id=index,
     )
     index += 1

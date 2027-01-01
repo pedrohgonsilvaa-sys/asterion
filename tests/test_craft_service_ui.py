@@ -136,7 +136,7 @@ def test_offerable_recipes_list_has_8_per_page_with_previews():
     assert "📄 <b>Página</b> · <code>1/2</code>" in first.text
     assert first.text.count("<b>Tipo</b>") == 8
     second = render_offerable("blacksmith", recipes, 1)
-    assert first.keyboard.inline_keyboard[8][0].callback_data == "svc:prof:0:1"
+    assert first.keyboard.inline_keyboard[8][0].callback_data == "svc:recs:0:1"
     assert second.text.count("<b>Tipo</b>") == 2
     assert [b.text for row in second.keyboard.inline_keyboard[-2:] for b in row] == [
         "↩️ Retornar",
@@ -176,13 +176,17 @@ def test_hire_screen_follows_the_approved_template():
     assert screen.text.startswith("✨ <b>Contratar Serviço</b>\n\n<i>Você está contratando")
     assert "<b>[ABC] Oblek</b> · <code>Prestador</code>" in screen.text
     assert "<code>Nv. 10</code>" in screen.text
-    assert "🪙 Preço · 120 Coroas\n⏳ Duração · 7 Dias" in screen.text
+    assert (
+        "🪙 <b>Preço</b> · <code>120 Coroas</code>\n"
+        "🪙 <b>Taxa da Receita</b> · <code>30 Coroas</code>\n"
+        "⏳ <b>Duração</b> · <code>7 Dias</code>"
+    ) in screen.text
     assert "📦 <b>Materiais Necessários</b>\n\n🧱 <b>Ferro</b> · <code>7</code>" in screen.text
     assert "Total" not in screen.text and "carteira" not in screen.text
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [
         "✅ Contratar", "↩️ Retornar", "🏠 Menu Principal",
     ]  # fmt: skip
-    assert screen.keyboard.inline_keyboard[1][0].callback_data == f"mkt:shop:{pack(shop)}"
+    assert screen.keyboard.inline_keyboard[1][0].callback_data == f"svc:shop:{pack(shop)}"
 
 
 def test_market_rune_card_shows_the_effect_line():
