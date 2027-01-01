@@ -441,3 +441,15 @@ Pedido do Pedro depois das reclamações dos jogadores (morrer muito no começo,
 - **Descartado:** durabilidade de equipamento, que continua fora do jogo.
 
 Personagens e itens antigos não são convertidos: o Pedro vai zerar os dados do beta.
+
+## 2027-01-01 — v1.170: fim do muro do Nv. 11 e XP mais rápido no começo
+
+Pedido do Pedro: a v1.169 deixou os monstros fortes demais. Substitui a v1.169 nos pontos abaixo; o resto dela continua.
+
+- **Desfeito:** o aumento de HP e dano dos monstros do Desbravar a partir do Nv. 12, o reforço fixo de Chefes (Covil, Juramento, Expedição e Masmorra) e os +8% de HP dos Flagelos.
+- **Desbravar do Nv. 11 ao 59:** HP e dano dos monstros recalibrados nível a nível (`FIELD_HP` e `FIELD_DAMAGE`). No Nv. 10, alívio um pouco maior.
+- **Meta aprovada, jogador fraco** (Comum +0, sem joias, 3 níveis atrás): com Arte e Poção, até 10% de derrota do Nv. 1 ao 10 e até 15% depois; só atacando, até 35% e até 60%.
+- **XP para subir:** 1x do Nv. 1 ao 5, subindo 0,3 por nível até 2,5x no Nv. 10.
+- **Telemetria:** a luta solo do Desbravar passa a ser gravada, com nível, itens e resultado (migration `20270101_0101`). Fuga e grupo não gravam.
+- **Fica para outro PR:** números menores e mais diferença entre Arte e ataque básico.
+- **Não medido:** Chefes e Flagelos depois de tirar o reforço. Quem tem equipamento bom ficou com o Desbravar bem mais fácil.
