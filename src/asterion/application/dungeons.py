@@ -2333,7 +2333,7 @@ class DungeonService:
         effect_id: str | None = None,
     ) -> DungeonView | None:
         async with self.sessions.begin() as session:
-            character = await self._character(session, actor)
+            character = await self._lock_run_party(session, actor, run_id)
             if character is None:
                 return None
             run, member = await self._active_run(session, character.id, run_id=run_id, lock=True)
@@ -2547,7 +2547,7 @@ class DungeonService:
         self, actor: int, run_id: UUID, state_version: int
     ) -> DungeonView | None:
         async with self.sessions.begin() as session:
-            character = await self._character(session, actor)
+            character = await self._lock_run_party(session, actor, run_id)
             if character is None:
                 return None
             run, member = await self._active_run(session, character.id, run_id=run_id, lock=True)
@@ -2625,7 +2625,7 @@ class DungeonService:
 
     async def abandon(self, actor: int, run_id: UUID, state_version: int) -> DungeonView | None:
         async with self.sessions.begin() as session:
-            character = await self._character(session, actor)
+            character = await self._lock_run_party(session, actor, run_id)
             if character is None:
                 return None
             run, member = await self._active_run(session, character.id, run_id=run_id, lock=True)
@@ -5417,6 +5417,30 @@ class DungeonService:
             .where(GameActivity.character_id == character_id, GameActivity.status == "active")
             .with_for_update()
         )
+
+    async def _lock_run_party(self, session, actor, run_id):
+        """Trava o grupo inteiro (em ordem de id) antes da expedição e devolve quem clicou.
+
+        Os outros cliques travam o próprio personagem e depois a expedição. Travar o grupo
+        depois dela fazia dois cliques simultâneos esperarem um pelo outro (deadlock).
+        """
+        actor_id = await session.scalar(
+            select(Character.id).where(
+                Character.telegram_id == actor, Character.server_id == self.server_id
+            )
+        )
+        if actor_id is None:
+            return None
+        member_ids = await session.scalars(
+            select(DungeonRunMember.character_id).where(DungeonRunMember.run_id == run_id)
+        )
+        rows = await session.scalars(
+            select(Character)
+            .where(Character.id.in_({actor_id, *member_ids}))
+            .order_by(Character.id)
+            .with_for_update()
+        )
+        return next(row for row in rows.all() if row.id == actor_id)
 
     async def _locked_character(self, session, actor):
         character = await session.scalar(
