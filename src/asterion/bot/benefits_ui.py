@@ -341,15 +341,15 @@ def render_promo_result(code: str, granted: Granted) -> Screen:
 
 def community_invite_text() -> str:
     return (
-        "🌘 A Comunidade Oficial de Asterion reúne Eventos, Mercado, Guildas, Relatos "
-        "e novidades. Ela fica sempre no Menu Principal."
+        "🌘 Aventureiro, você ainda não está na Comunidade de Asterion. É lá que saem os "
+        "Eventos, o Mercado, as Guildas e as novidades. Entre e venha jogar com a gente."
     )
 
 
 def community_keyboard(url: str | None, *, with_menu: bool = True) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
     if url:
-        rows.append([InlineKeyboardButton(text="Abrir Comunidade", url=url)])
+        rows.append([InlineKeyboardButton(text="🌐 Abrir Comunidade", url=url)])
     if with_menu:
         rows.append([_button("← Menu", "menu:back")])
     return _keyboard(rows)

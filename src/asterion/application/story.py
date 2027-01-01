@@ -64,7 +64,7 @@ class StoryView:
     fight: bool = False
     options: tuple[tuple[int, str], ...] = ()  # (índice, rótulo), já embaralhadas
     rewards: tuple[int, int] | None = None  # (XP, Coroas) só na tela que acabou de pagar
-    enter: str | None = None  # "solo" ou "group": o Continuar abre a luta do covil
+    choose_party: bool = False  # resposta da soleira: falta escolher Solo ou Grupo
     lair_ready: bool = False  # tela do covil: Solo e Grupo já abrem a luta
     items: tuple[EquipmentItemView, ...] = ()  # os 3 itens do ato, ou só o escolhido
 
@@ -532,11 +532,9 @@ class StoryService:
             following = story.proceed(chosen) if chosen.value.startswith("3.3") else chosen
             row = _store(session, character.id, row, following)
             if following.kind == "lair":
-                # A resposta da soleira já deixa o covil pronto: o Continuar dela abre a luta.
-                group = story.ACTS[chosen.act].lair_group in chosen.marks
-                enter = "group" if group else "solo"
+                # A resposta da soleira já deixa o covil pronto: Solo ou Grupo abrem a luta.
                 return StoryView(
-                    chosen.value, row.state_version, character.id, chosen.act, enter=enter
+                    chosen.value, row.state_version, character.id, chosen.act, choose_party=True
                 )
             return _view(character.id, row)
 

@@ -16,7 +16,7 @@ from asterion.bot.contracts_ui import action_buttons, mission_text, progress_lin
 from asterion.bot.creation_ui import Screen
 from asterion.bot.dungeon_ui import family_key
 from asterion.bot.equipment_ui import render_equipment_detail
-from asterion.bot.item_lines import level_suffix, rarity_emoji
+from asterion.bot.item_lines import rarity_emoji
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
     back_home,
@@ -238,24 +238,19 @@ def render_story(view: StoryView) -> Screen:
             reward_line("🪙", f"{number(crowns)} Coroas"),
             *(
                 reward_line(rarity_emoji(item.rarity), item.name)
-                + level_suffix(item.name, item.item_level)
                 for item in view.items
             ),
         ]
         parts.append("\n".join(lines))
-    if view.screen == story.LAIR_SCREEN:
-        solo, group = (
-            (_lair_fight(act, "solo"), _lair_fight(act, "group"))
-            if view.lair_ready
-            else ("story:enter:s", "story:enter:g")
-        )
+    if view.screen == story.LAIR_SCREEN and not view.lair_ready:
+        # Primeiro a câmara e a escolha; Solo ou Grupo só depois dela.
+        rows = [[button(CONTINUE_LABEL, "story:enter:s")], *back_home("adv:hub")]
+    elif view.screen == story.LAIR_SCREEN or view.choose_party:
         rows = [
-            [button("👤 Solo", solo)],
-            [button("👥 Grupo", group)],
+            [button("👤 Solo", _lair_fight(act, "solo"))],
+            [button("👥 Grupo", _lair_fight(act, "group"))],
             *back_home("adv:hub"),
         ]
-    elif view.enter is not None:
-        rows = [[button(CONTINUE_LABEL, _lair_fight(act, view.enter))]]
     elif view.screen[:3] == story.INTRO_SCREEN:
         rows = back_home(CB_HUB)
     elif view.screen in story.accept_screens(act):

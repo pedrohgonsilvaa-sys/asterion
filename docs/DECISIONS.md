@@ -441,3 +441,18 @@ Pedido do Pedro depois das reclamações dos jogadores (morrer muito no começo,
 - **Descartado:** durabilidade de equipamento, que continua fora do jogo.
 
 Personagens e itens antigos não são convertidos: o Pedro vai zerar os dados do beta.
+
+## Ajustes de telas de 2027-01-01 (pedido do Pedro)
+
+- Covil da história: primeiro a câmara e a escolha da soleira, depois Solo ou Grupo. Substitui o Solo/Grupo na tela 3.2.
+- Elevar raridade passa a valer também de Comum para Raro, com a mesma fórmula de custo (Receita Rara + Núcleo). Lendário para Mítico segue sem regra definida.
+- Receita nas recompensas: `(emoji da raridade) Nome (Receita)`, em monoespaçado.
+
+
+- Lendário sobe para Mítico (custo da receita Mítica + 1 Núcleo de Masmorra por SW, Ofício 28).
+- Contrato cumprido: "Continuar" abre a tela de concluir dos Meus Contratos.
+- Receita de consumível usa o emoji da raridade do consumível. "+0" não aparece.
+- Faltando material, Coroas ou Ofício: o botão fica e o motivo sai num pop-up.
+- Contrato cumprido no Desbravar: pop-up e menu Aventura, sem tela de Continuar.
+- Pop-ups e avisos rápidos: todos abrem com um emoji (substitui o "sem emoji" anterior).
+- Recompensas: a Receita é a penúltima linha; o Códice fecha a lista.

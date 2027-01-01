@@ -754,8 +754,7 @@ _A porta sem puxador tinha no centro uma falha do tamanho de um canto de placa. 
 
 _O piso é todo riscado. Linhas retas saem das paredes, cruzam as lajes e erram o encontro por um dedo. Ao pé da armação, uma figura muito alta, coberta de chapas graduadas, arrasta uma régua do tamanho de um mastro. Risca, para, apaga com a barra do manto e risca de novo. A sua bota ainda está na soleira._
 
-[ 👤 Solo ]\
-[ 👥 Grupo ]\
+[ 👣 Continuar ]\
 [ ↩️ Retornar ]\
 [ 🏠 Menu Principal ]
 

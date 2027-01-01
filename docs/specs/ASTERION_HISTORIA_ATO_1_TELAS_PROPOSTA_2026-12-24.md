@@ -645,8 +645,7 @@ _O corredor termina numa sala redonda, alta demais para a sua luz. Um sulco dá 
 
 _O Vigia Partido vem pelo outro lado do círculo. Uma rachadura desce do ombro ao quadril, larga o bastante para caber um braço, e as duas metades já não andam juntas: uma pisa, a outra chega depois, raspando. O pó que solta cai dentro do sulco. Ao passar diante da entrada, ele para e vira a cabeça na sua direção. A ponta da sua bota ainda está do lado de fora da soleira._
 
-[ 👤 Solo ]\
-[ 👥 Grupo ]\
+[ 👣 Continuar ]\
 [ ↩️ Retornar ]\
 [ 🏠 Menu Principal ]
 

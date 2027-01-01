@@ -171,7 +171,7 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
 
     screen = await _click(dispatcher, bot, f"em:h:{token}", actor=actor, update_id=index)
     index += 1
-    assert "📈 <b>Aprimoramento</b> · <code>+0 → +1</code>" in screen.text
+    assert "📈 <b>Aprimoramento</b> · (<code>+0 → +1</code>)" in screen.text
     enhance = _button(screen, "⚒️ Aprimorar").callback_data
     screen = await _click(dispatcher, bot, enhance, actor=actor, update_id=index)
     index += 1

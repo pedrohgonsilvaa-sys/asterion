@@ -142,6 +142,8 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
             title = re.search(r"<b>\S+ (.+?)</b>", shown[-1].text)
             if title and title[1] in choices and choices[title[1]] in labels():
                 await tap(choices[title[1]])
+            elif "👤 Solo" in labels():
+                await tap("👤 Solo")
             elif "👣 Continuar" in labels():
                 await tap("👣 Continuar")
             else:
@@ -191,7 +193,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
     await tap(data="tdo:explore")
     await tap(data="adv:hub")
     await tap("🧭 Câmara do Arconte")
-    assert "As Linhas" in await tap("👤 Solo")
+    assert "As Linhas" in await tap("👣 Continuar")
     await scenes()
     assert "Aventura" in shown[-1].text
     await tap(data="refuge:alda")

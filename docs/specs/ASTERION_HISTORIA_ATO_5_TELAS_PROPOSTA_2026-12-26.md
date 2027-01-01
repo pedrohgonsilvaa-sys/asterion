@@ -854,8 +854,7 @@ _O poço se abre numa caverna onde caberia o Abrigo inteiro. No meio, um gigante
 
 _Onde os cabos roçam, a pedra do corpo foi gasta até o metal. Aos pés dele há três caminhos de carga, riscados no piso. Um cai pó fino sem parar. Quando a sua bota toca o primeiro risco, a cabeça enorme começa a virar._
 
-[ 👤 Solo ]\
-[ 👥 Grupo ]\
+[ 👣 Continuar ]\
 [ ↩️ Retornar ]\
 [ 🏠 Menu Principal ]
 

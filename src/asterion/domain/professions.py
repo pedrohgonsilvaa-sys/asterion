@@ -2341,8 +2341,8 @@ def legendary_recipe_drop(seed: str, region_key: str) -> str:
     return options[int.from_bytes(draw, "big") % len(options)]
 
 
-# Elevar raridade (itens v0.2.0 §4): só até o Lendário. Mítico só cai ou vem da Receita do Flagelo.
-ELEVATION_TARGET = {"Raro": "Épico", "Épico": "Lendário"}
+# Elevar raridade (itens v0.2.0 §4; do Comum desde 2027-01-01, pedido do autor), até o Mítico.
+ELEVATION_TARGET = {"Comum": "Raro", "Raro": "Épico", "Épico": "Lendário", "Lendário": "Mítico"}
 _EQUIPMENT_RECIPES = tuple(
     recipe
     for recipe in RECIPE_DEFINITIONS
@@ -2374,16 +2374,30 @@ def elevation_recipe(
     if own:
         return own[0]
     maker = equipment_profession(item_name, template_id)
+    same = [recipe for recipe in options if recipe.grade == grade and recipe.output_slot == slot]
+    # Receita regional primeiro. Mítico só existe no Flagelo, então vale a dele.
     regional = [
-        recipe
-        for recipe in options
-        if recipe.grade == grade
-        and recipe.output_slot == slot
-        and not recipe.recipe_id.startswith("recipe.flagelo")
-    ]
-    return next((recipe for recipe in regional if recipe.profession_id == maker), None) or next(
+        recipe for recipe in same if not recipe.recipe_id.startswith("recipe.flagelo")
+    ] or (same if rarity == "Mítico" else [])
+    found = next((recipe for recipe in regional if recipe.profession_id == maker), None) or next(
         iter(regional), None
     )
+    if found is None and rarity == "Mítico" and slot == "Torso":
+        # Não há Torso Mítico: o custo é o da Cabeça Mítica em dobro (decisão do autor).
+        head = elevation_recipe("", None, "Cabeça", item_level, rarity)
+        if head is not None:
+            return replace(
+                head,
+                output_slot=slot,
+                sw=head.sw * 2,
+                profession_id=maker or head.profession_id,
+                fixed_materials=tuple(
+                    replace(line, quantity=line.quantity * 2)
+                    for line in recipe_materials(head, item_level)
+                ),
+                fixed_crown_cost=recipe_crown_cost(head, item_level) * 2
+            )
+    return found
 
 
 def profession_grade_of_item(item_level: int) -> int:

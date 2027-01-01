@@ -11,7 +11,7 @@ from typing import Any
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.bot.creation_ui import Screen
-from asterion.domain.equipment_modifications import rune_attributes
+from asterion.domain.equipment_modifications import POINT_ATTRIBUTES, rune_attributes
 from asterion.domain.item_names import material_emoji
 from asterion.domain.professions import profession_name
 
@@ -45,16 +45,6 @@ def _component_line(number: int, entry: Any, *, icon: str) -> str:
     grade = escape(str(_value(entry, "grade", "I")))
     potency = _amount(_value(entry, "potency", ""))
     return f"{number} {icon} {_label(entry)} · {rarity} · Grau {grade} · {potency}"
-
-
-def _item_header(preview: Any, title: str) -> list[str]:
-    item = preview.item
-    return [
-        title,
-        "",
-        f"{escape(item.name)} · +{item.enhancement}",
-        f"{escape(item.rarity)} · {escape(item.item_slot)} · Nv.{item.item_level}",
-    ]
 
 
 def _button(label: str, callback: str) -> InlineKeyboardButton:
@@ -153,7 +143,7 @@ DISMANTLE_TEXT = (
     "recuperados antes de confirmar. A operação não pode ser desfeita depois da confirmação."
 )
 DISMANTLE_WARNING = (
-    "⚠️ Esta operação é irreversível. O equipamento não poderá ser recuperado após a "
+    "Esta operação é irreversível. O equipamento não poderá ser recuperado após a "
     "confirmação."
 )
 COMPONENTS_PER_PAGE = 8
@@ -177,12 +167,34 @@ def _field(emoji: str, label: str, value: Any) -> str:
     return f"{emoji} <b>{escape(label)}</b> · <code>{escape(str(value))}</code>"
 
 
+def _paren(emoji: str, label: str, value: Any) -> str:
+    return f"{emoji} <b>{escape(label)}</b> · (<code>{escape(str(value))}</code>)"
+
+
+def _fragment_name(material_id: str | None) -> str:
+    from asterion.domain.approved_texts import MATERIAL_TEXTS
+
+    known = MATERIAL_TEXTS.get(material_id or "")
+    return known[0] if known else "Fragmento de Aprimoramento"
+
+
+def _materials_block(lines: list[str], details: Any) -> str:
+    coins = f"{_value(details, 'crowns_owned', 0)}/{_value(details, 'crown_cost', 0)}"
+    return "\n".join(
+        ["🧱 <b>Materiais Necessários</b>", "", *lines, f"🪙 <code>Coroas · {coins}</code>"]
+    )
+
+
+def _material_row(name: str, owned: Any, required: Any) -> str:
+    return f"{material_emoji(name)} <code>{escape(name)} · {owned}/{required}</code>"
+
+
 def _forge_item_block(item: Any, *, enhancement: bool = False) -> str:
     """``⚪️ **Adaga**`` e uma linha por atributo: ``⚔️ **ATQ** · `112` ``."""
     from asterion.bot.item_lines import rarity_emoji, stat_parts
 
     title = f"{rarity_emoji(item.rarity)} <b>{escape(item.name)}</b>"
-    if enhancement:
+    if enhancement and item.enhancement:
         title += f" · <code>+{item.enhancement}</code>"
     lines = [title]
     for icon, label, value in stat_parts(item.contribution):
@@ -255,7 +267,7 @@ def render_enhancement(preview: Any) -> Screen:
         f"<i>{escape(ENHANCE_DETAIL_TEXT)}</i>",
         _forge_item_block(item),
     ]
-    change = [_field("📈", "Aprimoramento", f"+{item.enhancement} → +{target}")]
+    change = [_paren("📈", "Aprimoramento", f"+{item.enhancement} → +{target}")]
     current = _value(details, "current_contribution")
     updated = _value(details, "next_contribution")
     if current is not None and updated is not None:
@@ -265,16 +277,16 @@ def render_enhancement(preview: Any) -> Screen:
             if before != after:
                 suffix = "%" if attribute in {"per", "crit", "evasion", "block"} else ""
                 change.append(
-                    _field(emoji, label, f"+{_amount(before)}{suffix} → +{_amount(after)}{suffix}")
+                    _paren(emoji, label, f"+{_amount(before)}{suffix} → +{_amount(after)}{suffix}")
                 )
     parts.append("\n".join(change))
-    cost = [
-        _field("🧩", "Fragmentos", _amount(_value(details, "fragment_required", 0))),
-        _field("🪙", "Custo", f"{_amount(_value(details, 'crown_cost', 0))} Coroas"),
-    ]
-    parts.append("\n".join(cost))
+    fragment = _fragment_name(_value(details, "fragment_id"))
+    needed = _value(details, "fragment_required", 0)
+    owned = _value(details, "fragment_owned", 0) or 0
+    parts.append(_materials_block([_material_row(fragment, owned, needed)], details))
     rows = []
-    if preview.available:
+    # Faltando Coroas o botão continua: o motivo aparece num pop-up ao tocar.
+    if preview.available or preview.reason == "CROWNS":
         rows.append(
             [
                 _button(
@@ -282,6 +294,12 @@ def render_enhancement(preview: Any) -> Screen:
                     f"em:hc:{item_id}:{preview.item_version}:{preview.combat_configuration_version}",
                 )
             ]
+        )
+    elif preview.reason == "FRAGMENTS":
+        missing = needed - owned
+        parts.append(
+            f"<i>Faltam {_amount(missing)} de {escape(fragment)} para este aprimoramento. "
+            "Junte mais e volte à Forja.</i>"
         )
     else:
         parts.append(_reason(preview))
@@ -308,7 +326,10 @@ def render_runes(preview: Any, *, affinity: str, page: int = 0) -> Screen:
         head,
     ]
     if not candidates:
-        parts.append("Nenhuma Runa compatível disponível.")
+        parts.append(
+            "<i>Você ainda não tem Runa que sirva nesta peça. Consiga uma na caça ou no "
+            "Mercado e volte aqui.</i>"
+        )
     if not preview.available:
         parts.append(_reason(preview))
     rows = []
@@ -409,7 +430,10 @@ def render_enchantments(preview: Any, *, page: int = 0) -> Screen:
         ),
     ]
     if not candidates:
-        parts.append("⚠️ Você não carrega nenhum Encantamento que sirva nesta peça.")
+        parts.append(
+            "<i>Você não carrega nenhum Encantamento que sirva nesta peça. Crie um no Ofício "
+            "de Artífice ou compre no Mercado.</i>"
+        )
     if not preview.available:
         parts.append(_reason(preview))
     rows = []
@@ -497,20 +521,18 @@ def render_elevation(preview: Any) -> Screen:
         )
         parts.append("\n".join(change))
         parts.append(
-            "\n".join(
+            _materials_block(
                 [
-                    "🧱 <b>Materiais</b>",
-                    *(
-                        f"{material_emoji(row['name'])} "
-                        f"<code>{escape(row['name'])} {row['owned']}/{row['required']}</code>"
-                        for row in details["ingredients"]
-                    ),
-                    _field("🪙", "Custo", f"{_amount(details['crown_cost'])} Coroas"),
-                ]
+                    _material_row(row["name"], row["owned"], row["required"])
+                    for row in details["ingredients"]
+                ],
+                details,
             )
         )
     rows = []
-    if preview.available:
+    # Faltando algo o botão continua: o motivo aparece num pop-up ao tocar.
+    popup = preview.reason in {"MATERIALS", "CROWNS", "PROFESSION_LEVEL"}
+    if details and (preview.available or popup):
         rows.append(
             [
                 _button(
@@ -553,77 +575,109 @@ def render_passive_choice(item: Any, combat_configuration_version: int) -> Scree
     return _forge_screen(_html(*parts), rows)
 
 
-def render_reroll_choices(item: Any, combat_configuration_version: int) -> Screen:
+def render_reroll_choices(
+    item: Any, combat_configuration_version: int, costs: tuple[int, int] | None = None
+) -> Screen:
+    """``costs`` são as Coroas que o personagem tem e as que o Reroll cobra."""
+    from asterion.bot.item_lines import COMPONENT_STATS
+
     item_id = item.item_instance_id.hex
-    lines = ["🎲 Reroll de Secundário", "", escape(item.name), "", "Escolha um secundário:"]
+    parts = [
+        "🎲 <b>Reroll de Secundário</b>",
+        "<i>Troque um atributo secundário da peça por outro compatível, pagando em Coroas.</i>",
+        _forge_item_block(item, enhancement=True),
+        None
+        if item.secondaries
+        else "<i>Esta peça não tem atributo secundário. Escolha outra, ou eleve a raridade "
+        "dela para ganhar um.</i>",
+    ]
+    if item.secondaries and costs:
+        parts.append(f"🪙 <code>Coroas · {costs[0]}/{costs[1]}</code>")
     rows = []
     for index, (name, value) in enumerate(item.secondaries):
-        lines.append(f"{index + 1} {escape(name)} +{escape(value)}")
+        emoji, label = COMPONENT_STATS.get(name, ("✨", name))
+        suffix = "" if name in POINT_ATTRIBUTES else "%"
         rows.append(
             [
                 _button(
-                    str(index + 1),
+                    f"{emoji} {label} +{value}{suffix}",
                     f"em:lp:{item_id}:{index}:{item.item_version}:{combat_configuration_version}",
                 )
             ]
         )
     rows.append([_button("↩️ Retornar", "forge:l:l:0")])
-    return _screen(lines, rows)
+    return _forge_screen(_html(*parts), rows)
 
 
 def render_reroll_preview(preview: Any, *, index: int) -> Screen:
+    from asterion.bot.item_lines import COMPONENT_STATS
+
     item_id = preview.item.item_instance_id.hex
     details = preview.details
-    lines = _item_header(preview, "🎲 Reroll · Preview")
-    lines.extend(
-        (
-            "",
-            f"Secundário selecionado · {_label(_value(details, 'current'))}",
-            "A identidade será substituída por outra compatível.",
-            f"🪙 Coroas · {_amount(_value(details, 'crown_cost', 0))}",
-        )
-    )
+    current = _value(details, "current")
+    name = str(_value(current, "attribute", ""))
+    emoji, label = COMPONENT_STATS.get(name, ("✨", name))
+    suffix = "" if name in POINT_ATTRIBUTES else "%"
+    coins = f"{_value(details, 'crowns_owned', 0)}/{_value(details, 'crown_cost', 0)}"
+    parts = [
+        "🎲 <b>Confirmar Reroll</b>",
+        "<i>O atributo abaixo será trocado por outro compatível, sorteado.</i>",
+        _forge_item_block(preview.item, enhancement=True),
+        _paren(emoji, label, f"+{_value(current, 'value', '')}{suffix}"),
+        f"🪙 <code>Coroas · {coins}</code>",
+    ]
     rows = []
-    if preview.available:
+    if preview.available or preview.reason == "CROWNS":
         rows.append(
             [
                 _button(
-                    "Confirmar Reroll",
+                    "🎲 Confirmar Reroll",
                     f"em:lc:{item_id}:{index}:{preview.item_version}:{preview.combat_configuration_version}",
                 )
             ]
         )
     else:
-        lines.extend(("", _reason(preview)))
+        parts.append(_reason(preview))
     rows.append([_button("↩️ Retornar", f"em:l:{item_id}")])
-    return _screen(lines, rows)
+    return _forge_screen(_html(*parts), rows)
 
 
 def render_dismantle_preview(preview: Any, *, reinforced: bool = False) -> Screen:
     item_id = preview.item.item_instance_id.hex
     materials = "\n".join(
         f"{material_emoji(_label(material))} "
-        f"<code>{_label(material)} {_amount(_value(material, 'quantity', 0))}</code>"
-        + (" · Vinculado" if _value(material, "bound", False) else "")
+        f"<code>{_amount(_value(material, 'quantity', 0))} {_label(material)}</code>"
+        + (" (🔗)" if _value(material, "bound", False) else "")
         for material in _value(preview.details, "materials", ())
     )
+    bound = any(
+        _value(material, "bound", False) for material in _value(preview.details, "materials", ())
+    )
+    block = _forge_item_block(preview.item)
+    if bound:
+        block += "\n🔗 <code>Vinculado</code>"
     parts = [
         f"<b>{escape(DISMANTLE_TITLE)}</b>",
         f"<i>{escape(DISMANTLE_TEXT)}</i>",
-        _forge_item_block(preview.item),
+        block,
         "🎁 <b>Materiais Recuperados</b>\n\n" + materials,
-        DISMANTLE_WARNING,
     ]
+    if bound:
+        parts.append("<i>Itens vinculados geram materiais vinculados.</i>")
     needs_mythic = bool(_value(preview.details, "needs_mythic_confirmation", False))
     if needs_mythic:
         parts.append("⚠️ Equipamento Mítico · Confirmação reforçada")
+    warning = DISMANTLE_WARNING
+    if preview.reason == "EQUIPPED":
+        warning += " A peça está equipada. Desequipe para poder desmontar."
+    parts.append(f"<i>{escape(warning)}</i>")
     rows = []
     if preview.available:
         if needs_mythic and not reinforced:
             rows.append(
                 [
                     _button(
-                        "✅ Confirmar",
+                        "🔧 Desmontar",
                         f"em:dm:{item_id}:{preview.item_version}:{preview.combat_configuration_version}",
                     )
                 ]
@@ -632,11 +686,20 @@ def render_dismantle_preview(preview: Any, *, reinforced: bool = False) -> Scree
             rows.append(
                 [
                     _button(
-                        "✅ Confirmar",
+                        "🔧 Desmontar",
                         f"em:dc:{item_id}:{preview.item_version}:{preview.combat_configuration_version}:{int(needs_mythic)}",
                     )
                 ]
             )
+    elif preview.reason == "EQUIPPED":
+        rows.append(
+            [
+                _button(
+                    "📤 Desequipar",
+                    f"em:du:{item_id}:{preview.item_version}:{preview.combat_configuration_version}",
+                )
+            ]
+        )
     else:
         parts.append(_reason(preview))
     rows.append([_button("↩️ Retornar", "forge:l:d:0")])
