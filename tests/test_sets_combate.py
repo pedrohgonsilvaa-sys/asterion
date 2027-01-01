@@ -188,9 +188,13 @@ def test_varkhenn_two_burns_harder():
 
 
 def test_varkhenn_four_art_burns():
-    state = _state("varkhenn", 4)
-    after = act(state, _art(state))
-    assert [d for d in _dots(after) if d.kind == "burn"]
+    burned = []
+    for _ in range(60):
+        state = _state("varkhenn", 4)
+        after = act(state, _art(state))
+        burned.append(any(d.kind == "burn" for d in _dots(after)))
+    # 50% de chance: queima às vezes, não sempre (autor, 2027-01-01).
+    assert 10 < sum(burned) < 50
 
 
 def test_nharvek_four_block_weakens_the_attacker():

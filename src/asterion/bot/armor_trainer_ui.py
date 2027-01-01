@@ -126,7 +126,7 @@ def render_armor_trainer(view: ArmorTrainerView, notice: str | None = None) -> S
     return Screen(
         text,
         DARIAN_IMAGE,
-        keyboard(*column(*buttons), *back_home("refuge:darian")),
+        keyboard(*column(*buttons), *back_home("refuge:proficiency")),
         "HTML",
     )
 

@@ -7228,8 +7228,9 @@ def _perform(
                         )
                 if (
                     _is_art_action(action_id, action)
-                    and _set_happens(
-                        state, actor, "varkhenn", 4,
+                    and _passive_chance(
+                        # O valor é a chance; entre jogadores já vem pela metade.
+                        state, _set_value(state, actor, "varkhenn", 4),
                         f"set:varkhenn:{actor_id}:{action_id}:{target.id}",
                     )
                     and _apply_consumable_dot(state, actor, target, "burn", 1)

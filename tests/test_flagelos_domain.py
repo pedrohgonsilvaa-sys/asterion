@@ -18,12 +18,12 @@ T0 = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 
 def test_six_regions_with_the_published_flagelos_and_baseline_stats():
     expected = {
-        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 8_530, 560, 90, 80),
-        "vde": ("Nharvek, o Flagelo dos Laços", 20, 14_470, 950, 130, 110),
-        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 23_330, 1360, 220, 220),
-        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 32_830, 2030, 310, 320),
-        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 55_300, 3300, 660, 430),
-        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 97_850, 5400, 880, 880),
+        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 7_900, 560, 90, 80),
+        "vde": ("Nharvek, o Flagelo dos Laços", 20, 13_400, 950, 130, 110),
+        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 21_600, 1360, 220, 220),
+        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 30_400, 2030, 310, 320),
+        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 51_200, 3300, 660, 430),
+        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 90_600, 5400, 880, 880),
     }
     assert [region.region_id for region in fl.REGIONS] == list(expected)
     for region in fl.REGIONS:
@@ -174,7 +174,7 @@ def test_base_reward_uses_global_conventions():
 def test_each_participant_rolls_piece_recipe_or_nothing_and_stable():
     assert fl.personal_drop("evt", "c") == fl.personal_drop("evt", "c")
     found = Counter(fl.personal_drop(f"evt{i}", "c") for i in range(20_000))
-    assert 0.07 < found["piece"] / 20_000 < 0.09
+    assert 0.11 < found["piece"] / 20_000 < 0.13
     assert 0.14 < found["recipe"] / 20_000 < 0.16
 
 

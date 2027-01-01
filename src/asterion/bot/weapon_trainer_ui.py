@@ -228,7 +228,7 @@ def render_weapon_trainer(view: TrainerView, notice: str | None = None) -> Scree
     return Screen(
         _with_notice(text, notice),
         DARIAN_IMAGE,
-        keyboard(*column(*buttons), *back_home("refuge:darian")),
+        keyboard(*column(*buttons), *back_home("refuge:proficiency")),
         "HTML",
     )
 
@@ -239,7 +239,7 @@ def render_weapon_family(
     """Família: cena de Darian, armas da Classe e Custo (spec v1.0.0), ``Dominada`` ou recusa."""
     entry = next((entry for entry in view.entries if entry.family == family), None)
     if family == ProficiencyFamily.SHIELD:
-        heading, back_to = "🛡️ <b>Treinamento de Escudos</b>", "refuge:darian"
+        heading, back_to = "🛡️ <b>Treinamento de Escudos</b>", "refuge:proficiency"
     else:
         heading = f"{FAMILY_EMOJI[family]} <b>{FAMILY_LABELS[family]}</b>"
         back_to = "wpt:root"
