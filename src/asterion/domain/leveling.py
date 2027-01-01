@@ -5,11 +5,19 @@ from decimal import Decimal
 from asterion.domain.rounding import ceil_10, ceil_int
 
 MAX_LEVEL = 60
+# Progressão mais lenta (decisão do autor, 2026-12-31): o nível pede 2,5x o XP de referência.
+# As recompensas continuam calculadas sobre ``level_xp``, senão cresceriam junto.
+LEVEL_REQUIREMENT_FACTOR = Decimal("2.5")
 
 
 def level_xp(level: int) -> int:
-    """XP para subir do nível ``level``: ``ceil_10(100 + 15n)`` (120 no Nv.1, 990 no Nv.59)."""
+    """XP de referência das recompensas: ``ceil_10(100 + 15n)`` (120 no Nv.1, 990 no Nv.59)."""
     return ceil_10(100 + 15 * level)
+
+
+def level_requirement(level: int) -> int:
+    """XP necessário para subir do nível ``level`` (300 no Nv.1, 2.480 no Nv.59)."""
+    return ceil_10(Decimal(level_xp(level)) * LEVEL_REQUIREMENT_FACTOR)
 
 
 def fights_factor(level: int) -> Decimal:
@@ -32,6 +40,6 @@ def xp_display(level: int, xp: int) -> tuple[int, int]:
     No nível máximo não há próximo nível: mostra a barra cheia (990/990), em vez de 0/0.
     """
     if level >= MAX_LEVEL:
-        full = level_xp(MAX_LEVEL - 1)
+        full = level_requirement(MAX_LEVEL - 1)
         return full, full
-    return int(xp or 0), level_xp(level)
+    return int(xp or 0), level_requirement(level)

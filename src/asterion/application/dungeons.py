@@ -20,6 +20,7 @@ from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.chronicle import record_repeatable
 from asterion.application.chronicle_activities import record_dungeon_run
 from asterion.application.combat_names import combat_display_name, guild_tags_of
+from asterion.application.consumables import daily_consumable_cycle
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -33,6 +34,7 @@ from asterion.application.fallen_xp import (
 )
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.guild_honor import grant_to_members, member_honor
+from asterion.application.inventory_capacity import inventory_capacity, inventory_slots
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.recipe_items import (
     drop_recipe,
@@ -52,7 +54,7 @@ from asterion.application.road import (
 from asterion.application.social_graph import record_recent_contacts
 from asterion.application.story import advance_after_lair, lair_open
 from asterion.application.vigor import reconcile_character_vigor
-from asterion.domain import story
+from asterion.domain import dungeon_keys, story
 from asterion.domain.altos_bastilha_dungeon import (
     ALTOS_BASTILHA_BOSS_CODEX_ENTRY,
     ALTOS_BASTILHA_BRAZIER_LABEL,
@@ -376,7 +378,7 @@ from asterion.domain.vde_santuario import (
     sanctuary_encounter_specs,
     sanctuary_enemy_rewards,
 )
-from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units
+from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units, vigor_xp
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.combat_repository import CombatRepository
 from asterion.infrastructure.db.models import (
@@ -398,6 +400,7 @@ from asterion.infrastructure.db.models import (
     GameActivity,
     Guild,
     GuildMember,
+    MaterialStack,
     RewardComponent,
     RewardEvent,
     RuneStack,
@@ -1123,6 +1126,9 @@ class DungeonView:
     reward_lines: tuple[str, ...] = ()
     first_clear: bool = False
     reason: str | None = None
+    keys: int = 0
+    key_price: int = 0
+    keys_bought: int = 0
     family_id: str = CRYPT_FAMILY_ID
     dungeon_name: str = "Cripta do Ocaso"
     range_label: str = "Nv.4–7"
@@ -1212,10 +1218,7 @@ class DungeonService:
                 session, character.id, family
             ) or not await self._has_required_quests(session, character.id, family):
                 return self._view(character, kind="hidden", family_id=family_id)
-            return self._view(
-                character,
-                kind="detail",
-                reason=None,
+            return await self._detail(session, character, reason=None,
                 family_id=family.family_id,
             )
 
@@ -1230,7 +1233,7 @@ class DungeonService:
             if is_lair(family_id) and not await self._entry_open(session, character.id, family):
                 reason = "gate"
             if reason:
-                return self._view(character, kind="detail", reason=reason, family_id=family_id)
+                return await self._detail(session, character, reason=reason, family_id=family_id)
             lobby = DungeonLobby(
                 id=uuid4(),
                 dungeon_family_id=family_id,
@@ -1317,8 +1320,7 @@ class DungeonService:
                 return self._view(character, kind="stale")
             context = await self._party_rows(session, character)
             if context is None:
-                return self._view(
-                    character, kind="detail", reason="no_party", family_id=family_id
+                return await self._detail(session, character, reason="no_party", family_id=family_id
                 )
             group, members = context
             return await self._party_roster_view(
@@ -1343,7 +1345,7 @@ class DungeonService:
                 return self._view(leader, kind="stale")
             context = await self._party_rows(session, leader)
             if context is None:
-                return self._view(leader, kind="detail", reason="no_party", family_id=family_id)
+                return await self._detail(session, leader, reason="no_party", family_id=family_id)
             group, members = context
             if group.leader_character_id != leader.id:
                 return await self._party_roster_view(
@@ -1355,7 +1357,7 @@ class DungeonService:
                 )
             selected = [row for index, row in enumerate(members) if mask & (1 << index)]
             if is_lair(family_id) and not await self._entry_open(session, leader.id, family):
-                return self._view(leader, kind="detail", reason="gate", family_id=family_id)
+                return await self._detail(session, leader, reason="gate", family_id=family_id)
             if (
                 leader.id not in {row.id for row in selected}
                 or not PARTY_MIN_SIZE <= len(selected) <= PARTY_MAX_SIZE
@@ -1804,14 +1806,16 @@ class DungeonService:
                 or not await self._entry_open(session, character.id, family)
                 or not await self._has_required_quests(session, character.id, family)
             ):
-                return self._view(character, kind="detail", reason="gate", family_id=family_id)
+                return await self._detail(session, character, reason="gate", family_id=family_id)
             active_activity = await session.scalar(
                 select(GameActivity.id)
                 .where(GameActivity.character_id == character.id, GameActivity.status == "active")
                 .with_for_update()
             )
             if active_activity is not None:
-                return self._view(character, kind="detail", reason="foreground")
+                return await self._detail(session, character, reason="foreground")
+            if not await self._spend_key(session, character, family):
+                return await self._detail(session, character, reason="key", family_id=family_id)
             vigor_short = await self._consume_entry_vigor(session, character, DUNGEON_RULES.vigor)
             equipment = await load_equipment_configuration(session, character)
             reconcile_character_hp(character, equipment)
@@ -3241,10 +3245,11 @@ class DungeonService:
             )
             honor_points = await member_honor(session, character.id) or 0
             base_xp = internal_xp + completion_xp
-            total_xp = vigor_scaled(
-                with_bonus(base_xp, dungeon_xp_percent(honor_points)), penalized
+            xp_penalized = penalized and not first_clear
+            total_xp = vigor_xp(
+                with_bonus(base_xp, dungeon_xp_percent(honor_points)), xp_penalized
             )
-            guild_xp = total_xp - vigor_scaled(base_xp, penalized)
+            guild_xp = total_xp - vigor_xp(base_xp, xp_penalized)
             percent = dungeon_crown_percent(honor_points)
             crown_reward = vigor_scaled(with_bonus(base_crowns, percent), penalized)
             guild_crowns = crown_reward - vigor_scaled(base_crowns, penalized)
@@ -4769,6 +4774,10 @@ class DungeonService:
             return "discovery"
         if not await self._has_required_quests(session, character.id, family):
             return "gate"
+        if not is_lair(family.family_id) and (
+            await self._key_count(session, character.id) < dungeon_keys.DUNGEON_KEY_COST
+        ):
+            return "key"
         world = await session.get(WorldState, character.id)
         if world is None:
             return "location"
@@ -4997,6 +5006,8 @@ class DungeonService:
         for position, lobby_member in enumerate(ordered_members, 1):
             character = by_id[lobby_member.character_id]
             shell = shell_by_id[lobby_member.foreground_activity_id]
+            # A posse já foi conferida em ``_eligibility_reason``, com a linha travada.
+            await self._spend_key(session, character, family)
             vigor_short = await self._consume_entry_vigor(session, character, DUNGEON_RULES.vigor)
             shell.content_id = f"{DUNGEON_ACTIVITY_PREFIX}{run_id.hex}"
             shell.state_version = run.state_version
@@ -5298,6 +5309,12 @@ class DungeonService:
             first_clear=bool(member_first_clear),
             fallen_xp=fallen_from(character, f"dungeon:{run.id}") if run is not None else 0,
             reason=reason,
+            key_price=dungeon_keys.dungeon_key_price(character.level),
+            keys_bought=(
+                character.dungeon_keys_bought or 0
+                if character.dungeon_key_cycle == daily_consumable_cycle(datetime.now(UTC))
+                else 0
+            ),
             family_id=family.family_id,
             dungeon_name=family.name,
             range_label=family.range_label,
@@ -5350,6 +5367,77 @@ class DungeonService:
             if shell is not None and shell.status == "active":
                 shell.status = "failed"
             await self._return_to_entry(session, run_member.character_id, run.dungeon_family_id)
+
+    async def _key_stacks(self, session, character_id) -> list[MaterialStack]:
+        rows = await session.scalars(
+            select(MaterialStack)
+            .where(
+                MaterialStack.character_id == character_id,
+                MaterialStack.material_id == dungeon_keys.DUNGEON_KEY_ITEM_ID,
+                MaterialStack.quantity > 0,
+            )
+            # A vinculada (se houver) sai antes da que pode ser negociada.
+            .order_by(MaterialStack.bound.desc(), MaterialStack.id)
+            .with_for_update()
+        )
+        return list(rows)
+
+    async def _key_count(self, session, character_id) -> int:
+        return sum(row.quantity for row in await self._key_stacks(session, character_id))
+
+    async def _spend_key(self, session, character, family) -> bool:
+        """Gasta a Chave da Masmorra; o Covil da história não pede. Exige a linha travada."""
+        if is_lair(family.family_id):
+            return True
+        missing = dungeon_keys.DUNGEON_KEY_COST
+        stacks = await self._key_stacks(session, character.id) if missing else []
+        if sum(row.quantity for row in stacks) < missing:
+            return False
+        for row in stacks:
+            taken = min(row.quantity, missing)
+            row.quantity -= taken
+            missing -= taken
+        await session.flush()
+        return True
+
+    async def _detail(self, session, character, **fields) -> DungeonView:
+        """Tela da Masmorra com o saldo de chaves do Inventário."""
+        keys = await self._key_count(session, character.id)
+        return replace(self._view(character, kind="detail", **fields), keys=keys)
+
+    async def _key_fits(self, session, character) -> bool:
+        """Comprar não manda para Entregas Pendentes: precisa caber agora."""
+        stacks = await self._key_stacks(session, character.id)
+        if any(row.quantity < 999 and not row.bound for row in stacks):
+            return True
+        used = await inventory_slots(session, character.id)
+        return used < await inventory_capacity(session, character.id)
+
+    async def buy_key(self, actor: int, family_id: str) -> DungeonView | None:
+        async with self.sessions.begin() as session:
+            character = await self._locked_character(session, actor)
+            if character is None:
+                return None
+            cycle = daily_consumable_cycle(datetime.now(UTC))
+            if character.dungeon_key_cycle != cycle:
+                character.dungeon_key_cycle = cycle
+                character.dungeon_keys_bought = 0
+            price = dungeon_keys.dungeon_key_price(character.level)
+            if character.dungeon_keys_bought >= dungeon_keys.DUNGEON_KEY_DAILY_BUY_LIMIT:
+                reason = "key_limit"
+            elif character.crowns < price:
+                reason = "key_crowns"
+            elif not await self._key_fits(session, character):
+                reason = "key_space"
+            else:
+                reason = "key_bought"
+                character.crowns -= price
+                await self.road.deliver_material(
+                    session, character, dungeon_keys.DUNGEON_KEY_ITEM_ID, 1,
+                    f"dungeon-key-shop:{uuid4().hex}",
+                )
+                character.dungeon_keys_bought += 1
+            return await self._detail(session, character, reason=reason, family_id=family_id)
 
     async def _consume_entry_vigor(self, session, character, cost: int) -> bool:
         """Masmorras v1.0 §5: Vigor não bloqueia; consome na entrada, sem reembolso.

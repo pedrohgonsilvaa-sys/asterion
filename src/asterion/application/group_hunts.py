@@ -76,7 +76,7 @@ if TYPE_CHECKING:
 GROUP_HUNT_CONTENT = "road_group_hunt"
 GROUP_HUNT_TURN_TIMEOUT_SECONDS = 180
 GROUP_HUNT_INACTIVE_TIMEOUTS = 3
-# Um monstro só contra o grupo: o risco fica perto do solo (medir com ``scripts/sim_chefes.py``).
+# Vida e Ataque do grupo de monstros, para o risco ficar perto do solo (``scripts/sim_chefes.py``).
 GROUP_HUNT_HP_FACTORS = (Decimal("1.00"), Decimal("2.60"), Decimal("4.20"), Decimal("5.80"))
 GROUP_HUNT_ATTACK_FACTORS = (
     Decimal("1.00"), Decimal("1.70"), Decimal("2.20"), Decimal("2.75")
@@ -84,6 +84,29 @@ GROUP_HUNT_ATTACK_FACTORS = (
 
 
 DESBRAVAR_SOURCE = "desbravar"
+# Comuns vêm em bando e Elites podem trazer Comuns; Chefe continua sozinho.
+PACK_CATEGORIES = frozenset({"common", "elite"})
+# Vida de um Elite em relação a cada Comum que o acompanha.
+ELITE_HP_WEIGHT = 2
+# Ataque de cada monstro do bando, por (jogadores, monstros), sobre o Ataque do grupo.
+# Calibrado em 2026-12-31 para o risco ficar perto do de um monstro só.
+PACK_ATTACK_SHARES = {
+    (2, 2): Decimal("0.70"),
+    (3, 2): Decimal("0.80"),
+    (3, 3): Decimal("0.62"),
+    (4, 2): Decimal("0.85"),
+    (4, 3): Decimal("0.69"),
+    (4, 4): Decimal("0.56"),
+}
+# Elite com Comuns bate menos que um bando só de Comuns do mesmo tamanho; este é o ajuste.
+ELITE_ATTACK_BOOSTS = {
+    (2, 2): Decimal("1.28"),
+    (3, 2): Decimal("1.15"),
+    (3, 3): Decimal("1.25"),
+    (4, 2): Decimal("1.07"),
+    (4, 3): Decimal("1.13"),
+    (4, 4): Decimal("1.20"),
+}
 
 
 def _desbravar_locals(location: str) -> tuple[str, ...]:
@@ -112,6 +135,68 @@ def group_hunt_scaling(roster_size: int) -> StatMultipliers:
         Decimal(1),
         Decimal(1),
     )
+
+
+def group_hunt_pack_size(seed: str, roster_size: int, category: str) -> int:
+    """De 1 monstro até 1 por jogador, com a mesma chance (pedido do autor 2026-12-31)."""
+    if category not in PACK_CATEGORIES:
+        return 1
+    return random.Random(f"{seed}:pack").randint(1, roster_size)
+
+
+def pack_escort(seed: str, level: int, profile, group_levels: Sequence[int]):
+    """A criatura comum do mesmo Local que acompanha um Elite; ``None`` se não houver."""
+    for attempt in range(50):
+        creature = select_creature(
+            f"{seed}:escort:{attempt}", level, profile=profile, group_levels=group_levels
+        )
+        if creature.category == "common":
+            return creature
+    return None
+
+
+def group_hunt_enemies(
+    creature, level: int, variant: str | None, roster_size: int, count: int, escort=None
+) -> tuple[CreatureCombatantSpec, ...]:
+    """Divide a força do grupo entre os monstros: a Vida total se mantém.
+
+    ``escort`` é ``(criatura, nível)`` de quem acompanha um Elite.
+    """
+    scale = group_hunt_scaling(roster_size)
+    share = PACK_ATTACK_SHARES.get((roster_size, count), Decimal(1))
+    lead_weight = ELITE_HP_WEIGHT if escort is not None and count > 1 else 1
+    total = lead_weight + count - 1
+    if escort is not None:
+        share *= ELITE_ATTACK_BOOSTS.get((roster_size, count), Decimal(1))
+    specs = []
+    for index in range(count):
+        kind, kind_level = (creature, level) if index == 0 or escort is None else escort
+        specs.append(
+            CreatureCombatantSpec(
+                kind,
+                kind_level,
+                "enemy" if index == 0 else f"pack_{index + 1}",
+                variant if index == 0 or escort is None else None,
+                stat_multipliers=StatMultipliers(
+                    scale.hp * (lead_weight if index == 0 else 1) / total,
+                    scale.attack * share,
+                    scale.defense,
+                    scale.agility,
+                ),
+            )
+        )
+    return tuple(specs)
+
+
+def number_pack(combat) -> None:
+    """Numera monstros iguais (Lobo 1, Lobo 2) para a escolha de alvo."""
+    enemies = [fighter for fighter in combat.fighters.values() if fighter.side == "enemy"]
+    names = [fighter.name for fighter in enemies]
+    seen: dict[str, int] = {}
+    for fighter, name in zip(enemies, names, strict=True):
+        if names.count(name) > 1:
+            seen[name] = seen.get(name, 0) + 1
+            fighter.name = f"{name} {seen[name]}"
 
 
 class GroupHuntUnlockBlocked(GroupError):
@@ -428,26 +513,35 @@ class GroupHuntService:
             )
 
         encounter_id = uuid4()
+        count = group_hunt_pack_size(seed, roster_size, creature.category)
+        escort = None
+        if count > 1 and creature.category == "elite":
+            add = pack_escort(seed, reference_level, profile, [c.level for c in characters])
+            if add is None:
+                count = 1
+            else:
+                escort = (add, hunt_enemy_level(profile, add, reference_level, seed=seed))
         combat = create_creature_party_combat(
             encounter_id,
             characters[0].name,
             characters[0].character_class,
             characters[0].race,
             characters[0].hp,
-            (
-                CreatureCombatantSpec(
-                    creature,
-                    enemy_level,
-                    "enemy",
-                    variant,
-                    stat_multipliers=scale,
-                ),
+            group_hunt_enemies(
+                creature, enemy_level, variant, roster_size, count, escort
             ),
             player_level=reference_level,
             equipment_configuration=config_by_character[characters[0].id],
             ruleset_version=RULESET,
             flavor=f"A ameaça surge em {profile.label}.",
-            opening_log=f"🐾 {creature.name} surge entre a fuligem.",
+            opening_log=(
+                f"🐾 {creature.name} surge entre a fuligem."
+                if count == 1
+                else f"🐾 {creature.name} surge com {count - 1}× {escort[0].name}."
+                if escort is not None
+                else f"🐾 {count}× {creature.name} surgem entre a fuligem."
+            ),
+            configure_combat=number_pack,
             party=tuple(specs),
             field=True,
         )
@@ -479,6 +573,7 @@ class GroupHuntService:
             roster_size=roster_size,
             scaling_snapshot={
                 "roster_size": roster_size,
+                "enemy_count": count,
                 "hp_factor": str(scale.hp),
                 "attack_factor": str(scale.attack),
                 "defense_factor": str(scale.defense),

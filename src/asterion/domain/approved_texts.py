@@ -276,6 +276,13 @@ MATERIAL_TEXTS = {
     for key, (name, emoji, text) in MATERIAL_TEXTS.items()
 }
 
+# Chave da Masmorra: descrição funcional (não passou pela lista de descrições aprovadas).
+MATERIAL_TEXTS["material.dungeon_key"] = (
+    "Chave da Masmorra",
+    "🗝️",
+    "Abre a entrada de qualquer Masmorra. Cada entrada gasta uma.",
+)
+
 MATERIAL_EMOJI_BY_NAME: dict[str, str] = {
     name: emoji for name, emoji, _ in MATERIAL_TEXTS.values()
 }

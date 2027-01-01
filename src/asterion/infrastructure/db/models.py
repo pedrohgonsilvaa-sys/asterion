@@ -190,6 +190,10 @@ class Character(Base):
     )
     tracked_secondary_quest_id: Mapped[str | None] = mapped_column(String(32))
     # Dia (corte das 06:00) da última Poção de Vigor, quantas foram nele e o limite do Odre.
+    dungeon_key_cycle: Mapped[date | None] = mapped_column(Date)
+    dungeon_keys_bought: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     vigor_consumable_cycle: Mapped[date | None] = mapped_column(Date)
     vigor_potions_used: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
@@ -4204,6 +4208,8 @@ class VeuEventAction(Base):
     action_type: Mapped[str] = mapped_column(String(16), nullable=False)
     art_slot: Mapped[int | None] = mapped_column(Integer)
     target_ref: Mapped[str | None] = mapped_column(String(64))
+    # Frasco usado na mesma rodada, além da ação (ele não gasta o turno).
+    flask_id: Mapped[str | None] = mapped_column(String(64))
     registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     valid: Mapped[bool | None] = mapped_column(Boolean)
@@ -5483,6 +5489,8 @@ class FlageloAction(Base):
     action_type: Mapped[str] = mapped_column(String(16), nullable=False)
     art_slot: Mapped[int | None] = mapped_column(Integer)
     target_ref: Mapped[str | None] = mapped_column(String(64))
+    # Frasco usado na mesma rodada, além da ação (ele não gasta o turno).
+    flask_id: Mapped[str | None] = mapped_column(String(64))
     registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 

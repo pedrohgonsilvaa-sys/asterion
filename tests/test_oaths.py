@@ -728,7 +728,7 @@ async def test_choice_after_the_deadline_is_discarded(database):
     assert after.combat.fighters["enemy"].hp == view.combat.fighters["enemy"].hp
 
 
-async def test_consumable_is_spent_only_when_the_round_resolves(database):
+async def test_consumable_is_spent_at_once_and_keeps_the_choice(database):
     await _seed(database)
     service = _service(database)
     await _open_cycle_now(database, service)
@@ -765,9 +765,21 @@ async def test_consumable_is_spent_only_when_the_round_resolves(database):
         effect_id=None,
         now=now,
     )
-    assert used.round.acted and await left() == 2
+    # O frasco vale na hora e não fecha a escolha.
+    assert not used.round.acted and await left() == 1
+    await _choose(service, database, A, "defend", now=now)
     await _choose(service, database, B, "defend", now=now)
     assert await left() == 1
+    # Depois de escolher a ação, o frasco continua na tela (outra rodada, sem recarga).
+    for _ in range(2):
+        await _choose(service, database, A, "attack", now=now)
+        await _choose(service, database, B, "attack", now=now)
+    await _edit_combat(database, hurt)
+    await _choose(service, database, A, "attack", now=now)
+    chosen = await service.foreground(A)
+    assert chosen.round.acted and chosen.consumable_options
+    labels = [b.text for row in render_oath(chosen).keyboard.inline_keyboard for b in row]
+    assert any("Consumível" in label for label in labels), labels
     async with database[1]() as session:
         uses = (await session.scalars(select(OathAttemptMember.consumable_uses))).all()
     assert sorted(uses) == [0, 1]

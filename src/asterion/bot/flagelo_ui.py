@@ -627,6 +627,9 @@ def render_combat(
     rows: list[list[InlineKeyboardButton]] = []
     if not fallen and view.seconds_left > 0 and not view.waiting and not view.acted:
         rows.extend(action_rows(view, "flg:a", view.round_number))
+    elif not fallen and view.seconds_left > 0 and not view.waiting:
+        # Ação já escolhida: o frasco ainda vale nesta rodada.
+        rows.append(action_rows(view, "flg:a", view.round_number)[-1])
     if pages > 1:
         nav = [_button(PREVIOUS_LABEL, f"flg:pg:{page - 1}")] if page > 0 else []
         if page < pages - 1:
@@ -679,16 +682,24 @@ def _ranking_blocks(
 
 def _ranked_players(rankings: Sequence[RankingLine]) -> list[RankingLine]:
     """Um por jogador, mesmo que apareça em mais de uma categoria."""
-    return list({line.character_id: line for line in rankings if line.character_id}.values())
+    first = {}
+    for line in rankings:
+        if line.character_id:
+            first.setdefault(line.character_id, line)
+    return list(first.values())
 
 
-def _player_row(line, origin: str, *, friend: bool = False, url: str | None = None):
-    """Como na Classificação: perfil, 👥 convida para o Grupo e 🤝/💔 amizade.
+def _player_row(
+    line, origin: str, *, position: int, friend: bool = False, url: str | None = None
+):
+    """Como na Classificação: #N abre o perfil, 👥 convida e 🤝/💔 mexe na amizade.
 
     No grupo da comunidade o perfil é um link que abre o privado do bot.
     """
     key = line.character_id.hex
-    label = f"{class_emoji(line.character_class)} {line.name}"
+    # Lista sem colocação (quem lutou na Expedição perdida) leva o número, sem medalha.
+    medal = _MEDALS.get(position, "") if hasattr(line, "position") else ""
+    label = f"#{position} {medal}{class_emoji(line.character_class)}"
     profile = (
         InlineKeyboardButton(text=label, url=url)
         if url
@@ -701,7 +712,7 @@ def _player_row(line, origin: str, *, friend: bool = False, url: str | None = No
 def ranking_rows(view, origin: str) -> list[list[InlineKeyboardButton]]:
     """Botões dos outros jogadores do ranking, dentro do jogo."""
     return [
-        _player_row(line, origin, friend=line.character_id in view.friends)
+        _player_row(line, origin, position=line.position, friend=line.character_id in view.friends)
         for line in _ranked_players(view.rankings)
         if line.character_id != view.viewer_id
     ]
@@ -711,11 +722,22 @@ def profile_keyboard(players, bot_username: str) -> InlineKeyboardMarkup | None:
     """Botões de um aviso do grupo: um jogador por linha, sem repetir."""
     rows = [
         _player_row(
-            line, "", url=f"https://t.me/{bot_username}?start=perfil_{line.character_id.hex}"
+            line,
+            "",
+            position=getattr(line, "position", number),
+            url=f"https://t.me/{bot_username}?start=perfil_{line.character_id.hex}",
         )
-        for line in _ranked_players(players)
+        for number, line in enumerate(_ranked_players(players), start=1)
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
+
+
+def spawn_keyboard(bot_username: str) -> InlineKeyboardMarkup:
+    """Botão do aviso de nascimento: abre o Flagelo no privado do bot."""
+    url = f"https://t.me/{bot_username}?start=flagelo"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="⚔️ Enfrentar o Flagelo", url=url)]]
+    )
 
 
 def _reward_lines(reward: dict) -> list[str]:
@@ -849,7 +871,7 @@ _IN_REGION = {
 
 
 def render_notice(kind: str, view: NoticeView) -> str:
-    """Avisos da comunidade (modelos de 2026-12-23): nascimento e morte, sem botão."""
+    """Avisos da comunidade (modelos de 2026-12-23): nascimento e morte."""
     flagelo = fl.REGIONS_BY_ID[view.region_id].flagelo
     icon = FLAGELO_EMOJI[flagelo.flagelo_id]
     if kind == "spawn":

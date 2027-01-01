@@ -70,7 +70,7 @@ from asterion.domain.regional_equipment import CONTENT_TEMPLATES
 from asterion.domain.road import materialize_regional_equipment
 from asterion.domain.rune_drops import event_rune
 from asterion.domain.veu_bestiary import ActionKind, creature, creature_stats
-from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units
+from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units, vigor_xp
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
     Character,
@@ -663,7 +663,20 @@ class VeuEventService:
                 occurrence.occurrence_key, nucleus.nucleus_key, round_.round_number, character_id
             )
             existing = await session.get(VeuEventAction, action_id)
-            if existing is not None:
+            flask_only = existing is not None and existing.action_type == "consumable"
+            if existing is not None and action_type == "consumable":
+                # O frasco não gasta o turno: vale antes ou depois da ação, um por rodada.
+                used = existing.target_ref if flask_only else existing.flask_id
+                if used == target_ref:
+                    return self._action_view(existing, created=False)
+                if used is not None:
+                    raise VeuEventError("consumable_cooldown")
+                await self._spend_consumable(
+                    session, occurrence, round_, nucleus, participant, target_ref
+                )
+                existing.flask_id = target_ref
+                return self._action_view(existing, created=True)
+            if existing is not None and not flask_only:
                 if (existing.action_type, existing.art_slot, existing.target_ref) != (
                     action_type,
                     art_slot,
@@ -682,19 +695,27 @@ class VeuEventService:
                 await self._spend_consumable(
                     session, occurrence, round_, nucleus, participant, target_ref
                 )
-            action = VeuEventAction(
-                id=action_id,
-                occurrence_id=occurrence.id,
-                round_id=round_.id,
-                character_id=character_id,
-                action_type=action_type,
-                art_slot=art_slot,
-                target_ref=target_ref,
-                registered_at=now,
-                significant=False,
-                major_contribution=False,
-            )
-            session.add(action)
+            if flask_only:
+                existing.flask_id = existing.target_ref
+                existing.action_type = action_type
+                existing.art_slot = art_slot
+                existing.target_ref = target_ref
+                existing.registered_at = now
+                action = existing
+            else:
+                action = VeuEventAction(
+                    id=action_id,
+                    occurrence_id=occurrence.id,
+                    round_id=round_.id,
+                    character_id=character_id,
+                    action_type=action_type,
+                    art_slot=art_slot,
+                    target_ref=target_ref,
+                    registered_at=now,
+                    significant=False,
+                    major_contribution=False,
+                )
+                session.add(action)
             participant.phases = sorted({*participant.phases, nucleus.phase})
             await session.flush()
             view = self._action_view(action, created=True)
@@ -910,7 +931,10 @@ class VeuEventService:
         ).all()
         acted = (
             await session.scalars(
-                select(VeuEventAction.character_id).where(VeuEventAction.round_id == round_.id)
+                select(VeuEventAction.character_id).where(
+                    VeuEventAction.round_id == round_.id,
+                    VeuEventAction.action_type != "consumable",
+                )
             )
         ).all()
         return ev.round_can_close_early(acting, acted)
@@ -965,8 +989,9 @@ class VeuEventService:
             .with_for_update()
         )
         if action is not None:
-            if action.action_type == "consumable" and action.target_ref:
-                await give_back(session, participant.character_id, action.target_ref)
+            flask = action.target_ref if action.action_type == "consumable" else action.flask_id
+            if flask:
+                await give_back(session, participant.character_id, flask)
             await session.delete(action)
             await session.flush()
         return round_.id
@@ -1033,7 +1058,10 @@ class VeuEventService:
                 VeuEventRound.nucleus_id == nucleus.id,
                 VeuEventRound.round_number == round_.round_number - 1,
                 VeuEventAction.character_id == participant.character_id,
-                VeuEventAction.action_type == "consumable",
+                or_(
+                    VeuEventAction.action_type == "consumable",
+                    VeuEventAction.flask_id.is_not(None),
+                ),
             )
         )
         if used_before is not None:
@@ -1330,7 +1358,7 @@ class VeuEventService:
                     region=region_name_of_level(level),
                 )
                 recover_fallen_xp(character, SCOPE_EVENT, ev.CODEX_KEY)
-                xp = vigor_scaled(ev.reward_xp(level_xp(level)), penalized)
+                xp = vigor_xp(ev.reward_xp(level_xp(level)), penalized)
                 character.xp += xp
                 await consolidate_character_level(session, character)
                 # §24.3/§25.1: a primeira conclusão só abre a entrada do Códice, sem bônus.

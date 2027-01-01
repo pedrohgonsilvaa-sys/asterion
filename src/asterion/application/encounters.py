@@ -31,7 +31,7 @@ from asterion.domain.engagement import supply_for
 from asterion.domain.npc_shop import material_price, potion_price
 from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.road import equipment_rarity, materialize_equipment
-from asterion.domain.vigor import vigor_keep_drop, vigor_scaled
+from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_xp
 from asterion.infrastructure.db.models import (
     Character,
     CodexEntry,
@@ -327,7 +327,7 @@ class EncounterService:
             character.hp -= gains.hurt
         elif kind in enc.OUTCOMES:
             outcome = enc.OUTCOMES[kind]
-            gains.xp = vigor_scaled(enc.xp_for(kind, level), penalized)
+            gains.xp = vigor_xp(enc.xp_for(kind, level), penalized)
             gains.crowns = vigor_scaled(enc.crowns_for(kind, level), penalized)
             character.crowns += gains.crowns
             quantity = sum(

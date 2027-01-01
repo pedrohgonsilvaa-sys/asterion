@@ -102,6 +102,14 @@ def _no_desbravar_pvpve_encounter(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _one_group_hunt_enemy(monkeypatch):
+    """A Caçada em Grupo sorteia um bando; os testes fixam 1 monstro salvo override."""
+    monkeypatch.setattr(
+        "asterion.application.group_hunts.group_hunt_pack_size", lambda *_args: 1
+    )
+
+
+@pytest.fixture(autouse=True)
 def _no_creature_rarity(monkeypatch):
     """v1.0: Raridade de criatura sai por sorteio; os testes fixam Comum salvo override."""
     monkeypatch.setattr("asterion.application.road.select_rarity", lambda seed: None)
@@ -152,3 +160,10 @@ def untuned_trials(monkeypatch):
     }
     monkeypatch.setattr(class_trials, "TRIAL_TUNING", easy)
     monkeypatch.setattr(class_trials, "LUMINAR_ALLY_TUNED_HP", Decimal(200))
+
+
+@pytest.fixture(autouse=True)
+def free_dungeon_entry(request, monkeypatch):
+    """A maioria dos testes de Masmorra não é sobre a Chave; os da Chave usam ``key_cost``."""
+    if "key_cost" not in request.keywords:
+        monkeypatch.setattr("asterion.domain.dungeon_keys.DUNGEON_KEY_COST", 0)

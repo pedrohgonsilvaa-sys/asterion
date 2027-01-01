@@ -5,6 +5,8 @@ nascem descobertos e clicáveis; Desbravar sorteia um Local descoberto, leva o p
 até ele pelo hub e gera o evento do Local. A Câmara usa os eventos das Ruínas.
 """
 
+import re
+
 import pytest
 from sqlalchemy import select
 
@@ -46,17 +48,23 @@ def test_main_menu_has_desbravar_and_no_removed_entries():
     assert callbacks["🗺️ Mapa"] == "world:map"
 
 
-def test_forge_left_market_and_is_not_in_refuge():
-    # Decisão do autor 2026-11-29: a Forja Pública sai do Mercado. Decisão do autor 2026-12-02:
-    # o Torren saiu do Refúgio e o botão da Forja Pública também.
+def test_forge_left_market_and_lives_with_the_trainer():
+    # Decisão do autor 2026-11-29: a Forja Pública sai do Mercado. Decisão do autor 2026-12-31:
+    # ela fica com o treinador do refúgio, em todas as Regiões.
     callbacks = {
         b.text: b.callback_data for row in render_root(None).keyboard.inline_keyboard for b in row
     }
     assert "🔨 Forja Pública" not in callbacks
     assert "forge:root" not in callbacks.values()
-    refuge_rows = refuge_ui.render_refuge_local().keyboard.inline_keyboard
-    refuge_callbacks = {b.callback_data for row in refuge_rows for b in row}
-    assert "forge:root" not in refuge_callbacks
+    for region_key in ("tdo", *refuge_ui.REFUGES):
+        screen = refuge_ui.render_darian(region_key=region_key)
+        buttons = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
+        assert "forge:root" in buttons
+        assert "forja" in screen.text.lower()
+        done = frozenset({"weapons", "armor"})
+        for args in ((), (done,), (done | {"shield"}, True)):
+            text = refuge_ui.render_darian(*args, region_key=region_key, professions=True).text
+            assert len(re.sub("<[^>]+>", "", text)) <= 1024
     # Decisão do autor 2026-11-29: Ofícios e Armazém saem do Mercado.
     assert "craft:root" not in callbacks.values()
     assert "warehouse:root:market" not in callbacks.values()

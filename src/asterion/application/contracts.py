@@ -11,7 +11,7 @@ estado, versão, elegibilidade e validade antes de mudar qualquer coisa (§27).
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from random import Random
 from uuid import UUID, uuid4
@@ -24,7 +24,11 @@ from asterion.application import scene_fights
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.item_escrow import require_trading_character
 from asterion.application.progression import consolidate_character_level
-from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
+from asterion.application.vigor import (
+    reconcile_character_vigor,
+    spend_action_vigor,
+    vigor_short,
+)
 from asterion.domain import contracts_config as cfg
 from asterion.domain import flagelos
 from asterion.domain.chronicle_content import REGIONS_BY_NAME
@@ -35,6 +39,7 @@ from asterion.domain.contracts_catalog import (
     new_definitions_for,
 )
 from asterion.domain.road import HUNT_PROFILES, creature_for, eligible_creature_weights
+from asterion.domain.vigor import vigor_scaled, vigor_xp
 from asterion.infrastructure.db.models import (
     Character,
     ContractInstance,
@@ -281,12 +286,15 @@ async def _pay(session: AsyncSession, character: Character, row: ContractInstanc
     event = RewardEvent(character_id=character.id, source_id=source_id)
     session.add(event)
     await session.flush()
-    character.xp += reward.xp
-    character.crowns += reward.crowns
+    await reconcile_character_vigor(session, character)
+    short = vigor_short(character)
+    paid_xp, paid_crowns = vigor_xp(reward.xp, short), vigor_scaled(reward.crowns, short)
+    character.xp += paid_xp
+    character.crowns += paid_crowns
     session.add_all(
         [
-            RewardComponent(reward_event_id=event.id, kind="xp", quantity=reward.xp),
-            RewardComponent(reward_event_id=event.id, kind="crowns", quantity=reward.crowns),
+            RewardComponent(reward_event_id=event.id, kind="xp", quantity=paid_xp),
+            RewardComponent(reward_event_id=event.id, kind="crowns", quantity=paid_crowns),
         ]
     )
     await consolidate_character_level(session, character)
@@ -299,6 +307,7 @@ async def _pay(session: AsyncSession, character: Character, row: ContractInstanc
         await record_contribution(
             session, character, "contract", source_id, region_id=target.region_id
         )
+    return paid_xp, paid_crowns
 
 
 async def _active(session: AsyncSession, character: Character, region: str):
@@ -880,8 +889,9 @@ class ContractService:
             character = await self._character(session, actor, lock=True)
             row = await self._lock_instance(session, character, instance_id, now)
             self._check(row, COMPLETED, version)
-            await _pay(session, character, row, now)
-            return await self._view(session, character, row)
+            xp, crowns = await _pay(session, character, row, now)
+            view = await self._view(session, character, row)
+            return replace(view, xp=xp, crowns=crowns)
 
     async def _scene(self, session, actor: int, instance_id: UUID, version: int, now):
         character = await self._character(session, actor, lock=True)

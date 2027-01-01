@@ -12,6 +12,7 @@ from asterion.application.tdo_explore import (
     CAMARA_CODEX_ENTRY,
     TdoExploreService,
 )
+from asterion.domain.leveling import level_requirement
 from asterion.domain.tdo_explore import (
     CAMARA_LOCATION_ID,
     CHARNECA_LOCATION_ID,
@@ -133,7 +134,7 @@ async def test_four_clicks_reveal_all_targets_once_with_xp_and_one_vigor_each(da
 @pytest.mark.asyncio
 async def test_xp_uses_min_of_reference_and_level_and_consolidates_level(database):
     actor = 910002
-    cid = await _seed(database, actor, level=12, xp=level_xp(12) - 1)
+    cid = await _seed(database, actor, level=12, xp=level_requirement(12) - 1)
     service = _service(database, Clock())
     result = await service.explore(actor)
     expected = {

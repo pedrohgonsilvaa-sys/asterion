@@ -43,6 +43,7 @@ from asterion.bot.ui_format import (
 )
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.combat import action_target_ids
+from asterion.domain.dungeon_keys import DUNGEON_KEY_DAILY_BUY_LIMIT
 from asterion.domain.item_names import material_emoji, pluralize_item
 from asterion.domain.story_lair import (
     ARCONTE_LAIR_ID,
@@ -242,6 +243,7 @@ PARTY_BLOCK_TEXT = {
     "gate": "não cumpre os requisitos desta Masmorra",
     "location": "está sem posição no mundo",
     "eligibility": "não pode entrar agora",
+    "key": "está sem Chave da Masmorra",
 }
 PARTY_NOTICE_TEXT = {
     "no_party": "🔒 Grupo · Crie ou entre em um Grupo para entrar com mais jogadores.",
@@ -279,10 +281,34 @@ def _dungeon_title(view: DungeonView) -> str:
     return f"{_emoji(view.family_id)} <b>{escape(view.dungeon_name)}</b>"
 
 
+KEY_NOTICE_TEXT = {
+    "key": "🔒 Chave · Você precisa de 1 Chave da Masmorra para entrar.",
+    "key_bought": "✅ Chave comprada.",
+    "key_limit": "⚠️ Limite de compra de hoje atingido.",
+    "key_crowns": "⚠️ Coroas insuficientes.",
+    "key_space": "⚠️ Inventário cheio.",
+}
+
+
+def _key_line(view: DungeonView) -> str | None:
+    if is_lair(view.family_id):
+        return None
+    return f"🗝 Chaves da Masmorra · {view.keys}"
+
+
+def _buy_key_row(view: DungeonView, key: str) -> list[InlineKeyboardButton]:
+    if is_lair(view.family_id):
+        return []
+    limit = DUNGEON_KEY_DAILY_BUY_LIMIT
+    label = f"🗝 Comprar Chave · {view.key_price} Coroas ({view.keys_bought}/{limit})"
+    return [button(label, f"dungeon:key:{key}")]
+
+
 def _notice(view: DungeonView) -> str | None:
     if view.reason == "foreground":
         return "🔒 Atividade · Conclua o primeiro plano atual"
-    return PARTY_NOTICE_TEXT.get(view.reason or "")
+    reason = view.reason or ""
+    return KEY_NOTICE_TEXT.get(reason) or PARTY_NOTICE_TEXT.get(reason)
 
 
 def _members(view: DungeonView) -> str | None:
@@ -573,6 +599,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
             blocks(
                 _dungeon_title(view),
                 narrative(DUNGEON_ENTRY_TEXT.get(view.family_id, DUNGEON_INTRO_TEXT)),
+                _key_line(view),
                 _notice(view),
             ),
             "dungeon_crypt",
@@ -580,6 +607,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
                 # Decisão do autor 2026-12-23: um abaixo do outro, como no covil da história.
                 [button("👤 Solo", f"dungeon:solo:{key}")],
                 [button("👥 Grupo", f"dungeon:group:{key}")],
+                *([row] if (row := _buy_key_row(view, key)) else []),
                 back("dungeon:known"),
                 _main_menu(),
             ),

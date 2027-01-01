@@ -32,6 +32,7 @@ from asterion.bot.flagelo_handlers import community_target
 from asterion.bot.flagelo_ui import CAPTION_LIMIT, profile_keyboard, recharge_notice, visible_length
 from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.bot.media import resolve_asset_file
+from asterion.bot.pvp_flask_ui import FLASK_QUEUED
 from asterion.bot.world_event_veu_ui import (
     error_text,
     render_ally_targets,
@@ -339,7 +340,7 @@ def veu_event_router(
             art_slot=slot,
             target_ref=target,
         )
-        await query.answer()
+        await query.answer(FLASK_QUEUED if action_type == "consumable" else None)
         await fight_now(query)
 
     @router.callback_query(F.data.startswith("veu:a:"))

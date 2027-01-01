@@ -72,7 +72,7 @@ class Fight:
         )
         action = SimpleNamespace(
             id=uuid4(), character_id=HERO, action_type=kind, target_ref=target,
-            art_slot=1 if kind == "art" else None,
+            art_slot=1 if kind == "art" else None, flask_id=None,
         )
         inputs = await sim.prepare(
             _Session([self.character]), [self.participant], [action], self.enemies,

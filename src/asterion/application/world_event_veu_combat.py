@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from types import SimpleNamespace
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy import select
@@ -109,7 +110,21 @@ class EngineRoundSimulator:
         enemies: dict[str, vc.EnemyUnit],
         combat_key: str,
     ) -> RoundInputs:
-        by_action = {action.character_id: action for action in actions}
+        by_action: dict[UUID, list] = {}
+        for action in actions:
+            # O frasco não gasta o turno: entra antes da ação registrada na mesma rodada.
+            rows = by_action.setdefault(action.character_id, [])
+            if action.flask_id:
+                rows.append(
+                    SimpleNamespace(
+                        id=action.id,
+                        character_id=action.character_id,
+                        action_type="consumable",
+                        art_slot=None,
+                        target_ref=action.flask_id,
+                    )
+                )
+            rows.append(action)
         characters = {
             row.id: row
             for row in (
@@ -164,9 +179,12 @@ class EngineRoundSimulator:
             for unit in players.values():
                 unit.passive_barrier(passives.SET_ESTANDARTE_4, banner)
         intents: list[vc.PlayerIntent] = []
-        for ctx in contexts.values():
-            action = by_action.get(ctx.character.id)
-            if action is None or ctx.unit.hp <= 0:
+        for ctx, action in (
+            (each, row)
+            for each in contexts.values()
+            for row in by_action.get(each.character.id, ())
+        ):
+            if ctx.unit.hp <= 0:
                 continue
             key = f"{combat_key}|{ctx.character.id}"
             if action.action_type == "defend":

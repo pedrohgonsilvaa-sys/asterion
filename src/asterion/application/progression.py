@@ -3,13 +3,13 @@
 from decimal import Decimal
 
 from asterion.application.equipment_configuration import load_equipment_configuration
-from asterion.application.vigor import add_vigor_state, sync_max_vigor
+from asterion.application.vigor import sync_max_vigor
 from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.equipment_stats import (
     EquipmentConfigurationSnapshot,
     EquipmentStatContribution,
 )
-from asterion.domain.leveling import level_xp  # noqa: F401  (reexport)
+from asterion.domain.leveling import level_requirement, level_xp  # noqa: F401  (reexport)
 from asterion.domain.rounding import game_ceil
 
 
@@ -32,8 +32,8 @@ def consolidate_level(
         game_ceil(Decimal(character.hp)),
     )
     advanced = 0
-    while character.level < 60 and character.xp >= level_xp(character.level):
-        character.xp -= level_xp(character.level)
+    while character.level < 60 and character.xp >= level_requirement(character.level):
+        character.xp -= level_requirement(character.level)
         character.level += 1
         character.max_hp = resolve_combat_stats(
             character.character_class,
@@ -48,10 +48,9 @@ def consolidate_level(
         character.level = 60
         character.xp = 0
     if advanced:
-        # Subir de nível recupera tudo (decisão do Pedro, 2026-12-28).
+        # Subir de nível cura a Vida; o Vigor não enche (decisão do autor, 2026-12-31).
         character.hp = character.max_hp
         sync_max_vigor(character)
-        add_vigor_state(character, int(character.max_vigor))
     return advanced
 
 
