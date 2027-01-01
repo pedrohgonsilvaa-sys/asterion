@@ -82,8 +82,8 @@ def test_hud_layout_and_menu_order():
     blocks = screen.text.split("\n\n")
     assert blocks[0] == "<b>🌘 Terras do Ocaso</b>"
     assert blocks[1].splitlines() == [
-        "🏹 <b>Ornn</b> · <code>Nv. 1</code>",
-        "🏛️ Legado I",
+        "🏹 <b>Ornn</b>",
+        "🏛️ Legado I · <code>Nv. 1</code>",
         "🎖️ <code>Caminhante das Cinzas</code>",
     ]
     assert blocks[2].splitlines() == ["🪙 <b>Coroas</b> · <code>1.250</code>"]

@@ -10,6 +10,8 @@ from asterion.application.ranking import RankingService
 from asterion.bot.creation_handlers import present
 from asterion.bot.ranking_ui import (
     render_class_picker,
+    render_craft_board,
+    render_craft_picker,
     render_dungeon_board,
     render_elo_board,
     render_flagelo_board,
@@ -20,6 +22,7 @@ from asterion.bot.ranking_ui import (
     render_ranking_root,
 )
 from asterion.domain.creation import CLASSES, RACES
+from asterion.domain.professions import PROFESSION_IDS
 
 
 def _page(value: str | None) -> int:
@@ -58,6 +61,12 @@ def ranking_router(
             await show(query, render_level_board(view, race=parts[1]))
         elif kind == "r":
             await show(query, render_race_picker())
+        elif kind == "o" and len(parts) > 1 and parts[1] in PROFESSION_IDS:
+            page = _page(parts[2] if len(parts) > 2 else None)
+            view = await service.craft_board(actor, parts[1], page=page)
+            await show(query, render_craft_board(view, parts[1]))
+        elif kind == "o":
+            await show(query, render_craft_picker())
         elif kind == "a":
             page = _page(parts[1] if len(parts) > 1 else None)
             await show(query, render_kills_board(await service.kills_board(actor, page=page)))

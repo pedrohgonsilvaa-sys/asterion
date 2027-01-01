@@ -180,10 +180,15 @@ def render_world(view: WorldView) -> Screen:
     path_label = PATH_LABELS.get(view.selected_path or "", "Caminho")
     legacy_label = LEGACY_LABELS.get(view.legacy_level, "Legado")
     title_label = view.selected_title or "Título"
+    rank_label = (
+        f"{legacy_label} · Nv. {view.level}"
+        if view.legacy_level > 0
+        else f"Nv. {view.level} · {legacy_label}"
+    )
     identity = (
         f"👤 {escape(f'[{view.guild_tag}] {view.name}' if view.guild_tag else view.name)} · "
         f"{class_label} · {path_label}\n"
-        f"🏛️ Nv. {view.level} · {legacy_label}\n"
+        f"🏛️ {rank_label}\n"
         f"🔰 {title_label}"
     )
     stats = "\n".join(

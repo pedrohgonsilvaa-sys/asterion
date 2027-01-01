@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -127,6 +127,9 @@ class ProfileView:
     history_title: str | None = None
     # Escrita em duas etapas: sem título enviado ainda → "title"; com título → "story".
     history_step: str = "title"
+    # Assinatura da História divulgada.
+    legacy_level: int = 0
+    guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -336,7 +339,13 @@ class CharacterSurfacesService:
                 if selected_title_id in COSMETICS_BY_ID
                 else character.title
             )
-            return self._profile_view(character, profile, selected_title)
+            guild_tag = await session.scalar(
+                select(Guild.tag)
+                .join(GuildMember, GuildMember.guild_id == Guild.id)
+                .where(GuildMember.character_id == character.id, Guild.status == "active")
+            )
+            view = self._profile_view(character, profile, selected_title)
+            return replace(view, guild_tag=guild_tag)
 
     async def begin_history_input(
         self, actor_id: int, expected_revision: int, prompt_message_id: int
@@ -744,6 +753,7 @@ class CharacterSurfacesService:
             revision=profile.revision if profile else 0,
             selected_title=selected_title,
             history_title=profile.history_title if profile else None,
+            legacy_level=character.legacy_level,
             history_step=(
                 "story" if profile is not None and profile.history_title_draft else "title"
             ),

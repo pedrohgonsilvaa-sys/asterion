@@ -670,7 +670,7 @@ def _ranking_blocks(
             f"{_CATEGORY[category]}\n"
             + "\n".join(
                 f"{'👉 ' if viewer_id and line.character_id == viewer_id else ''}"
-                f"#{line.position} {_MEDALS.get(line.position, '')}"
+                f"<code>#{line.position}</code> {_MEDALS.get(line.position, '')}"
                 f"{class_emoji(line.character_class)} "
                 f"<b>{escape(tagged_label(line.guild_tag, line.name))}</b> · "
                 f"<code>{_fmt(line.value)}</code>"
@@ -697,9 +697,8 @@ def _player_row(
     No grupo da comunidade o perfil é um link que abre o privado do bot.
     """
     key = line.character_id.hex
-    # Lista sem colocação (quem lutou na Expedição perdida) leva o número, sem medalha.
-    medal = _MEDALS.get(position, "") if hasattr(line, "position") else ""
-    label = f"#{position} {medal}{class_emoji(line.character_class)}"
+    # Três botões por linha: só cabem o número e um emoji, o da Classe.
+    label = f"#{position} {class_emoji(line.character_class)}"
     profile = (
         InlineKeyboardButton(text=label, url=url)
         if url
