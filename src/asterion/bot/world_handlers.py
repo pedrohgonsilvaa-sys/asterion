@@ -70,7 +70,7 @@ from asterion.bot.road_ui import (
 )
 from asterion.bot.side_ui import add_mission_buttons
 from asterion.bot.story_ui import render_story
-from asterion.bot.trainer_menu import trainer_menu
+from asterion.bot.trainer_menu import proficiency_menu, trainer_menu
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
     render_adventure,
@@ -593,7 +593,8 @@ def world_router(
 
     @router.callback_query(F.data.in_({"refuge:local", "refuge:brazier", "refuge:darian",
                                        "refuge:alda", "refuge:oren",
-                                       "refuge:sila", "refuge:vael"}))
+                                       "refuge:sila", "refuge:vael",
+                                       "refuge:proficiency"}))
     async def refuge_local(query: CallbackQuery):
         if await foreground(query):
             await query.answer()
@@ -617,6 +618,8 @@ def world_router(
             screen = await trainer_menu(
                 trainers, professions, query.from_user.id, region_key
             )
+        elif data == "refuge:proficiency":
+            screen = await proficiency_menu(trainers, query.from_user.id, region_key)
         elif data == "refuge:local":
             visitor = (
                 await story.visitor_button(query.from_user.id, region_key) if story else None
@@ -633,7 +636,9 @@ def world_router(
             screen = render_region_npc(region_key, NpcRole.REGISTRAR)
         else:
             screen = render_region_npc(region_key, NpcRole(data.removeprefix("refuge:")))
-        if side is not None and data not in ("refuge:local", "refuge:brazier"):
+        if side is not None and data not in (
+            "refuge:local", "refuge:brazier", "refuge:proficiency"
+        ):
             role = NpcRole.TRAINER if data == "refuge:vael" else NpcRole(
                 data.removeprefix("refuge:")
             )

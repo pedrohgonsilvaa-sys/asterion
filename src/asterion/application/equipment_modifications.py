@@ -440,7 +440,7 @@ class EquipmentModificationService:
         )
         discount = (await character_work_levels(session, character.id)).recipe_discount
         if profession is not None:
-            discount += fee_discount(profession.level)
+            discount += fee_discount(profession.level, profession.slot)
         cost = recipe_fee(recipe, item.item_level, discount)
         extra = added_secondary(
             str(item.id), item.slot, target, item.item_level, payload.get("secondaries", [])

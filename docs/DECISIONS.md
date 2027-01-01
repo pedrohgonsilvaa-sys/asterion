@@ -470,3 +470,12 @@ Meta aprovada pelo Pedro: até 10% de derrota só atacando, do Nv. 1 ao 5. A v1.
 - Medido com o jogador fraco, só atacando: 6% a 9% de derrota (antes 27% a 44%).
 - Nv. 6 e 7 ficam no meio do caminho até o Nv. 8, que não mudou (cerca de 32%).
 - Grupo, Masmorra e Chefes não mudam.
+
+## 2027-01-01 — v1.173: telas de Ofícios e vantagens do Secundário
+
+Aprovado pelo Pedro.
+
+- Secundário (para no Nv. 15): Nv. 8, 5% de chance de poupar os materiais básicos; Nv. 12, taxa em Coroas 5% menor; Nv. 15, fabrica o componente do Ofício. O Principal não mudou.
+- Telas de Ofícios, Receitas, Pesquisa, loja e treinadores conforme as telas aprovadas.
+- Componentes de Ofício passam a ser vendidos nas lojas das Regiões.
+
