@@ -13,6 +13,7 @@ from asterion.application.consumables import daily_consumable_cycle
 from asterion.application.item_escrow import return_to_owner
 from asterion.domain.engagement import DAILY_GIFT, Bundle, bundle_materials, material_name
 from asterion.domain.oaths import region_for_level
+from asterion.domain.vigor import vigor_scaled, vigor_units
 from asterion.infrastructure.db.models import Character, DailyGiftClaim, WorldState
 
 
@@ -60,18 +61,23 @@ async def grant_bundle(
     source_key: str,
     *,
     region: str | None = None,
+    penalized: bool = False,
 ) -> Granted:
     """Coroas plus bound materials. The caller holds the Character lock.
 
     Items that do not fit go to Pending, then to a durable delivery hold.
     """
-    character.crowns += bundle.crowns
+    crowns = vigor_scaled(bundle.crowns, penalized)
+    character.crowns += crowns
     if region is None:
         region = await session.scalar(
             select(WorldState.region).where(WorldState.character_id == character.id)
         )
     items = []
-    for material_id, quantity in sorted(bundle_materials(bundle, region).items()):
+    for material_id, full in sorted(bundle_materials(bundle, region).items()):
+        quantity = vigor_units(full, f"{source_key}:{material_id}", penalized)
+        if not quantity:
+            continue
         await return_to_owner(
             session,
             character,
@@ -81,7 +87,7 @@ async def grant_bundle(
             f"{source_key}:{material_id}",
         )
         items.append(GrantedItem(material_name(material_id), quantity))
-    return Granted(bundle.crowns, tuple(items))
+    return Granted(crowns, tuple(items))
 
 
 class DailyGiftService:

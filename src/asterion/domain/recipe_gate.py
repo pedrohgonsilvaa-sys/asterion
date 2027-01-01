@@ -40,16 +40,17 @@ _TIER = {"Rara": "Raro", "Épica": "Épico", "Lendária": "Lendário", "Mítica"
 
 # Chance por vitória, em 10.000, por fonte e raridade. Um sorteio só: cai no máximo uma.
 RECIPE_DROP_CHANCE = {
-    "common": {"Épico": 5, "Raro": 50, "Comum": 100},
-    "uncommon": {"Épico": 30, "Raro": 150, "Comum": 200},
-    "elite": {"Lendário": 20, "Épico": 200, "Raro": 600, "Comum": 800},
+    # Estrada: a Receita cai mais que o item pronto (autor, 2026-12-31): 9%, 15% e 30%.
+    "common": {"Épico": 29, "Raro": 290, "Comum": 581},
+    "uncommon": {"Épico": 118, "Raro": 592, "Comum": 790},
+    "elite": {"Lendário": 36, "Épico": 359, "Raro": 1078, "Comum": 1437},
     "dungeon": {"Mítico": 20, "Lendário": 100, "Épico": 400, "Raro": 1000, "Comum": 1500},
     # Eventos: só Lendária e Mítica (Ruptura do Véu e Flagelo, por participação premiada).
     "flagelo": {"Mítico": 30, "Lendário": 200},
     "ruptura": {"Mítico": 10, "Lendário": 50},
 }
 # Antiga receita de Chefe de estrada (Lendária regional), que agora cai de Elite.
-ELITE_LEGENDARY_EQUIPMENT_RECIPE_CHANCE = 50  # em 10.000
+ELITE_LEGENDARY_EQUIPMENT_RECIPE_CHANCE = 90  # em 10.000
 # Mistura de Chefe no Elite de estrada, em %.
 ELITE_MIXTURE_CHANCE = 5
 

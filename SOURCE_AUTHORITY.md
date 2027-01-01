@@ -1,6 +1,8 @@
 # Autoridade das Fontes
 
-**Índice atualizado:** 2026-12-28.
+**Índice atualizado:** 2027-01-01.
+
+> **Sincronização 2027-01-01 (queda e Local não descoberto, decisão do Pedro):** a derrota no PvE só leva a um Local já descoberto. O Braseiro de Charneca, Bosque ou Ruínas cujo Local não foi descoberto é pulado; sem outro, o personagem volta ao Refúgio. Ajusta a decisão de 2026-12-28 (queda ao Braseiro descoberto mais próximo). Nenhum número mudou.
 
 > **Sincronização 2026-12-28 (Encontros do Desbravar e XP perdido, direção aprovada pelo Pedro, números delegados):** a fonte vigente é `docs/specs/ASTERION_ENCONTROS_DESBRAVAR_v1.0.0.md`. Entram 120 Encontros (20 por Região) no Desbravar solo, com 15% de chance. Substitui: (1) na penalidade de morte PvE v0.2.0, a quantidade perdida, que passa a 10% do XP do nível, e o caso B8; a regra vale em Desbravar, Caçada em Grupo, Masmorra, Flagelo, Ruptura do Véu e Evento Mundial; (2) "o Vigor atual não sobe sozinho" ao subir de nível: agora HP e Vigor ficam cheios.
 

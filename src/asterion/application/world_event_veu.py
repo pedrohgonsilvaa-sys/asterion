@@ -38,8 +38,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.battle_recharge import (
     action_key,
     blocked_turns,
-    echoed_actions,
-    remaining_turns,
+    hastened_actions,
+    recharge_from_rows,
 )
 from asterion.application.belt import give_back, ready_belt, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
@@ -49,22 +49,27 @@ from asterion.application.fallen_xp import SCOPE_EVENT, drop_event_xp, recover_f
 from asterion.application.guild_honor import grant_to_members
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import drop_recipe
+from asterion.application.recipe_items import (
+    drop_recipe,
+    grant_recipe_item,
+)
 from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain import conquest_shop
 from asterion.domain import consumables as cons
 from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.combat_math import CombatStats
+from asterion.domain.content_sets import SET_RECIPE_CHANCE
 from asterion.domain.guild_honor import RUPTURE_HONOR, HonorSource
 from asterion.domain.item_names import rune_title
 from asterion.domain.npc_shop import region_name_of_level, region_of_level
+from asterion.domain.professions import VEU_RECIPES, profession_grade_of_item
 from asterion.domain.recipe_items import recipe_item_payload, recipe_item_title
 from asterion.domain.regional_equipment import CONTENT_TEMPLATES
 from asterion.domain.road import materialize_regional_equipment
 from asterion.domain.rune_drops import event_rune
 from asterion.domain.veu_bestiary import ActionKind, creature, creature_stats
-from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units
+from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units, vigor_xp
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
     Character,
@@ -1001,21 +1006,28 @@ class VeuEventService:
         """
         blocked = await blocked_turns(session, character)
         used = (
-            select(VeuEventAction.action_type, VeuEventAction.art_slot, VeuEventRound.round_number)
+            select(
+                VeuEventAction.id,
+                VeuEventAction.action_type,
+                VeuEventAction.art_slot,
+                VeuEventRound.round_number,
+            )
             .join(VeuEventRound, VeuEventRound.id == VeuEventAction.round_id)
             .where(
                 VeuEventRound.nucleus_id == nucleus_id,
                 VeuEventRound.round_number < round_number,
                 VeuEventRound.round_number >= round_number - max(blocked.values()),
                 VeuEventAction.character_id == character.id,
-                VeuEventAction.action_type.in_(("art", "defend")),
+                or_(
+                    VeuEventAction.action_type.in_(("art", "defend")),
+                    VeuEventAction.id.in_(tuple(hastened_actions(participant))),
+                ),
             )
         )
         if participant.defeated_at is not None:
             used = used.where(VeuEventAction.registered_at > participant.defeated_at)
-        if echoed := echoed_actions(participant):
-            used = used.where(VeuEventAction.id.not_in(echoed))
-        return remaining_turns(blocked, (await session.execute(used)).all(), round_number)
+        rows = (await session.execute(used)).all()
+        return recharge_from_rows(participant, blocked, rows, round_number)
 
     @staticmethod
     async def _spend_consumable(
@@ -1140,7 +1152,9 @@ class VeuEventService:
             )
             for row in sorted(rows, key=lambda row: row.enemy_key)
         ]
-        outcome = vc.resolve_batch(enemies, inputs.players, inputs.intents, decisions)
+        outcome = vc.resolve_batch(
+            enemies, inputs.players, inputs.intents, decisions, set_seed=str(round_.id)
+        )
         nucleus.enemy_state = {code: unit.to_data() for code, unit in enemies.items()}
         by_id = {participant.character_id: participant for participant in present}
         counted: set[UUID] = set()
@@ -1343,7 +1357,7 @@ class VeuEventService:
                     region=region_name_of_level(level),
                 )
                 recover_fallen_xp(character, SCOPE_EVENT, ev.CODEX_KEY)
-                xp = vigor_scaled(ev.reward_xp(level_xp(level)), penalized)
+                xp = vigor_xp(ev.reward_xp(level_xp(level)), penalized)
                 character.xp += xp
                 await consolidate_character_level(session, character)
                 # §24.3/§25.1: a primeira conclusão só abre a entrada do Códice, sem bônus.
@@ -1406,13 +1420,21 @@ class VeuEventService:
 
     @staticmethod
     async def _veu_equipment(session, character, seed: str, penalized: bool) -> dict | None:
-        """1 peça Épica do conjunto do Véu, se o balanceamento já definiu a chance."""
+        """Um sorteio: a peça Épica do set do Véu, a Receita de uma peça, ou nada."""
         chance = conquest_shop.NUMBERS.veu_equipment_chance
         if not chance:
             return None
         draw = int.from_bytes(sha256(f"{seed}:equipment".encode()).digest()[:8], "big")
-        if draw % 100 >= chance or not vigor_keep_drop(seed, "equipment", penalized):
+        roll = draw % 100
+        if roll >= chance + SET_RECIPE_CHANCE or not vigor_keep_drop(
+            seed, "equipment", penalized
+        ):
             return None
+        if roll >= chance:
+            options = VEU_RECIPES[profession_grade_of_item(character.level)]
+            unlock = options[(draw // 100) % len(options)]
+            await grant_recipe_item(session, character.id, unlock, f"{seed}:set.recipe")
+            return {"name": recipe_item_title(recipe_item_payload(unlock)["family"])}
         templates = CONTENT_TEMPLATES["veu"]
         template = templates[(draw // 100) % len(templates)]
         source_key = f"{seed}:equipment"

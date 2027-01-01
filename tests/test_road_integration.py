@@ -9,7 +9,7 @@ from sqlalchemy import delete, func, select
 from asterion.application.active_arts import ActiveArtService
 from asterion.application.combat_configuration_guard import CombatConfigurationLocked
 from asterion.application.equipment import equipment_instance_payload
-from asterion.application.progression import consolidate_level, level_xp
+from asterion.application.progression import consolidate_level
 from asterion.application.road import (
     BOSQUE,
     CHARNECA,
@@ -28,6 +28,7 @@ from asterion.application.road import (
 from asterion.domain.arts import FIRST_CLASS_ART_IDS, SENTINEL_ART_IDS, VIGIA_ART_IDS
 from asterion.domain.combat import act, action_target_ids, allowed_actions
 from asterion.domain.combat_math import resolve_combat_stats
+from asterion.domain.leveling import level_requirement
 from asterion.domain.road import (
     RUINS_LOCATION,
     VDE_BERCO_LOCATION,
@@ -877,9 +878,9 @@ async def test_exploration_combat_with_zero_vigor_pays_half_economy(database, mo
         view = await service.action(actor, view.activity_id, view.combat.version, action)
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        # Vigor 0 não bloqueia: XP ×0,5 do Cão Nv.3 e Coroas ×0,5 (3 -> 2).
+        # Vigor 0 não bloqueia: XP ×0,15 do Cão Nv.3 e Coroas ×0,5 (3 -> 2).
         assert character.xp == (
-            68 + enemy_xp(3, "common", Decimal("0.5"), player_level=1) + FEAT_XP
+            68 + enemy_xp(3, "common", Decimal("0.15"), player_level=1) + FEAT_XP
         )  # Cão Nv.3
         assert character.crowns == 1  # ceil(2 × 0,5)
         assert character.vigor == 0
@@ -945,7 +946,7 @@ async def test_manual_hunt_with_insufficient_vigor_pays_half_economy(database, m
         expected = enemy_xp(
             context.enemy_level,
             context.category,
-            Decimal("0.5"),
+            Decimal("0.15"),
             player_level=character.level,
         )
         assert xp == expected
@@ -1417,7 +1418,7 @@ def test_progression_consolidates_carryover_and_caps_at_sixty():
 
     character = SimpleNamespace(
         level=1,
-        xp=level_xp(1) + 123,
+        xp=level_requirement(1) + 123,
         character_class="sentinela",
         race="remanescente",
         hp=Decimal("100"),
@@ -1431,7 +1432,7 @@ def test_progression_consolidates_carryover_and_caps_at_sixty():
     assert character.hp == Decimal("47")
 
     character.level = 58
-    character.xp = sum(level_xp(level) for level in range(58, 60)) + 999
+    character.xp = sum(level_requirement(level) for level in range(58, 60)) + 999
     consolidate_level(character)
     assert (character.level, character.xp) == (60, 0)
 
@@ -1535,7 +1536,7 @@ async def test_exploration_receipt_is_acknowledgeable_and_not_rerolled(database,
     assert (await service.resume(actor)).kind == "refuge"  # Local antigo volta ao hub
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (68 + MARCO_VIAJANTES_XP - level_xp(1)) in (0, FEAT_XP)
+        assert character.xp - (68 + MARCO_VIAJANTES_XP) in (0, FEAT_XP)
         attempt = await session.scalar(
             select(ExplorationAttempt).where(ExplorationAttempt.character_id == character.id)
         )
@@ -1798,7 +1799,8 @@ async def test_minimum_post_p1_journey_consolidates_before_next_hunt(database, m
     import asterion.application.road as road_module
     from asterion.domain.road import road_pool
 
-    actor, service = await _seed_road(database, 771117, xp=level_xp(1) - MARCO_VIAJANTES_XP)
+    xp = level_requirement(1) - MARCO_VIAJANTES_XP
+    actor, service = await _seed_road(database, 771117, xp=xp)
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
         road_module,

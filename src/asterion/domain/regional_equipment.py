@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from asterion.domain.content_sets import DUNGEON_SET_SUFFIX
 from asterion.domain.equipment_nouns import (
     ACCESSORY_NOUNS,
     ARMOR_NOUNS,
@@ -567,6 +568,7 @@ CONTENT_SET_SUFFIX = {
     "veu": "do Véu",
     "vigilia": "da Vigília",
     "estandarte": "do Estandarte",
+    **DUNGEON_SET_SUFFIX,
 }
 
 

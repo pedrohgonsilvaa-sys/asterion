@@ -59,7 +59,7 @@ from asterion.domain.professions import (
 )
 from asterion.domain.recipe_gate import knowledge_id
 from asterion.domain.region_hubs import HUB_LABELS
-from asterion.domain.regional_equipment import regional_template
+from asterion.domain.regional_equipment import content_template, regional_template
 from asterion.domain.road import (
     materialize_equipment,
     materialize_regional_equipment,
@@ -810,7 +810,8 @@ class CraftingService:
     ):
         output_payload: dict
         if recipe.output_kind == "equipment":
-            if regional_template(recipe.output_id) is not None:
+            # Peça de set (Masmorra e Véu) também nasce do modelo dela.
+            if regional_template(recipe.output_id) or content_template(recipe.output_id):
                 output_payload = materialize_regional_equipment(
                     receipt.seed,
                     recipe.rarity or "Comum",

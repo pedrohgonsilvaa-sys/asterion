@@ -494,6 +494,8 @@ def history_lines(
             )
         elif kind == "player_dodged":
             lines.append(f"⚡️ {subject(key)} esquivou do golpe de {boss}.")
+        elif kind == "player_blocked":
+            lines.append(f"🛡️ {subject(key)} bloqueou parte do golpe de {boss}.")
         elif kind == "ward_blocked":
             lines.append(f"🛡️ {subject(key)} bloqueou um efeito com Resguardo.")
         elif kind == "player_regen":

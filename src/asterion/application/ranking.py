@@ -14,7 +14,7 @@ from sqlalchemy import String, case, cast, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.flagelos import FlageloService, RankingLine
-from asterion.application.progression import level_xp
+from asterion.application.progression import level_requirement
 from asterion.application.pvp import friend_ids
 from asterion.domain.creation import CLASSES, RACES
 from asterion.domain.flagelo_lore import FLAGELO_EMOJI
@@ -90,7 +90,7 @@ class GuildBoardView:
 
 def total_xp(level: int, xp: int) -> int:
     """XP somado de todos os níveis já passados mais o XP do nível atual."""
-    return sum(level_xp(value) for value in range(1, level)) + xp
+    return sum(level_requirement(value) for value in range(1, level)) + xp
 
 
 @dataclass(frozen=True, slots=True)

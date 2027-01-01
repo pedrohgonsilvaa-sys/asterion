@@ -14,7 +14,6 @@ from asterion.application.character_surfaces import BestiaryRecordView, Knowledg
 from asterion.application.engagement import DailyGiftView
 from asterion.application.knowledge_catalog import TDO_REGION_ID, TDO_REGION_LABEL
 from asterion.application.payments import OrderView, ShopView
-from asterion.application.progression import level_xp
 from asterion.application.ranking import LevelBoardRow, LevelBoardView, RankingService, total_xp
 from asterion.bot.account_ui import (
     render_account,
@@ -36,6 +35,7 @@ from asterion.bot.ranking_ui import (
     render_ranking_root,
 )
 from asterion.bot.shop_ui import render_orders, render_shop, render_terms
+from asterion.domain.leveling import level_requirement
 from asterion.domain.payments import CHRONICLE_PASS, PAID, PATRON
 from asterion.infrastructure.db.models import Character, CharacterNotificationPreference
 from tests.test_social import ANA, BEA, CAI, SERVER, _seed
@@ -212,7 +212,7 @@ def test_level_board_uses_one_block_per_adventurer():
 
 def test_total_xp_adds_every_passed_level():
     assert total_xp(1, 120) == 120
-    assert total_xp(3, 5) == level_xp(1) + level_xp(2) + 5
+    assert total_xp(3, 5) == level_requirement(1) + level_requirement(2) + 5
 
 
 @pytest.mark.asyncio

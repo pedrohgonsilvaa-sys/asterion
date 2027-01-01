@@ -185,9 +185,21 @@ def buyback_price(reference_price: int) -> int:
     return ceil_int(D(reference_price) * BUYBACK_FRACTION)
 
 
-def shop_equipment_price(region_key: str, slot: str) -> int:
-    """Preço do Comum da loja, no nível máximo da Região."""
-    reference = equipment_reference_price("Comum", slot, REGION_MAX_LEVEL[region_key]) or 0
+def shop_item_level(region_key: str, character_level: int | None = None) -> int:
+    """Nível da peça da loja: o do personagem, dentro da faixa da Região (autor, 2026-12-31).
+
+    Sem personagem, vale o nível máximo da Região.
+    """
+    highest = REGION_MAX_LEVEL[region_key]
+    if character_level is None:
+        return highest
+    return min(max(character_level, highest - 9), highest)
+
+
+def shop_equipment_price(region_key: str, slot: str, character_level: int | None = None) -> int:
+    """Preço do Comum da loja, no nível da peça (``shop_item_level``)."""
+    level = shop_item_level(region_key, character_level)
+    reference = equipment_reference_price("Comum", slot, level) or 0
     return ceil_int(D(reference) * SHOP_EQUIPMENT_FACTOR.get(region_key, D(1)))
 
 
@@ -201,7 +213,9 @@ class ShopEquipment:
     region_id: str | None = None
 
 
-def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
+def shop_equipment(
+    region_key: str, character_level: int | None = None
+) -> tuple[ShopEquipment, ...]:
     """Os 42 Comuns da Região (20 armas, 16 armaduras, 3 Selos, 3 Relicários)."""
     items: list[ShopEquipment] = []
     for weapon in regional_weapon_templates(region_key):
@@ -211,7 +225,7 @@ def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
                 weapon.template_id,
                 weapon.display_name,
                 slot,
-                shop_equipment_price(region_key, slot),
+                shop_equipment_price(region_key, slot, character_level),
                 weapon.weapon_type_id,
                 weapon.region_id,
             )
@@ -222,7 +236,7 @@ def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
                 armor.template_id,
                 armor.display_name,
                 armor.slot,
-                shop_equipment_price(region_key, armor.slot),
+                shop_equipment_price(region_key, armor.slot, character_level),
                 None,
                 armor.region_id,
             )
@@ -233,7 +247,7 @@ def shop_equipment(region_key: str) -> tuple[ShopEquipment, ...]:
                 jewel.template_id,
                 jewel.display_name,
                 jewel.slot,
-                shop_equipment_price(region_key, jewel.slot),
+                shop_equipment_price(region_key, jewel.slot, character_level),
                 None,
                 jewel.region_id,
             )
@@ -280,9 +294,11 @@ def shop_consumable(consumable_id: str) -> tuple[str, ShopConsumable] | None:
     return None
 
 
-def shop_equipment_item(template_id: str) -> tuple[str, ShopEquipment] | None:
+def shop_equipment_item(
+    template_id: str, character_level: int | None = None
+) -> tuple[str, ShopEquipment] | None:
     for region_key in SHOP_REGIONS:
-        for entry in shop_equipment(region_key):
+        for entry in shop_equipment(region_key, character_level):
             if entry.template_id == template_id:
                 return region_key, entry
     return None

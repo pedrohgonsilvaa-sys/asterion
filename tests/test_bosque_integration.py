@@ -217,6 +217,14 @@ async def test_bosque_hunt_defeat_uses_regional_recovery_priority(
     character_id, service, _ = await _seed_bosque(
         database, actor, level=6, braziers=known_braziers
     )
+    if "tdo.brazier.vento_morto" in known_braziers:
+        # A queda só leva a Local já descoberto.
+        async with database[1].begin() as session:
+            session.add(
+                LocationDiscovery(
+                    character_id=character_id, location_id="tdo.location.charneca_da_fuligem"
+                )
+            )
     combat = await start_manual_hunt_after_no_match(service, actor, monkeypatch)
     monkeypatch.setattr(road_module, "act", _terminal("defeat"))
     defeated = await service.action(

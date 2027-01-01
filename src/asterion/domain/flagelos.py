@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from asterion.domain import flagelo_catalog as catalog
+from asterion.domain.content_sets import SET_PIECE_CHANCE, SET_RECIPE_CHANCE
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
 from asterion.domain.veu_bestiary import ActionKind, VeuAction
@@ -56,13 +57,11 @@ XP_PERCENT = D("0.08")
 CROWN_MULTIPLIER = D("0.50")
 REWARD_BASICS = 3
 REWARD_FLAGELO_FRAGMENTS = 1
-EQUIPMENT_PER_DEATH = 1
 RANKING_SIZE = 3  # posições que dão recompensa
 BOARD_SIZE = 5  # posições mostradas na Classificação
 # posição -> (Fragmentos do Flagelo, materiais básicos)
 RANKING_REWARDS = {1: (3, 3), 2: (2, 2), 3: (1, 1)}
 # §16.
-RECIPE_DISCOVERY_CHANCE = D("0.10")
 # Raridade do equipamento que cai (autor, 2026-12-25): partes de 10.000.
 EQUIPMENT_RARITY_WEIGHTS = (("Raro", 2000), ("Épico", 6000), ("Lendário", 1900), ("Mítico", 100))
 RECIPES_PER_FLAGELO = 9
@@ -568,26 +567,24 @@ def _draw(seed: str) -> int:
     return int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8], "big")
 
 
-def equipment_winner(flagelo_key: str, eligible: Sequence) -> object | None:
-    """Exatamente 1 equipamento por morte, chance igual entre os elegíveis (§14).
-
-    Sorteio determinístico pela identidade da ocorrência: retry/restart sorteia o mesmo.
-    """
-    ordered = sorted(eligible, key=str)
-    if not ordered:
-        return None
-    return ordered[_draw(f"{flagelo_key}:equipment") % len(ordered)]
+def personal_drop(flagelo_key: str, character_id) -> str | None:
+    """Um sorteio por participante premiado: ``"piece"``, ``"recipe"`` ou nada (autor,
+    2026-12-31: 8% peça, 15% Receita). Determinístico: retry sorteia o mesmo."""
+    roll = _draw(f"{flagelo_key}:{character_id}:drop") % 100
+    if roll < SET_PIECE_CHANCE:
+        return "piece"
+    return "recipe" if roll < SET_PIECE_CHANCE + SET_RECIPE_CHANCE else None
 
 
 def equipment_template(flagelo_key: str, flagelo_id: str) -> str:
-    """Template do único equipamento da morte: 1/42 para cada um, duplicatas permitidas, sem
+    """Template da peça sorteada: 1/42 para cada um, duplicatas permitidas, sem
     pity (espec. final §6/§11). Determinístico pela ocorrência: retry sorteia o mesmo."""
     options = FLAGELO_EQUIPMENT_TEMPLATES[flagelo_id]
     return options[_draw(f"{flagelo_key}:equipment:template") % len(options)]
 
 
 def equipment_rarity(flagelo_key: str, flagelo_id: str) -> str:
-    """Raridade do equipamento da morte, determinística pela ocorrência. Mítico em peça de
+    """Raridade da peça, determinística pela chave do sorteio. Mítico em peça de
     Torso vira Lendário (GDD §24.6: Torso não comporta 4 secundários)."""
     draw, edge = _draw(f"{flagelo_key}:equipment:rarity") % 10_000, 0
     for rarity, weight in EQUIPMENT_RARITY_WEIGHTS:  # noqa: B007 (a última sorteada vale)
@@ -601,14 +598,11 @@ def equipment_rarity(flagelo_key: str, flagelo_id: str) -> str:
 
 
 def recipe_roll(flagelo_key: str, character_id, unknown: Sequence[str]) -> str | None:
-    """10% por morte enquanto houver receita desconhecida, sem pity (§16).
+    """Qual Receita desconhecida sai quando o sorteio do participante dá Receita.
 
     Determinístico por ocorrência e personagem. Com o catálogo vazio, nunca descobre.
     """
     options = sorted(unknown)
-    if not options:
+    if not options or personal_drop(flagelo_key, character_id) != "recipe":
         return None
-    draw = _draw(f"{flagelo_key}:{character_id}:recipe")
-    if D(draw % 10_000) >= RECIPE_DISCOVERY_CHANCE * 10_000:
-        return None
-    return options[(draw // 10_000) % len(options)]
+    return options[_draw(f"{flagelo_key}:{character_id}:recipe") % len(options)]

@@ -383,6 +383,12 @@ O autor pediu bônus que apareçam de fato entre as raridades e delegou os núme
 - Flagelo (premiado): 25%; Épica 75, Lendária 22, Mítica 3.
 - Ruptura do Véu (premiado): 15%; Rara 40, Épica 48, Lendária 11, Mítica 1.
 
+## 2026-12-31 — Revisão de drops, fase 5 (equipamentos comuns)
+
+- Loja: o nível da peça passa a ser o nível do personagem, limitado à faixa da Região (antes: nível máximo da Região, que não dava para equipar). Preço pela mesma fórmula, no nível da peça; o Ocaso mantém o fator 0,55.
+- Quedas (10/18/40% em comum/incomum/Elite), raridades e estoque (3 por peça por dia): sem mudança.
+- Encontros: o equipamento passa a usar os pesos oficiais por tipo de peça das quedas (antes: sorteio igual entre as 42 peças).
+
 ## 2026-12-31: fase 4b da revisão de drops
 
 Substitui as quedas de Runa de Masmorra, Flagelo e Ruptura da fase 4. Criaturas sem mudança.
@@ -394,3 +400,21 @@ Substitui as quedas de Runa de Masmorra, Flagelo e Ruptura da fase 4. Criaturas 
 - Barreira na barra de Vida: quadrados 🟦 da direita para a esquerda, cobrindo primeiro a Vida que falta.
 
 Escolhas de implementação (autor pode mudar): os de efeito só caem em Masmorra, Flagelo e Ruptura, com o mesmo peso dos demais; não são fabricados; mesma Runa ou Encantamento em duas peças não soma; não entram na Runa Dupla; o valor não cai pela metade no PvP; a Barreira do Fôlego dura 2 turnos; o Óleo do Caçador não entra no Flagelo nem na Ruptura.
+
+## 2026-12-31: fase 6 da revisão de drops (sets de Flagelo e de Masmorra)
+
+- 6 sets de Flagelo (um por Flagelo, peças que já existem) e 12 de Masmorra (42 peças novas cada). Bônus com 2 e 4 peças: textos e valores em `domain/content_sets.py` (aprovados pelo autor).
+- Entre jogadores os bônus valem metade (os de "sim ou não" acontecem em metade das vezes). Arena e guilda sem mudança.
+- Masmorra: além do item garantido da Região, um sorteio por membro: 8% peça do set ou 15% Receita do set. O corte de Vigor vale para ele.
+
+Escolhas de implementação (autor pode mudar): Receita do set é Lendária, com o mesmo custo do Lendário regional e o Núcleo da própria Masmorra; sufixos das peças em `DUNGEON_SET_SUFFIX`; "Veneno dura mais" e outros efeitos valem também em Flagelo e Ruptura quando usam o combate comum.
+
+## 2026-12-31: Receita cai mais que o item pronto
+
+- Desbravar: equipamento 6/10/20% em comum/incomum/Elite (antes 10/18/40); Receita 9/15/30% no total, mantendo a proporção entre raridades (Receita Lendária regional de Elite: 0,9%).
+- Flagelo: por participante premiado, um sorteio: 8% peça ou 15% Receita do Flagelo ainda desconhecida. Acaba o vencedor único.
+- Ruptura do Véu, por participante: um sorteio, 8% peça Épica do Véu ou 15% Receita de uma peça do Grau do personagem. Receitas do Véu: uma Épica por peça e por Grau (252, autor escolheu), com o custo da Épica regional equivalente; o nome leva o Grau.
+
+## 2026-12-31: Receita pode cair repetida
+
+Decisão do autor: nenhuma fonte bloqueia Receita já sabida ou carregada (Desbravar, Masmorra, Flagelo, Ruptura do Véu, missão secundária e Pesquisa). Substitui "Receita ainda desconhecida" e "sem Receita nova cai a peça". A Pesquisa segue limitada pelo nível do Ofício e cobra mesmo que venha repetida.
