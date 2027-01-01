@@ -31,5 +31,17 @@ jobs:
 
       - name: Rodar o reset do lancamento e mostrar o registro
         run: |
-          ssh -i ~/.ssh/id_deploy "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-            "systemctl start asterion-reset.service; r=\$?; cat /root/asterion-reset/reset.log; cd ${{ secrets.VPS_PATH }} && docker compose --env-file .env.prod -f docker-compose.prod.yml ps --format '{{.Service}} {{.Status}}'; exit \$r"
+          ssh -i ~/.ssh/id_deploy "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" 'bash -s' <<'FIM'
+          # "grep -q" fecha o cano cedo e, com pipefail, derruba o script em silencio.
+          sed -i "s/grep -q 'TABLE DATA public characters '/grep 'TABLE DATA public characters ' >\/dev\/null/" /root/asterion-reset/reset.sh
+          grep -n 'TABLE DATA' /root/asterion-reset/reset.sh
+          systemctl start asterion-reset.service; r=$?
+          tail -n 25 /root/asterion-reset/reset.log
+          [ $r -eq 0 ] || journalctl -u asterion-reset.service -n 15 --no-pager
+          cd ${{ secrets.VPS_PATH }}
+          ls -l backups | grep pre-reset
+          sleep 20
+          docker compose --env-file .env.prod -f docker-compose.prod.yml ps --format '{{.Service}} {{.Status}}' </dev/null
+          docker compose --env-file .env.prod -f docker-compose.prod.yml logs --tail 20 bot </dev/null
+          exit $r
+          FIM
