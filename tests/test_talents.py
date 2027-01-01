@@ -16,7 +16,6 @@ from asterion.application.equipment_configuration import (
 from asterion.application.progression import (
     consolidate_character_level,
     consolidate_level,
-    level_xp,
 )
 from asterion.application.talents import (
     TalentChoiceView,
@@ -44,6 +43,7 @@ from asterion.domain.equipment_stats import (
     EquipmentStatContribution,
     equipment_configuration_from_data,
 )
+from asterion.domain.leveling import level_requirement
 from asterion.domain.paths import PATH_DEFINITIONS
 from asterion.domain.talents import (
     TALENT_CATALOG,
@@ -173,7 +173,7 @@ def test_level_progression_crosses_multiple_talent_milestones_without_duplicate_
 
     character = SimpleNamespace(
         level=1,
-        xp=sum(level_xp(level) for level in range(1, 20)),
+        xp=sum(level_requirement(level) for level in range(1, 20)),
         hp=D(1),
         max_hp=D(1),
         race="remanescente",
@@ -877,7 +877,7 @@ async def test_database_progression_awards_milestone_points_once_and_keeps_unspe
 
     async with sessions.begin() as session:
         character = await session.get(Character, character_id)
-        character.xp = level_xp(4)
+        character.xp = level_requirement(4)
         assert await consolidate_character_level(session, character) == 1
         assert character.level == 5
 
@@ -890,7 +890,8 @@ async def test_database_progression_awards_milestone_points_once_and_keeps_unspe
     for current_level, target_level, expected_points in ((5, 10, 2), (10, 15, 3)):
         async with sessions.begin() as session:
             character = await session.get(Character, character_id)
-            character.xp = sum(level_xp(level) for level in range(current_level, target_level))
+            levels = range(current_level, target_level)
+            character.xp = sum(level_requirement(level) for level in levels)
             advanced = await consolidate_character_level(session, character)
             assert advanced == target_level - current_level
             assert character.level == target_level

@@ -48,6 +48,7 @@ addopts = "-q"
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["key_cost: exige a Chave da Masmorra real"]
 
 [tool.ruff]
 target-version = "py312"

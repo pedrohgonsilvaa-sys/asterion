@@ -133,9 +133,11 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "do Desbravar, numa Masmorra, num Flagelo, numa partida de PvP ou na Ruptura "
              "custa 1 Vigor. O máximo depende da Classe e do nível: entre 31 e 34 no Nv. 1, "
              "e entre 123 e 135 no Nv. 60. Você recupera 1 Vigor a cada 10 minutos, e subir "
-             "de nível recalcula o máximo. Se o Vigor estiver em 0, a luta não é bloqueada, "
-             "mas rende metade do XP, metade das Coroas e metade da chance de materiais e "
-             "drops. Deslocar-se entre Locais não custa Vigor, e o Braseiro não o restaura."),
+             "de nível recalcula o máximo, sem encher o Vigor. Com o Vigor em 0, nada é "
+             "bloqueado, mas o que se repete rende 15% do XP, metade das Coroas e metade "
+             "da chance de materiais e drops. O XP de recompensas únicas (missões, "
+             "Feitos, descobertas) vem inteiro. Deslocar-se entre Locais não custa Vigor, "
+             "e o Braseiro não o restaura."),
         ),
     ),
     "combat": (
@@ -255,7 +257,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "ele volta se o grupo vencer e você tiver ajudado. Cuidado: se cair de novo antes "
              "de recuperar, o XP perdido antes se vai de vez."),
             ("⬆️ Subir de Nível",
-             "Ao subir de nível, você recupera todo o HP e todo o Vigor na hora."),
+             "Ao subir de nível, você recupera todo o HP na hora. O Vigor não enche."),
             ("🔒 Configuração Travada",
              "Ao começar um combate, a sua Configuração de Combate (equipamentos, Runas, "
              "Encantamentos, Caminho, Talentos e Artes) fica travada até o fim da luta. "
@@ -336,7 +338,13 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("⚡ Vigor",
              "Entrar custa 1 Vigor, cobrado na entrada e nunca devolvido, mesmo se você "
              "abandonar, for derrotado ou a run expirar. Sem Vigor você entra do mesmo "
-             "jeito, mas XP, Coroas e a chance de materiais e drops valem metade."),
+             "jeito, mas o XP vale 15% (a primeira conclusão vem inteira) e as Coroas e a "
+             "chance de materiais e drops valem metade."),
+            ("🗝 Chave da Masmorra",
+             "Cada entrada gasta 1 Chave, inclusive a primeira, e em Grupo cada um gasta a "
+             "sua. A mesma Chave abre qualquer Masmorra. Ela cai em 3% das lutas vencidas "
+             "no Desbravar e é vendida na tela da Masmorra, até 2 por dia, por 10 a 52 "
+             "Coroas conforme o seu nível. O Covil da história não pede Chave."),
             ("⚔️ Encontros",
              "Uma run tem 5 encontros: introdutório, misto, Elite ou minichefe, mecânico ou "
              "Elite, e o Chefe final. Você avança um de cada vez com o botão Avançar; o "
@@ -377,7 +385,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("",
              "Tudo o que define quem você é em Asterion."),
             ("📈 Nível e XP",
-             "O nível máximo é 60. Subir do Nv. 1 para o Nv. 2 exige 120 XP, e cada nível "
+             "O nível máximo é 60. Subir do Nv. 1 para o Nv. 2 exige 300 XP, e cada nível "
              "seguinte pede mais. O XP que passa do Nv. 60 se perde, e não fica guardado "
              "para o Legado. O nível só muda ao fim do combate, nunca no meio dele."),
             ("🧬 Classe e Raça",
@@ -881,9 +889,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Cada participante ganha 0,50 vez C em Coroas, XP, 3 materiais básicos da "
              "Região e 1 Fragmento do Flagelo. O ranking premia os 3 melhores em Ofensivo, "
              "Defensivo e Suporte: o 1º recebe 3 Fragmentos e 3 materiais, o 2º 2 e 2, o 3º "
-             "1 e 1. Cada morte pode revelar uma Receita do Flagelo (10% de chance, no "
-             "máximo uma por morte), e os equipamentos dessas Receitas saem livres para "
-             "venda. O equipamento que cai do Flagelo é vinculado ao Adquirir."),
+             "1 e 1. A cada morte, cada participante tem 8% de chance de uma peça do Flagelo "
+             "ou 15% de chance de uma Receita (pode vir repetida). As peças fabricadas "
+             "saem livres para venda; a peça que cai é vinculada ao Adquirir."),
             ("💠 Raridade",
              "O equipamento que cai sai Raro (20%), Épico (60%), Lendário (19%) ou Mítico (1%). "
              "A Receita do Flagelo fabrica Épico, Lendário (Ofício Nv. 22) e Mítico (Ofício "

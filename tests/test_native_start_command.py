@@ -5,10 +5,9 @@ from asterion.bot import polling
 from asterion.bot.polling import BOT_COMMANDS, register_bot_commands
 
 
-def test_native_menu_lists_refresh_menu_and_shortcuts_in_order():
+def test_native_menu_lists_refresh_and_shortcuts_in_order():
     assert [c.command for c in BOT_COMMANDS] == [
         "atualizar",
-        "menu",
         "personagem",
         "aventura",
         "arena",

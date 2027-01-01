@@ -14,7 +14,7 @@ VIGOR_COST_PER_ACTION = 1
 # Vigor insuficiente nunca bloqueia a ação: XP, Coroas e a chance de materiais
 # e de outros drops são multiplicados por este fator.
 VIGOR_PENALTY_FACTOR = Decimal("0.5")
-VIGOR_XP_PENALTY_FACTOR = VIGOR_PENALTY_FACTOR
+VIGOR_XP_PENALTY_FACTOR = Decimal("0.15")
 VIGOR_CROWNS_PENALTY_FACTOR = VIGOR_PENALTY_FACTOR
 VIGOR_DROP_CHANCE_PENALTY_FACTOR = VIGOR_PENALTY_FACTOR
 
@@ -80,6 +80,13 @@ def vigor_scaled(amount: int, penalized: bool) -> int:
     if not penalized:
         return amount
     return ceil_int(Decimal(amount) * VIGOR_PENALTY_FACTOR)
+
+
+def vigor_xp(amount: int, penalized: bool) -> int:
+    """XP repetível com Vigor insuficiente: ×0,15. XP único não passa por aqui."""
+    if not penalized:
+        return amount
+    return ceil_int(Decimal(amount) * VIGOR_XP_PENALTY_FACTOR)
 
 
 def vigor_keep_drop(seed: str, key: str, penalized: bool) -> bool:

@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.belt import emptied
 from asterion.application.crafting import CraftingService
-from asterion.application.recipe_items import grant_recipe_item, unknown_recipes
+from asterion.application.recipe_items import grant_recipe_item, revealable_recipes
 from asterion.domain.chronicle import daily_cycle
 from asterion.domain.npc_shop import REGION_ORDER
 from asterion.domain.professions import PROFESSION_IDS, RECIPE_DEFINITIONS
@@ -97,10 +97,8 @@ class RecipeResearchService:
         )
 
     @staticmethod
-    async def _options(session, character_id, profession_id, grade, level) -> dict:
-        return await unknown_recipes(
-            session,
-            character_id,
+    def _options(profession_id, grade, level) -> dict:
+        return revealable_recipes(
             REGION_ORDER[grade - 1],
             {profession_id},
             {profession_id: level},
@@ -119,7 +117,7 @@ class RecipeResearchService:
                 return None
             found = []
             for grade in range(1, len(REGION_ORDER) + 1):
-                options = await self._options(session, character.id, profession_id, grade, level)
+                options = self._options(profession_id, grade, level)
                 if pick_tier(options, "Comum"):
                     found.append(grade)
             return tuple(found)
@@ -171,7 +169,7 @@ class RecipeResearchService:
                 )
             ):
                 return ResearchResult("daily")
-            options = await self._options(session, character.id, profession_id, grade, level)
+            options = self._options(profession_id, grade, level)
             tier = pick_tier(options, research_tier(randbelow(100) if draw is None else draw))
             # Só Lendária por descobrir também não cobra: ela sai apenas no sorteio dela.
             if not pick_tier(options, "Comum"):

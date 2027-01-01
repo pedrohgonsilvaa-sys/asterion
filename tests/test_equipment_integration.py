@@ -18,11 +18,12 @@ from asterion.application.equipment_configuration import (
     resolve_character_combat_stats,
 )
 from asterion.application.inventory import InventoryService
-from asterion.application.progression import consolidate_character_level, level_xp
+from asterion.application.progression import consolidate_character_level
 from asterion.application.road import ROAD
 from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.equipment import EquipmentSlot
 from asterion.domain.equipment_stats import EquipmentStatContribution
+from asterion.domain.leveling import level_requirement
 from asterion.domain.road import materialize_equipment
 from asterion.infrastructure.db.models import (
     Account,
@@ -526,7 +527,7 @@ async def test_level_consolidation_uses_current_equipped_contribution(database):
         character = await session.scalar(
             select(Character).where(Character.telegram_id == actor).with_for_update()
         )
-        character.xp = level_xp(1)
+        character.xp = level_requirement(1)
         character.hp = Decimal(30)
         assert await consolidate_character_level(session, character) == 1
         assert character.level == 2

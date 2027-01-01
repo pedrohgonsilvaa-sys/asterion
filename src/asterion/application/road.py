@@ -65,6 +65,7 @@ from asterion.application.ttk_telemetry import (
     record_hunt,
 )
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
+from asterion.domain import dungeon_keys
 from asterion.domain.approved_texts import MATERIAL_TEXTS
 from asterion.domain.chronicle_content import REGIONS_BY_NAME, is_chronicle_result
 from asterion.domain.combat import (
@@ -641,6 +642,7 @@ HABITAT_VAGUE_TEXT = (
     "As marcas estão apagadas demais para dizer que criatura as deixou. Você segue adiante sem uma resposta."
 )
 MATERIAL_LABELS = {
+    "material.dungeon_key": "Chave da Masmorra",
     "material.confins.ferro_baliza": "Ferro de Baliza",
     "material.confins.couro_marcha": "Couro de Marcha",
     "material.confins.musgo_limiar": "Musgo de Limiar",
@@ -3336,6 +3338,8 @@ class RoadService:
             )
         components.extend(_enhancement_material_loot(context, penalized))
         await self._materialize_optional_loot(s, c, context, components, penalized)
+        if await self._drop_dungeon_key(s, c, context.seed, penalized):
+            components.append(("dungeon_key", None, 1, {}))
         for kind, item_id, quantity, *_ in components:
             if kind in {"catalyst", "fragment"}:
                 await self._deliver_material(
@@ -3676,6 +3680,17 @@ class RoadService:
             )
         components.append(("consumable", flask_id, 1, payload))
 
+    async def _drop_dungeon_key(self, s, c, seed: str, penalized: bool) -> bool:
+        """3% por luta vencida no Desbravar; sem Vigor a chance cai pela metade."""
+        if _draw_int(seed, "dungeon-key", 100) >= dungeon_keys.DUNGEON_KEY_DROP_PERCENT:
+            return False
+        if not vigor_keep_drop(seed, "dungeon-key", penalized):
+            return False
+        await self._deliver_material(
+            s, c, dungeon_keys.DUNGEON_KEY_ITEM_ID, 1, f"dungeon-key:{seed}"
+        )
+        return True
+
     async def _drop_healing_potion(self, s, c, context, components, penalized) -> None:
         """1 Poção de Cura da Região (Escala nova v1.0.0 §2.10)."""
         if _draw_int(
@@ -3960,6 +3975,9 @@ class RoadService:
                 await self._exploration_combat_loot(
                     s, c, attempt, context, components, receipt_lines, penalized
                 )
+                if await self._drop_dungeon_key(s, c, attempt.seed, penalized):
+                    components.append(("dungeon_key", None, 1, {}))
+                    receipt_lines.append("🗝 Chave da Masmorra · 1")
                 bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -6148,7 +6166,11 @@ class RoadService:
             # Ferido, ele volta a um Braseiro que já conhece; sem nenhum, ao da cidade.
             c.wounded_explores = 0
             hub_brazier = BRAZIER_FOR_LOCATION[MAP_REGION_HUBS[region_key]]
-            options = sorted(known_braziers) or [hub_brazier]
+            options = [
+                known
+                for known in sorted(known_braziers)
+                if await self._brazier_local_open(s, c.id, BRAZIER_DETAILS[known][0])
+            ] or [hub_brazier]
             brazier_id = options[_draw_int(seed, "wounded-brazier-pick", len(options))]
             await self._ensure(s, Brazier, character_id=c.id, brazier_id=brazier_id)
             return [("brazier", brazier_id, f"🔥 {BRAZIER_DETAILS[brazier_id][1]} reencontrado.")]
@@ -6715,14 +6737,18 @@ class RoadService:
         discovered = set(
             await s.scalars(select(Brazier.brazier_id).where(Brazier.character_id == c.id))
         )
-        recovery_location = next(
-            (
-                place
-                for place in nearest_first
-                if place == hub_location or BRAZIER_FOR_LOCATION[place] in discovered
-            ),
-            hub_location,
-        )
+        # Decisão do Pedro 2027-01-01: a queda só leva a Local já descoberto. O Desbravar do
+        # Refúgio acha Braseiro de Local não descoberto, e lá o botão não respondia.
+        recovery_location = hub_location
+        for place in nearest_first:
+            if place == hub_location:
+                break
+            if BRAZIER_FOR_LOCATION[place] not in discovered:
+                continue
+            if not await self._brazier_local_open(s, c.id, place):
+                continue
+            recovery_location = place
+            break
         if world is not None:
             world.region = REGION_NAMES[region_key]
             world.location = recovery_location
@@ -6739,6 +6765,11 @@ class RoadService:
                 )
             )
             return None if character_id is None else await done_first_steps(s, character_id)
+
+    async def _brazier_local_open(self, s, character_id, place: str) -> bool:
+        """O Local deste Braseiro já foi descoberto (só Charneca, Bosque e Ruínas têm trava)."""
+        gated = {CHARNECA: CHARNECA_LOCATION, BOSQUE: BOSQUE_LOCATION, RUINS: RUINS_LOCATION}
+        return place not in gated or await self._has_location(s, character_id, gated[place])
 
     async def _ensure_refuge_brazier(self, s, c) -> None:
         """Registra o Braseiro do Refúgio quando a derrota recua o personagem para lá.
@@ -8708,6 +8739,8 @@ class RoadService:
             elif row.kind == "unlock" and payload.get("revealed") and row.item_id in RECIPE_BY_ID:
                 recipe_name = html_escape(RECIPE_BY_ID[row.item_id].name)
                 reward_lines.append(f"📜 <code>1 Receita · {recipe_name}</code>")
+            elif row.kind == "dungeon_key":
+                reward_lines.append(f"🗝 <code>{row.quantity} Chave da Masmorra</code>")
             elif row.kind == "bestiary":
                 reward_lines.append("📖 <code>Códice Atualizado</code>")
             else:

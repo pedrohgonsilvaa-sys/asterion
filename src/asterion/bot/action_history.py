@@ -62,6 +62,8 @@ def passive_line(passive_id: str, who: str, amount, *, target: str = "") -> str:
     # Sets: o 🧩 já diz de onde veio.
     if passive_id == passives.SET_VEU_4:
         return f"🧩 {who} ignorou um efeito negativo."
+    if passive_id in {"conjunto_cripta_2", "conjunto_bastilha_4"}:
+        return f"🧩 {who} recuperou <b>{amount} HP</b>."
     if passive.kind == passives.SET:
         if (dot := passives.DOT_OF.get(passive_id)) is not None:
             return f"🧩 {who} aplicou <b>{DOT_NAMES[dot]}</b>."

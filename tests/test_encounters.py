@@ -22,6 +22,7 @@ from asterion.bot.ui_format import blocks
 from asterion.domain import encounters as enc
 from asterion.domain.consumables import CONSUMABLE_CATALOG
 from asterion.domain.encounters import EncounterError
+from asterion.domain.vigor import vigor_xp
 from asterion.infrastructure.db.models import (
     Character,
     CodexFragment,
@@ -324,7 +325,7 @@ async def test_no_vigor_halves_and_no_crowns_refuses_the_purchase(database):
     encounter, truth, index, _ = _where("tdo", "calm")[0]
     await _open(sessions, character_id, encounter, truth, penalized=True)
     gains = (await service.choose(ACTOR, 0, index)).gains
-    assert gains.xp == -(-enc.xp_for("calm", 8) // 2)
+    assert gains.xp == vigor_xp(enc.xp_for("calm", 8), True)
 
     encounter, truth, index, _ = _where("tdo", "buy_mystery")[0]
     await _open(sessions, character_id, encounter, truth)

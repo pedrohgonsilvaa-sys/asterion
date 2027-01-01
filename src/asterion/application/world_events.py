@@ -72,7 +72,7 @@ from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_stats import equipment_configuration_from_data
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import CreatureCombatantSpec, create_creature_party_combat
-from asterion.domain.vigor import vigor_scaled, vigor_units
+from asterion.domain.vigor import vigor_scaled, vigor_units, vigor_xp
 from asterion.domain.world_events import (
     DEADLINE,
     ENTRY_WINDOW,
@@ -837,7 +837,7 @@ class WorldEventService:
                     reward_seed,
                     region=definition.region,
                 )
-                xp = vigor_scaled(reward_xp(level_xp(definition.reference_level)), penalized)
+                xp = vigor_xp(reward_xp(level_xp(definition.reference_level)), penalized)
                 character.xp += xp
                 recover_fallen_xp(character, SCOPE_EVENT, occurrence.event_id)
                 await consolidate_character_level(session, character)

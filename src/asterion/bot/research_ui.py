@@ -14,7 +14,7 @@ from asterion.domain.region_passage import REGION_NAMES
 TITLE = "🔎 <b>Pesquisa de Receitas</b>"
 INTRO = (
     "Uma vez por dia (vira às 06:00), gaste Coroas e material para descobrir uma Receita "
-    "que você ainda não sabe e que a loja não vende."
+    "que a loja não vende. Pode vir uma que você já sabe."
 )
 ERRORS = {
     "daily": "Você já pesquisou hoje. Volte depois das 06:00.",

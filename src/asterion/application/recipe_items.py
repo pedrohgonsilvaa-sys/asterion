@@ -86,21 +86,14 @@ async def drop_recipe(
     pick: int,
     source_key: str,
 ) -> str | None:
-    """Sorteia uma Receita que o personagem não conhece. ``draw`` em [0, 10.000).
+    """Sorteia uma Receita (pode repetir uma já sabida; autor, 2026-12-31). ``draw`` em [0, 10.000).
 
     Devolve o ``unlock_id`` entregue ou ``None``.
     """
     tier = recipe_drop_tier(source, draw)
     if tier is None:
         return None
-    known = set(
-        await session.scalars(select(Unlock.unlock_id).where(Unlock.character_id == character_id))
-    )
-    options = [
-        recipe.recipe_id
-        for recipe in drop_pool(region_key, tier)
-        if recipe.recipe_id not in known
-    ]
+    options = [recipe.recipe_id for recipe in drop_pool(region_key, tier)]
     if not options:
         return None
     found = options[pick % len(options)]
@@ -108,30 +101,17 @@ async def drop_recipe(
     return found
 
 
-async def unknown_recipes(
-    session: AsyncSession, character_id: UUID, region_key: str, professions, levels=None
-) -> dict[str, list]:
-    """Por raridade, as Receitas reveláveis que o personagem não sabe nem carrega.
+def revealable_recipes(region_key: str, professions, levels=None) -> dict[str, list]:
+    """Por raridade, as Receitas reveláveis, inclusive as já sabidas (autor, 2026-12-31).
 
     ``levels`` (Ofício: nível) limita às que o nível já permite.
     """
-    known = set(
-        await session.scalars(select(Unlock.unlock_id).where(Unlock.character_id == character_id))
-    )
-    families = set(
-        await session.scalars(
-            select(RuneStack.family).where(RuneStack.character_id == character_id)
-        )
-    )
     options: dict[str, list] = {}
     for tier in ("Comum", "Raro", "Épico", "Lendário"):
         for recipe in learnable(region_key, tier):
-            gate = knowledge_id(recipe)
-            if recipe.profession_id not in professions or gate in known:
+            if recipe.profession_id not in professions:
                 continue
             if levels is not None and recipe.required_level > levels[recipe.profession_id]:
-                continue
-            if recipe_item_family(gate) in families:
                 continue
             options.setdefault(tier, []).append(recipe)
     return options
@@ -151,7 +131,7 @@ async def grant_mission_recipe(
             )
         )
     ) or set(PROFESSION_IDS)
-    options = await unknown_recipes(session, character_id, region_key, professions)
+    options = revealable_recipes(region_key, professions)
     tier = pick_tier(options, MISSION_RECIPE_TIER[number])
     if tier is None:
         return None

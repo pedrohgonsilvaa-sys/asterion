@@ -21,7 +21,7 @@ from types import MappingProxyType
 from asterion.domain.balance import POTION_DROP_CHANCE
 
 # Chance (em %) de a criatura soltar um equipamento, por categoria.
-EQUIPMENT_DROP_CHANCE = MappingProxyType({"common": 10, "uncommon": 18, "elite": 40, "boss": 70})
+EQUIPMENT_DROP_CHANCE = MappingProxyType({"common": 6, "uncommon": 10, "elite": 20, "boss": 70})
 
 # Fase 2 da revisão de drops (autor, 2026-12-31): Pó de Têmpera e Catalisador de Elite.
 # Chance (em %) de soltar 1 unidade; categoria ausente não solta.

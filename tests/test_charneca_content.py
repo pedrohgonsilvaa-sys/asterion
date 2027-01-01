@@ -718,7 +718,7 @@ async def test_uncommon_hunt_optional_loot_uses_global_boundaries(database, monk
         draws = {
             "uncommon-materials": 0,
             "fragment": 4,
-            "equipment": 13,
+            "equipment": 9,
             "rune": 14,
             "rune:rarity": 6000,
             "rune.family": 0,

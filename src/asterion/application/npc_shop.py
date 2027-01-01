@@ -27,7 +27,6 @@ from asterion.application.item_escrow import (
 from asterion.domain.chronicle import daily_cycle
 from asterion.domain.npc_shop import (
     EQUIPMENT_STOCK_MAXIMUM,
-    REGION_MAX_LEVEL,
     ShopEquipment,
     buyback_price,
     consumable_buyback_price,
@@ -39,6 +38,7 @@ from asterion.domain.npc_shop import (
     shop_consumables,
     shop_equipment,
     shop_equipment_item,
+    shop_item_level,
     shop_materials,
     stack_buyback_price,
     stock_maximum,
@@ -160,7 +160,9 @@ class ShopView:
     materials_bought: dict[str, int] = field(default_factory=dict)
 
 
-def shop_equipment_payload(entry: ShopEquipment, region_key: str, day: date) -> dict:
+def shop_equipment_payload(
+    entry: ShopEquipment, region_key: str, day: date, character_level: int | None = None
+) -> dict:
     """Payload do item da loja com semente fixa por modelo e por dia do jogo.
 
     Os atributos são sorteados de novo no reset diário (ciclo das 06:00) e ficam fixos
@@ -169,7 +171,7 @@ def shop_equipment_payload(entry: ShopEquipment, region_key: str, day: date) -> 
     return materialize_regional_equipment(
         f"npc_shop:{entry.template_id}:{day.isoformat()}",
         "Comum",
-        REGION_MAX_LEVEL[region_key],
+        shop_item_level(region_key, character_level),
         entry.template_id,
     )
 
@@ -544,7 +546,7 @@ class NpcShopService:
             if rejected is not None:
                 return rejected
             assert character is not None
-            found = shop_equipment_item(template_id)
+            found = shop_equipment_item(template_id, character.level)
             # Cada loja só vende os itens da própria Região.
             if found is None or found[0] != await self._shop_region(session, character):
                 return self._reject(character, ShopRejected.UNKNOWN_ITEM)
@@ -572,7 +574,7 @@ class NpcShopService:
             if used + quantity > await inventory_capacity(session, character.id):
                 return self._reject(character, ShopRejected.INVENTORY_FULL)
             for _ in range(quantity):
-                payload = shop_equipment_payload(entry, region_key, day)
+                payload = shop_equipment_payload(entry, region_key, day, character.level)
                 item_id, payload = equipment_instance_payload(payload)
                 session.add(
                     EquipmentItem(

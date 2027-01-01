@@ -57,6 +57,7 @@ class BossDot:
     source_character: str  # character_id que aplicou (crédito do dano efetivo)
     source_level: int
     source_per: Decimal = Decimal(0)
+    source_bonus: Decimal = Decimal(0)  # Varkhenn 2
 
     def to_data(self) -> dict:
         return {
@@ -64,6 +65,7 @@ class BossDot:
             "source_character": self.source_character,
             "source_level": self.source_level,
             "source_per": str(self.source_per),
+            "source_bonus": str(self.source_bonus),
         }
 
     @classmethod
@@ -83,6 +85,7 @@ class BossDot:
             data["source_character"],
             int(data["source_level"]),
             Decimal(data.get("source_per", "0")),
+            Decimal(data.get("source_bonus", "0")),
         )
 
 
@@ -216,6 +219,9 @@ class FlageloRoundSimulator(EngineRoundSimulator):
                             str(ctx.character.id) if fresh else previous.source_character,
                             ctx.character.level if fresh else previous.source_level,
                             Decimal(player.stat("per")) if fresh else previous.source_per,
+                            player.passives.get("conjunto_varkhenn_2", Decimal(0))
+                            if fresh
+                            else previous.source_bonus,
                         )
                     )
                 self.applied.append((str(ctx.character.id), list(target_after.effects), dots))
@@ -271,6 +277,7 @@ def tick_boss(
             dot.source_level,
             penetration=dot.source_per,
         )
+        damage = int(damage * (1 + dot.source_bonus))
         ticks.append((dot.source_character, damage, dot.state.kind))
         dot.state.remaining -= 1
         if dot.state.remaining > 0:

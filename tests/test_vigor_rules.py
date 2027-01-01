@@ -61,7 +61,7 @@ def test_regen_interval_is_600_seconds_for_everyone():
 
 def test_cost_and_penalty_constants():
     assert VIGOR_COST_PER_ACTION == 1
-    assert VIGOR_XP_PENALTY_FACTOR == Decimal("0.5")
+    assert VIGOR_XP_PENALTY_FACTOR == Decimal("0.15")
     assert VIGOR_CROWNS_PENALTY_FACTOR == Decimal("0.5")
     assert VIGOR_DROP_CHANCE_PENALTY_FACTOR == Decimal("0.5")
 
@@ -135,13 +135,14 @@ def test_lower_max_clamps_current_vigor():
 def test_consolidate_level_updates_max_vigor_on_level_up():
     from decimal import Decimal as D
 
-    from asterion.application.progression import consolidate_level, level_xp
+    from asterion.application.progression import consolidate_level
+    from asterion.domain.leveling import level_requirement
 
     character = SimpleNamespace(
         character_class="sentinela",
         race="remanescente",
         level=1,
-        xp=level_xp(1),
+        xp=level_requirement(1),
         hp=D(702),
         max_hp=D(702),
         vigor=10,
@@ -151,8 +152,8 @@ def test_consolidate_level_updates_max_vigor_on_level_up():
     assert consolidate_level(character) == 1
     assert character.level == 2
     assert character.max_vigor == max_vigor_for("sentinela", 2)
-    # Subir de nível recupera tudo (decisão do Pedro, 2026-12-28).
-    assert character.vigor == character.max_vigor
+    # Subir de nível recupera a vida, mas não o Vigor.
+    assert character.vigor == 10
     assert character.hp == character.max_hp
 
 

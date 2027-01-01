@@ -23,6 +23,8 @@ Jornada do Nv. 1 ao 10, com Poções, Coroas e drops (36 jornadas por linha; mor
 
 A jornada não conta os drops voltados para a Classe nem o Braseiro para feridos, que ajudam mais.
 
+A jornada foi medida antes da progressão mais lenta (nível pede 2,5x o XP, equipamento cai em 6/10/20%), que entrou na `main` em paralelo. Com ela, são cerca de 2,5 vezes mais lutas, e portanto mais mortes, até o Nv. 10. Não foi medida de novo.
+
 ## 2. Desbravar do Nv. 12 em diante
 
 Os monstros ganharam HP e dano para compensar as Artes. Derrota do jogador comum (240 a 288 lutas): Nv. 12 de 1,7 para 6,6; Nv. 20 de 6,2 para 6,9; Nv. 34 de 5,4 para 6,2; Nv. 54 de 7,1 para 4,5.

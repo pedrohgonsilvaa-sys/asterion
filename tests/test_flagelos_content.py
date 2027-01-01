@@ -411,7 +411,7 @@ def test_recipe_discovery_is_one_uniform_unknown_and_none_when_all_known():
         if found:
             hits[found] += 1
     total = sum(hits.values())
-    assert 0.09 < total / 50_000 < 0.11
+    assert 0.14 < total / 50_000 < 0.16
     assert set(hits) == set(unknown)
     assert all(abs(count - total / 42) < total / 42 * 0.4 for count in hits.values())
     assert fl.recipe_roll("evt", character, []) is None
