@@ -292,6 +292,7 @@ async def test_consumable_is_resolved_by_the_engine_and_does_not_count_as_contri
     await svc.register_action(
         round_.id, healer, "consumable", target_ref="consumable.heal", now=now
     )
+    await svc.register_action(round_.id, healer, "defend", now=now)
     await svc.register_action(round_.id, other, "defend", now=now)
     assert (await svc.get_round(round_.id)).state == "RESOLVED"
     async with database[1]() as session:

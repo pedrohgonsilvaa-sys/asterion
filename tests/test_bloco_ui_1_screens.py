@@ -82,8 +82,8 @@ def test_hud_layout_and_menu_order():
     blocks = screen.text.split("\n\n")
     assert blocks[0] == "<b>🌘 Terras do Ocaso</b>"
     assert blocks[1].splitlines() == [
-        "🏹 <b>Ornn</b> · <code>Nv. 1</code>",
-        "🏛️ Legado I",
+        "🏹 <b>Ornn</b>",
+        "🏛️ Legado I · <code>Nv. 1</code>",
         "🎖️ <code>Caminhante das Cinzas</code>",
     ]
     assert blocks[2].splitlines() == ["🪙 <b>Coroas</b> · <code>1.250</code>"]
@@ -354,7 +354,13 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
         ["🏠 Menu Principal"],
     ]
     intro = render_dungeons(DungeonView("detail", **base))
-    assert _labels(intro) == [["👤 Solo"], ["👥 Grupo"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert _labels(intro) == [
+        ["👤 Solo"],
+        ["👥 Grupo"],
+        ["🗝 Comprar Chave · 0 Coroas (0/2)"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
     done = render_dungeons(
         DungeonView("completed", reward_lines=("✨ XP · 1.200", "🪙 Coroas · 300"), **base)
     )

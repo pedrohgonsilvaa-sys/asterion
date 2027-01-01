@@ -146,6 +146,10 @@ class Character(Base):
     fallen_xp_scope_kind: Mapped[str | None] = mapped_column(String(16))
     fallen_xp_scope_id: Mapped[str | None] = mapped_column(String(64))
     fallen_xp_source: Mapped[str | None] = mapped_column(String(96))
+    # Desbravar seguidos com a vida baixa: cada um aumenta a chance de achar um Braseiro.
+    wounded_explores: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     legacy_level: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
@@ -190,6 +194,10 @@ class Character(Base):
     )
     tracked_secondary_quest_id: Mapped[str | None] = mapped_column(String(32))
     # Dia (corte das 06:00) da última Poção de Vigor, quantas foram nele e o limite do Odre.
+    dungeon_key_cycle: Mapped[date | None] = mapped_column(Date)
+    dungeon_keys_bought: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     vigor_consumable_cycle: Mapped[date | None] = mapped_column(Date)
     vigor_potions_used: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
@@ -4204,6 +4212,8 @@ class VeuEventAction(Base):
     action_type: Mapped[str] = mapped_column(String(16), nullable=False)
     art_slot: Mapped[int | None] = mapped_column(Integer)
     target_ref: Mapped[str | None] = mapped_column(String(64))
+    # Frasco usado na mesma rodada, além da ação (ele não gasta o turno).
+    flask_id: Mapped[str | None] = mapped_column(String(64))
     registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     valid: Mapped[bool | None] = mapped_column(Boolean)
@@ -5483,6 +5493,8 @@ class FlageloAction(Base):
     action_type: Mapped[str] = mapped_column(String(16), nullable=False)
     art_slot: Mapped[int | None] = mapped_column(Integer)
     target_ref: Mapped[str | None] = mapped_column(String(64))
+    # Frasco usado na mesma rodada, além da ação (ele não gasta o turno).
+    flask_id: Mapped[str | None] = mapped_column(String(64))
     registered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
@@ -5537,7 +5549,9 @@ class CombatTtkRecord(Base):
 
     __tablename__ = "combat_ttk_records"
     __table_args__ = (
-        CheckConstraint("source IN ('hunt_manual','round_auto')", name="ck_ttk_source"),
+        CheckConstraint(
+            "source IN ('hunt_manual','round_auto','explore_manual')", name="ck_ttk_source"
+        ),
         CheckConstraint("result IN ('victory','defeat','abandoned')", name="ck_ttk_result"),
         CheckConstraint(
             "player_actions >= 0 AND rounds >= 0 AND consumable_uses >= 0",
@@ -5569,6 +5583,8 @@ class CombatTtkRecord(Base):
     duration_seconds: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
     ruleset_version: Mapped[str] = mapped_column(String(48), nullable=False)
     build_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Peças usadas na luta; vazio nas lutas gravadas antes da coluna existir.
+    equipment: Mapped[list | None] = mapped_column(JSONB)
 
 
 class GuildMaterialStack(Base):

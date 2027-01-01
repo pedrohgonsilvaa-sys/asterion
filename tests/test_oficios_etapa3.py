@@ -172,14 +172,14 @@ def test_values_grow_with_rarity_and_never_fall_with_grade():
             before = row
     for table in (RUNE_GRADE_VI, ENCHANTMENT_GRADE_VI):
         assert all(row == tuple(sorted(set(row))) for row in table.values())
-    assert rune_potency_for("Brasa", "Mítica", 6) == "1.20%"
+    assert rune_potency_for("Brasa", "Mítica", 6) == "7.50%"
     assert len(RUNE_RARITIES) == 5
 
 
 def test_a_stored_value_from_the_old_table_uses_the_current_one():
     rune = {"family": "Guarda", "rarity": "Rara", "grade": 1, "potency": "0.25 p.p.",
             "bound": False}
-    assert component_potency(rune) == "0.55 p.p."
+    assert component_potency(rune) == "1.10 p.p."
     assert component_potency({"family": "Brasa", "potency": "9%"}) == "9%"
     item = item_snapshot_from_persisted(
         item_instance_id="old", equipped_slot="Principal", item_slot="Principal", item_level=10,
@@ -187,14 +187,14 @@ def test_a_stored_value_from_the_old_table_uses_the_current_one():
         payload={"slot": "Principal", "enhancement": 0, "core": {"ATQ": "10"},
                  "secondaries": [], "enchantment": None, "rune": rune},
     )
-    assert equipment_stat_contribution(item).rune_points[7] == D("0.55")
+    assert equipment_stat_contribution(item).rune_points[7] == D("1.10")
 
 
 def test_double_rune_gives_the_first_attribute_whole_and_the_second_by_half():
     assert rune_title("Brasa+Pedra", 1) == "Ferrão de Brasa e Lápide Cinzenta"
     assert rune_family_of("Ferrão de Brasa e Lápide Cinzenta", 1) == "Brasa+Pedra"
     assert rune_family_of("Ferrão de Brasa", 2) == "Brasa"  # Runa antiga: nome do Grau I
-    assert rune_potency_for("Brasa+Pedra", "Mítica", 1) == "0.65% + 0.60%"
+    assert rune_potency_for("Brasa+Pedra", "Mítica", 1) == "4.20% + 3.125%"
     assert rune_compatible("Torso", "Brasa+Pedra")
     assert not rune_compatible("Torso", "Brasa+Nada")
     with pytest.raises(EquipmentModificationError):
@@ -210,8 +210,8 @@ def test_double_rune_gives_the_first_attribute_whole_and_the_second_by_half():
         },
     )
     contribution = equipment_stat_contribution(item)
-    assert contribution.rune_percent[1] == D("0.0065")
-    assert contribution.rune_percent[2] == D("0.0060")
+    assert contribution.rune_percent[1] == D("0.042")
+    assert contribution.rune_percent[2] == D("0.03125")
 
 
 def test_perks_by_profession_level():
@@ -402,3 +402,9 @@ async def test_services_do_not_offer_components_nor_mastery(database):
     offered = await CraftServiceService(database[1], "ocaso").offerable_recipes(actor, "artificer")
     assert offered and not any(is_mastery(row.recipe) for row in offered)
     assert not any(row.recipe.output_kind == "material" for row in offered)
+
+
+@pytest.fixture(autouse=True)
+def _recipes_already_known(monkeypatch):
+    """Aqui o assunto é a fabricação: o aprendizado é de ``test_recipe_gate.py``."""
+    monkeypatch.setattr("asterion.domain.recipe_gate.needs_learning", lambda recipe: False)

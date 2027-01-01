@@ -66,6 +66,7 @@ VALID_CATEGORIES = (
 )
 
 MATERIAL_LABELS = {
+    "material.dungeon_key": "Chave da Masmorra",
     "material.tdo.ferro_de_fuligem": "Ferro de Fuligem",
     "material.tdo.couro_escoriado": "Couro Escoriado",
     "material.tdo.erva_cinzenta": "Erva Cinzenta",

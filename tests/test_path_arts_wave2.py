@@ -176,7 +176,7 @@ def test_golpe_de_ruptura_uses_retaliation_power_once_on_valid_commit():
     regular_result = act(regular, art_id, target_id="enemy")
     regular_event = next(event for event in regular_result.events if event.action == art_id)
     assert regular_event.calculated_damage == direct_damage(
-        D(100), D("1.25"), D(0), 22
+        D(100), D("1.45"), D(0), 22
     )
 
     empowered = _battle("sentinela", "devastador", (art_id,))
@@ -186,7 +186,7 @@ def test_golpe_de_ruptura_uses_retaliation_power_once_on_valid_commit():
     empowered_result = act(empowered, art_id, target_id="enemy")
     event = next(event for event in empowered_result.events if event.action == art_id)
     assert event.path_power_multiplier == D("1.20") * D("1.30")  # Arte x Retaliação
-    assert event.calculated_damage == direct_damage(D(100), D("1.50") * D("1.30"), D(0), 22)
+    assert event.calculated_damage == direct_damage(D(100), D("1.74") * D("1.30"), D(0), 22)
     assert event.retaliation_used
     assert empowered_result.fighters["player"].retaliation_charges == 0
 
@@ -259,7 +259,7 @@ def test_laco_de_caca_applies_agility_reduction_and_rastros_multiple_generates_o
     target = result.fighters["enemy"]
     effect = next(effect for effect in target.effects if effect.id == art_id)
     event = next(event for event in result.events if event.action == art_id)
-    assert event.calculated_damage == direct_damage(D(100), D("0.80"), D(0), 22)
+    assert event.calculated_damage == direct_damage(D(100), D("1.00"), D(0), 22)
     assert effect.stat == "agility"
     assert effect.kind == "debuff"
     assert effect.magnitude == D("0.20")
@@ -277,7 +277,7 @@ def test_incendio_trancado_applies_one_burn_per_target_and_one_trama_per_action(
     result = act(combat, art_id)
     events = [event for event in result.events if event.action == art_id]
     assert {event.target for event in events} == set(enemies)
-    expected_damage = direct_damage(D(100), D("0.75"), D(0), 22)
+    expected_damage = direct_damage(D(100), D("0.90"), D(0), 22)
     assert all(event.calculated_damage == expected_damage for event in events)
     for enemy in enemies:
         dot = result.dot_states[enemy][0]
@@ -353,7 +353,7 @@ def test_destino_lento_generates_offensive_omen_and_leitura_dos_sinais():
     effect = next(
         effect for effect in generated.fighters["enemy"].effects if effect.id == destino_lento
     )
-    assert first_event.calculated_damage == direct_damage(D(100), D("0.70"), D(0), 22)
+    assert first_event.calculated_damage == direct_damage(D(100), D("0.90"), D(0), 22)
     assert effect.stat == "agility" and effect.magnitude == D("0.18")
     assert effect.remaining == 2
     assert "enemy" in generated.fighters["player"].path_state["omen_offensive"]
@@ -498,7 +498,7 @@ def test_selo_da_penitencia_reduces_healing_and_uses_julgamento_once():
     event = next(event for event in result.events if event.action == art_id)
     effect = next(effect for effect in result.fighters["enemy"].effects if effect.id == art_id)
     assert event.calculated_damage == direct_damage(
-        D(100), D("1.25") * D("1.15"), D(0), 22
+        D(100), D("1.45") * D("1.15"), D(0), 22
     )
     assert event.path_power_multiplier == D("1.15")
     assert effect.stat == "healing_received" and effect.magnitude == D("0.20")

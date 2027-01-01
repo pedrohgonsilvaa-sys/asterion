@@ -101,7 +101,7 @@ def test_approved_numbers_open_both_shops_and_keep_the_eight_week_goal():
     marks = [numbers.season_marks[elo] for elo in elos]
     assert len(numbers.season_marks) == 16 and marks == sorted(marks)
     assert marks[-1] == numbers.equipment_prices["arena"]["2H"]
-    assert numbers.veu_equipment_chance == 15
+    assert numbers.veu_equipment_chance == 12
 
 
 def test_donating_in_parts_pays_the_same_as_at_once(open_shops):

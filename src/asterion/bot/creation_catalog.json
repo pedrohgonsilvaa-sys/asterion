@@ -39,9 +39,9 @@
       "passive": {
         "name": "Tenacidade Cinérea",
         "emoji": "🛡️",
-        "description": "_A redução de dano concedida por Defender passa de **45% para 52%**. Durante a Ruptura Final, a redução passa de **30% para 37%**; outras fontes de DEF, Bloqueio ou redução de dano não são alteradas._"
+        "description": "_A redução de dano concedida por Defender sobe mais **7%**, também durante a Ruptura Final; outras fontes de DEF, Bloqueio ou redução de dano não são alteradas._"
       },
-      "detail": "🌪️ **Cinéreo**\n\n_Forjados em regiões onde cinza, pedra e vento castigam sem descanso, os Cinéreos aprenderam que resistir ao impacto certo pode ser tão decisivo quanto desferi-lo._\n\n🛡️ **Tenacidade Cinérea**\n\n_A redução de dano concedida por Defender passa de 45% para 52%. Durante a Ruptura Final, a redução passa de 30% para 37%; outras fontes de DEF, Bloqueio ou redução de dano não são alteradas._"
+      "detail": "🌪️ **Cinéreo**\n\n_Forjados em regiões onde cinza, pedra e vento castigam sem descanso, os Cinéreos aprenderam que resistir ao impacto certo pode ser tão decisivo quanto desferi-lo._\n\n🛡️ **Tenacidade Cinérea**\n\n_A redução de dano concedida por Defender sobe mais 7%, também durante a Ruptura Final; outras fontes de DEF, Bloqueio ou redução de dano não são alteradas._"
     },
     "hemario": {
       "name": "Hemário",

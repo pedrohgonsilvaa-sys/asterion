@@ -432,14 +432,15 @@ HISTORY_HEADING = "📜 <b>Histórico</b>"
 
 
 def _prologue_card(
-    emoji: str, name: str, hp: Decimal, maximum: Decimal, color: str = "🟩"
+    emoji: str, name: str, hp: Decimal, maximum: Decimal, color: str = "🟩",
+    barrier: Decimal | int = 0,
 ) -> list[str]:
-    from asterion.bot.combat_ui import number
+    from asterion.bot.combat_ui import number, with_barrier
 
     return [
         f"<b>{emoji} {escape(name)}</b>",
         f"❤️ <code>{number(hp)}/{number(maximum)}</code>",
-        hp_bar9(hp, maximum, color),
+        with_barrier(hp_bar9(hp, maximum, color), barrier, maximum),
     ]
 
 

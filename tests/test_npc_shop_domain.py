@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
+from asterion.application.npc_shop import shop_equipment_payload
 from asterion.domain.consumables import ConsumableFamily
 from asterion.domain.drop_table import (
     EQUIPMENT_DROP_CHANCE,
@@ -26,6 +27,7 @@ from asterion.domain.npc_shop import (
     shop_consumable,
     shop_consumables,
     shop_equipment,
+    shop_item_level,
     stock_maximum,
 )
 from asterion.domain.professions import (
@@ -171,7 +173,7 @@ def test_consumable_buyback_and_region_of_level():
 
 
 def test_drop_table_is_official_and_matches_equipment_rarity():
-    assert dict(EQUIPMENT_DROP_CHANCE) == {"common": 8, "uncommon": 14, "elite": 35, "boss": 70}
+    assert dict(EQUIPMENT_DROP_CHANCE) == {"common": 6, "uncommon": 10, "elite": 20, "boss": 70}
     for category, bands in EQUIPMENT_RARITY_BANDS.items():
         assert bands[-1][0] == 100
         seen = {equipment_rarity(f"seed-{n}", category) for n in range(3000)}
@@ -183,3 +185,13 @@ def test_drop_table_is_official_and_matches_equipment_rarity():
 def test_special_only_from_boss_or_dungeon():
     assert is_special_eligible("boss") and is_special_eligible("dungeon")
     assert not any(is_special_eligible(c) for c in ("common", "uncommon", "elite"))
+
+
+def test_shop_piece_level_follows_character_inside_region():
+    assert [shop_item_level("vde", n) for n in (1, 11, 14, 60)] == [11, 11, 14, 20]
+    assert shop_item_level("vde") == 20
+    low = {i.slot: i.price for i in shop_equipment("vde", 11)}
+    high = {i.slot: i.price for i in shop_equipment("vde")}
+    assert low["Mãos"] < high["Mãos"]
+    entry = shop_equipment("vde", 11)[0]
+    assert shop_equipment_payload(entry, "vde", date(2026, 12, 31), 11)["item_level"] == 11

@@ -61,9 +61,9 @@ REFUGES: dict[str, RegionRefuge] = {
                     "olha para você. As botas dela têm lama até o tornozelo.",
                     "— Se a corda canta, você volta. Não me importa quanta coragem trouxe.",
                     "Ela aponta para o vale, onde as raízes cortam a estrada.",
-                    "— Atalho que sempre funcionou já me levou gente boa. Descanse, confira o "
-                    "que carrega e saia por onde eu disser que dá para sair.",
-                    "— E se quiser trabalho, os pedidos do vale passam por mim.",
+                    "— Atalho que sempre funcionou já me levou gente boa. Descanse, confira o que "
+                    "carrega e saia por onde eu disser que dá para sair. E se quiser trabalho, os "
+                    "pedidos do vale passam por mim.",
                 ),
                 True,
             ),
@@ -81,13 +81,9 @@ REFUGES: dict[str, RegionRefuge] = {
             RegionNpc(
                 R.TRAINER, "⚔️ Edras", "⚔️ Edras, o Conselheiro de Caminhos", "edras vhal",
                 (
-                    "Edras apoia o peso na perna boa e folheia um caderno pequeno, cheio de "
-                    "anotações de treino. Lê uma linha, olha para a sua postura e fecha o caderno.",
-                    "— Já me prometeram a forma perfeita de lutar umas vinte vezes. Enterrei "
-                    "metade de quem prometeu.",
-                    "Ele abre espaço diante dos suportes de treino.",
-                    "— Trocar de arma é fácil. Difícil é trocar de hábito. Escolha o que quer "
-                    "aprender e a gente descobre o que o seu corpo vai ter que esquecer.",
+                    "Edras folheia um caderno de treino, olha a sua postura e o fecha.",
+                    "— Trocar de arma é fácil; trocar de hábito, não. Escolha o que treinar, e "
+                    "passe na forja antes de sair.",
                 ),
             ),
             RegionNpc(
@@ -125,8 +121,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "mapa de ontem.",
                     "Ela prende o lenço contra o vento e indica o portão.",
                     "— Rota óbvia é a que ninguém conferiu. Se achar um marco fora do lugar, "
-                    "volte e me conte antes de seguir por ele.",
-                    "— O que a planície precisa passa por mim. Se quer serviço, veja os pedidos.",
+                    "volte e me conte antes de seguir por ele. O que a planície precisa passa por "
+                    "mim. Se quer serviço, veja os pedidos.",
                 ),
                 True,
             ),
@@ -144,12 +140,9 @@ REFUGES: dict[str, RegionRefuge] = {
             RegionNpc(
                 R.TRAINER, "⚔️ Varek", "⚔️ Varek, o Instrutor de Campo", "varek ios",
                 (
-                    "Varek ajusta uma correia, testa o peso no ombro e solta tudo no chão de "
-                    "terra batida. Só então percebe você e faz um aceno curto.",
-                    "— Campo aberto não perdoa. Não há parede para as suas costas nem canto para "
-                    "se esconder.",
-                    "Ele risca um círculo com a ponta da bota.",
-                    "— Entre aí e me mostre como se move. Depois a gente fala de arma.",
+                    "Varek testa o peso de uma correia e acena, curto.",
+                    "— Campo aberto não perdoa. Escolha o que treinar, e deixe a arma "
+                    "em dia na forja.",
                 ),
             ),
             RegionNpc(
@@ -187,9 +180,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "— Mais meio palmo e o cais de baixo teria ido embora. Boa noite para você "
                     "também.",
                     "Ela enxuga as mãos no casaco encerado.",
-                    "— Água não escolhe culpado, então aqui ninguém escolhe. Descanse. Se ouvir "
-                    "o sino três vezes, suba.",
-                    "— Se quiser ajudar, os pedidos do Porto estão comigo.",
+                    "— Água não escolhe culpado, então aqui ninguém escolhe. Descanse. Se ouvir o "
+                    "sino três vezes, suba. Se quiser ajudar, os pedidos do Porto estão comigo.",
                 ),
                 True,
             ),
@@ -207,12 +199,9 @@ REFUGES: dict[str, RegionRefuge] = {
             RegionNpc(
                 R.TRAINER, "⚔️ Oris", "⚔️ Oris, o Instrutor de Posição", "oris pell",
                 (
-                    "Oris está parado no meio da passarela molhada, com o peso igual nos dois "
-                    "pés. Nada nele se mexe quando você chega.",
-                    "— Você pisou em três tábuas soltas para vir até aqui. Eu contei.",
-                    "Ele indica um trecho seco, marcado com giz.",
-                    "— Em chão ruim, quem escolhe onde pisar escolhe quem cai. Comece por aí. A "
-                    "arma vem depois.",
+                    "Oris espera parado na passarela molhada, o peso igual nos dois pés.",
+                    "— Em chão ruim, quem escolhe onde pisar escolhe quem cai. Comece por aí, e "
+                    "veja a forja.",
                 ),
             ),
             RegionNpc(
@@ -249,8 +238,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "— Vim até aqui atrás da versão oficial. Encontrei quatro.",
                     "Ele guarda as folhas no estojo, uma por vez.",
                     "— O Concordato decidia muito e lembrava pouco. Se alguém lhe contar que "
-                    "aquela época foi gloriosa, pergunte quem carregava a pedra.",
-                    "— Se procura o que fazer, os pedidos do Abrigo ficam comigo.",
+                    "aquela época foi gloriosa, pergunte quem carregava a pedra. Se procura o que "
+                    "fazer, os pedidos do Abrigo ficam comigo.",
                 ),
             ),
             RegionNpc(
@@ -269,13 +258,9 @@ REFUGES: dict[str, RegionRefuge] = {
             RegionNpc(
                 R.TRAINER, "⚔️ Hesa", "⚔️ Hesa, a Guia da Escarpa", "hesa tor",
                 (
-                    "Hesa enrola uma corda no antebraço, por cima de uma cicatriz, e confere os "
-                    "ganchos um a um. Fala sem parar o que está fazendo.",
-                    "— O manual dizia que a ponte aguentava. Eu vi a ponte cair com o manual em "
-                    "cima.",
-                    "Ela joga a corda no ombro e encara você.",
-                    "— Aqui se treina para o que acontece, e não para o que está escrito. Pegue "
-                    "uma arma e me mostre onde você perde o equilíbrio.",
+                    "Hesa enrola uma corda no antebraço sem parar de olhar para você.",
+                    "— Aqui se treina para o que acontece, e não para o que está escrito. "
+                    "A forja está acesa.",
                 ),
                 True,
             ),
@@ -312,8 +297,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "— Iguais. Bom. Diga o seu nome mais uma vez, por favor.",
                     "Ela escuta, e só então relaxa os ombros.",
                     "— Não é desconfiança de você. É de mim. Aqui, ninguém sai sem que duas "
-                    "pessoas saibam por onde.",
-                    "— Se vai sair, leve um dos pedidos do Refúgio. Eu anoto qual.",
+                    "pessoas saibam por onde. Se vai sair, leve um dos pedidos do Refúgio. Eu "
+                    "anoto qual.",
                 ),
                 True,
             ),
@@ -333,12 +318,8 @@ REFUGES: dict[str, RegionRefuge] = {
             RegionNpc(
                 R.TRAINER, "⚔️ Talen", "⚔️ Talen, o Cartógrafo da Ausência", "talen nyr",
                 (
-                    "Talen prende sinos pequenos numa corda, puxa de leve e espera o último "
-                    "parar. Repete o gesto na direção contrária.",
-                    "— Ida e volta. Já andei por uma estrada que só existia na volta. Nem todos "
-                    "os meus companheiros descobriram a tempo.",
-                    "Ele crava uma estaca no chão de treino.",
-                    "— Primeiro você aprende a recuar sem se perder. Depois eu ensino a avançar.",
+                    "Talen puxa uma corda de sinos e espera o último parar.",
+                    "— Primeiro aprenda a recuar sem se perder. Antes de ir, passe pela forja.",
                 ),
             ),
             RegionNpc(

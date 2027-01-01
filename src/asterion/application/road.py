@@ -30,6 +30,7 @@ from asterion.application.contracts import (
     rastro_targets,
     record_hunt_victory,
 )
+from asterion.application.cosmetic_catalog import RARITY_EMOJI
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -41,6 +42,13 @@ from asterion.application.fallen_xp import (
     fallen_from,
     recover_fallen_xp,
 )
+from asterion.application.first_steps import (
+    REST,
+    USE_ART,
+    complete_first_step,
+    done_first_steps,
+    used_an_art,
+)
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.guild_works import character_work_levels
 from asterion.application.inventory_capacity import (
@@ -50,14 +58,16 @@ from asterion.application.inventory_capacity import (
 )
 from asterion.application.knowledge_catalog import CREATURE_PRESENTATION
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import grant_recipe_item
+from asterion.application.recipe_items import drop_recipe, grant_recipe_item
 from asterion.application.scene_fights import SceneFight
 from asterion.application.ttk_telemetry import (
+    SOURCE_EXPLORE,
     SOURCE_HUNT_MANUAL,
     record_abandoned_hunt,
     record_hunt,
 )
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
+from asterion.domain import dungeon_keys
 from asterion.domain.approved_texts import MATERIAL_TEXTS
 from asterion.domain.chronicle_content import REGIONS_BY_NAME, is_chronicle_result
 from asterion.domain.combat import (
@@ -71,13 +81,19 @@ from asterion.domain.combat import (
     use_combat_consumable,
 )
 from asterion.domain.consumables import (
+    BOSS_MIXTURE_CHANCE,
     HEALING_POTION_BY_REGION,
     ConsumableFamily,
     boss_mixture_drop,
     elite_flask_drop,
 )
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE, HEALING_POTION_DROP_CHANCE
+from asterion.domain.drop_table import (
+    CATALYST_DROP_CHANCE,
+    EQUIPMENT_DROP_CHANCE,
+    FRAGMENT_DROP_CHANCE,
+    HEALING_POTION_DROP_CHANCE,
+)
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_special import (
@@ -92,6 +108,8 @@ from asterion.domain.hub_discovery import (
     REGION_DISCOVERABLE_DUNGEONS,
     brazier_find_percent,
     dungeon_find_percent,
+    is_wounded,
+    wounded_brazier_percent,
 )
 from asterion.domain.item_names import (
     consumable_emoji,
@@ -103,6 +121,10 @@ from asterion.domain.item_names import (
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.npc_shop import REGION_MAX_LEVEL
 from asterion.domain.professions import RECIPE_BY_ID, legendary_recipe_drop
+from asterion.domain.recipe_gate import (
+    ELITE_LEGENDARY_EQUIPMENT_RECIPE_CHANCE,
+    ELITE_MIXTURE_CHANCE,
+)
 from asterion.domain.region_passage import (
     NEXT_REGION,
     PASSAGE_BRAZIER,
@@ -192,7 +214,10 @@ from asterion.domain.road import (
     CONFINS_ULTIMO_REFUGIO,
     CONFINS_ULTIMO_REFUGIO_ACCESS_UNLOCK,
     CONFINS_ULTIMO_REFUGIO_LOCATION,
+    EARLY_DROP_MAX_LEVEL,
     EXPLORATION_PROFILES,
+    FIRST_USEFUL_DROP_KILLS,
+    FIRST_USEFUL_DROP_UNLOCK,
     HUNT_PROFILES,
     LOCATION_LEVEL_BANDS,
     MATERIAL_POOLS,
@@ -285,7 +310,9 @@ from asterion.domain.road import (
     eligible_creature_weights,
     enemy_xp,
     equipment_rarity,
+    equipment_suits_class,
     exploration_entry_level,
+    favors_class,
     hunt_enemy_level,
     hunt_profile_for_local_id,
     hunt_profile_for_location,
@@ -617,6 +644,7 @@ HABITAT_VAGUE_TEXT = (
     "As marcas estão apagadas demais para dizer que criatura as deixou. Você segue adiante sem uma resposta."
 )
 MATERIAL_LABELS = {
+    "material.dungeon_key": "Chave da Masmorra",
     "material.confins.ferro_baliza": "Ferro de Baliza",
     "material.confins.couro_marcha": "Couro de Marcha",
     "material.confins.musgo_limiar": "Musgo de Limiar",
@@ -920,6 +948,8 @@ class RoadView:
     # Derrota: XP que caiu e a Região onde se recupera (``application/fallen_xp.py``).
     fallen_xp: int = 0
     fallen_xp_place: str | None = None
+    # Nível do personagem, para as dicas de começo de jogo (0: a tela não precisa).
+    level: int = 0
 
 
 def _exploration_local_id(profile) -> str:
@@ -1025,6 +1055,11 @@ def _desbravar_unrestricted(attempt_local_id: str) -> bool:
 def _location_label(local_id: str | None) -> str:
     profile = hunt_profile_for_local_id(local_id)
     return profile.label
+
+
+def _ttk_source(activity) -> str:
+    """De onde veio a luta solo gravada na telemetria: Desbravar ou a antiga Caçada."""
+    return SOURCE_EXPLORE if activity.content_id == EXPLORE_CONTENT else SOURCE_HUNT_MANUAL
 
 
 def _grade_fragment_for_level(level: int) -> str:
@@ -1319,7 +1354,10 @@ class RoadService:
             # Combat effects live in the encounter snapshot, not on Character.
             # Reaching this point guarantees there is no active encounter whose
             # state could be mutated or resumed after the rest.
+            if c.hp < c.max_hp:
+                await complete_first_step(s, c, REST)
             c.hp = c.max_hp
+            c.wounded_explores = 0
             await refill_belts(s, (c.id,))
             location = hub_location
             if acknowledge_defeat:
@@ -2287,10 +2325,15 @@ class RoadService:
                         .where(ExplorationAttempt.activity_id == activity.id)
                         .with_for_update()
                     )
+                    await self._record_ttk(s, c, context, updated, source=SOURCE_EXPLORE)
                     if attempt is not None:
                         attempt.status = "completed"
                         attempt.state_version += 1
                         await self._settle_exploration(s, c, attempt, combat=combat)
+                        if is_wounded(c.hp, c.max_hp):
+                            # A Vitória oferece Descansar no Braseiro da cidade, como a Derrota.
+                            region_key = self._travel_region(world.location)
+                            await self._ensure_hub_brazier(s, c, MAP_REGION_HUBS[region_key])
                         if context is not None:
                             # Decisão do autor 2026-11-29: a Caçada saiu do jogo e a luta
                             # solo do Desbravar passa a contar para os Contratos de Caça.
@@ -2302,6 +2345,10 @@ class RoadService:
                                 action_started_at=context.started_at,
                                 kills=count_defeated(updated.fighters),
                             )
+                            if used_an_art(updated):
+                                step_line = await complete_first_step(s, c, USE_ART)
+                                if step_line:
+                                    contract_lines = [*contract_lines, step_line]
                             if contract_lines:
                                 progress = dict(attempt.progress or {})
                                 receipt = progress.get("receipt_text") or progress.get(
@@ -3299,6 +3346,8 @@ class RoadService:
             )
         components.extend(_enhancement_material_loot(context, penalized))
         await self._materialize_optional_loot(s, c, context, components, penalized)
+        if await self._drop_dungeon_key(s, c, context.seed, penalized):
+            components.append(("dungeon_key", None, 1, {}))
         for kind, item_id, quantity, *_ in components:
             if kind in {"catalyst", "fragment"}:
                 await self._deliver_material(
@@ -3381,7 +3430,14 @@ class RoadService:
             boss_special = boss_special and vigor_keep_drop(
                 context.seed, "equipment.special", penalized
             )
-        if boss_special or (
+        first_drop_open = c.level <= EARLY_DROP_MAX_LEVEL and not await s.scalar(
+            select(Unlock.id).where(
+                Unlock.character_id == c.id, Unlock.unlock_id == FIRST_USEFUL_DROP_UNLOCK
+            )
+        )
+        # O 5º inimigo derrotado sem nenhum item útil entrega um.
+        first_due = first_drop_open and c.road_kills >= FIRST_USEFUL_DROP_KILLS
+        if boss_special or first_due or (
             _draw_int(context.seed, "equipment", 100) < equipment_chance
             and vigor_keep_drop(context.seed, "equipment", penalized)
         ):
@@ -3407,7 +3463,16 @@ class RoadService:
                 rarity,
                 context.enemy_level,
                 region_key=self._travel_region(_location_label(context.local_id)),
+                usable_by=(
+                    c.character_class
+                    if first_due or favors_class(context.seed, c.level)
+                    else None
+                ),
             )
+            if first_drop_open and equipment_suits_class(item, c.character_class):
+                await self._ensure(
+                    s, Unlock, character_id=c.id, unlock_id=FIRST_USEFUL_DROP_UNLOCK
+                )
             if boss_special:
                 item = make_special(item)
             elif context.category == "boss":
@@ -3445,6 +3510,7 @@ class RoadService:
                 s, c.id, unlock_id, f"activity:{context.game_activity_id}:recipe"
             )
             components.append(("unlock", unlock_id, 1, {"revealed": True}))
+        await self._drop_recipes(s, c, context, components, penalized)
         await self._drop_region_flask(s, c, context, components, penalized)
         if _draw_int(
             context.seed, "rune", 1000
@@ -3547,17 +3613,67 @@ class RoadService:
                 )
             lines.append(_loot_line(kind, item_id, quantity, payload))
 
+    async def _drop_recipes(self, s, c, context, components, penalized) -> None:
+        """Receitas por raridade; no Elite, também a Lendária de peça da Região."""
+        region_key = self._travel_region(_location_label(context.local_id))
+        source_key = f"activity:{context.game_activity_id}"
+        if vigor_keep_drop(context.seed, "recipe.tier", penalized):
+            found = await drop_recipe(
+                s,
+                c.id,
+                context.category,
+                region_key,
+                _draw_int(context.seed, "recipe.tier", 10_000),
+                _draw_int(context.seed, "recipe.pick", 10_000),
+                f"{source_key}:recipe.tier",
+            )
+            if found:
+                components.append(("unlock", found, 1, {"revealed": True}))
+        if (
+            context.category == "elite"
+            and _draw_int(context.seed, "recipe.legendary.elite", 10_000)
+            < ELITE_LEGENDARY_EQUIPMENT_RECIPE_CHANCE
+            and vigor_keep_drop(context.seed, "recipe.legendary.elite", penalized)
+        ):
+            unlock_id = legendary_recipe_drop(context.seed, region_key)
+            await grant_recipe_item(s, c.id, unlock_id, f"{source_key}:recipe.elite")
+            components.append(("unlock", unlock_id, 1, {"revealed": True}))
+
     async def _drop_region_flask(self, s, c, context, components, penalized) -> None:
-        """Elite: óleo ou arremessável. Chefe: mistura. Sempre da Região (itens v0.2.0 §7)."""
-        roll = {"elite": elite_flask_drop, "boss": boss_mixture_drop}.get(context.category)
-        if roll is None or not vigor_keep_drop(context.seed, "flask", penalized):
+        """Elite: óleo ou arremessável e, mais raro, mistura. Chefe: mistura."""
+        if context.category == "elite":
+            await self._drop_flask(
+                s, c, context, components, penalized, elite_flask_drop, "flask"
+            )
+            chance = _draw_int(context.seed, "mixture.chance", 100)
+            if chance < ELITE_MIXTURE_CHANCE:
+                # Mesma proporção de Épica da mistura de Chefe (que usa a escala de 20%).
+                await self._drop_flask(
+                    s,
+                    c,
+                    context,
+                    components,
+                    penalized,
+                    boss_mixture_drop,
+                    "mixture",
+                    chance * BOSS_MIXTURE_CHANCE // ELITE_MIXTURE_CHANCE,
+                )
+        elif context.category == "boss":
+            await self._drop_flask(
+                s, c, context, components, penalized, boss_mixture_drop, "flask"
+            )
+
+    async def _drop_flask(
+        self, s, c, context, components, penalized, roll, key, chance=None
+    ) -> None:
+        if not vigor_keep_drop(context.seed, key, penalized):
             return
         region_key = self._travel_region(_location_label(context.local_id))
         potion_id = HEALING_POTION_BY_REGION[REGION_NAMES[region_key]]
         flask_id = roll(
             consumable_definition(potion_id).grade,
-            _draw_int(context.seed, "flask.chance", 100),
-            _draw_int(context.seed, "flask.pick", 1000),
+            _draw_int(context.seed, f"{key}.chance", 100) if chance is None else chance,
+            _draw_int(context.seed, f"{key}.pick", 1000),
         )
         if flask_id is None:
             return
@@ -3566,11 +3682,22 @@ class RoadService:
             await self._pending(
                 s,
                 c.id,
-                f"activity:{context.game_activity_id}:flask",
+                f"activity:{context.game_activity_id}:{key}",
                 "consumable",
                 payload,
             )
         components.append(("consumable", flask_id, 1, payload))
+
+    async def _drop_dungeon_key(self, s, c, seed: str, penalized: bool) -> bool:
+        """3% por luta vencida no Desbravar; sem Vigor a chance cai pela metade."""
+        if _draw_int(seed, "dungeon-key", 100) >= dungeon_keys.DUNGEON_KEY_DROP_PERCENT:
+            return False
+        if not vigor_keep_drop(seed, "dungeon-key", penalized):
+            return False
+        await self._deliver_material(
+            s, c, dungeon_keys.DUNGEON_KEY_ITEM_ID, 1, f"dungeon-key:{seed}"
+        )
+        return True
 
     async def _drop_healing_potion(self, s, c, context, components, penalized) -> None:
         """1 Poção de Cura da Região (Escala nova v1.0.0 §2.10)."""
@@ -3856,6 +3983,9 @@ class RoadService:
                 await self._exploration_combat_loot(
                     s, c, attempt, context, components, receipt_lines, penalized
                 )
+                if await self._drop_dungeon_key(s, c, attempt.seed, penalized):
+                    components.append(("dungeon_key", None, 1, {}))
+                    receipt_lines.append("🗝 Chave da Masmorra · 1")
                 bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -6038,6 +6168,22 @@ class RoadService:
             ).all()
         )
         missing = [b for b in braziers if b not in known_braziers]
+        if not is_wounded(c.hp, c.max_hp):
+            c.wounded_explores = 0
+        elif _draw_int(seed, "wounded-brazier", 100) < wounded_brazier_percent(c.wounded_explores):
+            # Ferido, ele volta a um Braseiro que já conhece; sem nenhum, ao da cidade.
+            c.wounded_explores = 0
+            hub_brazier = BRAZIER_FOR_LOCATION[MAP_REGION_HUBS[region_key]]
+            options = [
+                known
+                for known in sorted(known_braziers)
+                if await self._brazier_local_open(s, c.id, BRAZIER_DETAILS[known][0])
+            ] or [hub_brazier]
+            brazier_id = options[_draw_int(seed, "wounded-brazier-pick", len(options))]
+            await self._ensure(s, Brazier, character_id=c.id, brazier_id=brazier_id)
+            return [("brazier", brazier_id, f"🔥 {BRAZIER_DETAILS[brazier_id][1]} reencontrado.")]
+        else:
+            c.wounded_explores += 1
         if missing and _draw_int(seed, "hub-brazier", 100) < brazier_find_percent(
             len(known_braziers)
         ):
@@ -6599,20 +6745,39 @@ class RoadService:
         discovered = set(
             await s.scalars(select(Brazier.brazier_id).where(Brazier.character_id == c.id))
         )
-        recovery_location = next(
-            (
-                place
-                for place in nearest_first
-                if place == hub_location or BRAZIER_FOR_LOCATION[place] in discovered
-            ),
-            hub_location,
-        )
+        # Decisão do Pedro 2027-01-01: a queda só leva a Local já descoberto. O Desbravar do
+        # Refúgio acha Braseiro de Local não descoberto, e lá o botão não respondia.
+        recovery_location = hub_location
+        for place in nearest_first:
+            if place == hub_location:
+                break
+            if BRAZIER_FOR_LOCATION[place] not in discovered:
+                continue
+            if not await self._brazier_local_open(s, c.id, place):
+                continue
+            recovery_location = place
+            break
         if world is not None:
             world.region = REGION_NAMES[region_key]
             world.location = recovery_location
         if recovery_location == hub_location:
             await self._ensure_hub_brazier(s, c, hub_location)
         return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[recovery_location]][1], recovery_location
+
+    async def first_steps(self, actor: int) -> frozenset[str] | None:
+        """Primeiros Passos já feitos; None quando não há personagem."""
+        async with self.sessions() as s:
+            character_id = await s.scalar(
+                select(Character.id).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            return None if character_id is None else await done_first_steps(s, character_id)
+
+    async def _brazier_local_open(self, s, character_id, place: str) -> bool:
+        """O Local deste Braseiro já foi descoberto (só Charneca, Bosque e Ruínas têm trava)."""
+        gated = {CHARNECA: CHARNECA_LOCATION, BOSQUE: BOSQUE_LOCATION, RUINS: RUINS_LOCATION}
+        return place not in gated or await self._has_location(s, character_id, gated[place])
 
     async def _ensure_refuge_brazier(self, s, c) -> None:
         """Registra o Braseiro do Refúgio quando a derrota recua o personagem para lá.
@@ -6641,7 +6806,7 @@ class RoadService:
             region_id = self._travel_region(_location_label(context.local_id))
             if abandoned_activity is not None:
                 await record_abandoned_hunt(
-                    s, c, abandoned_activity, context, region_id=region_id
+                    s, c, abandoned_activity, context, region_id=region_id, source=source
                 )
                 return
             await record_hunt(
@@ -6651,7 +6816,7 @@ class RoadService:
                 combat,
                 source=source,
                 region_id=region_id,
-                started_at=context.started_at if source == SOURCE_HUNT_MANUAL else None,
+                started_at=context.started_at,
             )
         except Exception:
             logging.getLogger(__name__).warning("TTK telemetry skipped", exc_info=True)
@@ -6686,8 +6851,7 @@ class RoadService:
             )
         if context is not None:
             await self._record_bestiary_combat_events(s, c.id, context, combat)
-            if activity.content_id == HUNT_CONTENT:
-                await self._record_ttk(s, c, context, combat, source=SOURCE_HUNT_MANUAL)
+            await self._record_ttk(s, c, context, combat, source=_ttk_source(activity))
         self._drop_road_xp(c, activity, context)
         recovery_brazier, recovery_location = await self._recover_normal_pve_defeat(
             s,
@@ -6924,10 +7088,9 @@ class RoadService:
         context = await s.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == activity.id)
         )
-        if activity.content_id == HUNT_CONTENT:
-            await self._record_ttk(
-                s, c, context, None, source=SOURCE_HUNT_MANUAL, abandoned_activity=activity
-            )
+        await self._record_ttk(
+            s, c, context, None, source=_ttk_source(activity), abandoned_activity=activity
+        )
         if context is not None and context.pvpve_collision_id is not None:
             await self.pvpve.finish_prey_member(
                 s, context.pvpve_collision_id, c.id, victory=False
@@ -8553,10 +8716,9 @@ class RoadService:
                 reward_lines.append(f"🪙 <code>{_thousands(row.quantity)} Coroas</code>")
             elif row.kind == "equipment":
                 reward_lines.append(
-                    "🛡️ "
+                    f"{RARITY_EMOJI.get(payload.get('rarity'), '⚪️')} "
                     f"{payload.get('item_name', row.item_id or 'Equipamento')} · "
                     f"+{payload.get('enhancement', 0)} · "
-                    f"{payload.get('rarity', 'Raridade desconhecida')} · "
                     f"{payload.get('slot', 'Slot desconhecido')} · "
                     f"Nível do Item {payload.get('item_level', '?')} · "
                     f"{'Vinculado' if payload.get('bound', False) else 'Negociável'}"
@@ -8582,6 +8744,8 @@ class RoadService:
             elif row.kind == "unlock" and payload.get("revealed") and row.item_id in RECIPE_BY_ID:
                 recipe_name = html_escape(RECIPE_BY_ID[row.item_id].name)
                 reward_lines.append(f"📜 <code>1 Receita · {recipe_name}</code>")
+            elif row.kind == "dungeon_key":
+                reward_lines.append(f"🗝 <code>{row.quantity} Chave da Masmorra</code>")
             elif row.kind == "bestiary":
                 reward_lines.append("📖 <code>Códice Atualizado</code>")
             else:
@@ -8689,6 +8853,7 @@ class RoadService:
             recovery_location=(attempt.progress or {}).get("recovery_location"),
             fallen_xp=fallen_from(c, f"road:{attempt.activity_id}") if attempt else 0,
             fallen_xp_place=c.fallen_xp_scope_id,
+            level=c.level,
             route_available=(
                 attempt.local_id == CHARNECA_LOCATION
                 and (attempt.progress or {}).get("recovery_location") == REFUGE
@@ -8721,12 +8886,13 @@ BOSS_LEGENDARY_RECIPE_CHANCE = 2
 
 
 def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
-    """Catalisador (Elite) e Pó de Têmpera (Elite 40%, Incomum 5%): Caçada e Desbravar."""
+    """Catalisador e Pó de Têmpera na Caçada e no Desbravar (chances em ``drop_table``)."""
     loot: list[tuple] = []
-    if context.category == "elite":
+    chance = CATALYST_DROP_CHANCE.get(context.category, 0)
+    if _draw_int(context.seed, "catalyst-roll", 100) < chance:
         if vigor_keep_drop(context.seed, "catalyst", penalized):
             loot.append(("catalyst", _grade_catalyst_for_level(context.enemy_level), 1, {}))
-    chance = {"elite": 40, "uncommon": 5}.get(context.category, 0)
+    chance = FRAGMENT_DROP_CHANCE.get(context.category, 0)
     if _draw_int(context.seed, "fragment", 100) < chance and vigor_keep_drop(
         context.seed, "fragment", penalized
     ):
@@ -8738,7 +8904,7 @@ def _loot_line(kind: str, item_id: str | None, quantity: int, payload: dict) -> 
     """Linha do Saque no resultado do Desbravar: nome exibido do item, nunca o código."""
     if kind == "equipment":
         level = f" · Nv.{payload['item_level']}" if payload.get("item_level") else ""
-        return f"🛡️ {html_escape(str(payload['item_name']))} · {payload['rarity']}{level}"
+        return f"{RARITY_EMOJI.get(payload['rarity'], '⚪️')} {html_escape(str(payload['item_name']))}{level}"
     if kind == "unlock" and payload.get("revealed"):
         return f"📜 Receita · {html_escape(RECIPE_BY_ID[item_id].name)}"
     if kind == "rune":
@@ -8811,9 +8977,9 @@ def _rarity(seed: str, category: str, purpose: str) -> str:
         )
     else:
         bands = (
-            ((90, "Rara"), (99.5, "Épica"), (100, "Lendária"))
+            ((60, "Comum"), (92, "Rara"), (99.5, "Épica"), (100, "Lendária"))
             if category in {"common", "uncommon"}
-            else ((80, "Rara"), (98, "Épica"), (100, "Lendária"))
+            else ((30, "Comum"), (78, "Rara"), (96, "Épica"), (99.9, "Lendária"), (100, "Mítica"))
         )
     for limit, rarity in bands:
         if roll < limit:

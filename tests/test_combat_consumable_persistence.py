@@ -441,7 +441,7 @@ async def test_failed_combat_snapshot_write_rolls_back_stock_and_character(datab
         )
         # Starting this new combat reconciles legacy max HP while preserving
         # the old current-HP ratio (500/702 of the new racial max HP).
-        assert character is not None and character.hp == Decimal(33)
+        assert character is not None and character.hp == Decimal(315)
 
 
 @pytest.mark.asyncio
@@ -839,9 +839,8 @@ async def test_multidevice_callback_after_menu_open_is_idempotent_and_reconnects
     reconnected = render_road(await service.resume(actor))
     # Molde 1x1: cabeçalho único "Histórico · Turno N".
     assert "📜 <b>Histórico</b> · 🌐 <code>Turno " in reconnected.text
-    # Histórico mostra o último Turno; como o jogador não agiu no Turno 2, a última ação
-    # dele (a Poção, Turno 1) aparece junto da resposta do inimigo.
-    assert "<code>Turno 2</code>" in reconnected.text
+    # A Poção não gasta o turno: o jogador continua no Turno 1.
+    assert "<code>Turno 1</code>" in reconnected.text
     assert reconnected.text.count("recuperou <b>") == 1
     assert not any(
         button.text == "🧪 Consumível"

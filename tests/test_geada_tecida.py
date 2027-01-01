@@ -48,7 +48,7 @@ def test_geada_catalogue_is_class_art_for_both_tecelao_paths(path):
 
     action = class_player_actions("tecelao", (GEADA,), selected_path=path)[GEADA]
     assert action.name == "Geada Tecida"
-    assert action.coefficient == D("1.05")
+    assert action.coefficient == D("1.25")
     assert action.attack_debuff == D("0.20")
     assert action.effect_stat == "agility"
     assert action.duration == 2
@@ -124,7 +124,7 @@ def test_geada_resolves_105_percent_damage_and_persistent_two_turn_agility_debuf
     debuff = next(effect for effect in target_after.effects if effect.id == GEADA_AGILITY)
 
     assert event.calculated_damage == direct_damage(
-        D("100"), D("1.05"), D("0"), 18, critical=False
+        D("100"), D("1.25"), D("0"), 18, critical=False
     )
     assert event.applied_effect_stat == "agility"
     assert event.applied_effect_magnitude == D("0.20")
@@ -210,7 +210,7 @@ def test_geada_consumes_other_trama_once_and_strengthens_only_direct_damage(
     assert event.path_power_multiplier == expected_multiplier
     assert event.class_resource_changes == (("trama", "player", 1, 0),)
     assert event.calculated_damage == direct_damage(
-        D("100"), D("1.05") * expected_multiplier, D("0"), 18, critical=False
+        D("100"), D("1.25") * expected_multiplier, D("0"), 18, critical=False
     )
     assert "trama_state" not in resolved.fighters["player"].path_state
     debuff = next(
@@ -338,7 +338,7 @@ async def test_geada_level_gate_and_active_configuration_persist_without_weapon_
     assert GEADA in available.available_art_ids
     screen = render_art_detail(available, GEADA)
     assert "Geada Tecida" in plain(screen.text)
-    assert "105%" in plain(screen.text)
+    assert "125%" in plain(screen.text)
     assert "AGI" in plain(screen.text) and "20%" in plain(screen.text)
     assert "Recarga · 3 Rodadas" in plain(screen.text)
     assert "Requisito de arma" not in plain(screen.text)

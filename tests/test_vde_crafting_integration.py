@@ -98,7 +98,7 @@ async def test_vde_grade_ii_alchemy_and_rune_use_existing_delivery_models(databa
         "family": "Espinho",
         "rarity": "Rara",
         "grade": 2,
-        "potency": "0.40%",
+        "potency": "2.50%",
         "bound": False,
     }
 
@@ -119,7 +119,7 @@ async def test_vde_grade_ii_alchemy_and_rune_use_existing_delivery_models(databa
         )
         assert potion_stack is not None and potion_stack.quantity == 1
         assert rune_stack is not None and rune_stack.quantity == 1
-        assert rune_stack.potency == "0.40%"
+        assert rune_stack.potency == "2.50%"
 
 
 @pytest.mark.asyncio
@@ -164,3 +164,9 @@ async def test_vde_profession_services_use_vigilia_as_safe_hub(database):
     assert unsafe is not None
     assert not unsafe.valid
     assert unsafe.reason == ProfessionMutationCode.WRONG_LOCATION
+
+
+@pytest.fixture(autouse=True)
+def _recipes_already_known(monkeypatch):
+    """Aqui o assunto é a fabricação: o aprendizado é de ``test_recipe_gate.py``."""
+    monkeypatch.setattr("asterion.domain.recipe_gate.needs_learning", lambda recipe: False)

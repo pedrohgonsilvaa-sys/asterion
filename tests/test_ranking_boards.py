@@ -6,12 +6,14 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from asterion.application.contracts import count_defeated
 from asterion.application.pvp import RankingView
 from asterion.application.ranking import GuildBoardView, LevelBoardView, RankingService
 from asterion.bot.ranking_ui import (
+    render_craft_board,
+    render_craft_picker,
     render_elo_board,
     render_flagelo_board,
     render_guild_board,
@@ -23,7 +25,9 @@ from asterion.domain import flagelos as fl
 from asterion.domain.flagelo_lore import FLAGELO_EMOJI
 from asterion.infrastructure.db.models import (
     Character,
+    CharacterProfession,
     FlageloEvent,
+    FlageloParticipant,
     Guild,
     GuildApplication,
     GuildBattleProfile,
@@ -82,6 +86,48 @@ async def test_kills_board_orders_and_has_player_buttons(database):
     assert len(render_level_board(level).keyboard.inline_keyboard) == 4
 
 
+def test_craft_picker_has_one_button_per_line():
+    rows = _callbacks(render_craft_picker())
+    assert [row[0] for row in rows[:5]] == [
+        "rk:o:blacksmith",
+        "rk:o:artificer",
+        "rk:o:alchemist",
+        "rk:o:leatherworker",
+        "rk:o:jeweler",
+    ]
+    assert all(len(row) == 1 for row in rows[:5])
+
+
+@pytest.mark.asyncio
+async def test_craft_board_orders_by_craft_level_and_puts_level_after_legacy(database):
+    ids = await _seed(database)
+    async with database[1].begin() as session:
+        (await session.get(Character, ids[BEA])).legacy_level = 1
+        for actor, level, pxp in ((ANA, 7, 0), (BEA, 7, 3)):
+            session.add(
+                CharacterProfession(
+                    character_id=ids[actor],
+                    slot="primary",
+                    profession_id="blacksmith",
+                    level=level,
+                    pxp=pxp,
+                )
+            )
+    service = RankingService(database[1], SERVER)
+    view = await service.craft_board(ANA, "blacksmith")
+    assert [(row.name, row.craft_level) for row in view.rows] == [("Bea", 7), ("Ana", 7)]
+    assert view.own_position == 2
+    screen = render_craft_board(view, "blacksmith")
+    assert (
+        "<b>Bea</b>\n🏛️ Legado I · <code>Nv. 30</code>\n⚒️ <code>Ferreiro Nv. 7</code>"
+        in screen.text
+    )
+    assert _callbacks(screen)[0][0] == f"so:p:{ids[BEA].hex}:o0"
+    assert _ORIGINS["o0"] == "rk:o:blacksmith"
+    empty = await service.craft_board(ANA, "alchemist")
+    assert render_craft_board(empty, "alchemist").text.endswith("lista.</i>")
+
+
 @pytest.mark.asyncio
 async def test_guild_board_order_and_buttons(database):
     ids = await _seed(database)
@@ -119,7 +165,7 @@ async def test_guild_board_order_and_buttons(database):
     screen = render_guild_board(view)
     assert "🎖️ <b>Nível 1</b> · <code>0 Honra</code>" in screen.text
     assert "Vitória" not in screen.text and "Coroa" not in screen.text
-    assert "#1🥇 🏰 <b>[RSN] Rosas</b>\n" in screen.text
+    assert "#1 🥇🏰 <b>[RSN] Rosas</b>\n" in screen.text
     assert screen.keyboard.inline_keyboard[0][1].text == "📨"
     rows = _callbacks(screen)
     assert all(len(data) <= 64 for row in rows for data in row)
@@ -213,11 +259,23 @@ async def test_flagelo_board_lists_the_last_defeated_participants(database):
                 },
             )
         )
+        await session.flush()
+        event = await session.scalar(
+            select(FlageloEvent).order_by(FlageloEvent.defeated_at.desc())
+        )
+        session.add(
+            FlageloParticipant(
+                flagelo_id=event.id,
+                character_id=ids[BEA],
+                joined_at=NOW,
+                effective_damage=90,
+            )
+        )
     screen = render_flagelo_board(await service.flagelo_board(ANA))
     assert region.flagelo.name in screen.text and "<b>Bea</b> · <code>90</code>" in screen.text
     assert _callbacks(screen)[0][0] == f"so:p:{ids[BEA].hex}:f2"
     assert _ORIGINS["f2"] == "rk:f"
-    assert screen.keyboard.inline_keyboard[0][0].text.startswith("#1🥇 ")
+    assert screen.keyboard.inline_keyboard[0][0].text.startswith("#1 ")
     other = fl.REGIONS[1]
     async with database[1].begin() as session:
         session.add(
@@ -245,9 +303,40 @@ async def test_flagelo_board_lists_the_last_defeated_participants(database):
                 },
             )
         )
+        await session.flush()
+        event = await session.scalar(
+            select(FlageloEvent).order_by(FlageloEvent.defeated_at.desc())
+        )
+        session.add(
+            FlageloParticipant(
+                flagelo_id=event.id,
+                character_id=ids[CAI],
+                joined_at=NOW,
+                effective_damage=7,
+            )
+        )
     first = render_flagelo_board(await service.flagelo_board(ANA))
     assert "<code>1/2</code>" in first.text and other.flagelo.name in first.text
     assert ["rk:f:1"] in _callbacks(first)
     assert f"{FLAGELO_EMOJI[other.flagelo.flagelo_id]} <b>{other.flagelo.name}" in first.text
     second = render_flagelo_board(await service.flagelo_board(ANA, page=1))
     assert "<code>2/2</code>" in second.text and region.flagelo.name in second.text
+    # Outra derrota do mesmo Flagelo não vira outra página.
+    async with database[1].begin() as session:
+        old = await session.scalar(
+            select(FlageloEvent).where(FlageloEvent.flagelo_id == region.flagelo.flagelo_id)
+        )
+        values = {c.key: getattr(old, c.key) for c in FlageloEvent.__table__.columns}
+        values |= {"id": uuid4(), "cycle": 2, "defeated_at": NOW - timedelta(days=1)}
+        session.add(FlageloEvent(**values))
+    again = await service.flagelo_board(ANA)
+    assert again.pages == 2
+
+
+def test_flagelo_board_shows_five_while_rewards_stay_top_three():
+    entries = [
+        fl.RankingEntry(number, fl.ParticipationMetrics(effective_damage=number), None)
+        for number in range(1, 8)
+    ]
+    assert len(fl.rank("offensive", entries)) == 3
+    assert len(fl.rank("offensive", entries, fl.BOARD_SIZE)) == 5

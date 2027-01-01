@@ -117,6 +117,11 @@ def sync_max_vigor(character: Character, *, now: datetime | None = None) -> bool
     return True
 
 
+def vigor_short(character: Character) -> bool:
+    """Sem Vigor para uma ação: recompensa repetível reduzida. Reconcilie antes."""
+    return int(character.vigor) < VIGOR_COST_PER_ACTION
+
+
 async def reconcile_character_vigor(
     session: AsyncSession,
     character: Character,

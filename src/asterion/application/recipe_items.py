@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -9,8 +10,28 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.inventory_capacity import pending_capacity
 from asterion.application.item_escrow import deliver_to_inventory
-from asterion.domain.recipe_items import recipe_for_item_family, recipe_item_payload
-from asterion.infrastructure.db.models import Character, PendingItem, RuneStack, Unlock
+from asterion.domain.professions import PROFESSION_IDS
+from asterion.domain.recipe_gate import (
+    MISSION_RECIPE_TIER,
+    drop_pool,
+    knowledge_id,
+    learnable,
+    pick_tier,
+    recipe_drop_tier,
+)
+from asterion.domain.recipe_items import (
+    recipe_for_item_family,
+    recipe_item_family,
+    recipe_item_payload,
+    recipe_item_title,
+)
+from asterion.infrastructure.db.models import (
+    Character,
+    CharacterProfession,
+    PendingItem,
+    RuneStack,
+    Unlock,
+)
 
 
 async def grant_recipe_item(
@@ -56,6 +77,71 @@ async def grant_recipe_item(
     return "learned"
 
 
+async def drop_recipe(
+    session: AsyncSession,
+    character_id: UUID,
+    source: str,
+    region_key: str,
+    draw: int,
+    pick: int,
+    source_key: str,
+) -> str | None:
+    """Sorteia uma Receita (pode repetir uma já sabida; autor, 2026-12-31). ``draw`` em [0, 10.000).
+
+    Devolve o ``unlock_id`` entregue ou ``None``.
+    """
+    tier = recipe_drop_tier(source, draw)
+    if tier is None:
+        return None
+    options = [recipe.recipe_id for recipe in drop_pool(region_key, tier)]
+    if not options:
+        return None
+    found = options[pick % len(options)]
+    await grant_recipe_item(session, character_id, found, source_key)
+    return found
+
+
+def revealable_recipes(region_key: str, professions, levels=None) -> dict[str, list]:
+    """Por raridade, as Receitas reveláveis, inclusive as já sabidas (autor, 2026-12-31).
+
+    ``levels`` (Ofício: nível) limita às que o nível já permite.
+    """
+    options: dict[str, list] = {}
+    for tier in ("Comum", "Raro", "Épico", "Lendário"):
+        for recipe in learnable(region_key, tier):
+            if recipe.profession_id not in professions:
+                continue
+            if levels is not None and recipe.required_level > levels[recipe.profession_id]:
+                continue
+            options.setdefault(tier, []).append(recipe)
+    return options
+
+
+async def grant_mission_recipe(
+    session: AsyncSession, character_id: UUID, number: int, region_key: str, source_key: str
+) -> str | None:
+    """Receita da 3ª secundária: de um Ofício do personagem (sem Ofício, de qualquer um).
+
+    Devolve o título do item entregue ou ``None`` se não sobra Receita.
+    """
+    professions = set(
+        await session.scalars(
+            select(CharacterProfession.profession_id).where(
+                CharacterProfession.character_id == character_id
+            )
+        )
+    ) or set(PROFESSION_IDS)
+    options = revealable_recipes(region_key, professions)
+    tier = pick_tier(options, MISSION_RECIPE_TIER[number])
+    if tier is None:
+        return None
+    pick = int.from_bytes(sha256(source_key.encode()).digest()[:8], "big")
+    recipe = options[tier][pick % len(options[tier])]
+    gate = knowledge_id(recipe)
+    await grant_recipe_item(session, character_id, gate, source_key)
+    return recipe_item_title(recipe_item_family(gate))
+
+
 class RecipeLearnError(ValueError):
     def __init__(self, code: str):
         self.code = code
@@ -80,16 +166,17 @@ async def learn_recipe(
             .with_for_update()
         )
         recipe = recipe_for_item_family(stack.family) if stack is not None else None
-        if stack is None or stack.quantity <= 0 or recipe is None or not recipe.unlock_id:
+        gate = knowledge_id(recipe) if recipe is not None else None
+        if stack is None or stack.quantity <= 0 or gate is None:
             raise RecipeLearnError("item_missing")
         known = await session.scalar(
             select(Unlock.id).where(
-                Unlock.character_id == character.id, Unlock.unlock_id == recipe.unlock_id
+                Unlock.character_id == character.id, Unlock.unlock_id == gate
             )
         )
         if known is not None:
             raise RecipeLearnError("already_known")
-        session.add(Unlock(character_id=character.id, unlock_id=recipe.unlock_id))
+        session.add(Unlock(character_id=character.id, unlock_id=gate))
         stack.quantity -= 1
         if stack.quantity == 0:
             await session.delete(stack)

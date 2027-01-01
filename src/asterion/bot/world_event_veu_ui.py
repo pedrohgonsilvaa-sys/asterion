@@ -103,8 +103,8 @@ def _fmt(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
-def _life(hp: int, max_hp: int, color: str) -> str:
-    bar = hp_bar(Decimal(hp), Decimal(max_hp), color=color)
+def _life(hp: int, max_hp: int, color: str, barrier: int = 0) -> str:
+    bar = hp_bar(Decimal(hp), Decimal(max_hp), color=color, barrier=barrier)
     return f"❤️ <code>{_fmt(hp)}/{_fmt(max_hp)}</code>\n{bar}"
 
 
@@ -116,7 +116,7 @@ def _enemy_card(enemy: EnemyBar) -> str:
     if enemy.defeated:
         return f"💀 <b>{escape(enemy.name)}</b> · caiu"
     head = f"{enemy_emoji(enemy.code)} <b>{escape(enemy.name)}</b>"
-    return f"{head}\n{_life(enemy.hp, enemy.max_hp, '🟥')}"
+    return f"{head}\n{_life(enemy.hp, enemy.max_hp, '🟥', enemy.barrier)}"
 
 
 def turn_art(enemies: Sequence[EnemyBar], number: int) -> dict:
@@ -329,7 +329,6 @@ def _render_final(view: PanelView) -> Screen:
             inline_keyboard=[
                 *ranking_rows(view, "w"),
                 *back_home("wev:hub"),
-                [_button("🔄 Atualizar", "veu:hub")],
             ]
         ),
         "HTML",
@@ -452,6 +451,10 @@ def history_lines(
             lines.append(f"{icon} {enemy} ficou mais forte.")
         elif large and key != viewer:
             continue
+        elif kind == "player_dodged":
+            lines.append(f"⚡️ {subject(key)} esquivou do golpe de {enemy_of(item)[1]}.")
+        elif kind == "player_blocked":
+            lines.append(f"🛡️ {subject(key)} bloqueou parte do golpe de {enemy_of(item)[1]}.")
         elif kind == "player_passive":
             target = enemy_of(item)[1] if item.get("enemy") else subject(item.get("target", key))
             lines.append(
@@ -510,13 +513,15 @@ def render_fight(
     rows: list[list[InlineKeyboardButton]] = []
     if view.seconds_left > 0 and not view.waiting and not view.acted:
         rows.extend(action_rows(view, "veu:a", f"{view.key}:{view.round_number}"))
+    elif view.seconds_left > 0 and not view.waiting:
+        # Ação já escolhida: o frasco ainda vale nesta rodada.
+        rows.append(action_rows(view, "veu:a", f"{view.key}:{view.round_number}")[-1])
     if pages > 1:
         nav = [_button(PREVIOUS_LABEL, f"veu:pg:{page - 1}")] if page > 0 else []
         if page < pages - 1:
             nav.append(_button(NEXT_LABEL, f"veu:pg:{page + 1}"))
         rows.append(nav)
     rows.append([_button(FLEE_LABEL, "veu:leave")])
-    rows.append([_button("🔄 Atualizar", "veu:fight")])
     return Screen(
         text=_with_history(blocks, heading, lines),
         keyboard=InlineKeyboardMarkup(inline_keyboard=rows),
@@ -569,7 +574,7 @@ def render_ally_targets(
     blocks = [f"✨ <i>{escape(lore.ALLY_TEXT)}</i>"]
     blocks.extend(
         f"{class_emoji(ally.character_class)} <b>{escape(ally.name)}</b>\n"
-        f"{_life(ally.hp, ally.max_hp, '🟩')}"
+        f"{_life(ally.hp, ally.max_hp, '🟩', getattr(ally, 'barrier', 0))}"
         for ally in allies
     )
     return _sub_screen(view, "\n\n".join(blocks), rows)

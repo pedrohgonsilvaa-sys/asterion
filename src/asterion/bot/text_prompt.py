@@ -84,7 +84,12 @@ PROMPTS = PromptStore()
 
 
 class HasPrompt(Filter):
-    """Mensagem de texto de quem tem um pedido aberto com esse prefixo de tipo."""
+    """Resposta de texto a um pedido aberto, na mesma conversa em que ele foi feito.
+
+    Sem conferir a conversa, o que o jogador escreve no grupo da comunidade seria lido
+    como resposta ao pedido aberto no privado: a mensagem seria apagada e a tela privada
+    apareceria para todos.
+    """
 
     def __init__(self, prefix: str):
         self.prefix = prefix
@@ -93,7 +98,9 @@ class HasPrompt(Filter):
         if message.from_user is None or not message.text or message.text.startswith("/"):
             return False
         pending = PROMPTS.get(message.from_user.id, self.prefix)
-        return {"prompt": pending} if pending is not None else False
+        if pending is None or pending.chat_id != message.chat.id:
+            return False
+        return {"prompt": pending}
 
 
 class PromptResetMiddleware(BaseMiddleware):

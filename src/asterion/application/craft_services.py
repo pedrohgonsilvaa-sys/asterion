@@ -63,6 +63,7 @@ from asterion.domain.professions import (
     canonical_recipe,
     recipes_for,
 )
+from asterion.domain.recipe_gate import knowledge_id
 from asterion.infrastructure.db.models import (
     Character,
     CharacterProfession,
@@ -314,7 +315,7 @@ class CraftServiceService:
             for recipe in recipes_for(profession_id):
                 if not recipe_offerable(recipe):
                     continue
-                if recipe.unlock_id and recipe.unlock_id not in known:
+                if (gate := knowledge_id(recipe)) and gate not in known:
                     continue
                 result.append(OfferableRecipe(recipe, _artisan_reason(recipe, row, known)))
             return tuple(result)
@@ -644,7 +645,9 @@ class CraftServiceService:
 
         client.crowns -= total
         material_rows = await self.crafting._material_rows(session, client.id, lock=True)
-        saved = basics_saved(view.profession_level or 0, order.seed)
+        saved = basics_saved(
+            view.profession_level or 0, order.seed, view.profession_slot
+        )
         await self.crafting._consume_materials(
             session, material_rows, view.ingredients, basics_saved=saved
         )
@@ -822,7 +825,7 @@ class CraftServiceService:
 def _artisan_reason(recipe: RecipeDefinition, row, known: set[str]) -> str | None:
     if not recipe_offerable(recipe):
         return "recipe_unavailable"
-    if recipe.unlock_id and recipe.unlock_id not in known:
+    if (gate := knowledge_id(recipe)) and gate not in known:
         return "recipe_not_known"
     if row is None:
         return "profession_inactive"

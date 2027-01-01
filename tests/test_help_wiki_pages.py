@@ -54,7 +54,7 @@ def test_out_of_range_page_is_clamped(two_pages):
 
 def test_all_topics_have_pages():
     keys = [item[0] for item in account_ui.HELP_TOPICS]
-    assert len(keys) == 30 and len(set(keys)) == 30
+    assert len(keys) == 31 and len(set(keys)) == 31
     assert set(account_ui.HELP_PAGES) == set(keys)
     for key in keys:
         pages = account_ui.HELP_PAGES[key]

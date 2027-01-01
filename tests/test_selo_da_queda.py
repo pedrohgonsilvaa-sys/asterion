@@ -128,7 +128,7 @@ def test_selo_catalogue_id_gates_paths_and_shared_action_contract():
         action = actions[SELO]
         assert (action.name, action.coefficient, action.cooldown) == (
             "Selo da Queda",
-            D("1.00"),
+            D("1.20"),
             3,
         )
         assert (action.attack_debuff, action.effect_stat, action.duration) == (
@@ -159,7 +159,8 @@ def test_selo_resolves_damage_before_applying_its_normal_defense_debuff():
     event = _event(resolved)
     effect = next(effect for effect in target.effects if effect.id == SELO_EFFECT)
 
-    assert event.damage == baseline_event.damage
+    # 120% do ATQ, sem contar o próprio -DEF.
+    assert baseline_event.damage * D("1.18") <= event.damage <= baseline_event.damage * D("1.22")
     assert event.path_power_multiplier == D(1)
     assert event.effect_id == SELO_EFFECT
     assert event.applied_effect_stat == "defense"
@@ -426,7 +427,7 @@ def test_selo_detail_and_doctrine_show_class_level_and_no_weapon_gate():
     screen = render_art_detail(character_view, SELO)
     assert "Selo da Queda" in plain(screen.text)
     assert "Desbloqueada" in plain(screen.text)  # v1.66: sem linha Desbloqueio quando liberada
-    assert "100% ATQ" in plain(screen.text)
+    assert "120% ATQ" in plain(screen.text)
     assert "10% DEF" in plain(screen.text)
     assert "2 turnos" in plain(screen.text) and "Recarga · 3 Rodadas" in plain(screen.text)
     assert "Requisito de arma" not in plain(screen.text)

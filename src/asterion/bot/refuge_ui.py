@@ -39,6 +39,46 @@ CB_LOCAL = "refuge:local"
 CB_BRAZIER = "refuge:brazier"
 CB_REST = "refuge:rest"
 CB_DARIAN = "refuge:darian"
+CB_PROFICIENCY = "refuge:proficiency"
+# Narração e fala do treinador de cada Região no submenu de Proficiências.
+PROFICIENCY_LINES: dict[str, tuple[str, str]] = {
+    "tdo": (
+        "Darian caminha entre os suportes, onde lâminas gastas, peitorais amassados e escudos "
+        "lascados esperam o próximo par de mãos.",
+        "— Ninguém nasce sabendo carregar isto. Escolha uma arma, uma armadura ou um escudo, e "
+        "treine até o peso deixar de ser estranho.",
+    ),
+    "vde": (
+        "Edras passa a mão pelos suportes de treino, ainda úmidos da neblina do vale, e separa "
+        "uma peça de cada.",
+        "— Aqui o chão cede e a raiz agarra. Aprenda a lutar com o que veste antes que o vale "
+        "ensine do jeito dele.",
+    ),
+    "nareth": (
+        "Varek enfileira armas, couraças e escudos sobre uma lona esticada no chão, enquanto o "
+        "vento levanta a poeira da planície.",
+        "— Lá fora você carrega tudo o dia inteiro. Escolha o que vai aprender e se acostume "
+        "com o peso antes de sair.",
+    ),
+    "varzeas": (
+        "Oris confere os suportes na passarela, alinhando cada peça longe da água que sobe "
+        "entre as tábuas.",
+        "— Arma boa em mão errada só faz você cair mais depressa. Escolha uma, plante os pés e "
+        "repita até acertar.",
+    ),
+    "altos": (
+        "Hesa solta as correias que prendem os equipamentos à parede de pedra e os deixa ao "
+        "seu alcance.",
+        "— Na escarpa não há segunda chance para aprender a segurar. Pegue o que quiser treinar "
+        "e me mostre onde o equilíbrio falha.",
+    ),
+    "confins": (
+        "Talen acende uma lamparina sobre os suportes, e cada peça ganha uma sombra um pouco "
+        "atrasada.",
+        "— O que você sabe de cor é o que ainda funciona quando o caminho some. Escolha, e "
+        "treine até não precisar pensar.",
+    ),
+}
 CB_ALDA = "refuge:alda"
 CB_SILA = "refuge:sila"
 CB_SHOP = "shop:root"
@@ -78,16 +118,9 @@ SILA = "🧪 Sila, a Alquimista"
 
 # Cada fala é (narração, fala): narração em texto normal, fala em itálico.
 DARIAN_LINES = (
-    (
-        "Darian ergue os olhos da lâmina que afiava. O som da pedra contra o aço para de "
-        "repente, e ele mede você dos pés à cabeça, como quem avalia uma arma recém-chegada."
-    ),
-    "— Postura torta, punho fraco. A estrada cobra caro de quem confia só na coragem.",
-    "Ele apoia a espada na bancada e aponta para os suportes de armas e armaduras.",
-    (
-        "— Aqui se aprende a segurar o aço do jeito certo. Escolha o que quer treinar, e "
-        "não me faça repetir a mesma correção duas vezes."
-    ),
+    "Darian ergue os olhos da lâmina que afiava e mede você dos pés à cabeça.",
+    "— Postura torta, punho fraco. Escolha o que treinar, e passe na forja: arma cega não se "
+    "corrige com postura.",
 )
 ALDA_LINES = (
     (
@@ -139,10 +172,11 @@ def _regional_refuge(region_key: str, visitor: tuple[str, int] | None = None) ->
     """Refúgio das Regiões 2 a 6, no molde do Refúgio do Ocaso."""
     refuge, hub = REFUGES[region_key], REGION_HUBS[region_key]
     # Mesma ordem do Ocaso: coordenação, registro, treino, Ofícios, loja e Mentor.
-    order = (NpcRole.LEADER, NpcRole.REGISTRAR, NpcRole.TRAINER)
+    # Decisão do autor 2026-12-31: o Registrador sai do Refúgio; as missões dele passam ao líder.
+    order = (NpcRole.LEADER, NpcRole.TRAINER)
     people = [
         *(npc for role in order for npc in refuge.npcs if npc.role is role),
-        *(npc for npc in refuge.npcs if npc.role not in order),
+        *(npc for npc in refuge.npcs if npc.role not in (*order, NpcRole.REGISTRAR)),
     ]
     # Decisão do autor 2026-12-25: um NPC por linha, com o nome completo, e o Braseiro aqui.
     rows = column(
@@ -252,18 +286,16 @@ def render_darian(
     professions: bool = False,
     region_key: str = "tdo",
 ) -> Screen:
-    """Darian: treinamento de armas, armaduras e escudos.
+    """Darian: Treinamento de Proficiências e a Forja Pública.
 
     ``done`` traz as categorias já esgotadas (``weapons``, ``armor``, ``shield``); ``all_done``
     liga a fala das três juntas, que substitui as falas de categoria. ``shield=False`` (a
     Classe não aprende escudo) tira o botão de Escudos: a tela não aparece para ela.
     """
     trainings = [
-        button("⚔️ Treinamento de Armas", "wpt:root"),
-        button("🥋 Treinamento de Armaduras", "apt:root"),
+        button("🔨 Forja Pública", CB_FORGE),
+        button("🎓 Treinamento de Proficiências", CB_PROFICIENCY),
     ]
-    if shield:
-        trainings.append(button("🛡️ Treinamento de Escudos", "wpt:shield"))
     if all_done:
         extra = DARIAN_ALL_DONE_SCENE
     else:
@@ -277,8 +309,11 @@ def render_darian(
     # para o menu Personagem.
     if professions:
         trainings.append(button("⚒️ Ofícios", CB_PROFESSIONS))
+    # A última fala de cada treinador é a da forja. Com cenas de categoria esgotada ela
+    # sai, para a legenda caber nos 1024 caracteres da foto.
     if region_key in REFUGES:
         trainer = REFUGES[region_key].npc(NpcRole.TRAINER)
+        base = trainer.lines
         # As cenas de Darian passam para a voz do treinador da Região.
         scene = tuple(
             localize_text(line if line.startswith("— ") else f"<i>{line}</i>", region_key)
@@ -287,12 +322,32 @@ def render_darian(
             for line in extra
         )
         return _npc(
-            trainer.title, trainer.lines + scene, npc_key(trainer.portrait), *trainings
+            trainer.title, base + scene, npc_key(trainer.portrait), *trainings
         )
     return Screen(
         npc_text(DARIAN, DARIAN_LINES + extra),
         npc_key("darian veyr"),
         keyboard(*column(*trainings), *back_home(CB_LOCAL)),
+        "HTML",
+    )
+
+
+def render_proficiency(*, shield: bool = True, region_key: str = "tdo") -> Screen:
+    """Submenu do treinador: armas, armaduras e escudos (autor, 2027-01-01)."""
+    if region_key in REFUGES:
+        trainer = REFUGES[region_key].npc(NpcRole.TRAINER)
+        image = npc_key(trainer.portrait)
+    else:
+        image = npc_key("darian veyr")
+    rows = column(
+        button("⚔️ Armas", "wpt:root"),
+        button("🥋 Armaduras", "apt:root"),
+        *([button("🛡️ Escudos", "wpt:shield")] if shield else []),
+    )
+    return Screen(
+        npc_text("🎓 Treinamento de Proficiências", PROFICIENCY_LINES[region_key]),
+        image,
+        keyboard(*rows, *back_home(CB_DARIAN)),
         "HTML",
     )
 

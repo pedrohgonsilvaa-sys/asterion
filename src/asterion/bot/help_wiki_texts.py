@@ -1,10 +1,12 @@
-"""Textos aprovados da Ajuda (wiki, seção T): 20 assuntos, páginas e blocos.
+"""Textos aprovados da Ajuda (wiki, seção T): 21 assuntos, páginas e blocos.
 
 Fonte: docs/auditoria_visual/WIKI_TEXTOS_SECAO_T.md. Cada página é uma tupla de
 blocos (subtítulo, texto); o primeiro bloco da página 1 não tem subtítulo.
 """
 
 HELP_TOPICS = (
+    ("survive", "🩹", "Como Sobreviver",
+     "As poucas regras que decidem se você volta inteiro."),
     ("start", "🌒", "Tutorial",
      "O começo da jornada, do nome do personagem até a primeira fogueira, e as "
      "ferramentas que você usa para continuar vivo."),
@@ -70,6 +72,25 @@ PAGE_INTRO: dict[str, str] = {
     ),
 }
 HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
+    "survive": (
+        (
+            ("🔥 Descanse antes de lutar",
+             "A vida não volta sozinha depois da luta. Descansar num Braseiro cura tudo, de "
+             "graça. Ferido, com menos da metade da vida, o Desbravar também passa a levar você "
+             "a um Braseiro: a chance é de 25% e sobe 25% a cada tentativa."),
+            ("✨ Use a Arte sempre que puder",
+             "A Arte inicial bate bem mais que o Ataque Básico e recarrega em poucos turnos: "
+             "use, ataque enquanto espera, e use de novo."),
+            ("🧪 Beba Poção abaixo da metade da vida",
+             "Beber não gasta o seu turno: beba e ataque na mesma vez."),
+            ("🛡️ Defenda o golpe avisado",
+             "Quando o inimigo prepara um golpe pesado, Defenda. Você corta 60% do dano e o seu "
+             "próximo golpe sai 60% mais forte."),
+            ("🏃 Fuja se for cair",
+             "Fugir nunca tira XP. Do Nv. 5 em diante, perder a luta tira 10% do XP do nível, "
+             "que volta na próxima vitória no mesmo lugar."),
+        ),
+    ),
     "start": (
         (
             ("👤 Criação",
@@ -112,9 +133,11 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "do Desbravar, numa Masmorra, num Flagelo, numa partida de PvP ou na Ruptura "
              "custa 1 Vigor. O máximo depende da Classe e do nível: entre 31 e 34 no Nv. 1, "
              "e entre 123 e 135 no Nv. 60. Você recupera 1 Vigor a cada 10 minutos, e subir "
-             "de nível recalcula o máximo. Se o Vigor estiver em 0, a luta não é bloqueada, "
-             "mas rende metade do XP, metade das Coroas e metade da chance de materiais e "
-             "drops. Deslocar-se entre Locais não custa Vigor, e o Braseiro não o restaura."),
+             "de nível recalcula o máximo, sem encher o Vigor. Com o Vigor em 0, nada é "
+             "bloqueado, mas o que se repete rende 15% do XP, metade das Coroas e metade "
+             "da chance de materiais e drops. O XP de recompensas únicas (missões, "
+             "Feitos, descobertas) vem inteiro. Deslocar-se entre Locais não custa Vigor, "
+             "e o Braseiro não o restaura."),
         ),
     ),
     "combat": (
@@ -132,9 +155,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🗡️ Dano",
              "O dano bruto é o seu ATQ vezes o coeficiente do golpe (o Ataque Básico vale "
              "100%). A DEF do alvo reduz esse valor por DEF / (DEF + N), e N cresce com o "
-             "nível de quem ataca: cerca de 8 no Nv. 1, 11 no Nv. 10, 29 no Nv. 30 e 120 no "
-             "Nv. 60. Exemplo: ATQ 150, golpe de 100%, DEF 80 e atacante Nv. 60. A redução é "
-             "80 / (80 + 120) = 40%, e o golpe causa 90 de dano. O valor final é arredondado "
+             "nível de quem ataca: cerca de 75 no Nv. 1, 114 no Nv. 10, 293 no Nv. 30 e 1.200 no "
+             "Nv. 60. Exemplo: ATQ 1.500, golpe de 100%, DEF 800 e atacante Nv. 60. A redução é "
+             "800 / (800 + 1.200) = 40%, e o golpe causa 900 de dano. O valor final é arredondado "
              "para cima, e todo golpe que acerta causa pelo menos 1."),
             ("💥 Crítico, Esquiva e Bloqueio",
              "A chance de crítico base é 5% e o crítico causa 150% do dano. Esquiva e "
@@ -145,13 +168,15 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         ),
         (
             ("🛡️ Defender",
-             "Defender reduz em 45% o dano direto que você recebe até o seu próximo turno. "
-             "Não dá para Defender em dois turnos seguidos. Cinéreos defendem melhor (52%). "
-             "Todas as reduções ativas somadas nunca passam de 65%, à parte a redução "
-             "natural da DEF. Defender não impede o efeito de uma Ação Preparada: se a "
-             "proteção estiver ativa quando o golpe preparado cair, ela vale. Quem Defende "
-             "um golpe preparado abre um Contra-ataque: o próximo golpe, se for logo no "
-             "turno seguinte, sai 60% mais forte."),
+             "Contra monstros, Defender corta 60% do dano direto até o seu próximo turno. Quem "
+             "segura um golpe abre um Contra-ataque: o próximo golpe, logo no turno seguinte, sai "
+             "60% mais forte. Contra um golpe preparado, o Contra-ataque abre na hora. Contra "
+             "jogadores é leitura: corta 60% de uma Arte e 45% de um Ataque Básico, e o "
+             "Contra-ataque é de 40%. Se ninguém bater em você, o turno foi perdido. Não dá para "
+             "Defender em dois turnos seguidos. Cinéreos cortam 7% a mais. Defender e Bloqueio "
+             "somados nunca passam de 70%, à parte a redução natural da DEF. Defender também "
+             "adianta em 1 turno a Recarga das suas Artes. Nos Flagelos e na Ruptura do Véu, "
+             "Defender corta 60%, sem Contra-ataque e sem adiantar Recarga."),
             ("⏳ Duração e Recarga",
              "Efeitos duram em T, as suas próximas oportunidades de agir. Se você aplica o "
              "efeito no próprio turno, esse turno não conta. Artes têm Recarga: uma Arte de "
@@ -184,8 +209,11 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         ),
         (
             ("🧪 Consumíveis em Combate",
-             "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e não podem "
-             "ser usados em dois turnos seguidos. Na luta só vale o que está no seu Cinto."),
+             "Usar um consumível NÃO gasta o seu turno: beba ou jogue o frasco e, no mesmo "
+             "turno, ainda Ataque, Defenda ou use uma Arte. Vale contra criaturas e contra "
+             "jogadores. Cada uso gasta 1 unidade, só cabe 1 por turno e não há uso em dois "
+             "turnos seguidos. Na luta só vale o que está no seu Cinto. Nas lutas por rodada, "
+             "o frasco vale antes ou depois de escolher a ação, enquanto a rodada não fecha."),
             ("👝 Cinto",
              "O Cinto fica no Inventário e começa com 3 espaços: 1 frasco em cada, do jeito "
              "que você quiser. Monte uma vez. Quando a luta termina, e também no Descansar, "
@@ -205,15 +233,16 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "seus próximos 3 golpes que acertarem. Os de jogar pedem um alvo: causam dano, "
              "quebram a DEF ou baixam o ATQ. Em Chefes, baixar DEF e ATQ vale metade."),
             ("⚔️ Frascos entre Jogadores",
-             "Contra outros jogadores valem até 3 frascos por luta, e só 1 que cure. A cura e "
+             "Contra outros jogadores valem até 3 frascos por luta, de qualquer tipo. A cura e "
              "a Barreira valem a metade. O frasco usado é gasto, inclusive na Arena."),
             ("💀 Derrota",
              "Ao ser derrotado, você volta ao Braseiro e precisa descansar para recuperar o "
              "HP. Equipamentos, Coroas e materiais ficam com você. O que cai é uma parte "
              "pequena do XP, explicada logo abaixo."),
             ("🔻 XP Perdido",
-             "Perder uma luta contra criaturas derruba 10% do XP que você juntou no nível "
-             "atual. Você nunca volta de nível, e a tela da Derrota mostra quanto caiu e onde. "
+             "Do Nv. 5 em diante, perder uma luta contra criaturas derruba 10% do XP que "
+             "você juntou no nível atual. Antes disso, a derrota não tira XP. Você nunca volta "
+             "de nível, e a tela da Derrota mostra quanto caiu e onde. "
              "Luta contra outro jogador, Provação de Classe e Juramento não tiram XP."),
             ("🏃 Fugir",
              "Está quase caindo? Fuja: você sai da luta com o HP que restar e não perde XP. "
@@ -228,7 +257,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "ele volta se o grupo vencer e você tiver ajudado. Cuidado: se cair de novo antes "
              "de recuperar, o XP perdido antes se vai de vez."),
             ("⬆️ Subir de Nível",
-             "Ao subir de nível, você recupera todo o HP e todo o Vigor na hora."),
+             "Ao subir de nível, você recupera todo o HP na hora. O Vigor não enche."),
             ("🔒 Configuração Travada",
              "Ao começar um combate, a sua Configuração de Combate (equipamentos, Runas, "
              "Encantamentos, Caminho, Talentos e Artes) fica travada até o fim da luta. "
@@ -309,7 +338,13 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("⚡ Vigor",
              "Entrar custa 1 Vigor, cobrado na entrada e nunca devolvido, mesmo se você "
              "abandonar, for derrotado ou a run expirar. Sem Vigor você entra do mesmo "
-             "jeito, mas XP, Coroas e a chance de materiais e drops valem metade."),
+             "jeito, mas o XP vale 15% (a primeira conclusão vem inteira) e as Coroas e a "
+             "chance de materiais e drops valem metade."),
+            ("🗝 Chave da Masmorra",
+             "Cada entrada gasta 1 Chave, inclusive a primeira, e em Grupo cada um gasta a "
+             "sua. A mesma Chave abre qualquer Masmorra. Ela cai em 3% das lutas vencidas "
+             "no Desbravar e é vendida na tela da Masmorra, até 2 por dia, por 10 a 52 "
+             "Coroas conforme o seu nível. O Covil da história não pede Chave."),
             ("⚔️ Encontros",
              "Uma run tem 5 encontros: introdutório, misto, Elite ou minichefe, mecânico ou "
              "Elite, e o Chefe final. Você avança um de cada vez com o botão Avançar; o "
@@ -350,7 +385,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("",
              "Tudo o que define quem você é em Asterion."),
             ("📈 Nível e XP",
-             "O nível máximo é 60. Subir do Nv. 1 para o Nv. 2 exige 120 XP, e cada nível "
+             "O nível máximo é 60. Subir do Nv. 1 para o Nv. 2 exige 300 XP, e cada nível "
              "seguinte pede mais. O XP que passa do Nv. 60 se perde, e não fica guardado "
              "para o Legado. O nível só muda ao fim do combate, nunca no meio dele."),
             ("🧬 Classe e Raça",
@@ -402,10 +437,11 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("📈 Crescimento",
              "Cada Classe tem valores próprios, que crescem cerca de 4,8% por nível. No Nv."
              " 1 você tem um dezesseis avos do valor do Nv. 60. HP / ATQ / DEF / AGI no Nv. "
-             "1 e no Nv. 60: Sentinela 44 / 7 / 6 / 5 e 698 / 109 / 89 / 73; Errante 39 / 8 "
-             "/ 5 / 6 e 614 / 126 / 77 / 87; Vigia 40 / 8 / 5 / 6 e 627 / 125 / 79 / 85; "
-             "Tecelão 38 / 9 / 5 / 5 e 601 / 130 / 75 / 79; Oráculo 40 / 8 / 5 / 6 e 639 / "
-             "119 / 80 / 82; Luminar 42 / 8 / 6 / 5 e 665 / 114 / 84 / 76."),
+             "1 e no Nv. 60: Sentinela 437 / 69 / 56 / 46 e 6.980 / 1.090 / 890 / 730; "
+             "Errante 384 / 79 / 49 / 55 e 6.140 / 1.260 / 770 / 870; Vigia 392 / 79 / 50 / 54 e "
+             "6.270 / 1.250 / 790 / 850; Tecelão 376 / 82 / 47 / 50 e 6.010 / 1.300 / 750 / 790; "
+             "Oráculo 400 / 75 / 50 / 52 e 6.390 / 1.190 / 800 / 820; Luminar 416 / 72 / 53 / 48 "
+             "e 6.650 / 1.140 / 840 / 760."),
             ("🧮 Como Tudo Se Soma",
              "Ordem: Classe, ajuste do Caminho, Talentos, equipamento, secundários, "
              "Aprimoramento, Runas, Encantamentos, Raça e, por fim, efeitos temporários de "
@@ -415,7 +451,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🌘 Raças",
              "Remanescentes: +1% em HP, ATQ, DEF e AGI. Velados: +2% de Esquiva e 25% de "
              "chance de estender um buff em 1T e de encurtar um debuff em 1T. Cinéreos: +3% "
-             "de DEF, e Defender sobe de 45% para 52%. Hemários: com HP em 40% ou menos, "
+             "de DEF, e Defender corta 7% a mais. Hemários: com HP em 40% ou menos, "
              "ganham 10% de Vampirismo, com cura máxima de 2,5% do HP por ação. Alvoranos: "
              "+5% de AGI e debuffs numéricos 12% mais fracos."),
             ("🎯 PRE e Outros Números",
@@ -775,7 +811,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         (
             ("🔥 Poder Real",
              "Nenhum modo PvP equaliza atributos. Nível, equipamento e Talentos valem "
-             "como são. Frascos do Cinto são permitidos: até 3 por luta, só 1 de cura, e valem a "
+             "como são. Frascos do Cinto são permitidos: até 3 por luta, e valem a "
              "metade. Cada partida custa 1 Vigor. A sua "
              "Configuração de Combate trava ao entrar na fila e só solta no fim; ver o "
              "adversário nunca abre brecha para trocar. Não há nível mínimo para entrar "
@@ -853,9 +889,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Cada participante ganha 0,50 vez C em Coroas, XP, 3 materiais básicos da "
              "Região e 1 Fragmento do Flagelo. O ranking premia os 3 melhores em Ofensivo, "
              "Defensivo e Suporte: o 1º recebe 3 Fragmentos e 3 materiais, o 2º 2 e 2, o 3º "
-             "1 e 1. Cada morte pode revelar uma Receita do Flagelo (10% de chance, no "
-             "máximo uma por morte), e os equipamentos dessas Receitas saem livres para "
-             "venda. O equipamento que cai do Flagelo é vinculado ao Adquirir."),
+             "1 e 1. A cada morte, cada participante tem 8% de chance de uma peça do Flagelo "
+             "ou 15% de chance de uma Receita (pode vir repetida). As peças fabricadas "
+             "saem livres para venda; a peça que cai é vinculada ao Adquirir."),
             ("💠 Raridade",
              "O equipamento que cai sai Raro (20%), Épico (60%), Lendário (19%) ou Mítico (1%). "
              "A Receita do Flagelo fabrica Épico, Lendário (Ofício Nv. 22) e Mítico (Ofício "

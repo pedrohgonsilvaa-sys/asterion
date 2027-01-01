@@ -398,7 +398,7 @@ def test_firme_sob_impacto_does_not_sum_loss_across_aoe_allies():
 
 @pytest.mark.parametrize(
     "raw, expected_hp_loss, expected_buff",
-    ((143, 79, False), (144, 80, True), (148, 82, True)),
+    ((197, 79, False), (199, 80, True), (205, 82, True)),
 )
 def test_firme_sob_impacto_checks_real_damage_after_defender(raw, expected_hp_loss, expected_buff):
     state = _battle(
@@ -484,20 +484,20 @@ def test_firme_buff_is_not_applied_retroactively_to_the_triggering_hit():
         enemy_attack=D(1000),
         enemy_coefficient=D("0.30"),
         enemy_takes_turn=True,
-        player_defense=D(100),
+        player_defense=D(1000),
     )
     state_without_talent = _battle(
         enemy_attack=D(1000),
         enemy_coefficient=D("0.30"),
         enemy_takes_turn=True,
-        player_defense=D(100),
+        player_defense=D(1000),
     )
     with_talent = act(state_with_talent, "attack", target_id="enemy")
     without_talent = act(state_without_talent, "attack", target_id="enemy")
     hit_with_talent = _last_event(with_talent, "hit", actor="enemy", target="player")
     hit_without_talent = _last_event(without_talent, "hit", actor="enemy", target="player")
     assert hit_with_talent.calculated_damage == hit_without_talent.calculated_damage
-    assert with_talent.fighters["player"].stat("defense") == D(100)
+    assert with_talent.fighters["player"].stat("defense") == D(1000)
 
 
 def test_dot_tick_is_not_classified_as_an_enemy_action_for_firme():
@@ -743,7 +743,7 @@ def test_golpe_de_rechaco_retaliation_and_ponta_revidada_keep_distinct_per_bonus
     assert event.path_per_bonus == D(10)  # Golpe de Rechaço's own +10 p.p.
     assert event.calculated_damage == direct_damage(
         state.fighters["player"].stat("attack"),
-        D("1.45") * D("1.30"),  # Retaliação consumida
+        D("1.65") * D("1.30"),  # Retaliação consumida
         state.fighters["enemy"].stat("defense"),
         state.fighters["player"].level,
         penetration=D(18),

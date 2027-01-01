@@ -115,12 +115,12 @@ def test_oracle_debuff_affects_exactly_two_future_enemy_opportunities():
     state.fighters["enemy"].hp = D(10000)
     state = act(state, "art")
     enemy = state.fighters["enemy"]
-    assert enemy.stat("attack") == D("3.68")
+    assert enemy.stat("attack") == D("34.96")
     assert len(enemy.effects) == 1 and enemy.effects[0].remaining == 1
     assert enemy.effects[0].magnitude == D("0.08")
     state = act(state, "attack")
     assert state.fighters["enemy"].effects == []
-    assert state.fighters["enemy"].stat("attack") == 4
+    assert state.fighters["enemy"].stat("attack") == 38
 
 
 def test_defender_expires_on_next_turn_and_cannot_be_consecutive():
@@ -207,7 +207,7 @@ def test_hemario_heals_actual_damage_only_and_caps_per_action():
     state.fighters["enemy"].hp = D(10000)
     player.stats = Stats(player.stats.hp, D(10000), player.stats.defense, player.stats.agility)
     result = act(state, "attack")
-    assert result.events[0].healed == D("2")
+    assert result.events[0].healed == D("11")
 
 
 def test_hemario_vampirism_ceils_fractional_heal_and_keeps_positive_integer():
@@ -217,7 +217,7 @@ def test_hemario_vampirism_ceils_fractional_heal_and_keeps_positive_integer():
     state.fighters["enemy"].hp = D("10000")
     player.stats = Stats(player.stats.hp, D("100"), player.stats.defense, player.stats.agility)
     result = act(state, "attack")
-    assert result.events[0].healed == D("2")
+    assert result.events[0].healed == D("8")
 
 
 def test_hemario_above_threshold_does_not_heal():
@@ -412,8 +412,8 @@ def test_block_combines_with_cinereo_defender_before_barrier(monkeypatch):
 
     event = state.events[-1]
     assert event.blocked and not event.dodged and not event.critical
-    assert event.damage == 35  # (52% × 35%) compounds to 65% capped mitigation.
-    assert target.barrier == D(65) and target.hp == D(1000)
+    assert event.damage == 32  # 1 - 0,48 × 0,65 = 68,8% (criatura que Defende: 45% + 7%).
+    assert target.barrier == D(68) and target.hp == D(1000)
     assert state.rng_cursor == 1
 
 

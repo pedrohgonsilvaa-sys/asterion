@@ -70,11 +70,12 @@ from asterion.bot.road_ui import (
 )
 from asterion.bot.side_ui import add_mission_buttons
 from asterion.bot.story_ui import render_story
-from asterion.bot.trainer_menu import trainer_menu
+from asterion.bot.trainer_menu import proficiency_menu, trainer_menu
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
     render_adventure,
     render_campaign,
+    render_first_steps,
     render_legacy,
     render_refuge_dashboard,
     render_world,
@@ -169,7 +170,8 @@ def world_router(
     async def adventure_menu(actor: int, region_key: str | None) -> Screen:
         """⛰️ Aventura, com o botão fixo do covil da história se ele já foi achado."""
         lair = await story.lair_button(actor) if story is not None else None
-        return render_adventure(region_key, lair)
+        steps = await road.first_steps(actor) if road is not None else None
+        return render_adventure(region_key, lair, len(steps) if steps is not None else None)
 
     async def refuge_home(actor: int, view=None, *, navigation_only: bool = False) -> Screen | None:
         view = view or await service.resume(actor)
@@ -591,7 +593,8 @@ def world_router(
 
     @router.callback_query(F.data.in_({"refuge:local", "refuge:brazier", "refuge:darian",
                                        "refuge:alda", "refuge:oren",
-                                       "refuge:sila", "refuge:vael"}))
+                                       "refuge:sila", "refuge:vael",
+                                       "refuge:proficiency"}))
     async def refuge_local(query: CallbackQuery):
         if await foreground(query):
             await query.answer()
@@ -615,6 +618,8 @@ def world_router(
             screen = await trainer_menu(
                 trainers, professions, query.from_user.id, region_key
             )
+        elif data == "refuge:proficiency":
+            screen = await proficiency_menu(trainers, query.from_user.id, region_key)
         elif data == "refuge:local":
             visitor = (
                 await story.visitor_button(query.from_user.id, region_key) if story else None
@@ -631,7 +636,9 @@ def world_router(
             screen = render_region_npc(region_key, NpcRole.REGISTRAR)
         else:
             screen = render_region_npc(region_key, NpcRole(data.removeprefix("refuge:")))
-        if side is not None and data not in ("refuge:local", "refuge:brazier"):
+        if side is not None and data not in (
+            "refuge:local", "refuge:brazier", "refuge:proficiency"
+        ):
             role = NpcRole.TRAINER if data == "refuge:vael" else NpcRole(
                 data.removeprefix("refuge:")
             )
@@ -784,6 +791,15 @@ def world_router(
             images,
             edit=True,
         )
+
+    @router.callback_query(F.data == "steps:root")
+    async def first_steps(query: CallbackQuery):
+        await query.answer()
+        if road is None or not isinstance(query.message, Message):
+            return
+        done = await road.first_steps(query.from_user.id)
+        if done is not None:
+            await present(query.message, render_first_steps(done), images, edit=True)
 
     @router.callback_query(F.data == "tdo:explore:back")
     async def tdo_explore_back(query: CallbackQuery):

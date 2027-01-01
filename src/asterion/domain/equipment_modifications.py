@@ -17,6 +17,7 @@ from asterion.domain.equipment import assignment_for_item_slot
 from asterion.domain.growth import growth, point_secondary_scale
 from asterion.domain.item_names import rune_names_by_family
 from asterion.domain.rounding import ceil_int, game_ceil
+from asterion.domain.special_components import BY_FAMILY, SPECIALS, special_value
 
 D = Decimal
 
@@ -114,6 +115,7 @@ RUNE_FAMILIES = {
     "Fenda": ("CRIT", "Fenda do Limiar"),
     "Permanência": ("HP", "Estado Mantido"),
     "Retorno": ("Bloqueio", "Volta Conferida"),
+    **{item.family: (item.effect_id, item.title) for item in SPECIALS if item.kind == "rune"},
 }
 
 
@@ -142,6 +144,7 @@ def rune_attributes(family: str, grade: int | None = None) -> list[str]:
 
 
 ENCHANTMENT_FAMILIES = {
+    **{item.family: item.effect_id for item in SPECIALS if item.kind == "enchantment"},
     "Fio Cinéreo": "ATQ",
     "Pele de Pedra": "DEF",
     "Passo de Fuligem": "AGI",
@@ -217,29 +220,32 @@ def _by_attribute(
     }
 
 
+# Autor, 2026-12-31: HP/ATQ/DEF/AGI subiram para cada raridade aparecer no atributo (o total
+# é arredondado para cima e os valores antigos empatavam). Pedro, 2027-01-01: Comum e Raro valem o
+# dobro; Épico ×1,75, Lendário ×1,6 e Mítico ×1,5, para o topo não decidir o PvP sozinho.
 RUNE_GRADE_I = _by_attribute(
-    _values("0.20", "0.35", "0.45", "0.55", "0.65"),
-    _values("0.35", "0.55", "0.80", "1.00", "1.20"),
-    _values("0.30", "0.55", "0.85", "1.10", "1.40"),
-    _values("0.10", "0.15", "0.20", "0.30", "0.35"),
+    _values("1.10", "2.20", "2.90", "3.50", "4.20"),
+    _values("1.70", "3.30", "4.40", "5.35", "6.25"),
+    _values("0.60", "1.10", "1.50", "1.75", "2.10"),
+    _values("0.20", "0.30", "0.35", "0.50", "0.55"),
 )
 RUNE_GRADE_VI = _by_attribute(
-    _values("0.40", "0.60", "0.80", "1.00", "1.20"),
-    _values("0.60", "1.00", "1.40", "1.80", "2.20"),
-    _values("0.50", "1.00", "1.50", "2.00", "2.50"),
-    _values("0.15", "0.25", "0.40", "0.50", "0.65"),
+    _values("2.00", "4.00", "5.25", "6.40", "7.50"),
+    _values("3.00", "6.00", "7.90", "9.60", "11.25"),
+    _values("1.00", "2.00", "2.65", "3.20", "3.75"),
+    _values("0.30", "0.50", "0.70", "0.80", "1.00"),
 )
 ENCHANTMENT_GRADE_I = _by_attribute(
-    _values("0.05", "0.10", "0.20", "0.30", "0.35"),
-    _values("0.10", "0.20", "0.40", "0.55", "0.70"),
-    _values("0.15", "0.30", "0.55", "0.85", "1.10"),
-    _values("0.10", "0.15", "0.20", "0.30", "0.35"),
+    _values("0.60", "1.10", "1.50", "1.75", "2.10"),
+    _values("0.80", "1.70", "2.20", "2.65", "3.15"),
+    _values("0.30", "0.60", "0.95", "1.35", "1.65"),
+    _values("0.20", "0.30", "0.35", "0.50", "0.55"),
 )
 ENCHANTMENT_GRADE_VI = _by_attribute(
-    _values("0.10", "0.20", "0.35", "0.50", "0.65"),
-    _values("0.20", "0.40", "0.70", "1.00", "1.30"),
-    _values("0.25", "0.50", "1.00", "1.50", "2.00"),
-    _values("0.15", "0.25", "0.35", "0.50", "0.60"),
+    _values("1.00", "2.00", "2.65", "3.20", "3.75"),
+    _values("1.50", "3.00", "3.95", "4.80", "5.65"),
+    _values("0.50", "1.00", "1.75", "2.40", "3.00"),
+    _values("0.30", "0.50", "0.60", "0.80", "0.90"),
 )
 POTENCY_STEP = D("0.05")
 # Runa Dupla (Mestria do Artífice): a família guarda as duas, ``"Brasa+Pedra"``.
@@ -259,13 +265,13 @@ SECONDARY_POOLS = {
 # Baseline v2.0 (escala FINAL §2.5): secundárias planas HP/ATQ/DEF/AGI; as de
 # ponto percentual (PER, CRIT, Esquiva, Bloqueio) não mudam.
 SECONDARY_SCALE = {
-    "HP": D("5.5"), "ATQ": D("0.86"), "DEF": D("1.5"), "AGI": D("2.25"),
+    "HP": D("55"), "ATQ": D("8.6"), "DEF": D("15"), "AGI": D("22.5"),
     "PER": D("0.80"), "CRIT": D("0.67"), "Esquiva": D("0.33"),
     "Bloqueio": D("0.95"),
 }
 RARITY_MULT = {
-    "Comum": D("1"), "Raro": D("1.07"), "Épico": D("1.15"),
-    "Lendário": D("1.24"), "Mítico": D("1.45"),
+    "Comum": D("1"), "Raro": D("1.12"), "Épico": D("1.25"),
+    "Lendário": D("1.40"), "Mítico": D("1.65"),
 }
 POINT_ATTRIBUTES = frozenset({"PER", "CRIT", "Esquiva", "Bloqueio"})
 
@@ -338,6 +344,10 @@ def rune_compatible(item_slot: str, family: str, affinity: str = "A") -> bool:
     """
     if any(part not in RUNE_FAMILIES for part in family.split(DOUBLE_RUNE_MARK)):
         return False
+    if DOUBLE_RUNE_MARK in family and any(
+        part in BY_FAMILY for part in family.split(DOUBLE_RUNE_MARK)
+    ):
+        return False
     component_effect_pool(item_slot, affinity)
     return True
 
@@ -391,6 +401,8 @@ def _rune_value(attribute: str, rarity: str, grade: int) -> Decimal:
 
 def rune_potency_for(family: str, rarity: str, grade: int) -> str:
     """Valor da Runa; na Dupla, ``"1.20% + 1.10%"`` (o segundo atributo vale metade)."""
+    if family in BY_FAMILY:
+        return _special_potency(family, rarity)
     attribute = rune_family_attribute(family, grade)
     if attribute is None:
         raise EquipmentModificationError("Unknown Rune family.")
@@ -409,7 +421,16 @@ def rune_potency_by_attribute(attribute: str, rarity: str, grade: int) -> str:
     return _potency_text(attribute, _rune_value(attribute, rarity, grade))
 
 
+def _special_potency(family: str, rarity: str) -> str:
+    value = special_value(family, rarity)
+    if value is None:
+        raise EquipmentModificationError("Unknown component potency.")
+    return f"{value:.2f}%"
+
+
 def enchantment_potency_for(family: str, rarity: str, grade: int) -> str:
+    if family in BY_FAMILY:
+        return _special_potency(family, rarity)
     try:
         attribute = ENCHANTMENT_FAMILIES[family]
     except KeyError as exc:

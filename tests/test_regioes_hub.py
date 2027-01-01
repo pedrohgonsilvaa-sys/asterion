@@ -89,6 +89,9 @@ def test_every_refuge_offers_what_ocaso_offers(key, monkeypatch):
         screen = refuge_ui.render_region_npc(key, NpcRole(callback.removeprefix("refuge:")))
         assert len(screen.text) <= 1024, (key, callback, len(screen.text))
         found |= set(_buttons(screen).values())
+    # Armas, armaduras e escudos ficam no submenu de Proficiências (autor, 2027-01-01).
+    assert "refuge:proficiency" in found
+    found |= set(_buttons(refuge_ui.render_proficiency(region_key=key)).values())
     trainer = {"wpt:root", "apt:root", "wpt:shield", "character:path"}
     assert {"shop:root", "ctr:root"} | trainer <= found
     brazier = refuge_ui.render_refuge_brazier(

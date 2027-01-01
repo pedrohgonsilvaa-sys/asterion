@@ -136,6 +136,7 @@ def render_help_root() -> Screen:
 
 # Arte de cada assunto da Ajuda (chave do catálogo de imagens).
 HELP_ART = {
+    "survive": "intro",
     "start": "intro",
     "combat": "menu.pvp",
     "explore": location_key(road.CHARNECA),
@@ -426,9 +427,9 @@ def render_deleted(name: str) -> Screen:
 
 def render_expired_action() -> Screen:
     return Screen(
-        "⏳ Ação Expirada\n\nEsta ação não está mais disponível. Atualize a tela para continuar.",
+        "⏳ Ação Expirada\n\nEsta ação não está mais disponível. Volte ao menu para continuar.",
         "menu",
-        _keyboard([[_button("🔄 Atualizar", "account:root")], *back_home("menu:back")]),
+        _keyboard(back_home("menu:back")),
     )
 
 

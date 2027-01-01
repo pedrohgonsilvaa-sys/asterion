@@ -34,7 +34,16 @@ from asterion.application.guilds import (
 )
 from asterion.application.knowledge_catalog import MATERIAL_LABELS
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import BACK_LABEL, back_home, blocks, home, mono, narrative, number
+from asterion.bot.ui_format import (
+    BACK_LABEL,
+    back_home,
+    blocks,
+    home,
+    legacy_line,
+    mono,
+    narrative,
+    number,
+)
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL
 from asterion.domain import conquest_shop
 from asterion.domain.approved_texts import MATERIAL_TEXTS
@@ -579,7 +588,6 @@ def render_manage(guild: GuildView) -> Screen:
 
 
 _ROLE_ORDER = {GuildRole.LEADER: 0, GuildRole.OFFICER: 1, GuildRole.MEMBER: 2}
-_ROMAN_LEGACY = ("", "I", "II", "III", "IV", "V")
 
 
 def render_members(guild: GuildView) -> Screen:
@@ -594,10 +602,11 @@ def render_members(guild: GuildView) -> Screen:
         lines = [
             f"#{rank} {ROLE_EMOJI[m.role]} {_b(tagged(guild.tag, m.name))} · "
             f"{mono(ROLE_LABELS[m.role])}",
-            f"{emoji} {_b(label)} · {mono(f'Nv. {m.level}')}",
+            f"{emoji} {_b(label)}"
+            + ("" if m.legacy_level else f" · {mono(f'Nv. {m.level}')}"),
         ]
         if m.legacy_level:
-            lines.append(f"🏛️ {_b(f'Legado {_ROMAN_LEGACY[min(m.legacy_level, 5)]}')}")
+            lines.append(legacy_line(m.legacy_level, m.level))
         cards.append("\n".join(lines))
     rows: list[list[InlineKeyboardButton]] = []
     if manager:
@@ -1653,9 +1662,9 @@ def render_expired() -> Screen:
     return _screen(
         blocks(
             "⏳ <b>Ação Expirada</b>",
-            narrative("Esta ação não está mais disponível. Atualize a tela para continuar."),
+            narrative("Esta ação não está mais disponível. Volte ao menu para continuar."),
         ),
-        [[_button("🔄 Atualizar", "guild:root")], _back("menu:back")],
+        [_back("menu:back")],
     )
 
 

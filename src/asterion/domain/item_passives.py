@@ -17,7 +17,9 @@ from decimal import Decimal
 from hashlib import sha256
 from typing import Any
 
+from asterion.domain.content_sets import FLAGELO_SET_OF_REGION, SETS
 from asterion.domain.mission_effects import mission_effect_of
+from asterion.domain.special_components import BY_FAMILY, SPECIALS, special_value
 
 D = Decimal
 
@@ -188,16 +190,29 @@ SET_BONUSES: dict[str, tuple[tuple[int, Passive], ...]] = {
                  pvp=False)),
     ),
 }
+for _key, (_name, _two, _four) in SETS.items():
+    SET_NAMES[_key] = _name
+    SET_BONUSES[_key] = (
+        (2, _set(f"conjunto_{_key}_2", _key, *_two)),
+        (4, _set(f"conjunto_{_key}_4", _key, *_four)),
+    )
 DOT_OF[SET_VIGILIA_2] = "bleed"
 PASSIVE_BY_ID = {
     passive.id: passive
-    for passive in (*PASSIVES, *(bonus for rows in SET_BONUSES.values() for _, bonus in rows))
+    for passive in (
+        *PASSIVES,
+        *(bonus for rows in SET_BONUSES.values() for _, bonus in rows),
+        # Runas e Encantamentos de luta: o Histórico acha o nome por aqui.
+        *(Passive(item.effect_id, item.title, "componente", item.text, {}) for item in SPECIALS),
+    )
 }
 
 
 def set_of(template_id: str | None) -> str | None:
     """O set especial da peça: ``equipment.<set>.…``."""
     parts = str(template_id or "").split(".")
+    if len(parts) > 3 and parts[1] == "flagelo":
+        return FLAGELO_SET_OF_REGION.get(parts[2])
     return parts[1] if len(parts) > 2 and parts[1] in SET_BONUSES else None
 
 
@@ -280,10 +295,18 @@ def active_passives(items: Iterable[Any]) -> dict[str, Decimal]:
     for item in items:
         if item.set_key is not None:
             pieces[item.set_key] = pieces.get(item.set_key, 0) + 1  # 2H conta 1
-        if item.passive is None:
-            continue
-        value = PASSIVE_BY_ID[item.passive].values[item.rarity]
-        result[item.passive] = max(value, result.get(item.passive, value))
+        if item.passive is not None:
+            value = PASSIVE_BY_ID[item.passive].values[item.rarity]
+            result[item.passive] = max(value, result.get(item.passive, value))
+        parts = (
+            getattr(item, "rune", None), getattr(item, "enchantment", None),
+            *(rune for _, rune in getattr(item, "runes", ())),
+        )
+        for part in parts:
+            if part is None or (value := special_value(part.family, part.rarity)) is None:
+                continue
+            effect_id = BY_FAMILY[part.family].effect_id
+            result[effect_id] = max(value / 100, result.get(effect_id, value / 100))
     for set_key, count in pieces.items():
         for needed, bonus in SET_BONUSES[set_key]:
             if count >= needed:

@@ -18,9 +18,10 @@ from asterion.application.social import (
 )
 from asterion.bot.asset_catalog import character_key
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import home
+from asterion.bot.ui_format import home, legacy_line
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.creation import CLASSES, RACES
+from asterion.domain.professions import PROFESSION_IDS
 from asterion.domain.social import MAX_FRIENDS, PAGE_SIZE
 
 _IMAGE = "menu.social"
@@ -92,19 +93,16 @@ def _card_label(card: PlayerCard) -> str:
     return f"{_tagged_name(card.guild_tag, card.name)} · Nv.{card.level} · {card.character_class}"
 
 
-_LEGACY_EMOJI = "🏛️"
-_ROMAN = ("", "I", "II", "III", "IV", "V")
 
 
 def _entry(number: int, card: PlayerCard) -> str:
     """Bloco de um jogador: #N 🏹 [TAG] Nome (negrito) · Nv. X e Legado (se houver)."""
     emoji = CLASS_EMOJI.get(card.character_class, "👤")
     tag = f"[{escape(card.guild_tag)}] " if card.guild_tag else ""
-    lines = [f"#{number} {emoji} <b>{tag}{escape(card.name)}</b> · <code>Nv. {card.level}</code>"]
+    level = "" if card.legacy_level > 0 else f" · <code>Nv. {card.level}</code>"
+    lines = [f"#{number} {emoji} <b>{tag}{escape(card.name)}</b>{level}"]
     if card.legacy_level > 0:
-        lines.append(
-            f"{_LEGACY_EMOJI} <code>Legado {_ROMAN[min(card.legacy_level, len(_ROMAN) - 1)]}</code>"
-        )
+        lines.append(legacy_line(card.legacy_level, card.level))
     return "\n".join(lines)
 
 
@@ -286,6 +284,7 @@ _ORIGINS = {
     "f2": "rk:f",
     **{f"c{index}": f"rk:c:{key}" for index, key in enumerate(CLASSES)},
     **{f"r{index}": f"rk:r:{key}" for index, key in enumerate(RACES)},
+    **{f"o{index}": f"rk:o:{key}" for index, key in enumerate(PROFESSION_IDS)},
 }
 
 
@@ -301,13 +300,13 @@ def render_public_profile(
     lines = [
         "👤 <b>Perfil do Jogador</b>",
         "",
-        f"{emoji} <b>{tag}{escape(view.name)}</b> · <code>Nv. {view.level}</code>",
+        f"{emoji} <b>{tag}{escape(view.name)}</b>"
+        + ("" if view.legacy_level > 0 else f" · <code>Nv. {view.level}</code>"),
     ]
     if notice:
         lines[:0] = [f"<i>{escape(notice)}</i>", ""]
     if view.legacy_level > 0:
-        roman = _ROMAN[min(view.legacy_level, len(_ROMAN) - 1)]
-        lines.append(f"{_LEGACY_EMOJI} <code>Legado {roman}</code>")
+        lines.append(legacy_line(view.legacy_level, view.level))
     if view.title:
         lines.append(f"🎖️ <code>{escape(view.title)}</code>")
     if view.guild:

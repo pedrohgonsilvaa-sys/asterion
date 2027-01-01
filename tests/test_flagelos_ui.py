@@ -34,6 +34,7 @@ from asterion.bot.flagelo_ui import (
     render_hub,
     render_notice,
     render_outcome,
+    spawn_keyboard,
     visible_length,
 )
 from asterion.domain import flagelos as fl
@@ -216,7 +217,7 @@ def test_combat_screen_actions_and_telegraph():
         "🔥 Varkhenn causou <b>96</b> em Lyra."
     ) in screen.text
     assert screen.image_key == "flagelo.varkhenn"
-    assert screen.keyboard.inline_keyboard[-2][0].text == "🏃 Fugir"
+    assert screen.keyboard.inline_keyboard[-1][0].text == "🏃 Fugir"
     assert _callbacks(screen) == [
         "flg:a:atk:7",
         "flg:a:def:7",
@@ -224,13 +225,12 @@ def test_combat_screen_actions_and_telegraph():
         "flg:a:art2:7",
         "flg:a:con:7",
         "flg:leave",
-        "flg:fight",
     ]
     assert all(len(row) == 1 for row in screen.keyboard.inline_keyboard)
     acted = render_combat(
         CombatScreen(uuid4(), view.name, 7, 8, 1, 2, "Ana", 1, 2, (), True, False, None, (), 0)
     )
-    assert _callbacks(acted) == ["flg:leave", "flg:fight"]
+    assert _callbacks(acted) == ["flg:a:con:7", "flg:leave"]
     assert "Ação registrada" not in acted.text
 
 
@@ -414,7 +414,7 @@ def test_outcome_screens_for_every_flagelo():
         assert "<b>Flagelo Derrotado</b>" in won.text and "🎁 <b>Recompensas:</b>" in won.text
         assert "✨ <code>1.000 XP</code>" in won.text and "Lâmina da Última Brasa" in won.text
         assert visible_length(won.text) <= CAPTION_LIMIT and won.timer is None
-        assert _callbacks(won) == ["flg:hub", "menu:back", "flg:fight"]
+        assert _callbacks(won) == ["flg:hub", "menu:back"]
         nothing = render_outcome(view("victory", rankings=_RANKS))
         assert "Recompensas" not in nothing.text and "outras mãos" in nothing.text
         idle = render_outcome(view("idle"))
@@ -431,6 +431,10 @@ def test_ranking_has_profile_buttons_like_the_classification():
     notice = profile_keyboard(ranks, "bot").inline_keyboard
     assert len(notice) == 2
     assert notice[1][0].url == f"https://t.me/bot?start=perfil_{other.hex}"
+    assert notice[0][0].text.startswith("#1 ") and "Ana" not in notice[0][0].text
+    assert notice[1][0].text.startswith("#2 ") and "🥈" not in notice[1][0].text
+    spawn = spawn_keyboard("bot").inline_keyboard[0][0]
+    assert spawn.url == "https://t.me/bot?start=flagelo"
     won = render_outcome(OutcomeView("victory", uuid4(), "tdo", 0, 1, ranks, None, me))
     assert _callbacks(won)[:3] == [
         f"so:p:{other.hex}:v", f"so:grp:{other.hex}", f"so:sr:{other.hex}"
@@ -455,6 +459,9 @@ class _Bot:
     def __init__(self):
         self.sent = []
 
+    async def me(self):
+        return SimpleNamespace(username="asterion_bot")
+
     async def get_me(self):
         return SimpleNamespace(username="asterion_bot")
 
@@ -470,7 +477,7 @@ class _Service:
         return NoticeView("tdo", 3, (RankingLine("offensive", 1, "Ana", 980, "LUA", "errante"),))
 
 
-async def test_outbox_handler_posts_the_text_without_buttons_when_there_is_no_art():
+async def test_outbox_handler_posts_the_spawn_button_when_there_is_no_art():
     deliver = register_flagelo_notices(_Service(), -100123, 77)
     assert OUTBOX_HANDLERS[NOTICE_TOPIC] is deliver
     bot = _Bot()
@@ -478,7 +485,9 @@ async def test_outbox_handler_posts_the_text_without_buttons_when_there_is_no_ar
     (sent,) = bot.sent
     assert (sent["chat_id"], sent["message_thread_id"]) == (-100123, 77)
     assert sent["text"].startswith("🔥 <b>Despertar de Varkhenn</b>")
-    assert sent["parse_mode"] == "HTML" and "reply_markup" not in sent
+    assert sent["parse_mode"] == "HTML"
+    button = sent["reply_markup"].inline_keyboard[0][0]
+    assert button.url == "https://t.me/asterion_bot?start=flagelo"
 
 
 async def test_outbox_handler_sends_the_flagelo_art():

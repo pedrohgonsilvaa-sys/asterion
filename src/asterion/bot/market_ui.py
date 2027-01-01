@@ -1150,7 +1150,7 @@ def render_trade(
             row.append(_button("✏️", f"trd:eq:{item_token}"))
         row.append(_button("🚫", f"trd:rm:{token}:{item_token}"))
         rows.append(row)
-    rows.append([_button("➕ Adicionar", "trd:add"), _button("🔄 Atualizar", "trd:root")])
+    rows.append([_button("➕ Adicionar", "trd:add")])
     # A confirmação em duas etapas (domínio) continua; o botão segue até a última etapa.
     confirm = [_button("✅ Confirmar", f"trd:c:{token}:{view.revision}")]
     if view.my_steps >= view.steps_required:

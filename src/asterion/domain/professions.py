@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from enum import StrEnum
@@ -10,6 +11,7 @@ from hashlib import sha256
 from asterion.domain import flagelo_catalog
 from asterion.domain.consumables import CONSUMABLE_CATALOG
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.content_sets import DUNGEON_SET_OF_FAMILY
 from asterion.domain.economy import ceil_crowns, crowns_per_level
 from asterion.domain.equipment_modifications import DOUBLE_RUNE_MARK, rune_family_attribute
 from asterion.domain.item_names import rune_names_by_family, rune_title
@@ -18,6 +20,7 @@ from asterion.domain.regional_equipment import (
     MISSION_TEMPLATES,
     REGIONAL_TEMPLATES,
     legacy_armor_template,
+    regional_template,
 )
 from asterion.domain.rounding import ceil_int
 from asterion.domain.weapon_metadata import weapon_definition
@@ -233,6 +236,12 @@ FEE_DISCOUNT_LEVEL = 20
 FEE_DISCOUNT = 10  # % da taxa em Coroas
 SIGNATURE_LEVEL = 25  # o equipamento mostra "Feito por"
 MASTERY_LEVEL = 30
+# O Secundário para no Nv. 15 e tem vantagens próprias (autor, 2027-01-01).
+SECONDARY_SAVING_LEVEL = 8
+SECONDARY_SAVING_CHANCE = D("0.05")
+SECONDARY_FEE_LEVEL = 12
+SECONDARY_FEE_DISCOUNT = 5
+SECONDARY_COMPONENT_LEVEL = 15
 # Receitas deste nível em diante pedem 1 componente de outro Ofício.
 COMPONENT_NEEDED_FROM = 18
 
@@ -249,6 +258,7 @@ COMPONENT_NAMES = {
     ALCHEMIC_BATH: "Banho Alquímico",
 }
 MATERIAL_NAMES.update(COMPONENT_NAMES)
+MATERIAL_NAMES["material.dungeon_key"] = "Chave da Masmorra"
 COMPONENT_MADE_BY = {
     "blacksmith": IRON_ALLOY,
     "leatherworker": CURED_STRIP,
@@ -2035,6 +2045,150 @@ def _regional_legendary_recipes() -> list[RecipeDefinition]:
     return recipes
 
 
+def _dungeon_set_recipes() -> list[RecipeDefinition]:
+    """Uma Receita Lendária por peça dos 12 sets de Masmorra (fase 6).
+
+    Custa o mesmo que o Lendário regional, com o Núcleo da própria Masmorra.
+    """
+    recipes = []
+    for family_id, set_key in DUNGEON_SET_OF_FAMILY.items():
+        region_key = family_id.split(".")[1]
+        grade, forge, leather, fragment, catalyst = _REGIONAL_MATERIALS[region_key]
+        for template in CONTENT_TEMPLATES[set_key]:
+            slot, profession_id = _template_slot(template), _regional_profession(template)
+            primary, secondary = leather if profession_id == "leatherworker" else forge
+            ratio = D("0.60") if profession_id == "jeweler" else D("0.70")
+            sw = SLOT_ECONOMY_SW[slot]
+            first = ceil_int(D(14 * sw) * ratio)
+            kind, tail = template.template_id.split(".")[2], template.template_id.split(".")[-1]
+            recipe_id = f"recipe.{set_key}.{profession_id}.{kind}_{tail}.lendario"
+            recipes.append(
+                RecipeDefinition(
+                    recipe_id=recipe_id,
+                    profession_id=profession_id,
+                    name=template.display_name,
+                    output_kind="equipment",
+                    required_level=LEGENDARY_REQUIREMENT,
+                    grade=grade,
+                    rarity="Lendário",
+                    output_name=template.display_name,
+                    output_slot=slot,
+                    output_id=template.template_id,
+                    sw=sw,
+                    fixed_materials=(
+                        MaterialRequirement(primary, first),
+                        MaterialRequirement(secondary, 14 * sw - first),
+                        MaterialRequirement(catalyst, 4 * sw, False),
+                        MaterialRequirement(fragment, 12 * sw, False),
+                        MaterialRequirement(_DUNGEON_CORE[family_id], sw),
+                    ),
+                    unlock_id=recipe_id,
+                    description=f"Lendário · {slot} · Grau {_ROMAN[grade]}",
+                )
+            )
+    return recipes
+
+
+_DUNGEON_CORE = {
+    "dungeon.tdo.cripta_ocaso": CRYPT_CORE,
+    "dungeon.tdo.galerias_vigia": VIGIA_CORE,
+    "dungeon.vde.fosso_raizes": FOSSO_CORE,
+    "dungeon.vde.santuario_no_antigo": MATRIARCH_CORE,
+    "dungeon.nareth.galerias_meridiano": NARETH_GALLERIES_CORE,
+    "dungeon.nareth.observatorio_afundado": NARETH_ARCHON_CORE,
+    "dungeon.varzeas.enfermaria_afundada": VARZEAS_INFIRMARY_CORE,
+    "dungeon.varzeas.cisterna_transferencia": VARZEAS_MATRIX_CORE,
+    "dungeon.altos.pedreira_contrapeso": ALTOS_PEDREIRA_CORE,
+    "dungeon.altos.bastilha_profunda": ALTOS_COLOSSUS_CORE,
+    "dungeon.confins.arquivo_retorno": "material.special.confins.core.arquivo_retorno",
+    "dungeon.confins.camara_contradicoes": "material.special.confins.core.regente_fraturado",
+}
+DUNGEON_SET_RECIPES: dict[str, tuple[str, ...]] = {}
+
+
+def _veu_recipes(existing: list[RecipeDefinition]) -> list[RecipeDefinition]:
+    """Uma Receita Épica do set do Véu por peça e por Grau (autor, 2026-12-31).
+
+    Custa o mesmo que a Épica regional do mesmo Grau, Ofício e espaço.
+    """
+    epic: dict[tuple, RecipeDefinition] = {}
+    for recipe in existing:
+        if (
+            recipe.creation_enabled and recipe.rarity == "Épico"
+            and regional_template(recipe.output_id) is not None
+        ):
+            epic.setdefault((recipe.grade, recipe.profession_id, recipe.output_slot), recipe)
+            epic.setdefault((recipe.grade, None, recipe.output_slot), recipe)
+    recipes = []
+    for grade in range(1, 7):
+        for template in CONTENT_TEMPLATES["veu"]:
+            slot, profession_id = _template_slot(template), _regional_profession(template)
+            model = epic.get((grade, profession_id, slot)) or epic[(grade, None, slot)]
+            kind, tail = template.template_id.split(".")[2], template.template_id.split(".")[-1]
+            recipe_id = f"recipe.veu{grade}.{profession_id}.{kind}_{tail}.epico"
+            recipes.append(
+                replace(
+                    model,
+                    recipe_id=recipe_id,
+                    profession_id=profession_id,
+                    name=f"{template.display_name} (Grau {_ROMAN[grade]})",
+                    output_name=template.display_name,
+                    output_id=template.template_id,
+                    unlock_id=recipe_id,
+                    description=f"Épico · {slot} · Grau {_ROMAN[grade]}",
+                )
+            )
+    return recipes
+
+
+def region_core_ids(region_key: str) -> tuple[str, ...]:
+    """Os 3 Núcleos de Masmorra da Região, na ordem em que a elevação gasta."""
+    first = flagelo_catalog.NUCLEUS_IDS[region_key]
+    spare, other = _OTHER_CORES[region_key]
+    return (spare, other, first)
+
+
+_OTHER_CORES = {
+    "tdo": (CRYPT_CORE, VIGIA_CORE),
+    "vde": (FOSSO_CORE, MATRIARCH_CORE),
+    "nareth": (NARETH_GALLERIES_CORE, NARETH_ARCHON_CORE),
+    "varzeas": (VARZEAS_INFIRMARY_CORE, VARZEAS_MATRIX_CORE),
+    "altos": (ALTOS_PEDREIRA_CORE, ALTOS_COLOSSUS_CORE),
+    "confins": (
+        "material.special.confins.core.arquivo_retorno",
+        "material.special.confins.core.regente_fraturado",
+    ),
+}
+
+
+def split_region_cores(
+    materials: tuple[MaterialRequirement, ...], owned: Mapping[str, int]
+) -> tuple[MaterialRequirement, ...]:
+    """Na elevação, o Núcleo pedido aceita qualquer Núcleo de Masmorra da mesma Região.
+
+    Gasta primeiro os que têm menos uso; o que faltar fica na linha do Núcleo original.
+    """
+    result: list[MaterialRequirement] = []
+    for line in materials:
+        region = _REGION_BY_CORE.get(line.material_id)
+        if region is None:
+            result.append(line)
+            continue
+        missing = line.quantity
+        taken: dict[str, int] = {}
+        for core in region_core_ids(region):
+            if quantity := min(missing, owned.get(core, 0)):
+                taken[core] = quantity
+                missing -= quantity
+        if missing:
+            taken[line.material_id] = taken.get(line.material_id, 0) + missing
+        result.extend(replace(line, material_id=c, quantity=q) for c, q in taken.items())
+    return tuple(result)
+
+
+_REGION_BY_CORE = {core: region for region, core in flagelo_catalog.NUCLEUS_IDS.items()}
+
+
 def is_mastery(recipe: RecipeDefinition) -> bool:
     return recipe.recipe_id.startswith(MASTERY_PREFIX)
 
@@ -2056,38 +2210,60 @@ BASIC_MATERIALS = frozenset(
 )
 
 
-def basics_saved(profession_level: int, seed: str) -> bool:
-    """Ofício 18: esta fabricação não gastou os materiais básicos? O sorteio é o do recibo."""
-    if profession_level < SAVING_LEVEL:
+def basics_saved(profession_level: int, seed: str, slot: str = "primary") -> bool:
+    """Esta fabricação não gastou os materiais básicos? O sorteio é o do recibo."""
+    level, chance = (
+        (SECONDARY_SAVING_LEVEL, SECONDARY_SAVING_CHANCE)
+        if slot == "secondary"
+        else (SAVING_LEVEL, SAVING_CHANCE)
+    )
+    if profession_level < level:
         return False
     draw = int.from_bytes(sha256(f"{seed}:basics".encode()).digest()[:8], "big")
-    return D(draw) < SAVING_CHANCE * (1 << 64)
+    return D(draw) < chance * (1 << 64)
 
 
-def fee_discount(profession_level: int) -> int:
+def fee_discount(profession_level: int, slot: str = "primary") -> int:
     """Desconto do Ofício na taxa em Coroas, em %."""
+    if slot == "secondary":
+        return SECONDARY_FEE_DISCOUNT if profession_level >= SECONDARY_FEE_LEVEL else 0
     return FEE_DISCOUNT if profession_level >= FEE_DISCOUNT_LEVEL else 0
 
 
-def profession_perks(profession_id: str) -> tuple[tuple[int, str], ...]:
-    """``(nível, vantagem)`` do Ofício, para as telas."""
+def required_profession_level(recipe: RecipeDefinition, slot: str = "primary") -> int:
+    """Nível de Ofício que a Receita pede; o Secundário faz o componente no teto dele."""
+    if slot == "secondary" and recipe.output_id in COMPONENT_NAMES:
+        return SECONDARY_COMPONENT_LEVEL
+    return recipe.required_level
+
+
+def profession_perks(
+    profession_id: str, slot: str = "primary"
+) -> tuple[tuple[int, str], ...]:
+    """``(nível, vantagem)`` do Ofício na posição, para as telas."""
     made = COMPONENT_NAMES[COMPONENT_MADE_BY[profession_id]]
+    if slot == "secondary":
+        return (
+            (SECONDARY_SAVING_LEVEL, "5% de chance de poupar os materiais básicos"),
+            (SECONDARY_FEE_LEVEL, f"Taxa em Coroas {SECONDARY_FEE_DISCOUNT}% menor"),
+            (SECONDARY_COMPONENT_LEVEL, f"Fabrica {made} para Receitas avançadas"),
+        )
     rows = [
-        (COMPONENT_LEVEL, f"Fabrica {made}"),
-        (SAVING_LEVEL, "10% de chance de não gastar os materiais básicos"),
+        (COMPONENT_LEVEL, f"Fabrica {made} para Receitas avançadas"),
+        (SAVING_LEVEL, "10% de chance de poupar os materiais básicos"),
         (FEE_DISCOUNT_LEVEL, f"Taxa em Coroas {FEE_DISCOUNT}% menor"),
-        (LEGENDARY_REQUIREMENT, "Itens Lendários"),
+        (LEGENDARY_REQUIREMENT, "Capaz de fabricar itens Lendários"),
         (SIGNATURE_LEVEL, "Seus equipamentos mostram “Feito por”"),
-        (MYTHIC_REQUIREMENT, "Itens Míticos"),
+        (MYTHIC_REQUIREMENT, "Capaz de fabricar itens Míticos"),
     ]
     mastery = {
-        "artificer": "Mestria: Runa Dupla",
-        "alchemist": "Mestria: Grande Mistura",
-        "blacksmith": "Mestria: você escolhe 1 de 3 passivas ao fabricar arma ou armadura "
+        "artificer": "Mestria: cria a Runa Dupla, uma Runa com dois atributos",
+        "alchemist": "Mestria: cria a Grande Mistura, duas misturas num só frasco",
+        "blacksmith": "Mestria: escolha 1 de 3 passivas ao forjar arma ou armadura "
         "Lendária ou Mítica",
-        "leatherworker": "Mestria: você escolhe 1 de 3 passivas ao fabricar armadura Lendária "
+        "leatherworker": "Mestria: escolha 1 de 3 passivas ao costurar armadura Lendária "
         "ou Mítica",
-        "jeweler": "Mestria: você escolhe 1 de 3 passivas ao fabricar Acessório ou Artefato "
+        "jeweler": "Mestria: escolha 1 de 3 passivas ao lapidar Acessório ou Artefato "
         "Épico, Lendário ou Mítico",
     }.get(profession_id)
     if mastery:
@@ -2137,6 +2313,12 @@ RECIPE_DEFINITIONS = tuple(
     )
     + _mastery_recipes()
     + _with_components(_regional_legendary_recipes())
+    + _with_components(_dungeon_set_recipes())
+    + _with_components(
+        _veu_recipes(
+            _FAMILY_RECIPES + _regional_equipment_recipes(_FAMILY_RECIPES) + _HIGH_GRADE_RECIPES
+        )
+    )
 )
 RECIPE_BY_ID = {recipe.recipe_id: recipe for recipe in RECIPE_DEFINITIONS}
 _ENABLED_UNLOCKS = frozenset(
@@ -2158,6 +2340,25 @@ LEGENDARY_RECIPES_BY_REGION: dict[str, tuple[str, ...]] = {
         and recipe.recipe_id.split(".")[1] == region_key
     )
     for region_key in _REGIONAL_MATERIALS
+}
+
+
+DUNGEON_SET_RECIPES.update(
+    {
+        set_key: tuple(
+            r.unlock_id for r in RECIPE_DEFINITIONS
+            if r.recipe_id.startswith(f"recipe.{set_key}.")
+        )
+        for set_key in DUNGEON_SET_OF_FAMILY.values()
+    }
+)
+
+
+VEU_RECIPES: dict[int, tuple[str, ...]] = {
+    grade: tuple(
+        r.unlock_id for r in RECIPE_DEFINITIONS if r.recipe_id.startswith(f"recipe.veu{grade}.")
+    )
+    for grade in range(1, 7)
 }
 
 
@@ -2189,11 +2390,15 @@ def elevation_recipe(
     """
     grade = profession_grade_of_item(item_level)
     options = [recipe for recipe in _EQUIPMENT_RECIPES if recipe.rarity == rarity]
-    own = [
-        recipe
-        for recipe in options
-        if (recipe.output_id == template_id if template_id else recipe.output_name == item_name)
-    ]
+    own = sorted(
+        (
+            recipe
+            for recipe in options
+            if (recipe.output_id == template_id if template_id else recipe.output_name == item_name)
+        ),
+        # A mesma peça pode ter Receita em vários Graus (set do Véu): vale a do nível dela.
+        key=lambda recipe: abs(recipe.grade - grade),
+    )
     if own:
         return own[0]
     maker = equipment_profession(item_name, template_id)
@@ -2283,15 +2488,17 @@ def profession_grade(level: int) -> int:
     )
 
 
+PXP_FLOOR = 20
+PXP_FLOOR_BELOW = 12
+
+
 def recipe_pxp_multiplier(current_level: int, recipe_grade: int) -> int:
     distance = profession_grade(current_level) - recipe_grade
-    if distance <= 0:
-        return 100
-    if distance == 1:
-        return 50
-    if distance == 2:
-        return 20
-    return 0
+    multiplier = 100 if distance <= 0 else 50 if distance == 1 else 20 if distance == 2 else 0
+    # Autor, 2026-12-31: até o Ofício 12, toda Receita dá no mínimo 20% (senão o Grau I para no 9).
+    if current_level < PXP_FLOOR_BELOW:
+        multiplier = max(multiplier, PXP_FLOOR)
+    return multiplier
 
 
 def recipe_pxp(recipe_level: int, current_level: int, recipe_grade: int = 1) -> int:
@@ -2390,3 +2597,18 @@ def recipes_for(profession_id: str) -> tuple[RecipeDefinition, ...]:
 
 def canonical_recipe(recipe_id: str) -> RecipeDefinition | None:
     return RECIPE_BY_ID.get(recipe_id)
+
+
+def enchantment_names_by_grade(grade: int) -> tuple[str, ...]:
+    """Encantamentos fabricáveis de um Grau: o conjunto que também cai (fase 4b)."""
+    from asterion.domain.equipment_modifications import ENCHANTMENT_FAMILIES
+
+    return tuple(
+        dict.fromkeys(
+            recipe.name
+            for recipe in RECIPE_DEFINITIONS
+            if recipe.output_kind == "enchantment"
+            and recipe.grade == grade
+            and recipe.name in ENCHANTMENT_FAMILIES
+        )
+    )

@@ -18,12 +18,12 @@ T0 = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 
 def test_six_regions_with_the_published_flagelos_and_baseline_stats():
     expected = {
-        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 790, 56, 9, 8),
-        "vde": ("Nharvek, o Flagelo dos Laços", 20, 1_340, 95, 13, 11),
-        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 2_160, 136, 22, 22),
-        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 3_040, 203, 31, 32),
-        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 5_120, 330, 66, 43),
-        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 9_060, 540, 88, 88),
+        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 7_900, 560, 90, 80),
+        "vde": ("Nharvek, o Flagelo dos Laços", 20, 13_400, 950, 130, 110),
+        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 21_600, 1360, 220, 220),
+        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 30_400, 2030, 310, 320),
+        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 51_200, 3300, 660, 430),
+        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 90_600, 5400, 880, 880),
     }
     assert [region.region_id for region in fl.REGIONS] == list(expected)
     for region in fl.REGIONS:
@@ -171,20 +171,18 @@ def test_base_reward_uses_global_conventions():
     assert fl.RANKING_REWARDS == {1: (3, 3), 2: (2, 2), 3: (1, 1)}
 
 
-def test_equipment_roll_is_one_eligible_with_equal_chance_and_stable():
-    eligible = [UUID(int=i) for i in range(1, 5)]
-    winner = fl.equipment_winner("evt", eligible)
-    assert winner in eligible and fl.equipment_winner("evt", list(reversed(eligible))) == winner
-    assert fl.equipment_winner("evt", []) is None
-    wins = Counter(fl.equipment_winner(f"evt{i}", eligible) for i in range(4000))
-    assert all(800 < wins[c] < 1200 for c in eligible)
+def test_each_participant_rolls_piece_recipe_or_nothing_and_stable():
+    assert fl.personal_drop("evt", "c") == fl.personal_drop("evt", "c")
+    found = Counter(fl.personal_drop(f"evt{i}", "c") for i in range(20_000))
+    assert 0.11 < found["piece"] / 20_000 < 0.13
+    assert 0.14 < found["recipe"] / 20_000 < 0.16
 
 
-def test_recipe_roll_is_10_percent_without_pity_and_stops_when_all_known():
+def test_recipe_roll_is_15_percent_without_pity_and_stops_when_all_known():
     # Com todas conhecidas não existe sorteio.
     assert fl.recipe_roll("evt", uuid4(), []) is None
     found = sum(1 for i in range(8000) if fl.recipe_roll(f"evt{i}", "c", ["r1", "r2"]))
-    assert 0.085 < found / 8000 < 0.115
+    assert 0.135 < found / 8000 < 0.165
     assert {flagelo: len(ids) for flagelo, ids in fl.FLAGELO_RECIPES.items()} == {
         region.flagelo.flagelo_id: 42 for region in fl.REGIONS
     }

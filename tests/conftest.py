@@ -102,6 +102,14 @@ def _no_desbravar_pvpve_encounter(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _one_group_hunt_enemy(monkeypatch):
+    """A Caçada em Grupo sorteia um bando; os testes fixam 1 monstro salvo override."""
+    monkeypatch.setattr(
+        "asterion.application.group_hunts.group_hunt_pack_size", lambda *_args: 1
+    )
+
+
+@pytest.fixture(autouse=True)
 def _no_creature_rarity(monkeypatch):
     """v1.0: Raridade de criatura sai por sorteio; os testes fixam Comum salvo override."""
     monkeypatch.setattr("asterion.application.road.select_rarity", lambda seed: None)
@@ -118,6 +126,7 @@ def _no_hub_discovery(monkeypatch):
     """Desbravar no hub acha Braseiro/Masmorra por sorteio; os testes fixam 0% salvo override."""
     monkeypatch.setattr("asterion.application.road.brazier_find_percent", lambda found: 0)
     monkeypatch.setattr("asterion.application.road.dungeon_find_percent", lambda found: 0)
+    monkeypatch.setattr("asterion.application.road.wounded_brazier_percent", lambda tries: 0)
 
 
 @pytest.fixture(autouse=True)
@@ -137,18 +146,27 @@ def untuned_trials(monkeypatch):
 
     O personagem simulado não tem equipamento e perde para as Provas calibradas na seção G
     (e já para a regra A da seção E.2). Estes testes medem o fluxo e não o equilíbrio:
-    cada inimigo ativo com ATQ > 0 fica com ATQ 12 (Oráculo/Luminar: por estágio, o
-    suficiente para cumprir as condições) e o aliado do Luminar com 200 HP."""
+    cada inimigo ativo com ATQ > 0 fica com ATQ 120 (Oráculo/Luminar: por estágio, o
+    suficiente para cumprir as condições) e o aliado do Luminar com 2.000 HP."""
     import asterion.domain.class_trials as class_trials
 
     attack = {
-        ("oraculo", 1): 6, ("oraculo", 2): 8, ("oraculo", 3): 9,
-        ("luminar", 1): 6, ("luminar", 2): 14, ("luminar", 3): 8,
+        ("oraculo", 1): 60, ("oraculo", 2): 80, ("oraculo", 3): 90,
+        ("luminar", 1): 60, ("luminar", 2): 140, ("luminar", 3): 80,
     }
     easy = {
-        (trial, stage): tuple({"attack": attack.get((trial, stage), 12)} for _ in range(3))
+        (trial, stage): tuple({"attack": attack.get((trial, stage), 120)} for _ in range(3))
         for trial in ("sentinela", "errante", "vigia", "tecelao", "oraculo", "luminar")
         for stage in (1, 2, 3)
     }
     monkeypatch.setattr(class_trials, "TRIAL_TUNING", easy)
-    monkeypatch.setattr(class_trials, "LUMINAR_ALLY_TUNED_HP", Decimal(200))
+    monkeypatch.setattr(class_trials, "LUMINAR_ALLY_TUNED_HP", Decimal(2000))
+
+
+@pytest.fixture(autouse=True)
+def free_dungeon_entry(request, monkeypatch):
+    """A maioria dos testes de Masmorra não é sobre a Chave; os da Chave usam ``key_cost``."""
+    if "key_cost" not in request.keywords:
+        monkeypatch.setattr("asterion.domain.dungeon_keys.DUNGEON_KEY_COST", 0)
+        # Sem drop por sorteio: a chave é um Material e mudaria a contagem dos testes.
+        monkeypatch.setattr("asterion.domain.dungeon_keys.DUNGEON_KEY_DROP_PERCENT", 0)

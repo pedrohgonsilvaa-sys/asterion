@@ -459,8 +459,8 @@ async def test_consumables_are_spent_from_the_belt(database):
         LEADER, view.activity_id, view.combat.version, item_id=item, target_id=target,
         effect_id=None, now=END,
     )
-    assert used.round.acted
-    for actor in (MEMBER_A, MEMBER_B):
+    assert not used.round.acted
+    for actor in (LEADER, MEMBER_A, MEMBER_B):
         await _attack(service, actor, END)
     async with database[1]() as session:
         member = await session.scalar(

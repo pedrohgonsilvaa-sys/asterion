@@ -1,7 +1,7 @@
 """Lista de frascos das lutas entre jogadores (Arena, encontro no Desbravar e Guildas).
 
 Um botão por opção já completa: o frasco e, quando ele pede, o efeito que vai tirar. A escolha
-vale como a ação da rodada; o frasco só sai do cinto se for mesmo usado.
+vale na hora e não gasta a ação da rodada; o frasco só sai do cinto se for mesmo usado.
 """
 
 from __future__ import annotations
@@ -12,12 +12,21 @@ from asterion.application.belt import FLASK_ACTION
 from asterion.bot.combat_ui import consumable_block, consumable_choice_name
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import button, keyboard
-from asterion.domain.combat import Combat
-from asterion.domain.consumables import PVP_CONSUMABLE_LIMIT, PVP_HEALING_LIMIT, definition
+from asterion.domain.combat import CONSUMABLE_COOLDOWN_KEY, Combat, choice_state
+from asterion.domain.consumables import PVP_CONSUMABLE_LIMIT, definition
 from asterion.domain.item_names import consumable_emoji, consumable_short_name
 
 NO_FLASK = "Nenhum frasco do seu cinto pode ser usado agora."
 FLASK_LABEL = "🧪 Consumíveis"
+FLASK_QUEUED = "🧪 Frasco separado, sem gastar sua ação."
+
+
+def flask_label(state: Combat, key: str) -> tuple[str, bool]:
+    """Rótulo do botão e se os frascos estão em recarga, como no PvE."""
+    fighter = choice_state(state, key).fighters[key]
+    if fighter.cooldowns.get(CONSUMABLE_COOLDOWN_KEY, 0) > fighter.opportunity:
+        return f"⏳{FLASK_LABEL} (1)", True
+    return FLASK_LABEL, False
 
 
 def render_flasks(
@@ -34,10 +43,10 @@ def render_flasks(
     stock = dict(quantities)
     lines = [
         "🧪 <i>Seus dedos correm pelos frascos do cinto. No meio do duelo só dá tempo de abrir "
-        "um.</i>",
+        "um, e sua ação da rodada continua livre.</i>",
         "",
-        f"⚔️ <b>Entre jogadores</b> · até <code>{PVP_CONSUMABLE_LIMIT}</code> frascos por luta, "
-        f"só <code>{PVP_HEALING_LIMIT}</code> de cura. Cura e Barreira valem a metade.",
+        f"⚔️ <b>Entre jogadores</b> · até <code>{PVP_CONSUMABLE_LIMIT}</code> frascos por luta. "
+        "Cura e Barreira valem a metade.",
         "",
     ]
     rows = []

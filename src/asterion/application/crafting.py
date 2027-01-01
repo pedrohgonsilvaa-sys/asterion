@@ -55,10 +55,12 @@ from asterion.domain.professions import (
     is_mastery,
     recipe_item_level,
     recipe_materials,
+    required_profession_level,
     rune_ingredient,
 )
+from asterion.domain.recipe_gate import knowledge_id
 from asterion.domain.region_hubs import HUB_LABELS
-from asterion.domain.regional_equipment import regional_template
+from asterion.domain.regional_equipment import content_template, regional_template
 from asterion.domain.road import (
     materialize_equipment,
     materialize_regional_equipment,
@@ -155,6 +157,7 @@ class RecipeView:
     result_bound: bool
     delivery: str = "Indisponível"
     character_level: int = 0
+    profession_slot: str = "primary"
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,7 +217,7 @@ class CraftingService:
             for definition in recipes_for(profession_id):
                 if not definition.creation_enabled:
                     continue
-                if definition.unlock_id and definition.unlock_id not in known_special:
+                if (gate := knowledge_id(definition)) and gate not in known_special:
                     continue
                 recipes.append(
                     await self._recipe_view_for_session(
@@ -261,7 +264,7 @@ class CraftingService:
                 for profession_id in active
                 for definition in recipes_for(profession_id)
                 if definition.creation_enabled
-                and (not definition.unlock_id or definition.unlock_id in known_special)
+                and (not knowledge_id(definition) or knowledge_id(definition) in known_special)
             )
             if any(row.level >= MASTERY_LEVEL for row in rows):
                 owned = {
@@ -288,7 +291,7 @@ class CraftingService:
             character = await self._character(session, actor)
             if character is None:
                 return None
-            if definition.unlock_id and not await self._recipe_known(
+            if knowledge_id(definition) and not await self._recipe_known(
                 session, character.id, definition
             ):
                 return None
@@ -432,7 +435,7 @@ class CraftingService:
                 raise CraftingRejected(CraftingErrorCode.PROFESSION_INACTIVE)
 
             character.crowns -= recipe_view.crown_cost
-            saved = basics_saved(active_row.level, receipt.seed)
+            saved = basics_saved(active_row.level, receipt.seed, active_row.slot)
             await self._consume_materials(
                 session, material_rows, recipe_view.ingredients, basics_saved=saved
             )
@@ -573,14 +576,14 @@ class CraftingService:
         # Arquivo do Véu of the character's current Guilda (domain/guild_works.py), somado ao
         # desconto do Ofício de quem fabrica.
         if active_row is not None:
-            recipe_discount += fee_discount(active_row.level)
+            recipe_discount += fee_discount(active_row.level, active_row.slot)
         cost = recipe_fee(recipe, item_level or character.level, recipe_discount)
         if not recipe.creation_enabled:
             # Família antiga, trocada pelos itens do catálogo regional (spec Receitas §7).
             reason = CraftingErrorCode.UNKNOWN_RECIPE
         elif active_row is None:
             reason = CraftingErrorCode.PROFESSION_INACTIVE
-        elif active_row.level < recipe.required_level:
+        elif active_row.level < required_profession_level(recipe, active_row.slot):
             reason = CraftingErrorCode.PROFESSION_LEVEL
         elif reason is None and any(item.owned < item.required for item in ingredients):
             reason = CraftingErrorCode.MATERIALS
@@ -605,6 +608,7 @@ class CraftingService:
             # 2026-12-28). O campo continua: recibos antigos podem ter saído vinculados.
             False,
             character_level=character.level,
+            profession_slot=active_row.slot if active_row is not None else "primary",
         )
 
     async def _recipe_view_for_session(
@@ -809,7 +813,8 @@ class CraftingService:
     ):
         output_payload: dict
         if recipe.output_kind == "equipment":
-            if regional_template(recipe.output_id) is not None:
+            # Peça de set (Masmorra e Véu) também nasce do modelo dela.
+            if regional_template(recipe.output_id) or content_template(recipe.output_id):
                 output_payload = materialize_regional_equipment(
                     receipt.seed,
                     recipe.rarity or "Comum",
@@ -1228,11 +1233,12 @@ class CraftingService:
 
     @staticmethod
     async def _recipe_known(session, character_id, recipe, *, lock=False):
-        if recipe.unlock_id is None:
+        gate = knowledge_id(recipe)
+        if gate is None:
             return True
         statement = select(Unlock.id).where(
             Unlock.character_id == character_id,
-            Unlock.unlock_id == recipe.unlock_id,
+            Unlock.unlock_id == gate,
         )
         if lock:
             statement = statement.with_for_update()

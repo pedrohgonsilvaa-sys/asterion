@@ -45,12 +45,12 @@ def test_curve_rejects_unspecified_levels(level):
 @pytest.mark.parametrize(
     "cls, expected",
     [
-        ("sentinela", (44, 7, 6, 5)),
-        ("errante", (39, 8, 5, 6)),
-        ("vigia", (40, 8, 5, 6)),
-        ("tecelao", (38, 9, 5, 5)),
-        ("oraculo", (40, 8, 5, 6)),
-        ("luminar", (42, 8, 6, 5)),
+        ("sentinela", (437, 69, 56, 46)),
+        ("errante", (384, 79, 49, 55)),
+        ("vigia", (392, 79, 50, 54)),
+        ("tecelao", (376, 82, 47, 50)),
+        ("oraculo", (400, 75, 50, 52)),
+        ("luminar", (416, 72, 53, 48)),
     ],
 )
 def test_official_class_level_one_vectors(cls, expected):
@@ -60,10 +60,10 @@ def test_official_class_level_one_vectors(cls, expected):
 
 def test_k_level_and_enemy_composition_have_no_intermediate_rounding():
     k = neutral_stats(1)
-    assert k.values() == (D(40), D("7.5"), D(5), D(5))
+    assert k.values() == (D(400), D(75), D(50), D(50))
     # Synthetic multiplier proves K is composed before the one final ceil.
     result = enemy_stats(1, StatMultipliers(D(1), D(1), D("0.5"), D(1)))
-    assert result.defense == 3
+    assert result.defense == 25
 
 
 def test_dog_vector_includes_common_category_without_intermediate_rounding():
@@ -71,21 +71,21 @@ def test_dog_vector_includes_common_category_without_intermediate_rounding():
 
     assert CATEGORY_COMMON.values() == (D("0.70"), D("0.82"), D("0.90"), D("0.95"))
     assert enemy_stats(1, CATEGORY_COMMON, PREDATOR, PROLOGUE_MULTIPLIERS).values() == (
-        16,
-        4,
-        4,
-        4,
+        152,
+        38,
+        31,
+        38,
     )
-    assert PROFILE.enemy.values() == (16, 4, 4, 4)
+    assert PROFILE.enemy.values() == (152, 38, 31, 38)
     assert PROFILE.art_blocked_opportunities == 1
 
 
 def test_racial_stats_preserve_fractional_composition_before_finalization():
     stats = racial_stats(class_stats("sentinela", 1), "remanescente")
     assert stats.values() == (
-        D("44.06125"), D("6.880625"), D("5.618125"), D("4.608125")
+        D("440.6125"), D("68.80625"), D("56.18125"), D("46.08125")
     )
-    assert racial_stats(class_stats("errante", 1), "alvorano").agility == D("5.709375")
+    assert racial_stats(class_stats("errante", 1), "alvorano").agility == D("57.09375")
 
 
 def test_finalizer_ceils_only_primary_stats_and_applies_floors():
@@ -127,11 +127,11 @@ def test_central_resolver_preserves_level_one_and_level_sixty_class_curves(cls):
 def test_central_resolver_rounds_final_static_race_modifiers_once():
     remanescente = resolve_combat_stats("sentinela", 1, "remanescente")
     alvorano = resolve_combat_stats("errante", 1, "alvorano")
-    assert remanescente.values() == (D(45), D(7), D(6), D(5))
+    assert remanescente.values() == (D(441), D(69), D(57), D(47))
     assert (remanescente.per, remanescente.crit, remanescente.evasion, remanescente.block) == (
         D(0), D(5), D(0), D(0)
     )
-    assert alvorano.agility == D(6)
+    assert alvorano.agility == D(58)
     assert (alvorano.per, alvorano.crit, alvorano.evasion, alvorano.block) == (
         D(0), D(5), D(0), D(0)
     )
@@ -167,26 +167,27 @@ def test_per_reduces_defense_before_normal_formula_and_caps_at_thirty_points():
     assert effective_defense(D(100), D(30)) == D(70)
     assert effective_defense(D(100), D(60)) == D(70)
     assert effective_defense(D(-100), D(30)) == D(0)
-    assert direct_damage(D(100), D(1), D(100), 1, penetration=D(30)) == 10
-    assert direct_damage(D(100), D(1), D(100), 1, penetration=D(50)) == 10
+    assert direct_damage(D(100), D(1), D(1000), 1, penetration=D(30)) == 10
+    assert direct_damage(D(100), D(1), D(1000), 1, penetration=D(50)) == 10
 
 
 def test_dot_uses_half_of_per_adjusted_effective_defense_once():
-    assert dot_damage([D(100)], D("0.50"), D(100), 1, penetration=D(30)) == 9
-    assert dot_damage([D(100)], D("0.50"), D(100), 1) == 7
+    assert dot_damage([D(100)], D("0.50"), D(1000), 1, penetration=D(30)) == 9
+    assert dot_damage([D(100)], D("0.50"), D(1000), 1) == 7
 
 
-def test_active_mitigation_is_multiplicative_and_has_separate_sixty_five_cap():
+def test_active_mitigation_is_multiplicative_and_has_separate_seventy_cap():
     assert combine_active_mitigation(D("0.45"), D("0.35")) == D("0.6425")
-    assert combine_active_mitigation(D("0.52"), D("0.35")) == D("0.65")
+    assert combine_active_mitigation(D("0.52"), D("0.35")) == D("0.6880")
+    assert combine_active_mitigation(D("0.67"), D("0.35")) == D("0.70")
 
 
 def test_defense_formula_and_single_final_ceil():
-    # Baseline v2.0: DEF / (DEF + 120 × G(nível do atacante)); 120 × G(1) = 7,5.
-    assert defense_reduction(D("7.5"), 1) == D("0.5")
-    assert defense_reduction(D(120), 60) == D("0.5")
-    assert direct_damage(D("99.9"), D("1.15"), D(45), 1) == 17
-    assert direct_damage(D("99.9"), D("1.15"), D(45), 1, critical=True) == 25
+    # Baseline v2.0: DEF / (DEF + 1200 × G(nível do atacante)); 1200 × G(1) = 75.
+    assert defense_reduction(D(75), 1) == D("0.5")
+    assert defense_reduction(D(1200), 60) == D("0.5")
+    assert direct_damage(D("99.9"), D("1.15"), D(450), 1) == 17
+    assert direct_damage(D("99.9"), D("1.15"), D(450), 1, critical=True) == 25
     assert direct_damage(D("0.1"), D(1), D(10000), 1) == 1
     assert direct_damage(D(100), D(1), D(0), 1, explicitly_zero=True) == 0
 

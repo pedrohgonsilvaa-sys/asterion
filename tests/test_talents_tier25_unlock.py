@@ -352,12 +352,12 @@ async def test_publicly_acquired_sentinela_tier25_effects_run_in_combat(database
     incoming_state = _battle(
         cls, level, race, path, ids, stats, (), enemy_takes_turn=True
     )
-    # Baseline 2.0: Sentinela Nv.34 tem 220 HP; ATQ 5000 matava e zerava a Retaliação.
+    # Baseline 2.0: Sentinela Nv.34 tem 2.200 HP; ATQ 50000 matava e zerava a Retaliação.
     incoming_state.fighters["player"].stats = replace(
         incoming_state.fighters["player"].stats, defense=D(0)
     )
     incoming_state.fighters["enemy"].stats = replace(
-        incoming_state.fighters["enemy"].stats, attack=D(500)
+        incoming_state.fighters["enemy"].stats, attack=D(5000)
     )
     incoming_result = act(incoming_state, "defend")
     incoming = next(

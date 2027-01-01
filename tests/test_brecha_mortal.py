@@ -204,7 +204,7 @@ def test_brecha_mortal_has_canonical_catalog_and_runtime_definition():
 
     action = class_player_actions("errante", (BRECHA_ID,))[BRECHA_ID]
     assert action.name == "Brecha Mortal"
-    assert action.coefficient == D("1.30")
+    assert action.coefficient == D("1.50")
     assert action.cooldown == 3
     assert action.hit_count == 1
     assert action.target_mode == "opponent"
@@ -397,7 +397,7 @@ def test_brecha_mortal_uses_only_valid_normal_negative_effects_snapshot(
     resolved = act(state, BRECHA_ID, target_id="enemy")
     event = _event(resolved)
     base = direct_damage(
-        D(100), D("1.30"), D(100), 34,
+        D(100), D("1.50"), D(100), 34,
         penetration=state.fighters["player"].stat("per") + expected_per,
     )
     expected_damage = int(
@@ -483,7 +483,7 @@ def test_brecha_mortal_combines_per_cap_opportunism_and_sentenca(
     assert event.path_final_damage_bonus == expected_final
     if actor_per + expected_per > 30:
         expected = direct_damage(
-            D(100), D("1.30"), D(100), 34, penetration=D(30)
+            D(100), D("1.50"), D(100), 34, penetration=D(30)
         )
         expected = int(
             (D(expected) * (D(1) + expected_final)).to_integral_value(
@@ -598,7 +598,7 @@ def test_brecha_mortal_detail_combat_hud_keep_equipped_action_context():
     )
     detail = render_art_detail(view, BRECHA_ID)
     assert "Desbloqueada" in plain(detail.text)  # v1.66: sem linha Desbloqueio quando liberada
-    assert "130% ATQ" in plain(detail.text)
+    assert "150% ATQ" in plain(detail.text)
     assert "+10% de Precisão" in plain(detail.text)
     assert "Arma corpo a corpo compatível" not in plain(detail.text)
 

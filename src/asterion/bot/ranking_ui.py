@@ -24,17 +24,21 @@ from asterion.bot.ui_format import (
     field,
     home,
     keyboard,
+    legacy_line,
     mono,
     narrative,
     number,
     options,
     page_nav,
     pairs,
+    pairs_last_alone,
 )
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL, RACE_LABEL
 from asterion.domain.arena import PLACEMENT_MATCHES
 from asterion.domain.creation import CLASSES, RACES
+from asterion.domain.flagelos import RANKING_CATEGORIES
 from asterion.domain.guild_honor import level_for
+from asterion.domain.professions import PROFESSION_BY_ID, PROFESSIONS
 
 IMAGE = "menu.classificacao"
 ROOT_TITLE = "🏆 Classificação"
@@ -43,8 +47,6 @@ ROOT_TEXT = (
     "que foram mais longe, os que mais venceram e os que enfrentaram o que ninguém mais "
     "ousou encarar. Escolha uma lista e descubra onde o seu nome está."
 )
-# Molde 24: Legado em algarismos romanos (Legado I a V).
-_ROMAN = ("", "I", "II", "III", "IV", "V")
 _MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
 # Molde 25: listas sem dados ainda; cada uma mostra o texto do molde, em itálico.
 EMPTY_CATEGORIES = {
@@ -152,6 +154,42 @@ GUILDS_TEXT = (
     "As Guildas que mais se destacaram em Asterion. Uma bandeira só sobe até aqui quando "
     "muita gente decide carregá-la junto e vence batalhas lado a lado."
 )
+CRAFTS_TITLE = "⚒️ Classificação por Ofício"
+CRAFTS_TEXT = (
+    "As mãos que sustentam Asterion. Aqui ficam os que mais dominaram um ofício, entre a "
+    "forja, o caldeirão e a bancada. Escolha um deles."
+)
+# Ofício → (título, descrição).
+CRAFT_BOARDS = {
+    "blacksmith": (
+        "Classificação dos Ferreiros",
+        "Os Ferreiros mais experientes de Asterion. Cada nível aqui saiu de muito ferro "
+        "batido e muito material gasto na bigorna.",
+    ),
+    "artificer": (
+        "Classificação dos Artífices",
+        "Os Artífices mais experientes de Asterion. Cada nível aqui saiu de muitas runas "
+        "gravadas à luz fraca e de mãos que não podiam tremer.",
+    ),
+    "alchemist": (
+        "Classificação dos Alquimistas",
+        "Os Alquimistas mais experientes de Asterion. Cada nível aqui custou ervas colhidas "
+        "no perigo e frascos que não podiam falhar.",
+    ),
+    "leatherworker": (
+        "Classificação dos Curteiros",
+        "Os Curteiros mais experientes de Asterion. Cada nível aqui saiu de muito couro "
+        "curtido e muitas costuras refeitas.",
+    ),
+    "jeweler": (
+        "Classificação dos Joalheiros",
+        "Os Joalheiros mais experientes de Asterion. Cada nível aqui saiu de pedras "
+        "lapidadas com paciência e de peças que não admitiam erro.",
+    ),
+}
+EMPTY_CRAFT = (
+    "Nenhum aventureiro aprendeu este ofício ainda. O primeiro a aprendê-lo abrirá a lista."
+)
 # Lista vazia: aviso em itálico, sem emoji, dizendo como entrar nela.
 EMPTY = (
     "Nenhum aventureiro foi classificado aqui ainda. O primeiro a seguir por este caminho "
@@ -187,11 +225,12 @@ def render_ranking_root() -> Screen:
         button("🐉 Flagelos", "rk:f"),
         button("⚔️ Abates", "rk:a"),
         button("🏰 Guildas", "rk:g"),
+        button("⚒️ Ofícios", "rk:o"),
     ]
     # Molde 25: a tela da Classificação só tem 🏠 Menu Principal, sem Retornar.
     return _screen(
         blocks(f"<b>{escape(ROOT_TITLE)}</b>", narrative(ROOT_TEXT)),
-        [*options(buttons), home()],
+        [*pairs_last_alone(buttons), home()],
     )
 
 
@@ -215,10 +254,6 @@ def render_race_picker() -> Screen:
     )
 
 
-def _roman(value: int) -> str:
-    return _ROMAN[value] if 0 <= value < len(_ROMAN) else str(value)
-
-
 def render_empty_category(key: str) -> Screen:
     emoji, label = EMPTY_CATEGORIES[key]
     return _screen(
@@ -236,19 +271,22 @@ def _name_line(
 ) -> str:
     shown = f"[{tag}] {name}" if tag else name
     medal = _MEDALS.get(position, "")
-    return f"{'👉 ' if own else ''}#{position}{medal} {emoji} <b>{escape(shown)}</b>"
+    return f"{'👉 ' if own else ''}#{position} {medal}{emoji} <b>{escape(shown)}</b>"
 
 
 def _character_lines(row, *, xp: int | None = None, own: bool | None = None) -> list[str]:
-    """#N, Classe e nome; abaixo o Legado, se houver, e o Nível."""
+    """#N, Classe e nome; abaixo o Nível, na mesma linha do Legado quando houver."""
     emoji = CLASS_EMOJI.get(row.character_class, "👤")
     own = getattr(row, "is_self", False) if own is None else own
     lines = [_name_line(row.position, emoji, row.name, row.guild_tag, own)]
-    if row.legacy_level:
-        lines.append(f"🏛️ Legado {_roman(row.legacy_level)}")
     if row.level:
         total = f" ({number(xp)} XP)" if xp is not None else ""
-        lines.append(f"✨ {mono(f'Nv. {row.level}')}{total}")
+        rank = (
+            legacy_line(row.legacy_level, row.level)
+            if row.legacy_level
+            else f"✨ {mono(f'Nv. {row.level}')}"
+        )
+        lines.append(f"{rank}{total}")
     return lines
 
 
@@ -319,6 +357,48 @@ def _plural(value: int, one: str, many: str) -> str:
     return f"{number(value)} {one if value == 1 else many}"
 
 
+def render_craft_picker() -> Screen:
+    buttons = [
+        button(f"{entry.emoji} {entry.name}", f"rk:o:{entry.profession_id}")
+        for entry in PROFESSIONS
+    ]
+    return _screen(
+        blocks(f"<b>{escape(CRAFTS_TITLE)}</b>", narrative(CRAFTS_TEXT)),
+        [*options(buttons), *back_home("rk:root")],
+    )
+
+
+def render_craft_board(view: LevelBoardView, profession_id: str) -> Screen:
+    """Um Ofício por lista: do maior nível de Ofício ao menor."""
+    from asterion.bot.pvp_ui import player_buttons
+
+    entry = PROFESSION_BY_ID[profession_id]
+    title, text = CRAFT_BOARDS[profession_id]
+    listing = [
+        "\n".join(
+            (
+                *_character_lines(row),
+                f"{entry.emoji} {mono(f'{entry.name} Nv. {row.craft_level}')}",
+            )
+        )
+        for row in view.rows
+    ]
+    origin = f"o{[item.profession_id for item in PROFESSIONS].index(profession_id)}"
+    return _screen(
+        blocks(
+            f"<b>{entry.emoji} {escape(title)}</b>",
+            narrative(text),
+            _page_line(view.page, view.pages),
+            "\n\n".join(listing) if listing else narrative(EMPTY_CRAFT),
+        ),
+        [
+            *player_buttons(view.rows, origin),
+            page_nav(view.page, view.pages, lambda page: f"rk:o:{profession_id}:{page}"),
+            *back_home("rk:o"),
+        ],
+    )
+
+
 def render_dungeon_board(view: LevelBoardView) -> Screen:
     """Masmorras concluídas, somando todas as Regiões."""
     from asterion.bot.pvp_ui import player_buttons
@@ -359,7 +439,7 @@ def render_guild_board(view: GuildBoardView) -> Screen:
             f"👥 {mono(_plural(row.member_count, 'Membro', 'Membros'))}"
         )
         key = pack(row.guild_id)
-        label = f"#{row.position}{_MEDALS.get(row.position, '')} {row.symbol}"
+        label = f"#{row.position} {_MEDALS.get(row.position, '')}{row.symbol}"
         line = [button(label, f"guild:page:{key}:r")]
         if row.is_own:
             line.append(button("🚪", f"guild:leave:{key}"))
@@ -385,11 +465,12 @@ def render_guild_board(view: GuildBoardView) -> Screen:
 
 
 def _flagelo_players(view: FlageloBoardView) -> list[SimpleNamespace]:
-    """Um botão por jogador, com a melhor posição dele entre as categorias."""
-    best = {}
-    for line in sorted(view.rankings, key=lambda line: line.position):
+    """Um botão por jogador, na ordem em que os nomes aparecem no texto."""
+    order = {category: index for index, category in enumerate(RANKING_CATEGORIES)}
+    first = {}
+    for line in sorted(view.rankings, key=lambda line: (order[line.category], line.position)):
         if line.character_id:
-            best.setdefault(line.character_id, line)
+            first.setdefault(line.character_id, line)
     return [
         SimpleNamespace(
             position=line.position,
@@ -398,7 +479,7 @@ def _flagelo_players(view: FlageloBoardView) -> list[SimpleNamespace]:
             is_self=line.character_id == view.viewer_id,
             is_friend=line.character_id in view.friends,
         )
-        for line in best.values()
+        for line in first.values()
     ]
 
 

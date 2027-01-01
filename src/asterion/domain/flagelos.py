@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from asterion.domain import flagelo_catalog as catalog
+from asterion.domain.content_sets import SET_PIECE_CHANCE, SET_RECIPE_CHANCE
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
 from asterion.domain.veu_bestiary import ActionKind, VeuAction
@@ -56,12 +57,11 @@ XP_PERCENT = D("0.08")
 CROWN_MULTIPLIER = D("0.50")
 REWARD_BASICS = 3
 REWARD_FLAGELO_FRAGMENTS = 1
-EQUIPMENT_PER_DEATH = 1
-RANKING_SIZE = 3
+RANKING_SIZE = 3  # posições que dão recompensa
+BOARD_SIZE = 5  # posições mostradas na Classificação
 # posição -> (Fragmentos do Flagelo, materiais básicos)
 RANKING_REWARDS = {1: (3, 3), 2: (2, 2), 3: (1, 1)}
 # §16.
-RECIPE_DISCOVERY_CHANCE = D("0.10")
 # Raridade do equipamento que cai (autor, 2026-12-25): partes de 10.000.
 EQUIPMENT_RARITY_WEIGHTS = (("Raro", 2000), ("Épico", 6000), ("Lendário", 1900), ("Mítico", 100))
 RECIPES_PER_FLAGELO = 9
@@ -170,10 +170,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Varkhenn, o Flagelo das Cinzas",
             "Varkhenn",
             10,
-            790,  # era 2_640; grupos de 5 (2026-12-24)
-            56,  # era 75
-            9,
-            8,
+            7_900,  # era 2_640; grupos de 5 (2026-12-24)
+            560,  # era 75
+            90,
+            80,
             (
                 _hit("golpe_de_cinza", "Golpe de Cinza", "1.00"),
                 _aoe(
@@ -204,10 +204,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Nharvek, o Flagelo dos Laços",
             "Nharvek",
             20,
-            1_340,  # era 4_450; grupos de 5 (2026-12-24)
-            95,  # era 127
-            13,
-            11,
+            13_400,  # era 4_450; grupos de 5 (2026-12-24)
+            950,  # era 127
+            130,
+            110,
             (
                 _hit("golpe_do_laco", "Golpe do Laço", "1.00"),
                 _hit_debuff("tranco_das_raizes", "Tranco das Raízes", "0.90", "AGI", 3),
@@ -231,10 +231,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Azharel, o Flagelo do Meridiano",
             "Azharel",
             30,
-            2_160,  # era 7_190; grupos de 5 (2026-12-24)
-            136,  # era 181
-            22,
-            22,
+            21_600,  # era 7_190; grupos de 5 (2026-12-24)
+            1360,  # era 181
+            220,
+            220,
             (
                 _hit("golpe_de_referencia", "Golpe de Referência", "1.00"),
                 _hit_debuff("correcao_de_linha", "Correção de Linha", "0.90", "DEF", 3),
@@ -266,10 +266,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Hemrath, o Flagelo Rubro",
             "Hemrath",
             40,
-            3_040,  # era 10_125; grupos de 5 (2026-12-24)
-            203,  # era 270
-            31,
-            32,
+            30_400,  # era 10_125; grupos de 5 (2026-12-24)
+            2030,  # era 270
+            310,
+            320,
             (
                 _hit("golpe_de_salmoura", "Golpe de Salmoura", "1.00"),
                 _hit_debuff("pressao_de_valvula", "Pressão de Válvula", "0.90", "DEF", 3),
@@ -310,10 +310,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Korvann, o Flagelo do Contrapeso",
             "Korvann",
             50,
-            5_120,  # era 17_050; grupos de 5 (2026-12-24)
-            330,  # era 440
-            66,
-            43,
+            51_200,  # era 17_050; grupos de 5 (2026-12-24)
+            3300,  # era 440
+            660,
+            430,
             (
                 _hit("golpe_de_contrapeso", "Golpe de Contrapeso", "1.00"),
                 _hit_debuff("carga_distribuida", "Carga Distribuída", "0.90", "DEF", 3),
@@ -348,10 +348,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Vaelith, o Flagelo da Fratura",
             "Vaelith",
             60,
-            9_060,  # era 30_210; grupos de 5 (2026-12-24)
-            540,  # era 720
-            88,
-            88,
+            90_600,  # era 30_210; grupos de 5 (2026-12-24)
+            5400,  # era 720
+            880,
+            880,
             (
                 _hit("golpe_desalinhado", "Golpe Desalinhado", "1.00"),
                 _hit_debuff("duas_leituras", "Duas Leituras", "0.90", "ATQ", 3),
@@ -528,7 +528,9 @@ class RankingEntry:
     reached_at: datetime | None  # quando a métrica atingiu o valor registrado (backend)
 
 
-def rank(category: str, entries: Iterable[RankingEntry]) -> list[RankingEntry]:
+def rank(
+    category: str, entries: Iterable[RankingEntry], size: int = RANKING_SIZE
+) -> list[RankingEntry]:
     """Top 3 (§13). Desempate: métrica, Participation Points, momento em que atingiu a
     métrica (mais cedo primeiro), ``character_id``. Métrica zero não entra."""
     scored = [entry for entry in entries if ranking_metric(category, entry.metrics) > 0]
@@ -541,7 +543,7 @@ def rank(category: str, entries: Iterable[RankingEntry]) -> list[RankingEntry]:
             str(entry.character_id),
         )
     )
-    return scored[:RANKING_SIZE]
+    return scored[:size]
 
 
 # ------------------------------------------------------------------ recompensa
@@ -565,26 +567,24 @@ def _draw(seed: str) -> int:
     return int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8], "big")
 
 
-def equipment_winner(flagelo_key: str, eligible: Sequence) -> object | None:
-    """Exatamente 1 equipamento por morte, chance igual entre os elegíveis (§14).
-
-    Sorteio determinístico pela identidade da ocorrência: retry/restart sorteia o mesmo.
-    """
-    ordered = sorted(eligible, key=str)
-    if not ordered:
-        return None
-    return ordered[_draw(f"{flagelo_key}:equipment") % len(ordered)]
+def personal_drop(flagelo_key: str, character_id) -> str | None:
+    """Um sorteio por participante premiado: ``"piece"``, ``"recipe"`` ou nada (autor,
+    2026-12-31: 8% peça, 15% Receita). Determinístico: retry sorteia o mesmo."""
+    roll = _draw(f"{flagelo_key}:{character_id}:drop") % 100
+    if roll < SET_PIECE_CHANCE:
+        return "piece"
+    return "recipe" if roll < SET_PIECE_CHANCE + SET_RECIPE_CHANCE else None
 
 
 def equipment_template(flagelo_key: str, flagelo_id: str) -> str:
-    """Template do único equipamento da morte: 1/42 para cada um, duplicatas permitidas, sem
+    """Template da peça sorteada: 1/42 para cada um, duplicatas permitidas, sem
     pity (espec. final §6/§11). Determinístico pela ocorrência: retry sorteia o mesmo."""
     options = FLAGELO_EQUIPMENT_TEMPLATES[flagelo_id]
     return options[_draw(f"{flagelo_key}:equipment:template") % len(options)]
 
 
 def equipment_rarity(flagelo_key: str, flagelo_id: str) -> str:
-    """Raridade do equipamento da morte, determinística pela ocorrência. Mítico em peça de
+    """Raridade da peça, determinística pela chave do sorteio. Mítico em peça de
     Torso vira Lendário (GDD §24.6: Torso não comporta 4 secundários)."""
     draw, edge = _draw(f"{flagelo_key}:equipment:rarity") % 10_000, 0
     for rarity, weight in EQUIPMENT_RARITY_WEIGHTS:  # noqa: B007 (a última sorteada vale)
@@ -598,14 +598,11 @@ def equipment_rarity(flagelo_key: str, flagelo_id: str) -> str:
 
 
 def recipe_roll(flagelo_key: str, character_id, unknown: Sequence[str]) -> str | None:
-    """10% por morte enquanto houver receita desconhecida, sem pity (§16).
+    """Qual Receita desconhecida sai quando o sorteio do participante dá Receita.
 
     Determinístico por ocorrência e personagem. Com o catálogo vazio, nunca descobre.
     """
     options = sorted(unknown)
-    if not options:
+    if not options or personal_drop(flagelo_key, character_id) != "recipe":
         return None
-    draw = _draw(f"{flagelo_key}:{character_id}:recipe")
-    if D(draw % 10_000) >= RECIPE_DISCOVERY_CHANCE * 10_000:
-        return None
-    return options[(draw // 10_000) % len(options)]
+    return options[_draw(f"{flagelo_key}:{character_id}:recipe") % len(options)]

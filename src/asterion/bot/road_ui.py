@@ -66,6 +66,7 @@ from asterion.bot.ui_format import (
     level_up_line,
     recovered_xp_line,
 )
+from asterion.domain.hub_discovery import is_wounded
 from asterion.domain.item_names import material_emoji, pluralize_item
 from asterion.domain.road import EXPLORATION_PROFILES, LOCATION_LEVEL_BANDS
 
@@ -1221,6 +1222,26 @@ _RECEIPT_DAMAGE = re.compile(r"⚔️ Dano causado · ([\d.]+)")
 
 
 
+LOW_HP_NOTICE = (
+    "🩸 <b>Vida baixa.</b> A vida não volta sozinha: descanse antes da próxima luta. Ferido, "
+    "você também tem mais chance de achar um Braseiro ao Desbravar."
+)
+
+
+def _wounded_rest_row(view: RoadView):
+    """Descansar na Vitória, quando sobrou menos da metade da vida."""
+    from asterion.application.road import BRAZIER_FOR_LOCATION, MAP_REGION_HUBS, region_key_of
+    from asterion.bot.ui_format import button
+
+    if view.story_fight or view.side_fight or not view.max_hp:
+        return None
+    region_key = region_key_of(view.location)
+    if not is_wounded(view.hp, view.max_hp) or region_key not in MAP_REGION_HUBS:
+        return None
+    brazier_id = BRAZIER_FOR_LOCATION[MAP_REGION_HUBS[region_key]]
+    return [button("🔥 Descansar", f"world:rest:{brazier_id}")]
+
+
 def _desbravar_combat_victory(view: RoadView) -> Screen:
     """Vitória de luta do Desbravar no molde do Prólogo: arte do Local, narração e Recompensas."""
     from dataclasses import replace
@@ -1258,6 +1279,8 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
                 reward_lines.append(CODEX_UPDATED_LINE)
         elif _CONTRACT_RECEIPT.fullmatch(line) is not None:
             reward_lines.append(f"📜 <code>{escape(line.removeprefix('📜 '))}</code>")
+        elif line.startswith("🧭 Primeiro Passo"):
+            reward_lines.append(f"<b>{escape(line)}</b>")
         elif line.startswith(("📖 ", "📜 ")):
             reward_lines.append(escape(line))
         elif line.startswith("📖 <code>Códice Atualizado"):
@@ -1274,8 +1297,9 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         "🏆 <b>Vitória</b>",
         f"<i>{_victory_narration(named, codex=CODEX_UPDATED_LINE in reward_lines)}</i>",
         rewards([*_victory_codex(reward_lines), level_up_line(level_up) if level_up else ""]),
+        LOW_HP_NOTICE if _wounded_rest_row(view) else None,
     )
-    keyboard = _result_keyboard()
+    keyboard = _result_keyboard(_wounded_rest_row(view))
     if view.story_fight or view.side_fight:
         # Luta de uma cena: Continuar abre a próxima tela da história ou da Secundária.
         target = "story:next" if view.story_fight else "side:next"

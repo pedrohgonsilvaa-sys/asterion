@@ -605,7 +605,7 @@ async def test_alchemy_and_tdo_rune_crafts_use_existing_stack_models(database):
         )
         assert consumable is not None and consumable.quantity == 1
         assert rune_stack is not None and rune_stack.quantity == 1
-        assert rune_stack.potency == "0.35%"
+        assert rune_stack.potency == "2.20%"
         assert rune_stack.bound is False
 
 
@@ -698,7 +698,7 @@ async def test_enchantment_is_crafted_as_an_item_in_the_bag(database):
             )
         )
     assert stack is not None and stack.quantity == 1
-    assert (stack.rarity, stack.grade, stack.potency) == ("Raro", 1, "0.20%")
+    assert (stack.rarity, stack.grade, stack.potency) == ("Raro", 1, "1.70%")
 
 
 @pytest.mark.asyncio
@@ -782,3 +782,9 @@ async def test_tdo_armor_craft_stamps_a_template_id_and_class(
     assert (
         armor_class_of(slot=item.slot, template_id=item.payload["template_id"]) == armor_class
     )
+
+
+@pytest.fixture(autouse=True)
+def _recipes_already_known(monkeypatch):
+    """Aqui o assunto é a fabricação: o aprendizado é de ``test_recipe_gate.py``."""
+    monkeypatch.setattr("asterion.domain.recipe_gate.needs_learning", lambda recipe: False)

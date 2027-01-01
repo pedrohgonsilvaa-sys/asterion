@@ -100,9 +100,9 @@ def test_hp_scale_caps_participants_at_200():
 
 def test_boss_uses_the_solo_dungeon_base_with_a_single_rounding():
     stats = boss_stats(BOSS, 60, 1)
-    assert stats.hp == D(1600)  # K 640 x 2.50, um ceil só
-    assert stats.attack == D(150)  # K 120 x 1.25
-    assert stats.agility == D(80)
+    assert stats.hp == D(16000)  # K 6400 x 2.50, um ceil só
+    assert stats.attack == D(1500)  # K 1200 x 1.25
+    assert stats.agility == D(800)
 
 
 @pytest.mark.parametrize(

@@ -57,7 +57,7 @@ def test_sila_screen_links_to_shop():
 
 def test_shop_root_and_consumables_show_prices_without_daily_limit():
     root = npc_shop_ui.render_shop_root(_view())
-    assert _callbacks(root)[:3] == ["shop:c", "shop:e:0:0", "shop:s:0"]
+    assert _callbacks(root)[:3] == ["shop:c", "shop:e:0:0", "shop:r:0"]
     assert "Coroas" not in root.text  # as Coroas do jogador não aparecem no balcão
     screen = npc_shop_ui.render_shop_consumables(
         _view(owned_consumables={"consumable.heal": 3}, stock={"consumable.heal": 4})
@@ -154,7 +154,7 @@ def test_equipment_detail_matches_molde_lines():
     assert "🏷️ <b>Tipo</b> · <code>Espada</code>" in text
     assert "✨ <b>Grau</b> · <code>I</code>" in text
     assert "⚪️ <b>Raridade</b> · Comum" in text
-    assert "🪙 <b>Preço</b> · <code>28 Coroas</code>" in text
+    assert "🪙 <b>Preço</b> · <code>22 Coroas</code>" in text
     assert "Possui" not in text
     assert "<i>Aço reto, com o peso bem dividido" in text
     assert "Envie no chat" in text

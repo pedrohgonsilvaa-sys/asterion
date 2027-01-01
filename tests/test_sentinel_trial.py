@@ -479,7 +479,7 @@ async def test_sentinel_stage_checkpoint_then_stage_two_defeat_and_retry(databas
     # Estágio 1 sempre vence (Eco fraco, sem depender de sorteio); o estágio 2 é derrotado
     # abaixo, forçando o HP do jogador.
     monkeypatch.setitem(
-        class_trials_domain.TRIAL_TUNING, ("sentinela", 1), ({"attack": 12, "hp": 40},)
+        class_trials_domain.TRIAL_TUNING, ("sentinela", 1), ({"attack": 120, "hp": 400},)
     )
     actor = 998109
     character_id, sessions, service = await _seed_sentinel(database, actor)

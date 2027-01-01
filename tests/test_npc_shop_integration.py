@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from asterion.application.npc_shop import NpcShopService, ShopRejected
-from asterion.domain.npc_shop import shop_equipment
+from asterion.domain.npc_shop import shop_components, shop_equipment, shop_materials
 from asterion.infrastructure.db.models import (
     Account,
     Character,
@@ -180,3 +180,47 @@ async def test_shop_requires_refuge_and_crowns(database):
     assert poor.reason == ShopRejected.NOT_ENOUGH_CROWNS
     sold = await shop.sell_consumable(910004, "consumable.heal", 1)
     assert sold.reason == ShopRejected.NOT_OWNED
+
+
+async def test_recipe_is_bought_once_and_learned_from_the_bag(database):
+    from asterion.application.recipe_items import learn_recipe
+    from asterion.domain.recipe_gate import shop_recipe_price, shop_recipes
+    from asterion.infrastructure.db.models import RuneStack
+
+    await _seed(database, 910090, crowns=5000)
+    service = NpcShopService(database[1], "ocaso")
+    recipe = shop_recipes("tdo")[0]
+    outcome = await service.buy_recipe(910090, recipe.recipe_id)
+    assert outcome.ok and outcome.crowns_delta == -shop_recipe_price(recipe)
+    again = await service.buy_recipe(910090, recipe.recipe_id)
+    assert again.reason is ShopRejected.ALREADY_KNOWN
+    async with database[1]() as session:
+        stack_id = await session.scalar(select(RuneStack.id))
+    assert await learn_recipe(database[1], "ocaso", 910090, stack_id) == recipe.name
+    assert recipe.recipe_id in (await service.view(910090)).owned_recipes
+
+
+@pytest.mark.asyncio
+async def test_material_purchase_respects_daily_limit_and_crowns(database):
+    await _seed(database, 910090, crowns=300)
+    shop = NpcShopService(database[1], "ocaso")
+    powder = "material.tdo.fragmento_aprimoramento_i"
+    bought = await shop.buy_material(910090, powder, 3, now=NOW)
+    assert bought.ok and bought.crowns_delta == -120
+    assert (await shop.buy_material(910090, powder, 1, now=NOW)).reason == ShopRejected.DAILY_LIMIT
+    assert (await shop.view(910090, now=NOW)).materials_bought[powder] == 3
+    iron = shop_materials("tdo")[0].material_id
+    poor = await shop.buy_material(910090, iron, 20, now=NOW)
+    assert poor.reason == ShopRejected.NOT_ENOUGH_CROWNS
+    other = await shop.buy_material(910090, "material.nareth.bronze_de_marco", 1, now=NOW)
+    assert other.reason == ShopRejected.UNKNOWN_ITEM
+
+
+async def test_component_is_sold_once_a_day(database):
+    await _seed(database, 910091, crowns=1000)
+    shop = NpcShopService(database[1], "ocaso")
+    alloy = shop_components("tdo")[0].material_id
+    bought = await shop.buy_material(910091, alloy, 1, now=NOW)
+    assert bought.ok and bought.crowns_delta == -400
+    assert (await shop.buy_material(910091, alloy, 1, now=NOW)).reason == ShopRejected.DAILY_LIMIT
+    assert (await shop.view(910091, now=NOW)).materials_bought[alloy] == 1

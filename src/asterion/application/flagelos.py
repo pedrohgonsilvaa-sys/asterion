@@ -36,6 +36,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from hashlib import sha256
 from math import ceil
 from typing import Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -49,8 +50,8 @@ from asterion.application.battle_recharge import (
     action_key,
     art_action,
     blocked_turns,
-    echoed_actions,
-    remaining_turns,
+    hastened_actions,
+    recharge_from_rows,
 )
 from asterion.application.belt import give_back, refill_belts
 from asterion.application.bestiary import BestiaryRecorder
@@ -80,9 +81,13 @@ from asterion.application.flagelo_combat import (
 from asterion.application.guild_honor import grant_to_members
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.recipe_items import grant_recipe_item
+from asterion.application.recipe_items import drop_recipe, grant_recipe_item
 from asterion.application.social import SocialService
-from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
+from asterion.application.vigor import (
+    reconcile_character_vigor,
+    spend_action_vigor,
+    vigor_short,
+)
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import consumables as cons
 from asterion.domain import flagelo_catalog as catalog
@@ -94,10 +99,14 @@ from asterion.domain.combat import Effect
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.engagement import Bundle
 from asterion.domain.guild_honor import FLAGELO_HONOR, HonorSource
+from asterion.domain.recipe_items import recipe_item_payload, recipe_item_title
+from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import materialize_equipment
 from asterion.domain.rounding import game_ceil
+from asterion.domain.rune_drops import event_rune
 from asterion.domain.veu_bestiary import ActionKind
+from asterion.domain.vigor import vigor_xp
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
     Character,
@@ -113,7 +122,6 @@ from asterion.infrastructure.db.models import (
     FlageloRound,
     GameActivity,
     OutboxMessage,
-    Unlock,
     WorldState,
 )
 
@@ -216,6 +224,21 @@ def _metrics(row: FlageloParticipant) -> fl.ParticipationMetrics:
         int(row.defender_prevented_damage),
         int(row.meaningful_effects),
     )
+
+
+def _ranked(participants, category: str, size: int = fl.RANKING_SIZE):
+    """Ranking de uma categoria a partir das linhas de participação."""
+    entries = []
+    for row in participants:
+        stamp = (row.first_metric_timestamps or {}).get(category)
+        entries.append(
+            fl.RankingEntry(
+                row.character_id,
+                _metrics(row),
+                datetime.fromisoformat(stamp) if stamp else None,
+            )
+        )
+    return fl.rank(category, entries, size)
 
 
 async def _configuration_snapshot(session, character: Character) -> dict:
@@ -790,32 +813,73 @@ class FlageloService:
             )
 
     async def ranking_history(self, page: int):
-        """Um Flagelo derrotado por página, o mais recente primeiro.
+        """Um Flagelo por página (a última derrota de cada um), o mais recente primeiro.
 
         Devolve (linhas, nome do Flagelo, página, total de páginas, id do Flagelo).
         """
-        where = (
-            FlageloEvent.server_id == self.server_id,
-            FlageloEvent.status.in_(("defeated", "settled")),
-            FlageloEvent.rankings != {},
-        )
         async with self.sessions() as session:
-            count = select(func.count()).select_from(FlageloEvent).where(*where)
-            total = await session.scalar(count)
-            pages = max(1, total)
-            page = min(max(0, page), pages - 1)
-            event = await session.scalar(
-                select(FlageloEvent)
-                .where(*where)
+            rows = await session.execute(
+                select(FlageloEvent.id, FlageloEvent.flagelo_id)
+                .where(
+                    FlageloEvent.server_id == self.server_id,
+                    FlageloEvent.status.in_(("defeated", "settled")),
+                    FlageloEvent.rankings != {},
+                )
                 .order_by(FlageloEvent.defeated_at.desc(), FlageloEvent.id)
-                .offset(page)
-                .limit(1)
             )
-            if event is None:
+            latest: dict[str, UUID] = {}
+            for event_id, flagelo_id in rows:
+                latest.setdefault(flagelo_id, event_id)
+            if not latest:
                 return (), None, 0, 1, None
-            lines = await self._ranking_lines(session, event)
+            pages = len(latest)
+            page = min(max(0, page), pages - 1)
+            event = await session.get(FlageloEvent, list(latest.values())[page])
+            lines = await self._board_lines(session, event)
             name = fl.region(event.region_id).flagelo.name
             return lines, name, page, pages, event.flagelo_id
+
+    async def _board_lines(self, session, event: FlageloEvent) -> tuple[RankingLine, ...]:
+        """Os 5 primeiros de cada categoria, recontados pelas medidas de quem participou.
+
+        ``event.rankings`` guarda só o Top 3, que é o que dá recompensa.
+        """
+        participants = list(
+            await session.scalars(
+                select(FlageloParticipant).where(FlageloParticipant.flagelo_id == event.id)
+            )
+        )
+        ranked = {
+            category: _ranked(participants, category, fl.BOARD_SIZE)
+            for category in fl.RANKING_CATEGORIES
+        }
+        ids = {entry.character_id for entries in ranked.values() for entry in entries}
+        names = dict(
+            (
+                await session.execute(
+                    select(Character.id, Character.name).where(Character.id.in_(ids))
+                )
+            ).all()
+        )
+        # O nome é o do momento da derrota, quando o Top 3 o guardou.
+        for entries in event.rankings.values():
+            for entry in entries:
+                names[UUID(entry["character_id"])] = entry["name"]
+        tags = await guild_tags_of(session, list(ids))
+        classes = await character_classes_of(session, list(ids))
+        return tuple(
+            RankingLine(
+                category,
+                position,
+                names.get(entry.character_id, ""),
+                fl.ranking_metric(category, entry.metrics),
+                tags.get(entry.character_id),
+                classes.get(entry.character_id),
+                entry.character_id,
+            )
+            for category, entries in ranked.items()
+            for position, entry in enumerate(entries, start=1)
+        )
 
     async def _last_rankings(self, session, character_id: UUID | None = None):
         event = await session.scalar(
@@ -1109,7 +1173,20 @@ class FlageloService:
                 raise FlageloError("waiting_next_round")
             action_id = uuid5(NAMESPACE_URL, f"flagelo:{round_.id}:{character.id}")
             existing = await session.get(FlageloAction, action_id)
-            if existing is not None:
+            flask_only = existing is not None and existing.action_type == "consumable"
+            if existing is not None and action_type == "consumable":
+                # O frasco não gasta o turno: vale antes ou depois da ação, um por rodada.
+                used = existing.target_ref if flask_only else existing.flask_id
+                if used == target_ref:
+                    return False
+                if used is not None:
+                    raise FlageloError("consumable_cooldown")
+                await self._spend_consumable(
+                    session, event, round_, character, participant, target_ref
+                )
+                existing.flask_id = target_ref
+                return True
+            if existing is not None and not flask_only:
                 if (existing.action_type, existing.art_slot, existing.target_ref) != (
                     action_type,
                     art_slot,
@@ -1128,17 +1205,24 @@ class FlageloService:
                 await self._spend_consumable(
                     session, event, round_, character, participant, target_ref
                 )
-            session.add(
-                FlageloAction(
-                    id=action_id,
-                    round_id=round_.id,
-                    character_id=character.id,
-                    action_type=action_type,
-                    art_slot=art_slot,
-                    target_ref=target_ref,
-                    registered_at=now,
+            if flask_only:
+                existing.flask_id = existing.target_ref
+                existing.action_type = action_type
+                existing.art_slot = art_slot
+                existing.target_ref = target_ref
+                existing.registered_at = now
+            else:
+                session.add(
+                    FlageloAction(
+                        id=action_id,
+                        round_id=round_.id,
+                        character_id=character.id,
+                        action_type=action_type,
+                        art_slot=art_slot,
+                        target_ref=target_ref,
+                        registered_at=now,
+                    )
                 )
-            )
             await session.flush()
             if await self._everyone_acted(session, event, round_):
                 # Todos agiram: a rodada fecha já, sem esperar os 30 s.
@@ -1160,21 +1244,28 @@ class FlageloService:
         """
         blocked = await blocked_turns(session, character)
         used = (
-            select(FlageloAction.action_type, FlageloAction.art_slot, FlageloRound.round_number)
+            select(
+                FlageloAction.id,
+                FlageloAction.action_type,
+                FlageloAction.art_slot,
+                FlageloRound.round_number,
+            )
             .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
             .where(
                 FlageloRound.flagelo_id == event.id,
                 FlageloRound.round_number < round_number,
                 FlageloRound.round_number >= round_number - max(blocked.values()),
                 FlageloAction.character_id == character.id,
-                FlageloAction.action_type.in_(("art", "defend")),
+                or_(
+                    FlageloAction.action_type.in_(("art", "defend")),
+                    FlageloAction.id.in_(tuple(hastened_actions(participant))),
+                ),
             )
         )
         if participant.combat_entered_at is not None:
             used = used.where(FlageloAction.registered_at >= participant.combat_entered_at)
-        if echoed := echoed_actions(participant):
-            used = used.where(FlageloAction.id.not_in(echoed))
-        return remaining_turns(blocked, (await session.execute(used)).all(), round_number)
+        rows = (await session.execute(used)).all()
+        return recharge_from_rows(participant, blocked, rows, round_number)
 
     @staticmethod
     async def _spend_consumable(
@@ -1199,7 +1290,10 @@ class FlageloService:
                 FlageloRound.flagelo_id == event.id,
                 FlageloRound.round_number == round_.round_number - 1,
                 FlageloAction.character_id == character.id,
-                FlageloAction.action_type == "consumable",
+                or_(
+                    FlageloAction.action_type == "consumable",
+                    FlageloAction.flask_id.is_not(None),
+                ),
             )
         )
         if used_before is not None:
@@ -1238,7 +1332,10 @@ class FlageloService:
                 FlageloRound.flagelo_id == event.id,
                 FlageloRound.state == OPEN,
                 FlageloAction.character_id == character_id,
-                FlageloAction.action_type == "consumable",
+                or_(
+                    FlageloAction.action_type == "consumable",
+                    FlageloAction.flask_id.is_not(None),
+                ),
             )
             .with_for_update(of=FlageloAction)
         )
@@ -1246,7 +1343,8 @@ class FlageloService:
         if found is None:
             return
         action = found[0]
-        await give_back(session, character_id, action.target_ref)
+        flask = action.target_ref if action.action_type == "consumable" else action.flask_id
+        await give_back(session, character_id, flask)
         await session.delete(action)
 
     @staticmethod
@@ -1266,7 +1364,10 @@ class FlageloService:
         acted = set(
             (
                 await session.scalars(
-                    select(FlageloAction.character_id).where(FlageloAction.round_id == round_.id)
+                    select(FlageloAction.character_id).where(
+                        FlageloAction.round_id == round_.id,
+                        FlageloAction.action_type != "consumable",
+                    )
                 )
             ).all()
         )
@@ -1695,26 +1796,7 @@ class FlageloService:
             ).all()
         }
         rankings = {}
-        entries = [
-            fl.RankingEntry(
-                p.character_id,
-                _metrics(p),
-                None,
-            )
-            for p in participants
-        ]
-        stamps = {p.character_id: p.first_metric_timestamps or {} for p in participants}
         for category in fl.RANKING_CATEGORIES:
-            dated = [
-                fl.RankingEntry(
-                    entry.character_id,
-                    entry.metrics,
-                    datetime.fromisoformat(stamps[entry.character_id][category])
-                    if category in stamps[entry.character_id]
-                    else None,
-                )
-                for entry in entries
-            ]
             rankings[category] = [
                 {
                     "position": index,
@@ -1722,16 +1804,15 @@ class FlageloService:
                     "name": names.get(entry.character_id, ""),
                     "value": fl.ranking_metric(category, entry.metrics),
                 }
-                for index, entry in enumerate(fl.rank(category, dated), start=1)
+                for index, entry in enumerate(_ranked(participants, category), start=1)
             ]
-        winner = fl.equipment_winner(str(event.id), [p.character_id for p in eligible])
         event.status = "defeated"
         event.hp_current = 0
         event.defeated_at = now
         event.lifetime_seconds = max(0, int((now - event.spawned_at).total_seconds()))
         event.rankings = rankings
-        event.equipment_winner_id = winner
-        event.equipment_status = None if winner is None else "rolled"
+        # A peça é sorteada por participante (autor, 2026-12-31): não há mais um vencedor.
+        event.equipment_status = "rolled" if eligible else None
         event.last_zero_combat_at = None
         event.version += 1
         bar.current_points = 0
@@ -1831,14 +1912,17 @@ class FlageloService:
                 key = f"flagelo:{event.id.hex}:{character.id.hex}"
                 if await self._grant_once(session, event, character, "base", "granted", {}):
                     paid = True
+                    await reconcile_character_vigor(session, character)
+                    short = vigor_short(character)
                     granted = await grant_bundle(
                         session,
                         character,
                         fl.reward_bundle(region.reference_level),
                         f"{key}:base",
                         region=region.region,
+                        penalized=short,
                     )
-                    xp = fl.reward_xp(level_xp(region.reference_level))
+                    xp = vigor_xp(fl.reward_xp(level_xp(region.reference_level)), short)
                     character.xp += xp
                     await self._fragment(
                         session, character, definition, fl.REWARD_FLAGELO_FRAGMENTS, f"{key}:base"
@@ -1895,11 +1979,12 @@ class FlageloService:
                         reward.setdefault("rankings", []).append(
                             {"category": category, "position": int(entry["position"])}
                         )
-                if event.equipment_winner_id == character.id:
+                if fl.personal_drop(str(event.id), character.id) == "piece":
                     reward["equipment"] = await self._equipment(
                         session, event, character, region, definition
                     )
                 await self._recipe(session, event, character, definition, reward)
+                await self._rune(session, event, character, reward)
                 await consolidate_character_level(session, character)
                 await self._knowledge(session, character, definition)
             participant.eligible = eligible
@@ -1909,19 +1994,20 @@ class FlageloService:
             return 1 if paid else 0
 
     async def _equipment(self, session, event, character, region, definition) -> dict | None:
-        """O único equipamento da morte (espec. final §6/§11): um dos 42 templates, +0,
+        """A peça do participante sorteado: um dos 42 templates, +0,
         materializado pelo materializador global (núcleo, secundários e metadata de arma), no
         nível de referência do Flagelo. Entrega pelo caminho comum (Inventário → Pendentes →
         retenção).
         """
-        template_id = fl.equipment_template(str(event.id), definition.flagelo_id)
+        roll_key = f"{event.id}:{character.id}"
+        template_id = fl.equipment_template(roll_key, definition.flagelo_id)
         template = catalog.TEMPLATES_BY_ID[template_id]
-        source_key = f"flagelo:{event.id.hex}:equipment"
+        source_key = f"flagelo:{event.id.hex}:equipment:{character.id.hex}"
         if not await self._grant_once(
             session, event, character, "equipment", "granted", {"template_id": template_id}
         ):
             return None
-        rarity = fl.equipment_rarity(str(event.id), definition.flagelo_id)
+        rarity = fl.equipment_rarity(roll_key, definition.flagelo_id)
         payload = materialize_equipment(
             source_key,
             rarity,
@@ -1975,32 +2061,49 @@ class FlageloService:
         )
 
     async def _recipe(self, session, event, character, definition, reward: dict) -> None:
-        """Espec. final §12: enquanto houver Receita desconhecida daquele Flagelo, 10% por
-        morte; uma desconhecida, uniforme; no máximo uma por morte; sem pity; com todas
-        conhecidas não há sorteio. As Receitas são conhecimento do personagem (``Unlock``,
-        o mesmo vínculo das Receitas especiais do Crafting), então o sorteio é por elegível.
+        """Espec. final §12: quem não tirou a peça tem 15% de chance de uma Receita daquele
+        Flagelo (uniforme, sem pity; pode repetir uma já sabida, autor 2026-12-31). As Receitas
+        são conhecimento do personagem (``Unlock``, o mesmo das especiais do Crafting).
         """
         recipes = definition.recipe_unlock_ids()
-        known = set(
-            (
-                await session.scalars(
-                    select(Unlock.unlock_id).where(
-                        Unlock.character_id == character.id, Unlock.unlock_id.in_(recipes)
-                    )
-                )
-            ).all()
-        )
-        unknown = [recipe for recipe in recipes if recipe not in known]
-        found = fl.recipe_roll(str(event.id), character.id, unknown)
+        found = fl.recipe_roll(str(event.id), character.id, list(recipes))
         status = "granted" if found else "skipped"
-        payload = {"recipe": found} if found else ({} if unknown else {"reason": "all_known"})
+        payload = {"recipe": found} if found else {}
         if not await self._grant_once(session, event, character, "recipe", status, payload):
             return
+        # Receita Lendária ou Mítica por raridade, além da Receita do próprio Flagelo.
+        draws = sha256(f"{event.id}:{character.id}:recipe.tier".encode()).digest()
+        extra = await drop_recipe(
+            session,
+            character.id,
+            "flagelo",
+            REGION_KEY_BY_DISPLAY[fl.region(event.region_id).region],
+            int.from_bytes(draws[:8], "big") % 10_000,
+            int.from_bytes(draws[8:16], "big"),
+            f"recipe_tier:{event.id}",
+        )
+        if extra:
+            reward["recipe_extra_name"] = recipe_item_title(recipe_item_payload(extra)["family"])
         if found:
             # v1.4: a Receita especial vem como item na bolsa; usar o item a aprende.
             await grant_recipe_item(session, character.id, found, f"recipe_item:{event.id}")
             reward["recipe"] = found
             reward["recipe_name"] = catalog.TEMPLATES_BY_RECIPE[found].name
+
+    async def _rune(self, session, event, character, reward: dict) -> None:
+        found = event_rune(
+            "flagelo",
+            REGION_KEY_BY_DISPLAY[fl.region(event.region_id).region],
+            f"{event.id}:{character.id}",
+        )
+        status = "granted" if found else "skipped"
+        if not await self._grant_once(session, event, character, "rune", status, found or {}):
+            return
+        if found:
+            await return_to_owner(
+                session, character, "rune", found, 1, f"flagelo_rune:{event.id}"
+            )
+            reward["rune"] = found
 
     async def _knowledge(self, session, character, definition) -> None:
         """Bestiário: derrota + material associado; Códice: a entrada geral do evento e a do
@@ -2087,6 +2190,7 @@ class FlageloService:
                         select(FlageloAction.id).where(
                             FlageloAction.round_id == open_round.id,
                             FlageloAction.character_id == character.id,
+                            FlageloAction.action_type != "consumable",
                         )
                     )
                     is not None
@@ -2186,7 +2290,8 @@ class FlageloService:
                 (
                     await session.scalars(
                         select(FlageloAction.character_id).where(
-                            FlageloAction.round_id == open_round.id
+                            FlageloAction.round_id == open_round.id,
+                            FlageloAction.action_type != "consumable",
                         )
                     )
                 ).all()

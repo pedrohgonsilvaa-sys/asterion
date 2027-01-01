@@ -32,7 +32,7 @@ D = Decimal
 
 def _player(character_class: str) -> Fighter:
     # Escala v1.0.0: Provas convertidas (seção E.2); jogador de teste na mesma ordem de grandeza.
-    stats = CombatStats(D("200"), D("20"), D("15"), D("30"), crit=D(0))
+    stats = CombatStats(D("2000"), D("200"), D("150"), D("300"), crit=D(0))
     return Fighter(
         "player",
         "Treinando",
@@ -99,9 +99,9 @@ def _generic_chain_combat():
 
 def test_vigia_definitions_have_fixed_values_and_three_protection_layers():
     expected = {
-        1: ("trial_entity.vigia.marca", "66", "18", "11", "7"),
-        2: ("trial_entity.vigia.camadas", "72", "17", "10", "7"),
-        3: ("trial_entity.vigia.momento", "80", "12", "8", "8"),
+        1: ("trial_entity.vigia.marca", "658", "180", "110", "70"),
+        2: ("trial_entity.vigia.camadas", "712", "170", "100", "70"),
+        3: ("trial_entity.vigia.momento", "800", "120", "76", "74"),
     }
     for stage, row in expected.items():
         definition = vigia_stage_definition(stage)
@@ -129,7 +129,7 @@ def test_vigia_saraivada_is_one_multihit_action_and_removes_one_layer_per_hit():
     assert [event.protection_layers_after for event in hits] == [2, 1, 0]
     base_damage = direct_damage(
         updated.fighters["player"].stat("attack"),
-        D("0.40"),
+        D("0.47"),
         echo.stat("defense"),
         updated.fighters["player"].level,
     )
@@ -256,7 +256,7 @@ def test_tecelao_passive_manifestations_are_targetable_but_never_take_turns():
     assert len(manifestations) == 2
     assert all(not entity.action_ids for entity in manifestations)
     assert all(not combat.fighters[entity.entity_id].takes_turn for entity in manifestations)
-    assert all(combat.fighters[entity.entity_id].hp == D("20") for entity in manifestations)
+    assert all(combat.fighters[entity.entity_id].hp == D("198") for entity in manifestations)
 
     updated = act(combat, TECELAO_ART_IDS["ruptura_da_trama"])
     hit_events = [
@@ -346,7 +346,7 @@ def test_tecelao_chain_is_generic_persisted_and_empowers_only_a_different_art():
     assert event.power_multiplier == D("1.20")
     assert event.damage_power_multiplier == D("1.20")
     assert event.calculated_damage == direct_damage(
-        D("20"), D("1.20"), D(0), 10, critical=False
+        D("200"), D("1.20"), D(0), 10, critical=False
     )
     assert empowered.fighters["player"].action_chains == {}
 
@@ -457,8 +457,8 @@ def test_chain_component_policy_supports_future_path_specific_healing_bonus():
     event = next(event for event in healed.events if event.action == "mending")
     assert event.power_component == "healing"
     assert event.power_multiplier == D("1.06")
-    assert event.healed == D("11")  # ceil(ATQ 20 × 0,50 × 1,06)
-    assert healed.fighters["ally"].hp == D("511")
+    assert event.healed == D("106")  # ceil(ATQ 200 × 0,50 × 1,06)
+    assert healed.fighters["ally"].hp == D("606")
 
 
 def test_tecelao_class_arts_prepare_then_a_different_art_consumes_the_chain():
@@ -484,7 +484,7 @@ def test_tecelao_class_arts_prepare_then_a_different_art_consumes_the_chain():
     assert flame_event.power_multiplier == D("1.10")
     assert flame_event.calculated_damage == direct_damage(
         flame.fighters["player"].stat("attack"),
-        D("0.85") * D("1.10"),
+        D("1.05") * D("1.10"),
         next(
             fighter for fighter in flame.fighters.values() if fighter.id == principal_id
         ).stat("defense"),
@@ -527,7 +527,7 @@ def test_tecelao_baseline_chain_bonus_and_window_are_applied_to_each_primary_com
     expected_rupture_damage = {
         direct_damage(
             rupture.fighters["player"].stat("attack"),
-            D("0.80") * D("1.10"),
+            D("0.96") * D("1.10"),
             next(
                 fighter
                 for fighter in rupture.fighters.values()
@@ -554,7 +554,7 @@ def test_tecelao_baseline_chain_bonus_and_window_are_applied_to_each_primary_com
     assert barrier_event.chain_empowered
     assert barrier_event.power_component == "barrier"
     assert barrier_event.power_multiplier == D("1.10")
-    assert barrier_event.barrier_value == D("20")  # ceil(ATQ 20 × 0,90 × 1,10)
+    assert barrier_event.barrier_value == D("198")  # ceil(ATQ 200 × 0,90 × 1,10)
 
 
 def test_tecelao_chain_event_condition_requires_real_baseline_power_and_is_idempotent():

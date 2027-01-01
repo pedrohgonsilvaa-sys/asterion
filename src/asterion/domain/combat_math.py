@@ -25,19 +25,23 @@ ZERO = D(0)
 PRECISION = 50
 STAT_NAMES = ("hp", "attack", "defense", "agility")
 COMBAT_STAT_NAMES = STAT_NAMES + ("per", "crit", "evasion", "block")
-# Baseline v2.0 (escala FINAL §2.1): Classe no Nv.60.
+# Baseline v2.0 (escala FINAL §2.1): Classe no Nv.60. Desde 2027-01-01 (pedido do Pedro), HP, ATQ,
+# DEF, AGI e dano valem 10 vezes a tabela original: com números de 6 a 9 no Nv.1, o arredondamento
+# escondia a diferença entre um golpe de 100% e um de 110%. As proporções são as mesmas.
 CLASS_60 = {
-    "sentinela": (698, 109, 89, 73),
-    "errante": (614, 126, 77, 87),
-    "vigia": (627, 125, 79, 85),
-    "tecelao": (601, 130, 75, 79),
-    "oraculo": (639, 119, 80, 82),
-    "luminar": (665, 114, 84, 76),
+    "sentinela": (6980, 1090, 890, 730),
+    "errante": (6140, 1260, 770, 870),
+    "vigia": (6270, 1250, 790, 850),
+    "tecelao": (6010, 1300, 750, 790),
+    "oraculo": (6390, 1190, 800, 820),
+    "luminar": (6650, 1140, 840, 760),
 }
 # "Personagem médio" K(n) no Nv.60, usado para montar criaturas (§2.2).
-NEUTRAL_60 = (640, 120, 80, 80)
-# Redução por DEF: DEF / (DEF + 120 × G(nível do atacante)) (§2.4).
-DEFENSE_CONSTANT_60 = 120
+NEUTRAL_60 = (6400, 1200, 800, 800)
+# Redução por DEF: DEF / (DEF + 1200 × G(nível do atacante)) (§2.4).
+DEFENSE_CONSTANT_60 = 1200
+# Teto de Defender + Bloqueio somados, à parte a DEF.
+ACTIVE_MITIGATION_CAP = D("0.70")
 
 
 @dataclass(frozen=True)
@@ -306,7 +310,7 @@ def combine_active_mitigation(*reductions: Decimal) -> Decimal:
         remaining = D(1)
         for reduction in reductions:
             remaining *= D(1) - min(D(1), max(ZERO, reduction))
-        return min(D("0.65"), max(ZERO, D(1) - remaining))
+        return min(ACTIVE_MITIGATION_CAP, max(ZERO, D(1) - remaining))
 
 
 def chance_from_percentage_points(value: Decimal) -> Decimal:
@@ -339,7 +343,7 @@ def direct_damage(
         if critical:
             raw *= D("1.5")
         effective = effective_defense(defense, penetration)
-        active_mitigation = min(D("0.65"), max(ZERO, mitigation))
+        active_mitigation = min(ACTIVE_MITIGATION_CAP, max(ZERO, mitigation))
         value = (
             raw * (D(1) - defense_reduction(effective, attacker_level)) * (D(1) - active_mitigation)
         )

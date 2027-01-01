@@ -370,3 +370,112 @@ Medição da etapa 5 (`scripts/sim_chefes.py`, cinto do nível, misturas de vida
 - Meta: quem só ataca, com o kit do nível, perde cerca de 30% (antes: 31% no Nv.2, 47% no Nv.3, 67% no Nv.5; depois: 27 a 35% do Nv.2 ao Nv.10).
 - `balance.early_solo_factors`: ATQ e HP do inimigo menores do Nv.2 ao Nv.10, pelo nível do jogador. Nv.1, Nv.11 em diante, grupo, Masmorra e Chefes não mudam.
 - Com o kit inicial (sem trocar peças), quem só ataca ainda perde 36 a 51% do Nv.2 ao Nv.10.
+
+## 2026-12-31: Runas e Encantamentos (fase 4 da revisão de drops)
+
+O autor pediu bônus que apareçam de fato entre as raridades e delegou os números. Substitui, para HP/ATQ/DEF/AGI, a tabela de `ASTERION_ITENS_CONJUNTOS_E_RARIDADES_v0.1.0` §4. PER, CRIT, Esquiva e Bloqueio não mudam.
+
+- Runa no Grau VI, do Comum ao Mítico: HP e ATQ 1 / 2 / 3 / 4 / 5%; DEF e AGI 1,5 / 3 / 4,5 / 6 / 7,5%.
+- Encantamento no Grau VI: metade da Runa.
+- Grau I: cerca de 55% do Grau VI; Graus II a V pela proporção que já existia.
+- Queda em criaturas: chance sem mudança (0,5% / 1,5% / 5%). Raridade: Comum e Incomum 60 / 32 / 7,5 / 0,5 (Comum, Rara, Épica, Lendária); Elite 30 / 48 / 18 / 3,9 / 0,1 (até Mítica).
+- Masmorra: 20% sem mudança; Rara 60, Épica 32, Lendária 7,5, Mítica 0,5.
+- Flagelo (premiado): 25%; Épica 75, Lendária 22, Mítica 3.
+- Ruptura do Véu (premiado): 15%; Rara 40, Épica 48, Lendária 11, Mítica 1.
+
+## 2026-12-31 — Revisão de drops, fase 5 (equipamentos comuns)
+
+- Loja: o nível da peça passa a ser o nível do personagem, limitado à faixa da Região (antes: nível máximo da Região, que não dava para equipar). Preço pela mesma fórmula, no nível da peça; o Ocaso mantém o fator 0,55.
+- Quedas (10/18/40% em comum/incomum/Elite), raridades e estoque (3 por peça por dia): sem mudança.
+- Encontros: o equipamento passa a usar os pesos oficiais por tipo de peça das quedas (antes: sorteio igual entre as 42 peças).
+
+## 2026-12-31: fase 4b da revisão de drops
+
+Substitui as quedas de Runa de Masmorra, Flagelo e Ruptura da fase 4. Criaturas sem mudança.
+
+- Queda de Runa ou Encantamento (metade para cada), Rara/Épica/Lendária/Mítica: Masmorra 12% 70/27/3/0; Flagelo 12% 0/85/14/1; Ruptura 8% 65/31/4/0.
+- Runas de efeito (Épica/Lendária/Mítica): Caçador 3/5/7% de dano em Elite e Chefe; Sede 2/3/4% do dano em criaturas vira cura; Duelista 2/3/4% de dano em jogador; Couraça 2/3/4% menos dano de jogador.
+- Encantamentos de efeito (PvE e PvP): Fôlego Barreira inicial 4/6/8% da Vida; Antídoto 10/15/20% menos Veneno, Sangramento e Queimadura; Execução 4/6/8% de dano em alvo abaixo de 30% da Vida; Revide 4/6/8% de dano com Vida abaixo de 30%.
+- Alquimista: Óleo do Caçador (Épico, Ofício 12, 3 golpes +15% em Elite e Chefe, só PvE); Tônico de Duelo (Épico, Ofício 12, 10% menos dano de jogador por 3 turnos, só PvP); Bomba de Mordaça (Lendário, Ofício 22, rival sem frasco por 2 turnos, só PvP). Ingredientes e taxa iguais aos das misturas da mesma raridade (o autor delegou).
+- Barreira na barra de Vida: quadrados 🟦 da direita para a esquerda, cobrindo primeiro a Vida que falta.
+
+Escolhas de implementação (autor pode mudar): os de efeito só caem em Masmorra, Flagelo e Ruptura, com o mesmo peso dos demais; não são fabricados; mesma Runa ou Encantamento em duas peças não soma; não entram na Runa Dupla; o valor não cai pela metade no PvP; a Barreira do Fôlego dura 2 turnos; o Óleo do Caçador não entra no Flagelo nem na Ruptura.
+
+## 2026-12-31: fase 6 da revisão de drops (sets de Flagelo e de Masmorra)
+
+- 6 sets de Flagelo (um por Flagelo, peças que já existem) e 12 de Masmorra (42 peças novas cada). Bônus com 2 e 4 peças: textos e valores em `domain/content_sets.py` (aprovados pelo autor).
+- Entre jogadores os bônus valem metade (os de "sim ou não" acontecem em metade das vezes). Arena e guilda sem mudança.
+- Masmorra: além do item garantido da Região, um sorteio por membro: 8% peça do set ou 15% Receita do set. O corte de Vigor vale para ele.
+
+Escolhas de implementação (autor pode mudar): Receita do set é Lendária, com o mesmo custo do Lendário regional e o Núcleo da própria Masmorra; sufixos das peças em `DUNGEON_SET_SUFFIX`; "Veneno dura mais" e outros efeitos valem também em Flagelo e Ruptura quando usam o combate comum.
+
+## 2026-12-31: Receita cai mais que o item pronto
+
+- Desbravar: equipamento 6/10/20% em comum/incomum/Elite (antes 10/18/40); Receita 9/15/30% no total, mantendo a proporção entre raridades (Receita Lendária regional de Elite: 0,9%).
+- Flagelo: por participante premiado, um sorteio: 8% peça ou 15% Receita do Flagelo ainda desconhecida. Acaba o vencedor único.
+- Ruptura do Véu, por participante: um sorteio, 8% peça Épica do Véu ou 15% Receita de uma peça do Grau do personagem. Receitas do Véu: uma Épica por peça e por Grau (252, autor escolheu), com o custo da Épica regional equivalente; o nome leva o Grau.
+
+## 2026-12-31: Receita pode cair repetida
+
+Decisão do autor: nenhuma fonte bloqueia Receita já sabida ou carregada (Desbravar, Masmorra, Flagelo, Ruptura do Véu, missão secundária e Pesquisa). Substitui "Receita ainda desconhecida" e "sem Receita nova cai a peça". A Pesquisa segue limitada pelo nível do Ofício e cobra mesmo que venha repetida.
+
+## 2027-01-01 — v1.169: começo mais justo e números ×10
+
+Pedido do Pedro depois das reclamações dos jogadores (morrer muito no começo, Arte igual ao ataque, Defender que não compensa). Números aprovados por ele, com liberdade para ajustar pelos testes. Substitui os valores anteriores nos mesmos pontos.
+
+- **Escala ×10.** HP, ATQ, DEF, AGI e dano valem 10 vezes os de antes, para jogadores, monstros, Flagelos e Provações. Coroas, XP, Vigor e valores em % não mudam. Cada linha do núcleo de uma peça ganha +5 fixos, que repõem o que o arredondamento para cima dava.
+- **Artes de dano:** +20 pontos de ATQ em todas (+15 ou +16 nas que acertam todos). As iniciais vão de 105 a 120% para 125 a 140%.
+- **Defender contra monstros:** corta 60% (era 45%), e segurar qualquer golpe direto abre o Contra-ataque de +60% (antes, só o golpe avisado). Criatura que se defende continua em 45%.
+- **Defender entre jogadores:** 60% contra Arte, 45% contra Ataque Básico, Contra-ataque de +40% para quem foi atingido. Da 25ª rodada em diante continua 30%.
+- **Teto de Defender + Bloqueio:** 70% (era 65%).
+- **Raridade:** Raro +12%, Épico +25%, Lendário +40%, Mítico +65% (eram 7, 15, 24 e 45).
+- **Runas e Encantamentos:** Comum e Raro valem o dobro; Épico ×1,75, Lendário ×1,6 e Mítico ×1,5. O dobro em tudo foi pedido, mas no topo decidiria o PvP sozinho.
+- **Monstros:** a partir do Nv. 12, mais HP e dano no Desbravar. Chefes de Covil, Juramento, Expedição e Masmorra: +6% HP e +3% ATQ no Nv. 20, +10% e +6% do Nv. 30 em diante. Flagelos: +8% de HP.
+- **Monstros do Nv. 2 ao 4, sozinho:** ATQ cerca de 9% menor que o normal (antes 2 a 8%).
+- **PvP:** fatores de dano por Caminho e Classe recalibrados. Medições em `docs/balance/BALANCEAMENTO_COMECO_E_ESCALA_2027-01-01.md`.
+- **XP:** a derrota não tira XP antes do Nv. 5.
+- **Drops do Desbravar até o Nv. 10:** cerca de 70% servem para a Classe, e o 5º inimigo derrotado sem item útil entrega um.
+- **Braseiro para feridos:** com menos da metade da vida, 25% de chance por Desbravar, +25% a cada tentativa. A Vitória com vida baixa mostra Descansar.
+- **Primeiros Passos:** vencer usando uma Arte, descansar, equipar um item achado e concluir um Contrato. Cada um dá 1 Poção de Cura, uma vez.
+- **Ajuda:** página "Como Sobreviver" e dicas no golpe avisado (até o Nv. 4) e na Derrota (até o Nv. 4).
+- **Descartado:** durabilidade de equipamento, que continua fora do jogo.
+
+Personagens e itens antigos não são convertidos: o Pedro vai zerar os dados do beta.
+
+## 2027-01-01 — v1.170: queda de peça de set e Conjunto de Varkhenn
+
+Substitui os valores da fase 6 nos mesmos pontos.
+
+- Peça de set na Masmorra, no Flagelo e na Ruptura do Véu: 12% nas três (era 8%; autor quer chances iguais). Receita continua 15%: a Receita tem de cair mais que a peça (autor).
+- Varkhenn com 4 peças: Arte de dano tem 50% de chance de aplicar Queimadura (era sempre); entre jogadores, 25%. Medição: a luta 17% mais curta passa a cerca de 9%.
+- A peça continua sorteada entre todas do set, não só as da Classe (autor).
+
+## 2027-01-01 — v1.171: fim do muro do Nv. 11 e XP mais rápido no começo
+
+Pedido do Pedro: a v1.169 deixou os monstros fortes demais. Substitui a v1.169 nos pontos abaixo; o resto dela continua.
+
+- **Desfeito:** o aumento de HP e dano dos monstros do Desbravar a partir do Nv. 12, o reforço fixo de Chefes (Covil, Juramento, Expedição e Masmorra) e os +8% de HP dos Flagelos.
+- **Desbravar do Nv. 11 ao 59:** HP e dano dos monstros recalibrados nível a nível (`FIELD_HP` e `FIELD_DAMAGE`). No Nv. 10, alívio um pouco maior.
+- **Meta aprovada, jogador fraco** (Comum +0, sem joias, 3 níveis atrás): com Arte e Poção, até 10% de derrota do Nv. 1 ao 10 e até 15% depois; só atacando, até 35% e até 60%.
+- **XP para subir:** 1x do Nv. 1 ao 5, subindo 0,3 por nível até 2,5x no Nv. 10.
+- **Telemetria:** a luta solo do Desbravar passa a ser gravada, com nível, itens e resultado (migration `20270101_0101`). Fuga e grupo não gravam.
+- **Fica para outro PR:** números menores e mais diferença entre Arte e ataque básico.
+- **Não medido:** Chefes e Flagelos depois de tirar o reforço. Quem tem equipamento bom ficou com o Desbravar bem mais fácil.
+
+## 2027-01-01 — v1.172: monstros mais fracos do Nv. 1 ao 5
+
+Meta aprovada pelo Pedro: até 10% de derrota só atacando, do Nv. 1 ao 5. A v1.171 não mexia nesses níveis, onde estavam todos os personagens; nas lutas reais de 01/01 a derrota era de 22% a 26%.
+
+- Alívio do Desbravar solo (`EARLY_RELIEF`), Nv. 1 ao 5: 0,90, 0,80, 0,80, 0,72 e 0,64 (antes 1,00, 0,90, 0,91, 0,91 e 0,78). O ATQ do inimigo é multiplicado pelo alívio; o HP, pela metade da redução.
+- Medido com o jogador fraco, só atacando: 6% a 9% de derrota (antes 27% a 44%).
+- Nv. 6 e 7 ficam no meio do caminho até o Nv. 8, que não mudou (cerca de 32%).
+- Grupo, Masmorra e Chefes não mudam.
+
+## 2027-01-01 — v1.173: telas de Ofícios e vantagens do Secundário
+
+Aprovado pelo Pedro.
+
+- Secundário (para no Nv. 15): Nv. 8, 5% de chance de poupar os materiais básicos; Nv. 12, taxa em Coroas 5% menor; Nv. 15, fabrica o componente do Ofício. O Principal não mudou.
+- Telas de Ofícios, Receitas, Pesquisa, loja e treinadores conforme as telas aprovadas.
+- Componentes de Ofício passam a ser vendidos nas lojas das Regiões.
+

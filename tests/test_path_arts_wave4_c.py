@@ -111,7 +111,7 @@ def test_eclipse_previsto_debuff_requires_consuming_the_offensive_omen_on_same_t
     art_id = AGOUREIRO_ART_IDS["eclipse_previsto"]
     plain = act(_battle("oraculo", "agoureiro", (art_id,)), art_id, target_id="enemy")
     plain_event = _event(plain, art_id, "enemy")
-    assert plain_event.calculated_damage == direct_damage(D(100), D("1.50"), D(0), 52)
+    assert plain_event.calculated_damage == direct_damage(D(100), D("1.70"), D(0), 52)
     assert not any(effect.id == art_id for effect in plain.fighters["enemy"].effects)
     assert "omen_offensive" not in plain.fighters["player"].path_state
 

@@ -181,8 +181,8 @@ async def test_500_spawns_exactly_one_flagelo_and_freezes_the_bar(service, datab
     assert (event.region_id, event.flagelo_id, event.hp_current, event.attack) == (
         "vde",
         "nharvek",
-        1_340,
-        95,
+        13_400,
+        950,
     )
     bar = await _bar(database, "vde")
     assert (bar.current_points, bar.active_flagelo_id) == (500, event.id)
@@ -428,8 +428,8 @@ async def test_death_resets_bar_settles_once_and_spawns_the_next_region(database
         # Derrotado na rodada de T0 (todos agiram): nenhum segundo de vida a mais.
         assert dead.status == "settled" and dead.lifetime_seconds == 0
         assert dead.rankings["offensive"][0]["value"] == event.hp_current
-    # Só atacar já vale 1 ponto (autor, 2026-12-25): os 3 são elegíveis e um leva o equipamento.
-    assert dead.equipment_winner_id is not None
+    # Só atacar já vale 1 ponto (autor, 2026-12-25): os 3 são elegíveis; não há vencedor único.
+    assert dead.equipment_status == "rolled" and dead.equipment_winner_id is None
     await service.tick(now=now + timedelta(seconds=1))
     async with database[1]() as session:
         notices = (
@@ -479,12 +479,21 @@ async def _eligible_kill(database, damage=60_000, *, service=None, players=None)
     return service, event, players, now
 
 
-async def test_eligible_rewards_ranking_equipment_and_idempotent_settlement(database):
-    service, event, players, now = await _eligible_kill(database)
+async def test_eligible_rewards_ranking_equipment_and_idempotent_settlement(
+    database, monkeypatch
+):
+    lucky = []
+    monkeypatch.setattr(
+        fl, "personal_drop", lambda _key, cid: "piece" if cid == lucky[0] else None
+    )
+    players = await _characters(database, 3)
+    lucky.append(players[1][1])
+    service, event, players, now = await _eligible_kill(
+        database, players=players
+    )
     async with database[1]() as session:
         dead = await session.get(FlageloEvent, event.id)
         assert dead.status == "settled"
-        assert dead.equipment_winner_id in {p for _, p in players}
         rows = (await session.scalars(select(FlageloParticipant))).all()
         assert all(row.eligible for row in rows)
         top = dead.rankings["offensive"][0]
@@ -493,7 +502,7 @@ async def test_eligible_rewards_ranking_equipment_and_idempotent_settlement(data
         settlements = (await session.scalars(select(FlageloRewardSettlement))).all()
         equipment = [s for s in settlements if s.reward_type == "equipment"]
         assert len(equipment) == 1 and equipment[0].status == "granted"
-        assert equipment[0].character_id == dead.equipment_winner_id
+        assert equipment[0].character_id == lucky[0]
         template_id = equipment[0].payload["template_id"]
         assert template_id in fl.FLAGELO_EQUIPMENT_TEMPLATES["varkhenn"]
         items = (
@@ -503,7 +512,7 @@ async def test_eligible_rewards_ranking_equipment_and_idempotent_settlement(data
         ).all()
         assert len(items) == 1
         item = items[0]
-        assert item.character_id == dead.equipment_winner_id
+        assert item.character_id == lucky[0]
         assert item.payload["template_id"] == template_id
         assert item.payload["enhancement"] == 0 and item.item_level == 10
         recipes = [s for s in settlements if s.reward_type == "recipe"]

@@ -8,6 +8,7 @@ por ``display_name`` na hora de aparecer.
 from __future__ import annotations
 
 from asterion.domain.approved_texts import MATERIAL_EMOJI_BY_NAME, RUNE_EMOJI_BY_NAME
+from asterion.domain.special_components import BY_FAMILY, BY_TITLE
 
 # Atributo → nome da Runa por Grau (1 Terras do Ocaso, 2 Vales, 3 Nareth, 4 Várzeas,
 # 5 Altos Cinéreos, 6 Confins do Véu).
@@ -155,6 +156,8 @@ def rune_title(family: str, grade: int | None = None) -> str:
         return recipe_item_title(family)
     if "+" in family:  # Runa Dupla
         return " e ".join(rune_title(part, grade) for part in family.split("+"))
+    if family in BY_FAMILY:
+        return BY_FAMILY[family].title
     if grade is not None and (entry := _RUNES_BY_GRADE.get(int(grade), {}).get(family)):
         return entry[1]
     for runes in _RUNES_BY_GRADE.values():
@@ -229,6 +232,8 @@ def rune_attribute(name: str) -> str | None:
 
     if name in ENCHANTMENT_FAMILIES:
         return ENCHANTMENT_FAMILIES[name]
+    if name in BY_TITLE:
+        return BY_TITLE[name].effect_id
     first, _, second = name.partition(" e ")
     if second and rune_attribute(second):
         name = first  # Runa Dupla: o atributo principal é o da primeira
@@ -245,6 +250,8 @@ def rune_family_of(name: str, grade: int) -> str | None:
 
     Runas antigas têm nome de uma Região e Grau de outra: sem par no Grau, vale qualquer um.
     """
+    if name in BY_TITLE and BY_TITLE[name].kind == "rune":
+        return BY_TITLE[name].family
     tables = [_RUNES_BY_GRADE.get(grade, {}), *_RUNES_BY_GRADE.values()]
     families = [
         next((f for table in tables for f, row in table.items() if row[1] == part), None)
@@ -343,6 +350,9 @@ _CONSUMABLE_EMOJI_BY_FAMILY = {
     "bomb.burn": "💣",
     "guard_break": "🔨",
     "blinding_ash": "🌫️",
+    "hunt_oil": "🏹",
+    "duel": "🥃",
+    "gag": "🤐",
     "belt_upgrade": "🎗️",
     "vigor_upgrade": "🏺",
 }

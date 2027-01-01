@@ -143,7 +143,7 @@ def test_solar_has_canonical_class_art_and_shared_aoe_action_contract():
     for path in (None, "guardiao", "inquisidor"):
         action = class_player_actions("luminar", (SOLAR,), path)[SOLAR]
         assert action.name == "Explosão Solar"
-        assert action.coefficient == D("0.85")
+        assert action.coefficient == D("1.00")
         assert action.target_mode == "all_opponents"
         assert action.cooldown == 3 and action.hit_count == 1
         assert action.attack_debuff == 0 and not action.native_dot_kind
@@ -154,7 +154,7 @@ def test_solar_has_canonical_class_art_and_shared_aoe_action_contract():
         class_player_actions("luminar", (SOLAR, SOLAR, SOLAR, SOLAR))
 
     lines = _art_mechanics_lines(class_player_actions("luminar", (SOLAR,))[SOLAR])
-    assert "⚔️ Dano · 85% ATQ" in lines
+    assert "⚔️ Dano · 100% ATQ" in lines
     assert "🎯 Alvo · Área" in lines
     assert "⏳ Recarga · 3 Rodadas" in lines
 
@@ -175,7 +175,7 @@ def test_solar_resolves_85_percent_per_enemy_once_and_generates_one_fulgor(targe
     for event in events:
         target = next(fighter for fighter in result.fighters.values() if fighter.id == event.target)
         assert event.calculated_damage == direct_damage(
-            D(200), D("0.85"), target.stats.defense, 34, critical=False
+            D(200), D("1.00"), target.stats.defense, 34, critical=False
         )
     updated_player = result.fighters["player"]
     assert updated_player.opportunity == opportunity + 1
@@ -366,7 +366,7 @@ def test_solar_aoe_uses_pre_event_target_state_before_phase_triggers():
     assert set(events) == {"boss", "add"}
     assert events["boss"].effective_damage > 0
     assert events["add"].calculated_damage == direct_damage(
-        D(200), D("0.85"), D(20), 34, critical=False
+        D(200), D("1.00"), D(20), 34, critical=False
     )
     assert result.phase_id == "II"
 
@@ -448,7 +448,7 @@ async def test_solar_level_gate_configuration_persistence_doctrine_and_ui(databa
     assert eligible is not None and SOLAR in eligible.available_art_ids
     screen = render_art_detail(eligible, SOLAR)
     assert "Explosão Solar" in plain(screen.text)
-    assert "85% ATQ" in plain(screen.text)
+    assert "100% ATQ" in plain(screen.text)
     assert "Alvo · Área" in plain(screen.text)
     assert "Recarga · 3 Rodadas" in plain(screen.text)
     assert "Requisito de arma" not in plain(screen.text)

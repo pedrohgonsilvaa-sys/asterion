@@ -31,7 +31,7 @@ from asterion.bot import combat_duel_hud as duel
 from asterion.bot.combat_ui import HISTORY_HEADING, PvpCombatCallback, art_label, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
-from asterion.bot.pvp_flask_ui import FLASK_LABEL
+from asterion.bot.pvp_flask_ui import flask_label
 from asterion.bot.ui_format import back_home, home, options
 from asterion.domain.arena import (
     ARENA_TIMEZONE,
@@ -228,7 +228,7 @@ def _own_rank_lines(
 def _competitor(row: RankingRow) -> str:
     """Nome → Elo → Renome em três linhas seguidas (regra crítica do MD §5 e §15)."""
     return (
-        f"#{row.position} {class_emoji(row.character_class)} "
+        f"#{row.position} {_MEDALS.get(row.position, '')}{class_emoji(row.character_class)} "
         f"<b>{escape(_tag_name(row.guild_tag, row.name))}</b>\n"
         f"{elo_emoji(row.elo)} <code>{escape(row.elo)}</code>\n"
         f"⭐ <code>{_number(row.renome)} Renome</code>"
@@ -247,8 +247,7 @@ def player_buttons(rows, origin: str) -> list[list[InlineKeyboardButton]]:
         key = row.character_id.hex
         line = [
             _button(
-                f"#{row.position}{_MEDALS.get(row.position, '')} "
-                f"{class_emoji(row.character_class)}",
+                f"#{row.position} {class_emoji(row.character_class)}",
                 f"so:p:{key}:{origin}",
             )
         ]
@@ -535,7 +534,7 @@ def _render_queue(view: QueueView) -> Screen:
         text,
         "menu.arena_vigilia",
         _keyboard(
-            [_button("🔄 Atualizar", "pvp:ref")], [_button("🚪 Sair da Fila", "pvp:leave")]
+            [_button("🚪 Sair da Fila", "pvp:leave")]
         ),
         "HTML",
     )
@@ -588,7 +587,7 @@ def _card(state, key: str, viewer: str, *, color: str = "🟩") -> list[str]:
     lines = duel.fighter_card(
         state, key, viewer, icon=class_emoji(fighter.character_class), with_effects=True
     )
-    lines[2] = hp_bar(fighter.hp, fighter.stats.hp, color=color)
+    lines[2] = hp_bar(fighter.hp, fighter.stats.hp, color=color, barrier=fighter.barrier)
     return lines
 
 
@@ -632,7 +631,12 @@ def _render_combat(view: PvpCombatView) -> Screen:
         callback = PvpCombatCallback.for_intent(
             battle.activity_id, state.version, FLASK_ACTION, "s"
         )
-        rows.append([_button(FLASK_LABEL, callback.pack())])
+        label, waiting = flask_label(state, me)
+        if waiting:
+            callback = PvpCombatCallback.for_intent(
+                battle.activity_id, state.version, 0, "b"
+            )
+        rows.append([_button(label, callback.pack())])
     if view.can_surrender:
         rows.append([_button("🏳️ Render", f"pvp:sur:{token}")])
     # Retrato do adversário (aparência e moldura, como no Personagem); sem ele, a arte da arena.
@@ -852,7 +856,7 @@ def render_pvp(view: PvpView) -> Screen:
 
 def render_level_ranking(view) -> Screen:
     """Ranking de Nível (§34.3): Classe, nome, Elo real (quando existir), Nível e Legado."""
-    from asterion.bot.ui_format import roman
+    from asterion.bot.ui_format import legacy_line
     from asterion.bot.world_ui import CLASS_EMOJI
 
     parts = [
@@ -862,12 +866,15 @@ def render_level_ranking(view) -> Screen:
     ]
     lines = []
     for row in view.rows:
-        detail = f"<code>Nv. {row.level}</code>"
-        if row.legacy_level > 0:
-            detail += f" · <code>Legado {roman(row.legacy_level)}</code>"
+        detail = (
+            legacy_line(row.legacy_level, row.level)
+            if row.legacy_level > 0
+            else f"<code>Nv. {row.level}</code>"
+        )
         emoji = elo_emoji(row.elo)
         lines.append(
-            f"#{row.position} {CLASS_EMOJI.get(row.character_class, '👤')} "
+            f"#{row.position} {_MEDALS.get(row.position, '')}"
+            f"{CLASS_EMOJI.get(row.character_class, '👤')} "
             f"<b>{escape(_tag_name(row.guild_tag, row.name))}</b>\n"
             f"{f'{emoji} ' if emoji else ''}{detail}"
         )

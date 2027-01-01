@@ -66,12 +66,16 @@ from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.item_descriptions import consumable_text
 from asterion.domain.item_names import is_enchantment_name, material_emoji, rune_emoji
 from asterion.domain.npc_shop import (
-    REGION_MAX_LEVEL,
     ShopConsumable,
     consumable_buyback_price,
+    shop_components,
     shop_consumables,
     shop_equipment,
+    shop_item_level,
+    shop_materials,
 )
+from asterion.domain.professions import profession_name
+from asterion.domain.recipe_gate import shop_recipe_price, shop_recipes
 from asterion.domain.recipe_items import TITLE_PREFIX, is_recipe_item_title
 from asterion.domain.regional_equipment import armor_class_of
 
@@ -101,6 +105,7 @@ REJECTION_TEXT = {
     ShopRejected.NOT_OWNED: "Você não tem mais esse item.",
     ShopRejected.EQUIPPED: "Desequipe o item antes de vendê-lo.",
     ShopRejected.NOT_BUYABLE: "Sila não compra esse item.",
+    ShopRejected.ALREADY_KNOWN: "Você já sabe ou já tem essa Receita.",
 }
 
 # Textos do molde (copiados sem alteração, salvo o formato pedido pelo autor).
@@ -216,8 +221,7 @@ def render_shop_buy_confirm(
         level = consumable_level(consumable_id)
     else:
         icon, name, kind = rarity_emoji("Comum"), entry.display_name, _equipment_kind(entry)
-        day = view.equipment_day or daily_cycle(datetime.now(UTC))
-        level = shop_equipment_payload(entry, view.region_key, day)["item_level"]
+        level = shop_item_level(view.region_key, view.character_level)
     text = blocks(
         "🧾 <b>Confirmar Compra</b>",
         narrative(CONFIRM_BUY_TEXT),
@@ -275,9 +279,11 @@ def _equipment_group(entry) -> int:
     return 3
 
 
-def equipment_entries(region_key: str, filter_index: int = 0) -> list[tuple[int, object]]:
+def equipment_entries(
+    region_key: str, filter_index: int = 0, character_level: int | None = None
+) -> list[tuple[int, object]]:
     """Equipamentos do filtro, com o índice global de cada um. 0 = Todos."""
-    everything = shop_equipment(region_key)
+    everything = shop_equipment(region_key, character_level)
     if filter_index not in range(1, len(EQUIPMENT_FILTERS)):
         return list(enumerate(everything))
     return [
@@ -328,12 +334,188 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
         intro = f"<i>{escape(SHOP_CLOSED)}</i>"
         tagline = None
     text = blocks(_notice(notice), SHOP_TITLE, intro, tagline)
-    rows = column(
-        button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
-        button("⚔️ Equipamentos", "shop:e:0:0"),
-        button("🧾 Vender", "shop:s:0"),
-    )
+    rows = [
+        [button("🧴 Consumíveis", CB_SHOP_CONSUMABLES), button("⚔️ Equipamentos", "shop:e:0:0")],
+        [button("📜 Receitas", "shop:r:0"), button("📦 Materiais", "shop:m")],
+        [button("🧩 Componentes", "shop:k"), button("🧾 Vender", "shop:s:0")],
+    ]
     return _shop_screen(text, *rows, back_to=CB_SILA_BACK)
+
+
+MATERIALS_INTRO = (
+    "Sacos amarrados e frascos de pó atrás do balcão. Sila vende, mas cobra pelo caminho "
+    "que você não quis fazer."
+)
+
+
+def _material_offer(view: ShopView, entry) -> str:
+    left = max(0, entry.daily_limit - view.materials_bought.get(entry.material_id, 0))
+    return "\n".join(
+        [
+            f"{material_emoji(entry.name)} <b>{escape(entry.name)}</b>",
+            f"📦 <b>Restam Hoje</b> · {mono(f'{left}/{entry.daily_limit}')}",
+            f"🪙 <b>Preço</b> · {mono(f'{number(entry.price)} Coroas')}",
+        ]
+    )
+
+
+def render_shop_materials(view: ShopView, notice: str | None = None) -> Screen:
+    """Básicos e Pó de Têmpera da Região, com o limite do dia."""
+    entries = shop_materials(view.region_key)
+    text = blocks(
+        _notice(notice),
+        "📦 <b>Materiais</b>",
+        narrative(MATERIALS_INTRO),
+        "\n".join([_inventory_line(view), crowns_line(view)]),
+        "\n\n".join(_material_offer(view, entry) for entry in entries),
+    )
+    buttons = [
+        button(f"{material_emoji(entry.name)} {entry.name}", f"shop:mc:{index}")
+        for index, entry in enumerate(entries)
+    ]
+    return _shop_screen(text, *column(*buttons))
+
+
+def render_shop_material_quantity(
+    view: ShopView, index: int, notice: str | None = None
+) -> Screen:
+    """Compra de um Material: a quantidade é digitada no chat."""
+    entry = shop_materials(view.region_key)[index]
+    text = blocks(_notice(notice), _material_offer(view, entry), narrative(CHAT_BUY_PROMPT))
+    return _shop_screen(text, back_to="shop:m")
+
+
+def render_shop_material_confirm(view: ShopView, index: int, quantity: int) -> Screen:
+    entry = shop_materials(view.region_key)[index]
+    text = blocks(
+        "🧾 <b>Confirmar Compra</b>",
+        narrative(CONFIRM_BUY_TEXT),
+        "\n".join(
+            [
+                f"{material_emoji(entry.name)} <b>{escape(entry.name)}</b>",
+                field("📦", "Quantidade", str(quantity)),
+                field("🪙", "Preço", f"{number(entry.price)} Coroas"),
+                field("💰", "Total", f"{number(entry.price * quantity)} Coroas"),
+            ]
+        ),
+        field("👛", "Carteira", f"{number(view.crowns)} Coroas"),
+    )
+    return _shop_screen(
+        text,
+        [
+            button("✅ Confirmar", f"shop:mb:{index}:{quantity}:{view.region_key}"),
+            button("❌ Cancelar", "shop:m"),
+        ],
+        back_to="shop:m",
+    )
+
+
+COMPONENTS_INTRO = (
+    "Sila abre um baú de peças prontas, feitas por outras mãos. São poucas, e não há pressa "
+    "em vendê-las."
+)
+
+
+COMPONENT_CONFIRM_TEXT = (
+    "A peça vai para o balcão, embrulhada em pano. Confira antes de pagar."
+)
+
+
+def render_shop_components(view: ShopView, notice: str | None = None) -> Screen:
+    """Componentes de Ofício vendidos nas lojas: 1 de cada por dia."""
+    entries = shop_components(view.region_key)
+    text = blocks(
+        _notice(notice),
+        "🧩 <b>Componentes</b>",
+        narrative(COMPONENTS_INTRO),
+        "\n".join([_inventory_line(view), crowns_line(view)]),
+        "\n\n".join(_material_offer(view, entry) for entry in entries),
+    )
+    buttons = [
+        button(f"{material_emoji(entry.name)} {entry.name}", f"shop:kc:{index}")
+        for index, entry in enumerate(entries)
+    ]
+    return _shop_screen(text, *column(*buttons))
+
+
+def render_shop_component_confirm(view: ShopView, index: int) -> Screen:
+    entry = shop_components(view.region_key)[index]
+    text = blocks(
+        "🧾 <b>Confirmar Compra</b>",
+        narrative(COMPONENT_CONFIRM_TEXT),
+        _material_offer(view, entry),
+        crowns_line(view),
+    )
+    return _shop_screen(
+        text,
+        [
+                button("✅ Confirmar", f"shop:kb:{index}:{view.region_key}"),
+                button("❌ Cancelar", "shop:k"),
+            ],
+        back_to="shop:k",
+    )
+
+
+RECIPES_INTRO = (
+    "Sila abre uma gaveta de folhas amarradas com barbante. Cada uma ensina um ofício a "
+    "repetir o que a estrada exige."
+)
+
+
+def render_shop_recipes(view: ShopView, notice: str | None = None, page: int = 0) -> Screen:
+    """Receitas à venda na Região; as que o jogador já sabe ou tem não aparecem."""
+    everything = [
+        (index, recipe)
+        for index, recipe in enumerate(shop_recipes(view.region_key))
+        if recipe.recipe_id not in view.owned_recipes
+    ]
+    page, pages, start = page_bounds(len(everything), page, SHOP_PAGE_SIZE)
+    items, buttons = [], []
+    for index, recipe in everything[start : start + SHOP_PAGE_SIZE]:
+        items.append(
+            "\n".join(
+                [
+                    f"📜 <b>{escape(recipe.name)}</b>",
+                    field("🛠️", "Ofício", profession_name(recipe.profession_id)),
+                    f"🪙 <b>Preço</b> · {mono(f'{number(shop_recipe_price(recipe))} Coroas')}",
+                ]
+            )
+        )
+        buttons.append(button(f"📜 {recipe.name}", f"shop:rc:{index}"))
+    text = blocks(
+        _notice(notice),
+        "📜 <b>Receitas</b>",
+        narrative(RECIPES_INTRO),
+        _page_line(page, pages),
+        crowns_line(view),
+        "\n\n".join(items) or "Você já tem todas as Receitas desta loja.",
+    )
+    nav = page_nav(page, pages, lambda n: f"shop:r:{n}")
+    return _shop_screen(text, *column(*buttons), nav)
+
+
+def render_shop_recipe_confirm(view: ShopView, index: int) -> Screen:
+    recipe = shop_recipes(view.region_key)[index]
+    text = blocks(
+        "🧾 <b>Confirmar Compra</b>",
+        narrative(CONFIRM_BUY_TEXT),
+        "\n".join(
+            [
+                f"📜 <b>Receita: {escape(recipe.name)}</b>",
+                field("🛠️", "Ofício", profession_name(recipe.profession_id)),
+                field("🪙", "Preço", f"{number(shop_recipe_price(recipe))} Coroas"),
+            ]
+        ),
+        field("👛", "Carteira", f"{number(view.crowns)} Coroas"),
+    )
+    return _shop_screen(
+        text,
+        [
+            button("✅ Confirmar", f"shop:rb:{index}:{view.region_key}"),
+            button("❌ Cancelar", "shop:r:0"),
+        ],
+        back_to="shop:r:0",
+    )
 
 
 def render_shop_consumables(
@@ -402,7 +584,7 @@ def render_shop_buy_quantity(
 def render_shop_equipment(
     view: ShopView, page: int = 0, notice: str | None = None, filter_index: int = 0
 ) -> Screen:
-    entries = equipment_entries(view.region_key, filter_index)
+    entries = equipment_entries(view.region_key, filter_index, view.character_level)
     page, pages, start = page_bounds(len(entries), page, SHOP_PAGE_SIZE)
     chunk = entries[start : start + SHOP_PAGE_SIZE]
     rarity = rarity_emoji("Comum")
@@ -414,7 +596,9 @@ def render_shop_equipment(
                 [
                     f"{rarity} <b>{escape(entry.display_name)}</b>",
                     f"🏷️ <b>Tipo</b> · {mono(_equipment_kind(entry))}",
-                    level_line(REGION_MAX_LEVEL[view.region_key], view.character_level) or "",
+                    level_line(
+                        shop_item_level(view.region_key, view.character_level), view.character_level
+                    ) or "",
                     f"📦 <b>Quantidade</b> · {mono(str(view.stock.get(entry.template_id, 0)))}",
                     f"🪙 <b>Preço</b> · {mono(f'{number(entry.price)} Coroas')}",
                 ]
@@ -446,10 +630,10 @@ def render_shop_equipment_detail(
     view: ShopView, index: int, notice: str | None = None, filter_index: int = 0
 ) -> Screen:
     """Descrição de um equipamento à venda; a quantidade é digitada no chat."""
-    entries = shop_equipment(view.region_key)
+    entries = shop_equipment(view.region_key, view.character_level)
     entry = entries[index]
     day = view.equipment_day or daily_cycle(datetime.now(UTC))
-    payload = shop_equipment_payload(entry, view.region_key, day)
+    payload = shop_equipment_payload(entry, view.region_key, day, view.character_level)
     contribution = contribution_from_payload(
         item_id=entry.template_id,
         slot=payload["slot"],

@@ -18,7 +18,7 @@ from asterion.bot.combat_ui import (
 )
 from asterion.bot.creation_handlers import _caption_too_long
 from asterion.bot.creation_ui import Screen
-from asterion.bot.pvp_flask_ui import FLASK_LABEL, render_flasks
+from asterion.bot.pvp_flask_ui import flask_label, render_flasks
 from asterion.bot.region_result_texts import (
     REGIONAL_PLACE_EMOJI,
     REGIONAL_SEARCH_TEXTS,
@@ -240,7 +240,8 @@ def _action_rows(view: RoadView, key: str) -> list:
             picked = mark if len(targets) == 1 or target == chosen_target else ""
             add(f"{label}{suffix}{picked}", index, f"d{position}")
     flask = " ✅" if str(chosen or "").startswith(CONSUMABLE_ACTION) else ""
-    add(FLASK_LABEL + flask, FLASK_ACTION, "s")
+    label, waiting = flask_label(state, key)
+    add(label + flask, 0 if waiting else FLASK_ACTION, "b" if waiting else "s")
     return rows
 
 

@@ -165,7 +165,7 @@ def test_internal_static_crit_and_defense_effects_compose_once(path):
         class_stats("tecelao", 34).defense
         * (D(1) + (PATH_DEFINITIONS[path].defense if path else ZERO))
         * D("1.05")
-        * D("1.015")
+        * D("1.01")
     ).quantize(D(1), rounding=ROUND_CEILING)
     assert veu.defense == expected_veu
     assert both.crit == baseline.crit + D(4)
@@ -191,11 +191,11 @@ def test_veu_denso_composes_equipment_runes_enchantments_and_single_final_roundi
         enchantment_points=(ZERO, ZERO, D("0.3"), ZERO, ZERO, ZERO, ZERO, ZERO),
     )
     path = PATH_DEFINITIONS["conjurador"]
-    raw = class_stats("tecelao", 34).defense * (D(1) + path.defense) * D("1.02")
+    raw = class_stats("tecelao", 34).defense * (D(1) + path.defense) * D("1.05")
     raw += equipment.defense
     raw = raw * (D(1) + equipment.rune_percent[2]) + equipment.rune_points[2]
     raw = raw * (D(1) + equipment.enchantment_percent[2]) + equipment.enchantment_points[2]
-    expected = (raw * D("1.015")).quantize(D(1), rounding=ROUND_CEILING)
+    expected = (raw * D("1.01")).quantize(D(1), rounding=ROUND_CEILING)
 
     actual = _internal_stats((VEU_DENSO,), path="conjurador", equipment=equipment)
     baseline = _internal_stats((), path="conjurador", equipment=equipment)

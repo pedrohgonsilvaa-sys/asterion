@@ -176,7 +176,7 @@ def _hurt(combat, key):
     return combat
 
 
-def test_pvp_allows_one_heal_worth_half():
+def test_pvp_heal_is_worth_half_and_more_than_one_is_allowed():
     combat = _duel()
     keys = list(combat.fighters)
     for key in keys:
@@ -192,11 +192,12 @@ def test_pvp_allows_one_heal_worth_half():
     hp = combat.fighters[me].stats.hp
     assert after.fighters[me].hp > before
     assert abs(healed - hp * Decimal("0.11")) <= 2
-    assert consumables_used(after, me) == (1, 1)
-    # A segunda cura da luta não vale mais, nem depois da recarga.
+    assert consumables_used(after, me) == 1
+    # Só o limite de 3 frascos: depois da recarga, outra cura vale.
     later = resolve_simultaneous_round(after, {me: ("defend", None), other: ("defend", None)})
     later = resolve_simultaneous_round(later, {me: ("defend", None), other: ("defend", None)})
-    assert combat_consumable_options(choice_state(later, me), (HEAL,), actor_key=me) == ()
+    _hurt(later, me)
+    assert combat_consumable_options(choice_state(later, me), (HEAL,), actor_key=me)
 
 
 async def test_pvp_flask_is_spent_only_when_used(database):

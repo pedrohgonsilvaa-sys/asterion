@@ -14,14 +14,14 @@ from tests.test_combat_engine import act, battle
 
 def _strike():
     state = battle(race="hemario")
-    state.fighters["player"].hp = D(13)
+    state.fighters["player"].hp = D(130)
     state.fighters["enemy"].hp = D(10000)
     return act(state, "attack")
 
 
 def test_vampirism_shows_in_combat_history():
     lines = history_lines(_strike(), "player")
-    assert any("recuperou <b>1 de HP</b>" in line for line in lines)
+    assert any("recuperou <b>5 de HP</b>" in line for line in lines)
 
 
 def test_flagelo_and_ruptura_keep_the_strike_heal():
@@ -32,7 +32,7 @@ def test_flagelo_and_ruptura_keep_the_strike_heal():
     )
     intent = vc.PlayerIntent(who, "attack", "x", 5)
     results = EngineRoundSimulator._after_strike(ctx, intent, _strike())
-    assert [(r.kind, r.amount, r.target) for r in results] == [("heal", 1, who)]
+    assert [(r.kind, r.amount, r.target) for r in results] == [("heal", 5, who)]
     item = {
         "kind": "player_action",
         "character": str(who),

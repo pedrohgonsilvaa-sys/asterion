@@ -133,7 +133,7 @@ async def test_rune_install_replace_remove_preserves_identity_and_stale_guard(da
     actor = 870102
     character_id = await _seed(database, actor)
     item_id = await _item(database, character_id, "c2:rune:main", "Principal", equipped=True)
-    brasa = await _rune(database, character_id, "Brasa", "0.35%", bound=True)
+    brasa = await _rune(database, character_id, "Brasa", "1.10%", bound=True)
     fresta = await _rune(database, character_id, "Fresta", "0.25 p.p.")
     service = EquipmentModificationService(database[1], "ocaso")
 
@@ -178,7 +178,7 @@ async def test_two_handed_rune_affinities_and_unequipped_no_version_change(datab
     actor = 870103
     character_id = await _seed(database, actor)
     item_id = await _item(database, character_id, "c2:rune:2h", "2H")
-    brasa = await _rune(database, character_id, "Brasa", "0.35%")
+    brasa = await _rune(database, character_id, "Brasa", "1.10%")
     guarda = await _rune(database, character_id, "Guarda", "0.25 p.p.")
     service = EquipmentModificationService(database[1], "ocaso")
 
@@ -255,7 +255,7 @@ async def test_enchantment_item_is_consumed_and_replaces_existing_component(data
                                     expected_preview_token=replacement.details["token"])
     character, item = await _state(database, character_id, item_id)
     assert item.payload["enchantment"]["family"] == "Sopro Persistente"
-    assert item.payload["enchantment"]["potency"] == "0.20%"
+    assert item.payload["enchantment"]["potency"] == "1.50%"
     async with database[1]() as session:
         assert await session.get(RuneStack, UUID(epic_id)) is None
     assert character.crowns == 5000  # aplicar o item não cobra Coroas
@@ -416,7 +416,7 @@ async def test_voluntary_dismantle_and_rune_extraction_block_on_inventory_capaci
         database, character_id, "c2:capacity:salvage", "Torso", rarity="Raro"
     )
     rune_item_id = await _item(database, character_id, "c2:capacity:rune", "Principal")
-    rune_id = await _rune(database, character_id, "Brasa", "0.35%")
+    rune_id = await _rune(database, character_id, "Brasa", "1.10%")
     service = EquipmentModificationService(database[1], "ocaso")
     install = await service.rune_preview(actor, rune_item_id, "A", rune_id)
     await service.install_rune(actor, rune_item_id, "A", rune_id,

@@ -203,7 +203,7 @@ def test_golpe_de_rechaco_has_exact_catalog_and_action_contract():
 
     action = class_player_actions("sentinela", (RECHACO_ID,))[RECHACO_ID]
     assert action.name == "Golpe de Rechaço"
-    assert action.coefficient == D("1.45")
+    assert action.coefficient == D("1.65")
     assert action.cooldown == 4
     assert action.hit_count == 1
     assert action.target_mode == "opponent"
@@ -285,7 +285,7 @@ async def test_golpe_de_rechaco_melee_gate_slots_persistence_and_reconnect(datab
     assert RECHACO_ID in class_player_actions("sentinela", configuration.art_ids, "bastiao")
     detail = render_art_detail(view, RECHACO_ID)
     assert "Desbloqueada" in plain(detail.text)  # v1.66: sem linha Desbloqueio quando liberada
-    assert "145% ATQ" in plain(detail.text)
+    assert "165% ATQ" in plain(detail.text)
     assert "+10% de Precisão" in plain(detail.text)
     assert "Com Retaliação ativa" in plain(detail.text)
     assert "Arma corpo a corpo compatível" not in plain(detail.text)
@@ -502,7 +502,7 @@ def test_golpe_de_rechaco_resolves_145_percent_with_snapshot_per_and_shared_caps
     resolved = act(state, RECHACO_ID, target_id="enemy")
     event = _art_event(resolved)
     # A Retaliação consumida soma 30% de potência.
-    power = D("1.45") * (D("1.30") if retaliation else D(1))
+    power = D("1.65") * (D("1.30") if retaliation else D(1))
     expected = direct_damage(D(100), power, D(100), 34, penetration=expected_per)
     if final_bonus:
         expected = int(

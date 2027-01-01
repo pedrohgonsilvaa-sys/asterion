@@ -78,7 +78,7 @@ def test_one_turn_raises_the_two_anchors_once(size):
     assert all(state.fighters[k].hp > 0 and not state.fighters[k].encounter_hidden
                for k in ANCHOR_KEYS)
     assert _damage_aura_reduction(state, "enemy") == D("0.36")
-    assert {state.fighters[k].hp for k in ANCHOR_KEYS} == {D(64)}
+    assert {state.fighters[k].hp for k in ANCHOR_KEYS} == {D(640)}
     # O chefe vem primeiro em todas as telas.
     assert _dungeon_living_enemy_keys(state)[0] == "enemy"
 

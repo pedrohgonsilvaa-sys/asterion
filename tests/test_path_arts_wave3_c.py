@@ -123,7 +123,7 @@ def test_condenacao_prepares_one_agoureiro_art_for_twenty_percent_power():
 
     prepared = act(combat, condemn, target_id="enemy")
     first_event = _event(prepared, condemn, "enemy")
-    assert first_event.calculated_damage == direct_damage(D(100), D("0.80"), D(0), 38)
+    assert first_event.calculated_damage == direct_damage(D(100), D("1.00"), D(0), 38)
     assert first_event.chain_window_after == 2
     assert prepared.fighters["player"].action_chains[
         "oraculo.agoureiro.condemnacao"
@@ -137,7 +137,7 @@ def test_condenacao_prepares_one_agoureiro_art_for_twenty_percent_power():
     event = _event(empowered, followup, "enemy")
     assert event.chain_consumed is True
     assert event.damage_power_multiplier == D("1.20")
-    assert event.calculated_damage == direct_damage(D(100), D("0.95") * D("1.20"), D(0), 38)
+    assert event.calculated_damage == direct_damage(D(100), D("1.15") * D("1.20"), D(0), 38)
     assert "oraculo.agoureiro.condemnacao" not in empowered.fighters["player"].action_chains
 
 
@@ -297,7 +297,7 @@ def test_purga_ardente_dispels_one_positive_effect_after_damage_and_consumes_jul
 
     result = act(combat, art_id, target_id="enemy")
     event = _event(result, art_id, "enemy")
-    assert event.calculated_damage == direct_damage(D(100), D("1.20") * D("1.15"), D(0), 38)
+    assert event.calculated_damage == direct_damage(D(100), D("1.40") * D("1.15"), D(0), 38)
     assert event.path_power_multiplier == D("1.15")
     assert event.removed_effect_ids == ("removable",)
     assert [effect.id for effect in result.fighters["enemy"].effects] == ["fixed"]
@@ -330,7 +330,7 @@ def test_purga_ardente_with_no_dissipatable_buff_keeps_damage_action_valid():
     )
     result = act(combat, art_id, target_id="enemy")
     event = _event(result, art_id, "enemy")
-    assert event.calculated_damage == direct_damage(D(100), D("1.20"), D(0), 38)
+    assert event.calculated_damage == direct_damage(D(100), D("1.40"), D(0), 38)
     assert event.effect_removal_result == "no_eligible_effect"
     assert result.fighters["enemy"].effects[0].id == "fixed"
     assert result.fighters["player"].path_state["luminar_state"]["kind"] == "fulgor"

@@ -327,8 +327,8 @@ def test_spider_material_ordinal_rolls_allow_independent_same_results():
         ("equipment", 6500, "Raro"),
         ("equipment", 9400, "Épico"),
         ("equipment", 9950, "Lendário"),
-        ("rune", 8999, "Rara"),
-        ("rune", 9000, "Épica"),
+        ("rune", 5999, "Comum"),
+        ("rune", 9200, "Épica"),
         ("rune", 9950, "Lendária"),
     ],
 )
@@ -718,10 +718,11 @@ async def test_uncommon_hunt_optional_loot_uses_global_boundaries(database, monk
         draws = {
             "uncommon-materials": 0,
             "fragment": 4,
-            "equipment": 13,
+            "equipment": 9,
             "rune": 14,
-            "rune:rarity": 0,
+            "rune:rarity": 6000,
             "rune.family": 0,
+            "recipe.tier": 9999,  # sem Receita (também vira pilha de Runa)
         }
         monkeypatch.setattr(
             road_application,
@@ -969,6 +970,7 @@ async def test_charneca_uncommon_and_common_hunt_settlement(database, monkeypatc
             return {
                 "uncommon-materials": 1,
                 "fragment": 99,
+                "catalyst-roll": 99,
                 "equipment": 99,
                 "rune": 999,
                 "material-roll": 99,

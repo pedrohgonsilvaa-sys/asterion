@@ -79,8 +79,8 @@ async def test_0071_converts_characters_items_and_crowns_once(database):
     new_max = resolve_combat_stats("errante", 10, "velado").hp
     assert first.max_hp == new_max
     # CA25: 300/600 vira 50% do novo máximo, com ceil.
-    assert new_max == 59
-    assert first.hp == 30
+    assert new_max == 586
+    assert first.hp == 293
     # CA23: ceil(7.900 × 250 / 15.800) = 125.
     assert first.xp == 125
     # CA24: 12.345 Coroas viram 1.235.

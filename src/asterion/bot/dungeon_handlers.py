@@ -61,6 +61,16 @@ def dungeon_router(service: DungeonService, images: dict[str, str], groups=None)
         )
         await show(query, view)
 
+    @router.callback_query(F.data.startswith("dungeon:key:"))
+    async def buy_key(query: CallbackQuery):
+        family = family_of(query.data)
+        view = (
+            await service.buy_key(query.from_user.id, family)
+            if family
+            else await resume_or_list(query.from_user.id)
+        )
+        await show(query, view)
+
     @router.callback_query(F.data.startswith("dungeon:solo:"))
     async def solo(query: CallbackQuery):
         family = family_of(query.data)

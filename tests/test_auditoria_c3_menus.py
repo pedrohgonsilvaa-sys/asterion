@@ -14,7 +14,6 @@ from asterion.application.character_surfaces import BestiaryRecordView, Knowledg
 from asterion.application.engagement import DailyGiftView
 from asterion.application.knowledge_catalog import TDO_REGION_ID, TDO_REGION_LABEL
 from asterion.application.payments import OrderView, ShopView
-from asterion.application.progression import level_xp
 from asterion.application.ranking import LevelBoardRow, LevelBoardView, RankingService, total_xp
 from asterion.bot.account_ui import (
     render_account,
@@ -36,6 +35,7 @@ from asterion.bot.ranking_ui import (
     render_ranking_root,
 )
 from asterion.bot.shop_ui import render_orders, render_shop, render_terms
+from asterion.domain.leveling import level_requirement
 from asterion.domain.payments import CHRONICLE_PASS, PAID, PATRON
 from asterion.infrastructure.db.models import Character, CharacterNotificationPreference
 from tests.test_social import ANA, BEA, CAI, SERVER, _seed
@@ -158,6 +158,7 @@ def test_ranking_root_lists_all_categories_of_molde_25():
         ["🕯️ Raça", "🔥 Elo"],
         ["🗝️ Masmorras", "🐉 Flagelos"],
         ["⚔️ Abates", "🏰 Guildas"],
+        ["⚒️ Ofícios"],
         ["🏠 Menu Principal"],
     ]
 
@@ -180,7 +181,7 @@ def test_level_board_shows_legacy_only_when_present():
         None,
     )
     text = render_level_board(view).text
-    assert "<b>Malethra</b>\n🏛️ Legado I\n✨ <code>Nv. 60</code> (32.600 XP)" in text
+    assert "<b>Malethra</b>\n🏛️ Legado I · <code>Nv. 60</code> (32.600 XP)" in text
     plain = LevelBoardView((LevelBoardRow(2, "Dasto", "vigia", 12, 2371, None),), 0, 1, None)
     assert "Legado" not in render_level_board(plain).text
 
@@ -201,8 +202,8 @@ def test_level_board_uses_one_block_per_adventurer():
         "estrada. Cada nível aqui custou noites mal dormidas, feridas mal fechadas e muita "
         "cinza no caminho. Os nomes do topo são os que o Refúgio mais ouve contar.</i>\n\n"
         "📄 <b>Página</b> · <code>1/10</code>\n\n"
-        "#1🥇 🛡️ <b>[RSN] Cael</b>\n✨ <code>Nv. 34</code> (412.880 XP)\n\n"
-        "#2🥈 🗡️ <b>Lyra</b>\n✨ <code>Nv. 33</code> (398.120 XP)"
+        "#1 🥇🛡️ <b>[RSN] Cael</b>\n✨ <code>Nv. 34</code> (412.880 XP)\n\n"
+        "#2 🥈🗡️ <b>Lyra</b>\n✨ <code>Nv. 33</code> (398.120 XP)"
     )
     assert _labels(screen) == [["▶️ Próxima"], *HOME]
     single = render_level_board(LevelBoardView((), 0, 1, None), character_class="vigia")
@@ -212,7 +213,7 @@ def test_level_board_uses_one_block_per_adventurer():
 
 def test_total_xp_adds_every_passed_level():
     assert total_xp(1, 120) == 120
-    assert total_xp(3, 5) == level_xp(1) + level_xp(2) + 5
+    assert total_xp(3, 5) == level_requirement(1) + level_requirement(2) + 5
 
 
 @pytest.mark.asyncio

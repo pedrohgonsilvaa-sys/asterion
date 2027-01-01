@@ -47,10 +47,12 @@ from asterion.bot.flagelo_ui import (
     render_hub,
     render_notice,
     render_outcome,
+    spawn_keyboard,
     visible_length,
 )
 from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.bot.media import resolve_asset_file
+from asterion.bot.pvp_flask_ui import FLASK_QUEUED
 from asterion.domain import flagelos as fl
 
 logger = logging.getLogger(__name__)
@@ -143,8 +145,8 @@ def flagelo_router(
     router.callback_query.filter(F.message.chat.type == "private")
     register_timer("flagelo", _combat_timer(service))
 
-    async def show(query: CallbackQuery, screen) -> None:
-        await query.answer()
+    async def show(query: CallbackQuery, screen, notice: str | None = None) -> None:
+        await query.answer(notice)
         if isinstance(query.message, Message):
             await present(query.message, screen, images, edit=True)
 
@@ -184,10 +186,10 @@ def flagelo_router(
             images=images,
         )
 
-    async def combat(query: CallbackQuery) -> None:
+    async def combat(query: CallbackQuery, notice: str | None = None) -> None:
         actor = query.from_user.id
         view = await service.combat_screen(actor)
-        await show(query, await _render_fight(service, actor, view))
+        await show(query, await _render_fight(service, actor, view), notice)
 
     async def show_in_fight(query: CallbackQuery, screen) -> None:
         """Telas de dentro da luta (aliado, Consumíveis) mantêm a arte do Flagelo."""
@@ -358,7 +360,7 @@ def flagelo_router(
             await service.register_action(
                 query.from_user.id, int(number), "consumable", target_ref=item_id
             )
-            await combat(query)
+            await combat(query, FLASK_QUEUED)
         except FlageloError as error:
             await fail(query, error)
         except ValueError:
@@ -471,7 +473,9 @@ def register_flagelo_notices(
         flagelo_id = fl.REGIONS_BY_ID[view.region_id].flagelo.flagelo_id
         media = await community_media(images().get(flagelo_image_key(flagelo_id)), event_id)
         keyboard = None
-        if any(line.character_id for line in view.rankings):
+        if payload["kind"] == "spawn":
+            keyboard = spawn_keyboard((await bot.me()).username)
+        elif any(line.character_id for line in view.rankings):
             keyboard = profile_keyboard(view.rankings, (await bot.me()).username)
         await send_community_notice(bot, text, media, chat_id, topic_id, keyboard)
 
