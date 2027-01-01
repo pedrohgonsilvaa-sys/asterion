@@ -2,6 +2,8 @@
 
 **Índice atualizado:** 2027-01-01.
 
+> **Sincronização 2027-01-01 (começo mais justo e números ×10, aprovada pelo Pedro):** o registro completo é `docs/DECISIONS.md`, seção "v1.169"; os números vigentes são os do código. Substitui, onde houver conflito: (1) a escala de HP, ATQ, DEF, AGI e dano da Escala FINAL v1.0.0 (§2.1, §2.2, §2.4 e §2.5), que passa a valer 10 vezes, com as mesmas proporções; (2) a potência de todas as Artes de dano; (3) Defender, Contra-ataque e o teto de redução; (4) os bônus de raridade, Runa e Encantamento; (5) na perda de XP, a derrota só tira XP do Nv. 5 em diante; (6) as quedas de equipamento do Desbravar até o Nv. 10. "Sem durabilidade" (GDD v1.8.0) continua valendo.
+
 > **Sincronização 2027-01-01 (queda e Local não descoberto, decisão do Pedro):** a derrota no PvE só leva a um Local já descoberto. O Braseiro de Charneca, Bosque ou Ruínas cujo Local não foi descoberto é pulado; sem outro, o personagem volta ao Refúgio. Ajusta a decisão de 2026-12-28 (queda ao Braseiro descoberto mais próximo). Nenhum número mudou.
 
 > **Sincronização 2026-12-28 (Encontros do Desbravar e XP perdido, direção aprovada pelo Pedro, números delegados):** a fonte vigente é `docs/specs/ASTERION_ENCONTROS_DESBRAVAR_v1.0.0.md`. Entram 120 Encontros (20 por Região) no Desbravar solo, com 15% de chance. Substitui: (1) na penalidade de morte PvE v0.2.0, a quantidade perdida, que passa a 10% do XP do nível, e o caso B8; a regra vale em Desbravar, Caçada em Grupo, Masmorra, Flagelo, Ruptura do Véu e Evento Mundial; (2) "o Vigor atual não sobe sozinho" ao subir de nível: agora HP e Vigor ficam cheios.

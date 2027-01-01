@@ -257,7 +257,7 @@ def test_static_errante_tier25_modifiers_use_the_shared_internal_compositor(
             class_stats("errante", 25).defense
             * (D(1) + path_defense)
             * D("1.05")
-            * D("1.015")
+            * D("1.01")
         ).quantize(D(1), rounding=ROUND_CEILING)
         assert actual.defense == expected
         # Baseline v2.0: +2% de DEF pode não mudar o inteiro depois do ceil.
@@ -301,7 +301,7 @@ def test_static_errante_tier25_modifiers_compose_equipment_runes_and_enchantment
         before_equipment
         * D("1.04")
         * D("1.03")
-        * D("1.015")
+        * D("1.01")
     ).quantize(D(1), rounding=ROUND_CEILING)
     assert actual.defense == expected
 

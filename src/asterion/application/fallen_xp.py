@@ -23,6 +23,8 @@ SCOPE_FLAGELO = "flagelo"
 SCOPE_EVENT = "event"
 # Parte do XP do nível atual que cai numa derrota (decisão do Pedro, 2026-12-28: perda pequena).
 FALLEN_XP_PERCENT = 10
+# Antes deste nível a derrota não tira XP (pedido do Pedro, 2027-01-01): quem começa ainda aprende.
+FALLEN_XP_MIN_LEVEL = 5
 
 SCOPE_KINDS = frozenset({SCOPE_REGION, SCOPE_DUNGEON, SCOPE_FLAGELO, SCOPE_EVENT})
 
@@ -46,6 +48,9 @@ def apply_pve_death(character, scope_kind: str, scope_id: str, source: str) -> F
         raise ValueError(f"scope_kind inválido: {scope_kind}")
     if character.fallen_xp_source == source:
         return FallenXpDeathResult(applied=False)
+    if character.level < FALLEN_XP_MIN_LEVEL:
+        character.fallen_xp_source = source
+        return FallenXpDeathResult(applied=True)
     lost_previous = int(character.fallen_xp or 0)
     current = int(character.xp or 0) if character.level < MAX_LEVEL else 0
     fallen = -(-current * FALLEN_XP_PERCENT // 100)  # arredonda para cima

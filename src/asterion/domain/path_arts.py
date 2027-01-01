@@ -143,7 +143,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 ARIETE_ART_ID,
                 "Aríete",
-                Decimal("1.35"),
+                Decimal("1.55"),
                 cooldown=2,
                 actor_per_bonus=Decimal(10),
             ),
@@ -178,7 +178,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 CORTE_DE_EXECUCAO_ART_ID,
                 "Corte de Execução",
-                Decimal("1.35"),
+                Decimal("1.55"),
                 cooldown=3,
                 conditional_modifiers=(
                     ActionConditionalModifier(
@@ -200,7 +200,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 HEMORRAGIA_ART_ID,
                 "Hemorragia",
-                Decimal("0.95"),
+                Decimal("1.15"),
                 cooldown=3,
                 native_dot_kind="bleed",
                 native_dot_stacks=2,
@@ -213,7 +213,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 VENENO_VELADO_ART_ID,
                 "Veneno Velado",
-                Decimal("0.85"),
+                Decimal("1.05"),
                 cooldown=2,
                 native_dot_kind="poison",
                 native_dot_stacks=1,
@@ -226,7 +226,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 FIO_CORTADO_ART_ID,
                 "Fio Cortado",
-                Decimal("0.95"),
+                Decimal("1.15"),
                 attack_debuff=Decimal("0.12"),
                 duration=2,
                 cooldown=3,
@@ -241,7 +241,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 TIRO_PERFURANTE_ART_ID,
                 "Tiro Perfurante",
-                Decimal("1.30"),
+                Decimal("1.50"),
                 cooldown=2,
                 actor_per_bonus=Decimal(10),
             ),
@@ -253,7 +253,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 FIXAR_ALVO_ART_ID,
                 "Fixar Alvo",
-                Decimal("1.30"),
+                Decimal("1.50"),
                 cooldown=3,
             ),
         ),
@@ -264,7 +264,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 FLECHA_SERRILHADA_ART_ID,
                 "Flecha Serrilhada",
-                Decimal("0.90"),
+                Decimal("1.10"),
                 cooldown=2,
                 native_dot_kind="bleed",
                 native_dot_stacks=1,
@@ -277,7 +277,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 LACO_DE_CACA_ART_ID,
                 "Laço de Caça",
-                Decimal("0.80"),
+                Decimal("1.00"),
                 attack_debuff=Decimal("0.20"),
                 duration=2,
                 cooldown=3,
@@ -292,7 +292,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 ESTILHACO_DO_VEU_ART_ID,
                 "Estilhaço do Véu",
-                Decimal("1.40"),
+                Decimal("1.60"),
                 cooldown=2,
             ),
         ),
@@ -303,7 +303,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 INCENDIO_TRANCADO_ART_ID,
                 "Incêndio Trançado",
-                Decimal("0.75"),
+                Decimal("0.90"),
                 cooldown=3,
                 target_mode="all_opponents",
                 native_dot_kind="burn",
@@ -331,7 +331,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 RUNA_DE_RUPTURA_ART_ID,
                 "Runa de Ruptura",
-                Decimal("0.90"),
+                Decimal("1.10"),
                 attack_debuff=Decimal("0.10"),
                 duration=2,
                 cooldown=3,
@@ -346,7 +346,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 MAU_AGOURO_ART_ID,
                 "Mau Agouro",
-                Decimal("0.95"),
+                Decimal("1.15"),
                 attack_debuff=Decimal("0.10"),
                 duration=2,
                 cooldown=2,
@@ -361,7 +361,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 DESTINO_LENTO_ART_ID,
                 "Destino Lento",
-                Decimal("0.70"),
+                Decimal("0.90"),
                 attack_debuff=Decimal("0.18"),
                 duration=2,
                 cooldown=3,
@@ -376,7 +376,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 LOBO_ART_ID,
                 "Lobo",
-                Decimal("1.25"),
+                Decimal("1.45"),
                 cooldown=2,
                 manifestation_kind="lobo",
             ),
@@ -388,7 +388,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 CORUJA_ART_ID,
                 "Coruja",
-                Decimal("0.85"),
+                Decimal("1.05"),
                 attack_debuff=Decimal("0.15"),
                 duration=2,
                 cooldown=3,
@@ -433,7 +433,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 LANCA_DE_LUZ_ART_ID,
                 "Lança de Luz",
-                Decimal("1.35"),
+                Decimal("1.55"),
                 cooldown=2,
             ),
         ),
@@ -444,7 +444,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 SELO_DA_PENITENCIA_ART_ID,
                 "Selo da Penitência",
-                Decimal("1.25"),
+                Decimal("1.45"),
                 attack_debuff=Decimal("0.20"),
                 duration=2,
                 cooldown=3,
@@ -459,7 +459,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 CONTRA_GOLPE_ART_ID,
                 "Contra-Golpe",
-                Decimal("1.20"),
+                Decimal("1.40"),
                 duration=2,
                 cooldown=3,
                 effect_stat="attack",
@@ -483,7 +483,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 ABALO_ART_ID,
                 "Abalo",
-                Decimal("0.90"),
+                Decimal("1.05"),
                 attack_debuff=Decimal("0.08"),
                 duration=2,
                 cooldown=4,
@@ -499,7 +499,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 MARCA_DA_MORTE_ART_ID,
                 "Marca da Morte",
-                Decimal("1.45"),
+                Decimal("1.65"),
                 cooldown=3,
                 prepares_chain=CARRASCO_MARCA_DA_MORTE_CHAIN,
                 prepares_chain_duration=2,
@@ -513,7 +513,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 TRAVA_DE_PASSOS_ART_ID,
                 "Trava de Passos",
-                Decimal("0.80"),
+                Decimal("1.00"),
                 attack_debuff=Decimal("0.18"),
                 duration=2,
                 cooldown=3,
@@ -528,7 +528,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 RAJADA_CONTROLADA_ART_ID,
                 "Rajada Controlada",
-                Decimal("0.45"),
+                Decimal("0.52"),
                 hit_count=3,
                 cooldown=3,
             ),
@@ -540,7 +540,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 CHUVA_DE_RASTROS_ART_ID,
                 "Chuva de Rastros",
-                Decimal("0.70"),
+                Decimal("0.85"),
                 cooldown=4,
                 target_mode="all_opponents",
             ),
@@ -552,7 +552,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 CONVERGENCIA_ARCANA_ART_ID,
                 "Convergência Arcana",
-                Decimal("0.50"),
+                Decimal("0.57"),
                 hit_count=3,
                 cooldown=3,
             ),
@@ -582,7 +582,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 CONDENACAO_ART_ID,
                 "Condenação",
-                Decimal("0.80"),
+                Decimal("1.00"),
                 cooldown=4,
                 prepares_chain=AGOUREIRO_CONDENACAO_CHAIN,
                 prepares_chain_duration=2,
@@ -629,7 +629,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 PURGA_ARDENTE_ART_ID,
                 "Purga Ardente",
-                Decimal("1.20"),
+                Decimal("1.40"),
                 cooldown=4,
                 effect_removal=ActionEffectRemoval(
                     kind="dispel",
@@ -660,7 +660,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 RUPTOR_ART_ID,
                 "Ruptor",
-                Decimal("1.70"),
+                Decimal("1.90"),
                 cooldown=5,
                 conditional_modifiers=(
                     ActionConditionalModifier(
@@ -683,7 +683,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 CEIFA_ART_ID,
                 "Ceifa",
-                Decimal("1.65"),
+                Decimal("1.85"),
                 cooldown=5,
                 conditional_modifiers=(
                     ActionConditionalModifier(
@@ -704,7 +704,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 COLAPSO_PREPARADO_ART_ID,
                 "Colapso Preparado",
-                Decimal("1.20"),
+                Decimal("1.40"),
                 cooldown=5,
                 conditional_modifiers=tuple(
                     ActionConditionalModifier(
@@ -728,7 +728,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 DISPARO_TERMINAL_ART_ID,
                 "Disparo Terminal",
-                Decimal("1.75"),
+                Decimal("1.95"),
                 cooldown=5,
                 resource_uses=(
                     ActionResourceUse(
@@ -763,7 +763,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 PREDACAO_PERSISTENTE_ART_ID,
                 "Predação Persistente",
-                Decimal("1.35"),
+                Decimal("1.55"),
                 cooldown=4,
                 conditional_modifiers=tuple(
                     ActionConditionalModifier(
@@ -787,7 +787,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 RASGO_CONJURADO_ART_ID,
                 "Rasgo Conjurado",
-                Decimal("1.25"),
+                Decimal("1.40"),
                 cooldown=5,
                 target_mode="all_opponents",
             ),
@@ -813,7 +813,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 ECLIPSE_PREVISTO_ART_ID,
                 "Eclipse Previsto",
-                Decimal("1.50"),
+                Decimal("1.70"),
                 duration=2,
                 effect_stat="healing_received",
                 effect_id=ECLIPSE_PREVISTO_ART_ID,
@@ -864,7 +864,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 VEREDITO_ART_ID,
                 "Veredito",
-                Decimal("1.70"),
+                Decimal("1.90"),
                 cooldown=5,
                 conditional_modifiers=(
                     ActionConditionalModifier(

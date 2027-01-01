@@ -146,6 +146,10 @@ class Character(Base):
     fallen_xp_scope_kind: Mapped[str | None] = mapped_column(String(16))
     fallen_xp_scope_id: Mapped[str | None] = mapped_column(String(64))
     fallen_xp_source: Mapped[str | None] = mapped_column(String(96))
+    # Desbravar seguidos com a vida baixa: cada um aumenta a chance de achar um Braseiro.
+    wounded_explores: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     legacy_level: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )

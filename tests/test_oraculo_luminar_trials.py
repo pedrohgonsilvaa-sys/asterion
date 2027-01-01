@@ -46,9 +46,9 @@ D = Decimal
 
 
     # Escala v1.0.0: jogador de teste na ordem de grandeza do Nv.10 novo (Provas convertidas).
-def _player(character_class: str, *, agility: str = "11", hp: str = "200") -> Fighter:
+def _player(character_class: str, *, agility: str = "110", hp: str = "2000") -> Fighter:
     stats = CombatStats(
-        D(hp), D("20"), D("10"), D(agility), crit=D(0), evasion=D(0), block=D(0)
+        D(hp), D("200"), D("100"), D(agility), crit=D(0), evasion=D(0), block=D(0)
     )
     return Fighter(
         "player", "Treinando", 10, stats, D(hp), character_class=character_class
@@ -107,9 +107,9 @@ def test_oraculo_and_luminar_active_art_catalogs_are_canonical_through_level_ten
 
 def test_oraculo_stage_plans_are_fixed_single_echo_and_variant_free():
     expected = {
-        1: ("trial_entity.oraculo.sinal", "68", "19", "10", "8"),
-        2: ("trial_entity.oraculo.antevisao", "72", "21", "8", "8"),
-        3: ("trial_entity.oraculo.futuro_possivel", "83", "18", "8", "8"),
+        1: ("trial_entity.oraculo.sinal", "680", "190", "100", "74"),
+        2: ("trial_entity.oraculo.antevisao", "712", "210", "76", "74"),
+        3: ("trial_entity.oraculo.futuro_possivel", "830", "180", "80", "78"),
     }
     for stage, row in expected.items():
         definition = oraculo_stage_definition(stage)
@@ -266,14 +266,14 @@ def test_luminar_ally_is_passive_required_and_receives_healing_and_barriers():
     ally = combat.fighters[LUMINAR_ALLY_ENTITY_ID]
     assert ally_definition.required_to_survive
     assert ally_definition.variant is None
-    assert ally.stats.hp == D("74") and ally.stats.defense == D("7")
+    assert ally.stats.hp == D("740") and ally.stats.defense == D("68")
     assert ally.takes_turn is False and ally.defeat_on_zero is True
     assert LUMINAR_ALLY_ENTITY_ID not in combat.order
 
     before = combat
     combat = act(combat, "attack", target_id=LUMINAR_ENTITY_IDS[1][0])
     _matched, context = _apply_new(before, combat, 1, luminar_conditions_for_event, {})
-    assert combat.fighters[LUMINAR_ALLY_ENTITY_ID].hp < D("74")
+    assert combat.fighters[LUMINAR_ALLY_ENTITY_ID].hp < D("740")
     before = combat
     combat = act(combat, LUMINAR_ART_IDS["renovacao"], target_id=LUMINAR_ALLY_ENTITY_ID)
     matched, context = _apply_new(before, combat, 1, luminar_conditions_for_event, context)

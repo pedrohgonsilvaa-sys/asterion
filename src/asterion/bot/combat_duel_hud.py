@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from html import escape
 
-from asterion.domain.balance import CONTRA_ATAQUE_BONUS
+from asterion.domain.balance import contra_ataque_bonus
 from asterion.domain.combat import (
     DOT_DURATIONS,
     REGENERATION_STAT,
@@ -100,6 +100,13 @@ NARRATIVES["pvp_team"] = (
     "junto, proteger o companheiro e escolher bem o alvo.*",
     "🤝 *O sinal ecoa e os times avançam. Não há rancor, só a vontade de descobrir qual "
     "grupo se entende melhor no calor do combate.*",
+)
+
+
+# Começo do jogo: o Histórico ensina o que fazer com o golpe avisado.
+WARNED_BLOW_TIP_LEVEL = 4
+WARNED_BLOW_TIP = (
+    "💡 <i>Golpe avisado: Defenda agora. Você corta o golpe e responde mais forte.</i>"
 )
 
 
@@ -267,7 +274,7 @@ def class_tokens(state, fighter_key: str, viewer_key: str) -> list[str]:
     tokens: list[str] = []
     if same_side:
         if contra_ataque_ready(fighter):
-            tokens.append(f"💢 +{percent(CONTRA_ATAQUE_BONUS * 100)}%")
+            tokens.append(f"💢 +{percent(contra_ataque_bonus(state.pvp_mode) * 100)}%")
         if fighter.character_class == "sentinela" and fighter.retaliation_charges > 0:
             tokens.append(f"🗡️ {fighter.retaliation_charges} ({fighter.retaliation_remaining})")
         trama = fighter.path_state.get("trama_state")
@@ -643,6 +650,15 @@ def history_lines(state, viewer_key: str, *, limit: int = HISTORY_EVENTS) -> lis
         if last_of_round:
             lines.extend(_phase_turn_lines(state, event.round))
             lines.extend(_aura_turn_lines(state, event.round))
+    viewer = state.fighters.get(viewer_key)
+    if (
+        state.prepared_action
+        and not state.result
+        and viewer is not None
+        and viewer.level <= WARNED_BLOW_TIP_LEVEL
+        and viewer.last_action != "defend"  # não dá para Defender duas vezes seguidas
+    ):
+        lines.append(WARNED_BLOW_TIP)
     return [line for line in lines if line]
 
 
@@ -1067,9 +1083,20 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             f"🗡️ {actor_name} recebeu <b>Retaliação</b> "
             f"{turns_paren(actor.retaliation_remaining)}."
         )
+    # Golpe avisado: abre ao Defender. Golpe comum: abre quando Defender o segura.
+    opened = None
     if event.action == "defend" and event.response_to_prepared_action_instance_id:
+        opened = actor_name
+    elif (
+        event.defender_prevented_damage > 0
+        and not event.prepared_resolution
+        and target.character_class
+        and target.hp > 0
+    ):
+        opened = target_name
+    if opened is not None:
         lines.append(
-            f"💢 {actor_name} abriu um <b>Contra-ataque</b>: o próximo golpe sai "
-            f"{percent(CONTRA_ATAQUE_BONUS * 100)}% mais forte."
+            f"💢 {opened} abriu um <b>Contra-ataque</b>: o próximo golpe sai "
+            f"{percent(contra_ataque_bonus(state.pvp_mode) * 100)}% mais forte."
         )
     return lines

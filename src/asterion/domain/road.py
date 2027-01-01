@@ -8,6 +8,7 @@ from functools import cache
 from hashlib import sha256
 from uuid import UUID
 
+from asterion.domain.armor_proficiency import STARTING_ARMOR_CLASS
 from asterion.domain.balance import (
     ARCHETYPE,
     CATEGORY,
@@ -41,7 +42,9 @@ from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.leveling import fights_factor, level_xp
 from asterion.domain.prologue import first_art
 from asterion.domain.regional_equipment import (
+    ARMOR_SLOTS,
     DROP_PIECE_WEIGHTS,
+    armor_class_of,
     content_template,
     legacy_armor_template,
     regional_armor_templates,
@@ -51,6 +54,7 @@ from asterion.domain.regional_equipment import (
 )
 from asterion.domain.rounding import ceil_int, game_ceil
 from asterion.domain.weapon_metadata import weapon_definition
+from asterion.domain.weapon_proficiency import STARTING_WEAPON_TYPE_IDS
 
 D = Decimal
 RULESET = CURRENT_COMBAT_RULESET
@@ -1860,22 +1864,29 @@ EQUIPMENT_CATALOG = (
     ("Selo Enegrecido", "Acessório", None),
     ("Relicário de Cinzas", "Artefato", None),
 )
-# Explicit per-template Nv.60 cores. Baseline v2.0 (escala FINAL §2.5): Escudo HP16 DEF6.
-SHIELD_CORE60 = {"HP": 16, "DEF": 6}
+# Explicit per-template Nv.60 cores. Baseline v2.0 (escala FINAL §2.5): Escudo HP160 DEF60 (×10).
+SHIELD_CORE60 = {"HP": 160, "DEF": 60}
 RARITY_SECONDARIES = {"Comum": 0, "Raro": 1, "Épico": 2, "Lendário": 3, "Mítico": 4}
 RUNE_FAMILIES = (("Brasa", "ATQ"), ("Pedra", "DEF"), ("Caminhante", "AGI"), ("Fresta", "PER"), ("Presságio", "CRIT"), ("Persistência", "HP"), ("Desvio", "Esquiva"), ("Guarda", "Bloqueio"))
 # Baseline v2.0 (escala FINAL §2.5): Núcleo(slot, n) = ceil(Núcleo60 × G(n)) por linha.
-CORE60 = {"Principal": {"ATQ": 16}, "Secundária": {"ATQ": 6, "DEF": 4}, "2H": {"ATQ": 24}, "Cabeça": {"HP": 32, "DEF": 4}, "Torso": {"HP": 64, "DEF": 8}, "Mãos": {"ATQ": 6, "DEF": 4}, "Pés": {"HP": 32, "AGI": 6}, "Acessório": {"HP": 32, "ATQ": 6, "AGI": 4}, "Artefato": {"HP": 32, "ATQ": 6, "DEF": 4, "AGI": 4}}
+CORE60 = {"Principal": {"ATQ": 160}, "Secundária": {"ATQ": 60, "DEF": 40}, "2H": {"ATQ": 240}, "Cabeça": {"HP": 320, "DEF": 40}, "Torso": {"HP": 640, "DEF": 80}, "Mãos": {"ATQ": 60, "DEF": 40}, "Pés": {"HP": 320, "AGI": 60}, "Acessório": {"HP": 320, "ATQ": 60, "AGI": 40}, "Artefato": {"HP": 320, "ATQ": 60, "DEF": 40, "AGI": 40}}
+
+
+# Com números pequenos, o ceil somava em média meio ponto a cada linha, e isso era boa parte da força
+# do equipamento no começo. Na escala ×10 esse meio ponto é um valor fixo: a peça continua valendo o
+# mesmo e agora cada nível dela aparece (antes, a arma do Nv.2 e a do Nv.14 tinham o mesmo ATQ).
+CORE_FLAT = 5
 
 
 def equipment_core(slot: str, level: int, weapon_type_id: str | None = None) -> dict[str, int]:
-    """Núcleo da peça no nível: ceil por linha (escala FINAL §1.3 e §2.5)."""
+    """Núcleo da peça no nível: ``ceil(Núcleo60 × G(n)) + CORE_FLAT`` por linha."""
     g = growth(level)
     # Vale para todo Escudo, também os dos Flagelos, que têm tipo de arma próprio.
     definition = weapon_definition(weapon_type_id) if weapon_type_id else None
     shield = definition is not None and definition.weapon_form == "weapon.form.shield"
     core60 = SHIELD_CORE60 if shield else CORE60[slot]
-    return {attribute: ceil_int(D(value) * g) for attribute, value in core60.items()}
+    return {attribute: ceil_int(D(value) * g) + CORE_FLAT for attribute, value in core60.items()}
+
 
 def _stable_draw(seed: str, purpose: str, modulo: int) -> int:
     return int.from_bytes(sha256(f"{seed}:{purpose}".encode()).digest(), "big") % modulo
@@ -1907,6 +1918,44 @@ def _regional_drop_pool(seed: str, eligible: Sequence[tuple]) -> tuple:
     return piece, pool
 
 
+# Itens do começo (pedido do Pedro, 2027-01-01): até o Nv.10, metade das quedas de equipamento
+# sorteia só peças da Classe. Somada às que já serviriam, cerca de 70% são úteis.
+EARLY_DROP_MAX_LEVEL = 10
+EARLY_DROP_CLASS_PERCENT = 50
+# Inimigos derrotados até o primeiro item útil ser garantido.
+FIRST_USEFUL_DROP_KILLS = 5
+FIRST_USEFUL_DROP_UNLOCK = "drop.first_useful"
+
+
+def favors_class(seed: str, level: int) -> bool:
+    return level <= EARLY_DROP_MAX_LEVEL and (
+        _stable_draw(seed, "equipment.class", 100) < EARLY_DROP_CLASS_PERCENT
+    )
+
+
+def _suits_class(
+    slot: str, weapon_type_id: str | None, armor_class: str | None, character_class: str
+) -> bool:
+    """A peça é do tipo com que a Classe nasce; joias servem a todas."""
+    if weapon_type_id is not None:
+        definition = weapon_definition(weapon_type_id)
+        start = weapon_definition(STARTING_WEAPON_TYPE_IDS[character_class])
+        return definition is not None and definition.weapon_form == start.weapon_form
+    if slot in ARMOR_SLOTS:
+        return armor_class == STARTING_ARMOR_CLASS[character_class]
+    return True
+
+
+def equipment_suits_class(item: dict, character_class: str) -> bool:
+    return _suits_class(
+        item["slot"], item.get("weapon_type_id"),
+        armor_class_of(
+            slot=item["slot"], template_id=item.get("template_id"), item_name=item.get("item_name")
+        ),
+        character_class,
+    )
+
+
 def materialize_equipment(
     seed: str,
     rarity: str,
@@ -1917,7 +1966,9 @@ def materialize_equipment(
     bound: bool = False,
     weapon_type_id: str | None = None,
     region_key: str | None = None,
+    usable_by: str | None = None,
 ) -> dict:
+    """``usable_by``: sorteia só entre as peças da Região que esta Classe usa desde o começo."""
     if region_key is not None and (weapon_type_id is not None or forced_name is not None):
         raise ValueError("A regional drop pool cannot be combined with a forced weapon identity.")
     if weapon_type_id is not None:
@@ -1954,6 +2005,16 @@ def materialize_equipment(
         for template in catalog
         if not (rarity == "Mítico" and template[1] == "Torso")
     )
+    if usable_by is not None and region_key is not None:
+        eligible = tuple(
+            template
+            for template in eligible
+            if _suits_class(
+                template[1], template[2],
+                getattr(jewels_by_name.get((template[0], None)), "armor_class", None),
+                usable_by,
+            )
+        )
     selected_weapon_type_id = weapon_type_id
     if forced_slot is not None:
         if forced_slot not in {template[1] for template in eligible}:

@@ -9,6 +9,7 @@ from asterion.domain.equipment_stats import (
     EquipmentConfigurationSnapshot,
     InstalledComponent,
 )
+from asterion.domain.rounding import game_ceil
 from tests.test_itens_etapa4 import _fighting
 from tests.test_itens_etapa5 import _piece
 
@@ -27,13 +28,16 @@ def _enemies(combat):
     return [f for f in combat.fighters.values() if not f.character_class]
 
 
-def test_without_extras_the_boss_does_not_change():
+def test_without_extras_only_the_base_toughness_applies():
     plain = _gear(replace(_piece("veu", 0), passive=None))
     assert gear_threat.member_threat(plain, {HEAL: 3}) == 0
     combat = _fighting()
     before = [f.stats for f in _enemies(combat)]
     gear_threat.raise_enemies(combat, "covil", [(plain, {HEAL: 3})])
-    assert [f.stats for f in _enemies(combat)] == before
+    for enemy, old in zip(_enemies(combat), before, strict=True):
+        hp, attack = gear_threat.base_toughness(enemy.level)
+        assert enemy.stats.hp == game_ceil(old.hp * hp)
+        assert enemy.stats.attack == old.attack * attack
 
 
 def test_each_source_adds_threat():

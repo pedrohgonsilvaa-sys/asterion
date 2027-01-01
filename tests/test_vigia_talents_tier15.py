@@ -204,7 +204,7 @@ def test_olho_afiado_and_postura_vigilante_use_shared_static_composition(path):
     raw = (base_def * (D(1) + path_def) * D("1.05") + equipment.defense)
     raw = raw * (D(1) + equipment.rune_percent[2]) + equipment.rune_points[2]
     raw = raw * (D(1) + equipment.enchantment_percent[2]) + equipment.enchantment_points[2]
-    raw *= D("1.015")
+    raw *= D("1.01")
 
     expected_def = raw.quantize(D(1), rounding=ROUND_CEILING)
     expected_crit = (D(5) + D(4) + equipment.crit)

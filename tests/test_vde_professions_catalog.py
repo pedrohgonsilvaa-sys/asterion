@@ -194,10 +194,10 @@ def test_vde_grade_ii_rune_recipes_and_potencies_are_canonical():
         VDE_FRAGMENT_II: 4,
     }
 
-    assert rune_potency_for("Espinho", "Rara", 2) == "1.25%"
-    assert rune_potency_for("Espinho", "Lendária", 2) == "2.50%"
-    assert rune_potency_for("Casca", "Rara", 2) == "1.90%"
-    assert rune_potency_for("Raízes", "Lendária", 2) == "1.25 p.p."
+    assert rune_potency_for("Espinho", "Rara", 2) == "2.50%"
+    assert rune_potency_for("Espinho", "Lendária", 2) == "4.00%"
+    assert rune_potency_for("Casca", "Rara", 2) == "3.75%"
+    assert rune_potency_for("Raízes", "Lendária", 2) == "2.00 p.p."
     assert rune_compatible("Principal", "Espinho")
     assert rune_compatible("Torso", "Espinho")
 
@@ -237,8 +237,8 @@ def test_vde_grade_ii_enchantment_recipes_and_potencies_are_canonical():
         VDE_CATALYST_II: 1,
     }
 
-    assert enchantment_potency_for("Fio Enredado", "Raro", 2) == "0.65%"
-    assert enchantment_potency_for("Pele de Casca", "Épico", 2) == "1.40%"
-    assert enchantment_potency_for("Seiva da Matriarca", "Épico", 2) == "0.95%"
+    assert enchantment_potency_for("Fio Enredado", "Raro", 2) == "1.25%"
+    assert enchantment_potency_for("Pele de Casca", "Épico", 2) == "2.45%"
+    assert enchantment_potency_for("Seiva da Matriarca", "Épico", 2) == "1.65%"
     assert enchantment_compatible("Principal", "Fio Enredado")
     assert enchantment_compatible("Torso", "Fio Enredado")

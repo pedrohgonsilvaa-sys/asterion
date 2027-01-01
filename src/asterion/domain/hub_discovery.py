@@ -10,6 +10,8 @@ Chances aprovadas pelo autor (por Desbravar, por Região):
   Masmorra: 2% (0 achadas), 4% (1 ou mais achadas).
 """
 
+from decimal import Decimal
+
 from asterion.domain.road import (
     ALTOS_BASTILHA_BRAZIER,
     ALTOS_ESCARPA_BRAZIER,
@@ -88,6 +90,21 @@ def brazier_find_percent(found_in_region: int) -> int:
     if found_in_region == 1:
         return 6
     return 10
+
+
+# Braseiro para feridos (pedido do Pedro, 2027-01-01): com menos da metade da vida, o Desbravar
+# leva o personagem a um Braseiro. A chance sobe a cada Desbravar ferido e é certa no quarto.
+WOUNDED_HP_FRACTION = Decimal("0.5")
+WOUNDED_BRAZIER_STEP = 25
+
+
+def is_wounded(hp: Decimal | int, max_hp: Decimal | int) -> bool:
+    return Decimal(hp) < Decimal(max_hp) * WOUNDED_HP_FRACTION
+
+
+def wounded_brazier_percent(wounded_explores: int) -> int:
+    """Chance (%) deste Desbravar, dado quantos ele já fez ferido sem achar Braseiro."""
+    return min(100, WOUNDED_BRAZIER_STEP * (max(0, wounded_explores) + 1))
 
 
 def dungeon_find_percent(found_in_region: int) -> int:

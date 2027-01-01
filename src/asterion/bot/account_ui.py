@@ -136,6 +136,7 @@ def render_help_root() -> Screen:
 
 # Arte de cada assunto da Ajuda (chave do catálogo de imagens).
 HELP_ART = {
+    "survive": "intro",
     "start": "intro",
     "combat": "menu.pvp",
     "explore": location_key(road.CHARNECA),

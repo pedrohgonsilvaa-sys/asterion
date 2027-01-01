@@ -207,7 +207,7 @@ def test_predacao_persistente_counts_distinct_live_dot_and_debuff_types_to_sixte
         event = next(event for event in _events(result, art_id) if event.target == "enemy")
         assert event.path_power_multiplier == expected_multiplier
         assert event.calculated_damage == direct_damage(
-            D(100), D("1.35") * expected_multiplier, D(0), 52
+            D(100), D("1.55") * expected_multiplier, D(0), 52
         )
         assert result.fighters["enemy"].path_state["aim_from"]["player"]["stacks"] == 1
 
@@ -227,7 +227,7 @@ def test_rasgo_conjurado_consumes_one_trama_for_the_area_action_not_per_enemy():
     assert {event.target for event in events} == {"e1", "e2", "e3"}
     assert all(event.path_power_multiplier == D("1.15") for event in events)
     assert all(
-        event.calculated_damage == direct_damage(D(100), D("1.25") * D("1.15"), D(0), 52)
+        event.calculated_damage == direct_damage(D(100), D("1.40") * D("1.15"), D(0), 52)
         for event in events
     )
     assert "trama_state" not in result.fighters["player"].path_state

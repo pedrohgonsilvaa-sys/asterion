@@ -30,10 +30,10 @@ def test_road_pool_gates_and_weights_are_authoritative():
 
 def test_road_enemy_regression_vectors():
     dog, crow, pilgrim, alpha = CREATURES
-    assert road_enemy_stats(dog, 1).values() == tuple(Decimal(v) for v in (36, 15, 5, 6))
-    assert road_enemy_stats(crow, 1).values() == tuple(Decimal(v) for v in (36, 15, 5, 6))
-    assert road_enemy_stats(pilgrim, 2).values() == tuple(Decimal(v) for v in (42, 14, 5, 5))
-    assert road_enemy_stats(alpha, 3).values() == tuple(Decimal(v) for v in (60, 14, 6, 7))
+    assert road_enemy_stats(dog, 1).values() == tuple(Decimal(v) for v in (360, 145, 41, 57))
+    assert road_enemy_stats(crow, 1).values() == tuple(Decimal(v) for v in (360, 145, 41, 57))
+    assert road_enemy_stats(pilgrim, 2).values() == tuple(Decimal(v) for v in (420, 138, 48, 50))
+    assert road_enemy_stats(alpha, 3).values() == tuple(Decimal(v) for v in (594, 136, 52, 68))
 
 
 def test_enemy_xp_and_variant_are_deterministic():
@@ -55,7 +55,7 @@ def test_variant_subdraws_and_materialization_are_deterministic():
     assert item["enhancement"] == 0
     assert item["rune"] is None
     assert len(item["secondaries"]) == 1
-    assert rune_potency("Brasa", "Rara") == "1.10%"
+    assert rune_potency("Brasa", "Rara") == "2.20%"
     assert weighted_recent_choice("seed", (("a", 50), ("b", 50)), ("a",)) == "b"
 
 
@@ -86,11 +86,11 @@ def test_equipment_secondary_scales_and_rounds_by_attribute_family():
 def test_equipment_regression_vector_level_one_keeps_final_numeric_values():
     item = materialize_equipment("scale-1", "Lendário", 1)
     assert item["slot"] == "Secundária"
-    assert item["core"] == {"ATQ": 1, "DEF": 1}
+    assert item["core"] == {"ATQ": 9, "DEF": 8}
     assert item["secondaries"] == [
-        {"attribute": "CRIT", "value": "0.25"},
-        {"attribute": "PER", "value": "0.25"},
-        {"attribute": "Bloqueio", "value": "0.50"},
+        {"attribute": "CRIT", "value": "0.50"},
+        {"attribute": "PER", "value": "0.50"},
+        {"attribute": "Bloqueio", "value": "0.75"},
     ]
 
 

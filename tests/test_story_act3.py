@@ -1,6 +1,8 @@
 """História em 6 atos, Ato 3 contra PostgreSQL: passagem de ato, missões, covil e item."""
 
 import re
+from dataclasses import replace
+from decimal import Decimal
 from unittest.mock import AsyncMock
 
 import pytest
@@ -72,6 +74,9 @@ async def _heal_fighter(sessions, view):
         state = decode(record.snapshot, record.id, view.combat.ruleset, view.combat.version)
         player = state.fighters["player"]
         player.hp = player.stats.hp
+        for fighter in state.fighters.values():  # o teste é das telas: o sorteio não derrota
+            if not fighter.character_class:
+                fighter.stats = replace(fighter.stats, attack=Decimal(1))
         record.snapshot = encode(state)
 
 

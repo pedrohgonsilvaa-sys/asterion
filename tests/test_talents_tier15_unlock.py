@@ -380,7 +380,7 @@ async def test_publicly_acquired_sentinela_talents_drive_retalie_and_guard_barri
     assert retribution_event.path_per_bonus == D(10)  # O bônus de +8 entra no cálculo.
     assert retribution_event.calculated_damage == direct_damage(
         stats.attack,
-        D("1.45") * D("1.30"),  # Retaliação consumida
+        D("1.65") * D("1.30"),  # Retaliação consumida
         state.fighters["enemy"].stats.defense,
         level,
         critical=retribution_event.critical,  # O crítico é sorteado: compara com o que ocorreu.

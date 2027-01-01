@@ -69,8 +69,7 @@ RACE_PASSIVE_NARRATIVE = {
     "cinereo": (
         "O vento e a cinza ensinaram o seu povo a esperar o golpe de pé: **+3% de DEF**. Ao "
         "Defender, você "
-        "absorve mais do impacto: a redução de dano vai de **45% para 52%**, e de **30% para 37%** "
-        "durante a Ruptura Final."
+        "absorve mais do impacto: **7% a mais** de redução de dano, também durante a Ruptura Final."
     ),
     # texto provisório do narrative-designer
     "alvorano": (

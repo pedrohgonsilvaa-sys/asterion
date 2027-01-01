@@ -221,30 +221,31 @@ def _by_attribute(
 
 
 # Autor, 2026-12-31: HP/ATQ/DEF/AGI subiram para cada raridade aparecer no atributo (o total
-# é arredondado para cima e os valores antigos empatavam). Grau I = Grau VI × ``GRADE_Q``.
+# é arredondado para cima e os valores antigos empatavam). Pedro, 2027-01-01: Comum e Raro valem o
+# dobro; Épico ×1,75, Lendário ×1,6 e Mítico ×1,5, para o topo não decidir o PvP sozinho.
 RUNE_GRADE_I = _by_attribute(
-    _values("0.55", "1.10", "1.65", "2.20", "2.80"),
-    _values("0.85", "1.65", "2.50", "3.35", "4.15"),
-    _values("0.30", "0.55", "0.85", "1.10", "1.40"),
-    _values("0.10", "0.15", "0.20", "0.30", "0.35"),
+    _values("1.10", "2.20", "2.90", "3.50", "4.20"),
+    _values("1.70", "3.30", "4.40", "5.35", "6.25"),
+    _values("0.60", "1.10", "1.50", "1.75", "2.10"),
+    _values("0.20", "0.30", "0.35", "0.50", "0.55"),
 )
 RUNE_GRADE_VI = _by_attribute(
-    _values("1.00", "2.00", "3.00", "4.00", "5.00"),
-    _values("1.50", "3.00", "4.50", "6.00", "7.50"),
-    _values("0.50", "1.00", "1.50", "2.00", "2.50"),
-    _values("0.15", "0.25", "0.40", "0.50", "0.65"),
+    _values("2.00", "4.00", "5.25", "6.40", "7.50"),
+    _values("3.00", "6.00", "7.90", "9.60", "11.25"),
+    _values("1.00", "2.00", "2.65", "3.20", "3.75"),
+    _values("0.30", "0.50", "0.70", "0.80", "1.00"),
 )
 ENCHANTMENT_GRADE_I = _by_attribute(
-    _values("0.30", "0.55", "0.85", "1.10", "1.40"),
-    _values("0.40", "0.85", "1.25", "1.65", "2.10"),
-    _values("0.15", "0.30", "0.55", "0.85", "1.10"),
-    _values("0.10", "0.15", "0.20", "0.30", "0.35"),
+    _values("0.60", "1.10", "1.50", "1.75", "2.10"),
+    _values("0.80", "1.70", "2.20", "2.65", "3.15"),
+    _values("0.30", "0.60", "0.95", "1.35", "1.65"),
+    _values("0.20", "0.30", "0.35", "0.50", "0.55"),
 )
 ENCHANTMENT_GRADE_VI = _by_attribute(
-    _values("0.50", "1.00", "1.50", "2.00", "2.50"),
-    _values("0.75", "1.50", "2.25", "3.00", "3.75"),
-    _values("0.25", "0.50", "1.00", "1.50", "2.00"),
-    _values("0.15", "0.25", "0.35", "0.50", "0.60"),
+    _values("1.00", "2.00", "2.65", "3.20", "3.75"),
+    _values("1.50", "3.00", "3.95", "4.80", "5.65"),
+    _values("0.50", "1.00", "1.75", "2.40", "3.00"),
+    _values("0.30", "0.50", "0.60", "0.80", "0.90"),
 )
 POTENCY_STEP = D("0.05")
 # Runa Dupla (Mestria do Artífice): a família guarda as duas, ``"Brasa+Pedra"``.
@@ -264,13 +265,13 @@ SECONDARY_POOLS = {
 # Baseline v2.0 (escala FINAL §2.5): secundárias planas HP/ATQ/DEF/AGI; as de
 # ponto percentual (PER, CRIT, Esquiva, Bloqueio) não mudam.
 SECONDARY_SCALE = {
-    "HP": D("5.5"), "ATQ": D("0.86"), "DEF": D("1.5"), "AGI": D("2.25"),
+    "HP": D("55"), "ATQ": D("8.6"), "DEF": D("15"), "AGI": D("22.5"),
     "PER": D("0.80"), "CRIT": D("0.67"), "Esquiva": D("0.33"),
     "Bloqueio": D("0.95"),
 }
 RARITY_MULT = {
-    "Comum": D("1"), "Raro": D("1.07"), "Épico": D("1.15"),
-    "Lendário": D("1.24"), "Mítico": D("1.45"),
+    "Comum": D("1"), "Raro": D("1.12"), "Épico": D("1.25"),
+    "Lendário": D("1.40"), "Mítico": D("1.65"),
 }
 POINT_ATTRIBUTES = frozenset({"PER", "CRIT", "Esquiva", "Bloqueio"})
 

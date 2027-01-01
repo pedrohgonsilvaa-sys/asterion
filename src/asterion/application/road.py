@@ -41,6 +41,13 @@ from asterion.application.fallen_xp import (
     fallen_from,
     recover_fallen_xp,
 )
+from asterion.application.first_steps import (
+    REST,
+    USE_ART,
+    complete_first_step,
+    done_first_steps,
+    used_an_art,
+)
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.guild_works import character_work_levels
 from asterion.application.inventory_capacity import (
@@ -99,6 +106,8 @@ from asterion.domain.hub_discovery import (
     REGION_DISCOVERABLE_DUNGEONS,
     brazier_find_percent,
     dungeon_find_percent,
+    is_wounded,
+    wounded_brazier_percent,
 )
 from asterion.domain.item_names import (
     consumable_emoji,
@@ -203,7 +212,10 @@ from asterion.domain.road import (
     CONFINS_ULTIMO_REFUGIO,
     CONFINS_ULTIMO_REFUGIO_ACCESS_UNLOCK,
     CONFINS_ULTIMO_REFUGIO_LOCATION,
+    EARLY_DROP_MAX_LEVEL,
     EXPLORATION_PROFILES,
+    FIRST_USEFUL_DROP_KILLS,
+    FIRST_USEFUL_DROP_UNLOCK,
     HUNT_PROFILES,
     LOCATION_LEVEL_BANDS,
     MATERIAL_POOLS,
@@ -296,7 +308,9 @@ from asterion.domain.road import (
     eligible_creature_weights,
     enemy_xp,
     equipment_rarity,
+    equipment_suits_class,
     exploration_entry_level,
+    favors_class,
     hunt_enemy_level,
     hunt_profile_for_local_id,
     hunt_profile_for_location,
@@ -932,6 +946,8 @@ class RoadView:
     # Derrota: XP que caiu e a Região onde se recupera (``application/fallen_xp.py``).
     fallen_xp: int = 0
     fallen_xp_place: str | None = None
+    # Nível do personagem, para as dicas de começo de jogo (0: a tela não precisa).
+    level: int = 0
 
 
 def _exploration_local_id(profile) -> str:
@@ -1331,7 +1347,10 @@ class RoadService:
             # Combat effects live in the encounter snapshot, not on Character.
             # Reaching this point guarantees there is no active encounter whose
             # state could be mutated or resumed after the rest.
+            if c.hp < c.max_hp:
+                await complete_first_step(s, c, REST)
             c.hp = c.max_hp
+            c.wounded_explores = 0
             await refill_belts(s, (c.id,))
             location = hub_location
             if acknowledge_defeat:
@@ -2303,6 +2322,10 @@ class RoadService:
                         attempt.status = "completed"
                         attempt.state_version += 1
                         await self._settle_exploration(s, c, attempt, combat=combat)
+                        if is_wounded(c.hp, c.max_hp):
+                            # A Vitória oferece Descansar no Braseiro da cidade, como a Derrota.
+                            region_key = self._travel_region(world.location)
+                            await self._ensure_hub_brazier(s, c, MAP_REGION_HUBS[region_key])
                         if context is not None:
                             # Decisão do autor 2026-11-29: a Caçada saiu do jogo e a luta
                             # solo do Desbravar passa a contar para os Contratos de Caça.
@@ -2314,6 +2337,10 @@ class RoadService:
                                 action_started_at=context.started_at,
                                 kills=count_defeated(updated.fighters),
                             )
+                            if used_an_art(updated):
+                                step_line = await complete_first_step(s, c, USE_ART)
+                                if step_line:
+                                    contract_lines = [*contract_lines, step_line]
                             if contract_lines:
                                 progress = dict(attempt.progress or {})
                                 receipt = progress.get("receipt_text") or progress.get(
@@ -3395,7 +3422,14 @@ class RoadService:
             boss_special = boss_special and vigor_keep_drop(
                 context.seed, "equipment.special", penalized
             )
-        if boss_special or (
+        first_drop_open = c.level <= EARLY_DROP_MAX_LEVEL and not await s.scalar(
+            select(Unlock.id).where(
+                Unlock.character_id == c.id, Unlock.unlock_id == FIRST_USEFUL_DROP_UNLOCK
+            )
+        )
+        # O 5º inimigo derrotado sem nenhum item útil entrega um.
+        first_due = first_drop_open and c.road_kills >= FIRST_USEFUL_DROP_KILLS
+        if boss_special or first_due or (
             _draw_int(context.seed, "equipment", 100) < equipment_chance
             and vigor_keep_drop(context.seed, "equipment", penalized)
         ):
@@ -3421,7 +3455,16 @@ class RoadService:
                 rarity,
                 context.enemy_level,
                 region_key=self._travel_region(_location_label(context.local_id)),
+                usable_by=(
+                    c.character_class
+                    if first_due or favors_class(context.seed, c.level)
+                    else None
+                ),
             )
+            if first_drop_open and equipment_suits_class(item, c.character_class):
+                await self._ensure(
+                    s, Unlock, character_id=c.id, unlock_id=FIRST_USEFUL_DROP_UNLOCK
+                )
             if boss_special:
                 item = make_special(item)
             elif context.category == "boss":
@@ -6117,6 +6160,22 @@ class RoadService:
             ).all()
         )
         missing = [b for b in braziers if b not in known_braziers]
+        if not is_wounded(c.hp, c.max_hp):
+            c.wounded_explores = 0
+        elif _draw_int(seed, "wounded-brazier", 100) < wounded_brazier_percent(c.wounded_explores):
+            # Ferido, ele volta a um Braseiro que já conhece; sem nenhum, ao da cidade.
+            c.wounded_explores = 0
+            hub_brazier = BRAZIER_FOR_LOCATION[MAP_REGION_HUBS[region_key]]
+            options = [
+                known
+                for known in sorted(known_braziers)
+                if await self._brazier_local_open(s, c.id, BRAZIER_DETAILS[known][0])
+            ] or [hub_brazier]
+            brazier_id = options[_draw_int(seed, "wounded-brazier-pick", len(options))]
+            await self._ensure(s, Brazier, character_id=c.id, brazier_id=brazier_id)
+            return [("brazier", brazier_id, f"🔥 {BRAZIER_DETAILS[brazier_id][1]} reencontrado.")]
+        else:
+            c.wounded_explores += 1
         if missing and _draw_int(seed, "hub-brazier", 100) < brazier_find_percent(
             len(known_braziers)
         ):
@@ -6680,14 +6739,13 @@ class RoadService:
         )
         # Decisão do Pedro 2027-01-01: a queda só leva a Local já descoberto. O Desbravar do
         # Refúgio acha Braseiro de Local não descoberto, e lá o botão não respondia.
-        gated = {CHARNECA: CHARNECA_LOCATION, BOSQUE: BOSQUE_LOCATION, RUINS: RUINS_LOCATION}
         recovery_location = hub_location
         for place in nearest_first:
             if place == hub_location:
                 break
             if BRAZIER_FOR_LOCATION[place] not in discovered:
                 continue
-            if place in gated and not await self._has_location(s, c.id, gated[place]):
+            if not await self._brazier_local_open(s, c.id, place):
                 continue
             recovery_location = place
             break
@@ -6697,6 +6755,21 @@ class RoadService:
         if recovery_location == hub_location:
             await self._ensure_hub_brazier(s, c, hub_location)
         return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[recovery_location]][1], recovery_location
+
+    async def first_steps(self, actor: int) -> frozenset[str] | None:
+        """Primeiros Passos já feitos; None quando não há personagem."""
+        async with self.sessions() as s:
+            character_id = await s.scalar(
+                select(Character.id).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            return None if character_id is None else await done_first_steps(s, character_id)
+
+    async def _brazier_local_open(self, s, character_id, place: str) -> bool:
+        """O Local deste Braseiro já foi descoberto (só Charneca, Bosque e Ruínas têm trava)."""
+        gated = {CHARNECA: CHARNECA_LOCATION, BOSQUE: BOSQUE_LOCATION, RUINS: RUINS_LOCATION}
+        return place not in gated or await self._has_location(s, character_id, gated[place])
 
     async def _ensure_refuge_brazier(self, s, c) -> None:
         """Registra o Braseiro do Refúgio quando a derrota recua o personagem para lá.
@@ -8775,6 +8848,7 @@ class RoadService:
             recovery_location=(attempt.progress or {}).get("recovery_location"),
             fallen_xp=fallen_from(c, f"road:{attempt.activity_id}") if attempt else 0,
             fallen_xp_place=c.fallen_xp_scope_id,
+            level=c.level,
             route_available=(
                 attempt.local_id == CHARNECA_LOCATION
                 and (attempt.progress or {}).get("recovery_location") == REFUGE

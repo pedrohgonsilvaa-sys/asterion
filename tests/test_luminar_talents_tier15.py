@@ -323,7 +323,7 @@ def test_julgamento_preciso_changes_actual_crit_chance_not_damage_critical_multi
     assert event.critical is True
     assert event.path_crit_bonus == D(6)
     assert event.calculated_damage == direct_damage(
-        D(200), D("0.85") * D("1.10"), ZERO, 34, critical=True
+        D(200), D("1.00") * D("1.10"), ZERO, 34, critical=True
     )
 
 

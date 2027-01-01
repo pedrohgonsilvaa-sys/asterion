@@ -248,7 +248,7 @@ def test_nv5_talent_stat_effects_match_all_six_class_catalogs():
         expected_hp = finalize_primary_stats(
             racial_stats(replace(intrinsic, hp=intrinsic.hp * D("1.04")), "alvorano")
         )
-        agility_multiplier = D(1) if character_class == "sentinela" else D("1.08")
+        agility_multiplier = D("1.05") if character_class == "sentinela" else D("1.08")
         expected_agility = finalize_primary_stats(
             racial_stats(
                 replace(intrinsic, agility=intrinsic.agility * agility_multiplier),
@@ -318,7 +318,7 @@ def test_talent_and_art_screens_render_every_class_catalog_without_future_execut
         assert "Arte Ativa" not in art_detail.text
         assert "🏷️ <b>Status</b>" in art_detail.text
         if character_class == "vigia":
-            assert "Dano · 40% ATQ" in plain(render_art_detail(art_view, art_ids[2]).text)
+            assert "Dano · 47% ATQ" in plain(render_art_detail(art_view, art_ids[2]).text)
             assert "Acerta 3 vezes" in plain(render_art_detail(art_view, art_ids[2]).text)
         if character_class == "luminar":
             detail = render_art_detail(art_view, art_ids[1])
@@ -347,7 +347,7 @@ def test_devastador_ariete_is_visible_with_explicit_melee_requirement():
     root = render_art_root(view, 1)
     assert "<b>Aríete</b>" in root.text
     detail = render_art_detail(view, ariete)
-    assert "135% ATQ" in detail.text
+    assert "155% ATQ" in detail.text
     assert "+10%" in detail.text
     assert "Recarga · 2 Rodadas" in plain(detail.text)
     # Parte I §8: sem campo separado de Requisito de Arma; a compatibilidade continua
@@ -453,7 +453,7 @@ async def test_talent_acquire_preserves_hp_ratio_and_uses_path_before_equipment(
                 "sentinela", 10, "remanescente", selected_path="bastiao", talent_ids=(talent_id,)
             ).hp
         )
-        assert character.hp == (character.max_hp / D(2)).to_integral_value(rounding="ROUND_FLOOR")
+        assert character.hp == (character.max_hp / D(2)).to_integral_value(rounding="ROUND_CEILING")
 
 
 @pytest.mark.asyncio
@@ -587,7 +587,7 @@ async def test_respec_cost_local_atomicity_and_hp_reconciliation(database):
             talent_ids=(first, second),
         )
         character.max_hp = with_talents.hp
-        character.hp = (with_talents.hp / D(2)).to_integral_value(rounding="ROUND_FLOOR")
+        character.hp = (with_talents.hp / D(2)).to_integral_value(rounding="ROUND_CEILING")
 
     service = TalentService(sessions, "ocaso")
     view = await service.view(actor)

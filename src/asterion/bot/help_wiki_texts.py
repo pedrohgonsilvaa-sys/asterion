@@ -1,10 +1,12 @@
-"""Textos aprovados da Ajuda (wiki, seção T): 20 assuntos, páginas e blocos.
+"""Textos aprovados da Ajuda (wiki, seção T): 21 assuntos, páginas e blocos.
 
 Fonte: docs/auditoria_visual/WIKI_TEXTOS_SECAO_T.md. Cada página é uma tupla de
 blocos (subtítulo, texto); o primeiro bloco da página 1 não tem subtítulo.
 """
 
 HELP_TOPICS = (
+    ("survive", "🩹", "Como Sobreviver",
+     "As poucas regras que decidem se você volta inteiro."),
     ("start", "🌒", "Tutorial",
      "O começo da jornada, do nome do personagem até a primeira fogueira, e as "
      "ferramentas que você usa para continuar vivo."),
@@ -70,6 +72,25 @@ PAGE_INTRO: dict[str, str] = {
     ),
 }
 HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
+    "survive": (
+        (
+            ("🔥 Descanse antes de lutar",
+             "A vida não volta sozinha depois da luta. Descansar num Braseiro cura tudo, de "
+             "graça. Ferido, com menos da metade da vida, o Desbravar também passa a levar você "
+             "a um Braseiro: a chance é de 25% e sobe 25% a cada tentativa."),
+            ("✨ Use a Arte sempre que puder",
+             "A Arte inicial bate bem mais que o Ataque Básico e recarrega em poucos turnos: "
+             "use, ataque enquanto espera, e use de novo."),
+            ("🧪 Beba Poção abaixo da metade da vida",
+             "Beber não gasta o seu turno: beba e ataque na mesma vez."),
+            ("🛡️ Defenda o golpe avisado",
+             "Quando o inimigo prepara um golpe pesado, Defenda. Você corta 60% do dano e o seu "
+             "próximo golpe sai 60% mais forte."),
+            ("🏃 Fuja se for cair",
+             "Fugir nunca tira XP. Do Nv. 5 em diante, perder a luta tira 10% do XP do nível, "
+             "que volta na próxima vitória no mesmo lugar."),
+        ),
+    ),
     "start": (
         (
             ("👤 Criação",
@@ -134,9 +155,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🗡️ Dano",
              "O dano bruto é o seu ATQ vezes o coeficiente do golpe (o Ataque Básico vale "
              "100%). A DEF do alvo reduz esse valor por DEF / (DEF + N), e N cresce com o "
-             "nível de quem ataca: cerca de 8 no Nv. 1, 11 no Nv. 10, 29 no Nv. 30 e 120 no "
-             "Nv. 60. Exemplo: ATQ 150, golpe de 100%, DEF 80 e atacante Nv. 60. A redução é "
-             "80 / (80 + 120) = 40%, e o golpe causa 90 de dano. O valor final é arredondado "
+             "nível de quem ataca: cerca de 75 no Nv. 1, 114 no Nv. 10, 293 no Nv. 30 e 1.200 no "
+             "Nv. 60. Exemplo: ATQ 1.500, golpe de 100%, DEF 800 e atacante Nv. 60. A redução é "
+             "800 / (800 + 1.200) = 40%, e o golpe causa 900 de dano. O valor final é arredondado "
              "para cima, e todo golpe que acerta causa pelo menos 1."),
             ("💥 Crítico, Esquiva e Bloqueio",
              "A chance de crítico base é 5% e o crítico causa 150% do dano. Esquiva e "
@@ -147,14 +168,15 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         ),
         (
             ("🛡️ Defender",
-             "Defender reduz em 45% o dano direto que você recebe até o seu próximo turno. "
-             "Não dá para Defender em dois turnos seguidos. Cinéreos defendem melhor (52%). "
-             "Todas as reduções ativas somadas nunca passam de 65%, à parte a redução "
-             "natural da DEF. Defender não impede o efeito de uma Ação Preparada: se a "
-             "proteção estiver ativa quando o golpe preparado cair, ela vale. Quem Defende "
-             "um golpe preparado abre um Contra-ataque: o próximo golpe, se for logo no "
-             "turno seguinte, sai 60% mais forte. Defender também adianta em 1 turno a "
-             "Recarga das suas Artes (não vale nos Flagelos nem na Ruptura do Véu)."),
+             "Contra monstros, Defender corta 60% do dano direto até o seu próximo turno. Quem "
+             "segura um golpe abre um Contra-ataque: o próximo golpe, logo no turno seguinte, sai "
+             "60% mais forte. Contra um golpe preparado, o Contra-ataque abre na hora. Contra "
+             "jogadores é leitura: corta 60% de uma Arte e 45% de um Ataque Básico, e o "
+             "Contra-ataque é de 40%. Se ninguém bater em você, o turno foi perdido. Não dá para "
+             "Defender em dois turnos seguidos. Cinéreos cortam 7% a mais. Defender e Bloqueio "
+             "somados nunca passam de 70%, à parte a redução natural da DEF. Defender também "
+             "adianta em 1 turno a Recarga das suas Artes. Nos Flagelos e na Ruptura do Véu, "
+             "Defender corta 60%, sem Contra-ataque e sem adiantar Recarga."),
             ("⏳ Duração e Recarga",
              "Efeitos duram em T, as suas próximas oportunidades de agir. Se você aplica o "
              "efeito no próprio turno, esse turno não conta. Artes têm Recarga: uma Arte de "
@@ -218,8 +240,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "HP. Equipamentos, Coroas e materiais ficam com você. O que cai é uma parte "
              "pequena do XP, explicada logo abaixo."),
             ("🔻 XP Perdido",
-             "Perder uma luta contra criaturas derruba 10% do XP que você juntou no nível "
-             "atual. Você nunca volta de nível, e a tela da Derrota mostra quanto caiu e onde. "
+             "Do Nv. 5 em diante, perder uma luta contra criaturas derruba 10% do XP que "
+             "você juntou no nível atual. Antes disso, a derrota não tira XP. Você nunca volta "
+             "de nível, e a tela da Derrota mostra quanto caiu e onde. "
              "Luta contra outro jogador, Provação de Classe e Juramento não tiram XP."),
             ("🏃 Fugir",
              "Está quase caindo? Fuja: você sai da luta com o HP que restar e não perde XP. "
@@ -414,10 +437,11 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("📈 Crescimento",
              "Cada Classe tem valores próprios, que crescem cerca de 4,8% por nível. No Nv."
              " 1 você tem um dezesseis avos do valor do Nv. 60. HP / ATQ / DEF / AGI no Nv. "
-             "1 e no Nv. 60: Sentinela 44 / 7 / 6 / 5 e 698 / 109 / 89 / 73; Errante 39 / 8 "
-             "/ 5 / 6 e 614 / 126 / 77 / 87; Vigia 40 / 8 / 5 / 6 e 627 / 125 / 79 / 85; "
-             "Tecelão 38 / 9 / 5 / 5 e 601 / 130 / 75 / 79; Oráculo 40 / 8 / 5 / 6 e 639 / "
-             "119 / 80 / 82; Luminar 42 / 8 / 6 / 5 e 665 / 114 / 84 / 76."),
+             "1 e no Nv. 60: Sentinela 437 / 69 / 56 / 46 e 6.980 / 1.090 / 890 / 730; "
+             "Errante 384 / 79 / 49 / 55 e 6.140 / 1.260 / 770 / 870; Vigia 392 / 79 / 50 / 54 e "
+             "6.270 / 1.250 / 790 / 850; Tecelão 376 / 82 / 47 / 50 e 6.010 / 1.300 / 750 / 790; "
+             "Oráculo 400 / 75 / 50 / 52 e 6.390 / 1.190 / 800 / 820; Luminar 416 / 72 / 53 / 48 "
+             "e 6.650 / 1.140 / 840 / 760."),
             ("🧮 Como Tudo Se Soma",
              "Ordem: Classe, ajuste do Caminho, Talentos, equipamento, secundários, "
              "Aprimoramento, Runas, Encantamentos, Raça e, por fim, efeitos temporários de "
@@ -427,7 +451,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🌘 Raças",
              "Remanescentes: +1% em HP, ATQ, DEF e AGI. Velados: +2% de Esquiva e 25% de "
              "chance de estender um buff em 1T e de encurtar um debuff em 1T. Cinéreos: +3% "
-             "de DEF, e Defender sobe de 45% para 52%. Hemários: com HP em 40% ou menos, "
+             "de DEF, e Defender corta 7% a mais. Hemários: com HP em 40% ou menos, "
              "ganham 10% de Vampirismo, com cura máxima de 2,5% do HP por ação. Alvoranos: "
              "+5% de AGI e debuffs numéricos 12% mais fracos."),
             ("🎯 PRE e Outros Números",

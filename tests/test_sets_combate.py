@@ -92,7 +92,8 @@ def _low_hp(state):
 
 
 def _barrier(state):
-    state.fighters["player"].barrier = D("100")
+    player = state.fighters["player"]
+    player.barrier, player.barrier_remaining = D("1000"), 2
 
 
 def _flag(name, value=True):

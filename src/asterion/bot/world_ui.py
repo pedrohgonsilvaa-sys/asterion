@@ -88,7 +88,35 @@ def region_image_key(region_key: str | None) -> str:
     return map_image_key(region_key)
 
 
-def render_adventure(region_key: str | None = None, lair: str | None = None) -> Screen:
+def render_first_steps(done: frozenset[str]) -> Screen:
+    """🧭 Primeiros Passos: o que fazer primeiro, com o prêmio de cada passo."""
+    from asterion.application.first_steps import FIRST_STEPS
+    from asterion.bot.ui_format import blocks, button, home, keyboard, narrative
+
+    steps = "\n\n".join(
+        f"{'✅' if step.key in done else '⬜'} <b>{step.title}</b>\n{step.hint}"
+        for step in FIRST_STEPS
+    )
+    return Screen(
+        blocks(
+            "🧭 <b>Primeiros Passos</b>",
+            narrative("Quatro coisas que separam quem volta de quem fica na estrada."),
+            steps,
+            "🎁 Cada passo rende <b>1 Poção de Cura</b>, uma vez.",
+        ),
+        "menu",
+        keyboard(
+            [button("📖 Como Sobreviver", "help:survive")],
+            [button("↩️ Retornar", "adv:hub")],
+            home(),
+        ),
+        "HTML",
+    )
+
+
+def render_adventure(
+    region_key: str | None = None, lair: str | None = None, steps_done: int | None = None
+) -> Screen:
     """Submenu ⛰️ Aventura: Desbravar, Masmorras e o refúgio da Região.
 
     Decisão do autor 2026-11-29 (Entrega 2c): Desbravar sorteia o Local e gera o evento;
@@ -112,6 +140,11 @@ def render_adventure(region_key: str | None = None, lair: str | None = None) -> 
         keyboard(
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
             *([[button(lair, lair_data)]] if lair else []),
+            *(
+                [[button(f"🧭 Primeiros Passos ({steps_done}/4)", "steps:root")]]
+                if steps_done is not None and steps_done < 4
+                else []
+            ),
             [button("🗝️ Masmorras", "dungeon:known")],
             [button(f"{hub.emoji} {hub.hub}", "refuge:local")],
             # Molde 28: Menu Principal → Aventura → Menu Principal (sem Retornar).

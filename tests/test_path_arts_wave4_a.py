@@ -132,7 +132,7 @@ def test_ruptor_uses_strict_pre_action_actor_hp_below_fifty_percent():
         event = next(event for event in _events(result, art_id) if event.target == "enemy")
         assert event.path_power_multiplier == expected_multiplier
         assert event.calculated_damage == direct_damage(
-            D(100), D("1.70") * expected_multiplier, D(0), 52
+            D(100), D("1.90") * expected_multiplier, D(0), 52
         )
 
 
@@ -168,7 +168,7 @@ def test_ceifa_uses_target_hp_snapshot_and_adds_ten_crit_points_at_forty_percent
         expected_sentenca = D("0.08") if hp <= D(400) else D(0)
         assert event.path_final_damage_bonus == expected_sentenca
         base_damage = direct_damage(
-            D(100), D("1.65"), D(0), 52, critical=event.critical
+            D(100), D("1.85"), D(0), 52, critical=event.critical
         )
         assert event.calculated_damage == int(
             (D(base_damage) * (D(1) + expected_sentenca)).to_integral_value(
@@ -210,7 +210,7 @@ def test_colapso_preparado_counts_distinct_live_normal_effects_not_stacks():
         event = next(event for event in _events(result, art_id) if event.target == "enemy")
         assert event.path_power_multiplier == expected_multiplier
         raw_damage = direct_damage(
-            D(100), D("1.20") * expected_multiplier, D(0), 52
+            D(100), D("1.40") * expected_multiplier, D(0), 52
         )
         opportunism = D("0.08") if expected_multiplier > 1 else D(0)
         expected_damage = int(

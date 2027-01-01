@@ -21,6 +21,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application import scene_fights
+from asterion.application.first_steps import CONTRACT, complete_first_step
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.item_escrow import require_trading_character
 from asterion.application.progression import consolidate_character_level
@@ -301,6 +302,7 @@ async def _pay(session: AsyncSession, character: Character, row: ContractInstanc
     transition(row, CLAIMED, now)
     row.claimed = True
     row.claimed_at = now
+    await complete_first_step(session, character, CONTRACT)
     # O Despertar dos Flagelos §4.2: Contrato Regional concluído +2 na Região dele.
     target = flagelos.REGIONS_BY_CONTRACT.get(row.region_id)
     if target is not None:

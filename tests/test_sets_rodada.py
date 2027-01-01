@@ -255,14 +255,14 @@ async def test_enfermaria(monkeypatch, flagelo):
 
 
 async def test_varkhenn_two_ruptura_and_fosso_two(monkeypatch):
-    for sets, factor in (([("varkhenn", 2)], D("1.10")), ([("fosso", 2)], None)):
+    for sets, limit in (([("varkhenn", 2)], D("1.10")), ([("fosso", 2)], None)):
         base, boosted = await _pair(
             monkeypatch, sets, [("consumable", {"target": "consumable.bomb_poison.tdo.i"})]
         )
-        if factor:
-            _near(boosted, base, factor)
-        else:
-            assert boosted > base, (base, boosted)
+        # Varkhenn só aumenta o Veneno da bomba, não o impacto dela.
+        assert boosted > base, (base, boosted)
+        if limit:
+            assert boosted <= base * limit + 2, (base, boosted)
 
 
 async def test_varkhenn_two_flagelo_ticks(monkeypatch):

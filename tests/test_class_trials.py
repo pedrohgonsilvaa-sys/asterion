@@ -906,7 +906,7 @@ async def test_final_checkpoint_unlocks_both_paths_once_without_selection_or_rew
     )
     # O laço genérico (Atacar/Defender) só vence o Eco do Oráculo no estágio 2 com HP baixo.
     monkeypatch.setitem(
-        class_trials_domain.TRIAL_TUNING, ("oraculo", 2), ({"attack": 12, "hp": 30},)
+        class_trials_domain.TRIAL_TUNING, ("oraculo", 2), ({"attack": 120, "hp": 300},)
     )
     with monkeypatch.context() as deterministic_ids:
         if character_class == "luminar":

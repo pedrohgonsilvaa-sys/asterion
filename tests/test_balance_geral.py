@@ -158,7 +158,7 @@ def test_enemies_grow_inside_each_region_and_reset_at_the_next():
         factors = [balance.region_damage_factor(level) for level in range(start, start + 10)]
         # Tira o reforço do personagem montado (FIELD_DAMAGE) para medir só a rampa da Região.
         ramp = [
-            factor / balance._by_level(balance.FIELD_DAMAGE, balance.FIELD_LEVELS, level)
+            factor / balance.by_level(balance.FIELD_DAMAGE, balance.FIELD_LEVELS, level)
             for level, factor in enumerate(factors, start)
         ]
         assert ramp[0] == 1

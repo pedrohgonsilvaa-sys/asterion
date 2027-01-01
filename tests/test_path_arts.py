@@ -209,7 +209,7 @@ def test_shared_road_combat_materializes_only_equipped_path_art_from_snapshot():
     )
     assert ARIETE_ID in combat.player_actions
     assert "path_art.sentinela.devastador.ruptor" not in combat.player_actions
-    assert combat.player_actions[ARIETE_ID].coefficient == D("1.35")
+    assert combat.player_actions[ARIETE_ID].coefficient == D("1.55")
     assert combat.player_actions[ARIETE_ID].cooldown == 2
 
 
@@ -259,7 +259,7 @@ def test_ariete_resolves_135_percent_with_ten_per_points_and_cd2():
     event = next(event for event in updated.events if event.action == ARIETE_ID)
     assert event.target == "enemy"
     assert event.effective_damage == direct_damage(
-        D(100), D("1.35"), D(100), 20, penetration=D(10)
+        D(100), D("1.55"), D(100), 20, penetration=D(10)
     )
     assert updated.fighters["player"].cooldowns[ARIETE_ID] == opportunity_before + 2 + 1
     assert ARIETE_ID not in allowed_actions(updated)
@@ -288,7 +288,7 @@ def test_ariete_uses_retaliation_and_consumes_impacto_doloroso_only_on_valid_com
 
 def test_path_art_action_is_a_full_shared_action_contract():
     action = PATH_ART_ACTIONS[ARIETE_ID].action
-    assert action.coefficient == D("1.35")
+    assert action.coefficient == D("1.55")
     assert action.actor_per_bonus == D(10)
     assert action.cooldown == 2
     assert action.target_mode == "opponent"
@@ -376,12 +376,12 @@ def test_atirador_tiro_perfurante_adds_action_precision_and_uses_mira_perfeita()
     updated = act(combat, art_id, target_id="enemy")
     event = next(event for event in updated.events if event.action == art_id)
 
-    assert action.coefficient == D("1.30")
+    assert action.coefficient == D("1.50")
     assert action.actor_per_bonus == D(10)
     assert event.aim_stacks == 3  # post-resolution stack; the snapshot bonus is below.
     assert event.path_per_bonus == D(6)
     assert event.calculated_damage == direct_damage(
-        D(100), D("1.30"), D(100), 20, penetration=D(16)
+        D(100), D("1.50"), D(100), 20, penetration=D(16)
     )
     assert updated.fighters["player"].cooldowns[art_id] == 3 + 1
 

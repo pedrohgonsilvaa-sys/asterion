@@ -20,6 +20,7 @@ from asterion.application.equipment_configuration import (
     reconcile_character_hp,
     resolve_character_combat_stats,
 )
+from asterion.application.first_steps import EQUIP, complete_first_step
 from asterion.application.weapon_metadata import (
     WeaponMetadataPersistenceError,
     resolve_equipment_weapon,
@@ -222,6 +223,8 @@ class EquipmentService:
             character.combat_configuration_version += 1
             character.max_hp = new_stats.hp
             character.hp = new_hp
+            if not item.source_key.startswith("creation:"):
+                await complete_first_step(session, character, EQUIP)
             await session.flush()
             return EquipmentMutationResult(
                 EquipmentMutationStatus.CHANGED,

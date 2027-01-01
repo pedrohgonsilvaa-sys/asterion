@@ -61,6 +61,8 @@ async def _finish(sessions, road, *, win=True):
                 elif not win:
                     # Um golpe forte não pode matar o inimigo antes da derrota.
                     fighter.max_hp = fighter.hp = Decimal(100_000)
+                else:
+                    fighter.hp = fighter.stats.hp  # vitória certa: esquivas seguidas não derrotam
             record.snapshot = encode(state)
         view = await road.action(ACTOR, view.activity_id, view.combat.version, "attack")
         if view is not None and view.kind != "combat":
