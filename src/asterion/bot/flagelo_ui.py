@@ -625,11 +625,9 @@ def render_combat(
         lines.insert(0, f"☄️ {escape(flagelo.short_name)} prepara um golpe pesado.")
     heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.personal_turn}</code>"
     rows: list[list[InlineKeyboardButton]] = []
-    if not fallen and view.seconds_left > 0 and not view.waiting and not view.acted:
+    if not fallen and view.seconds_left > 0 and not view.waiting:
+        # Os botões ficam depois da escolha: dá para trocar até o turno virar.
         rows.extend(action_rows(view, "flg:a", view.round_number))
-    elif not fallen and view.seconds_left > 0 and not view.waiting:
-        # Ação já escolhida: o frasco ainda vale nesta rodada.
-        rows.append(action_rows(view, "flg:a", view.round_number)[-1])
     if pages > 1:
         nav = [_button(PREVIOUS_LABEL, f"flg:pg:{page - 1}")] if page > 0 else []
         if page < pages - 1:

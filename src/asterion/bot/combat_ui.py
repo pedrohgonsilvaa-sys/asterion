@@ -69,6 +69,19 @@ class CombatCallback(CallbackData, prefix="fight"):
         return UUID(hex=self.activity)
 
 
+class TargetCombatCallback(CallbackData, prefix="gt"):
+    """Luta em Grupo com vários inimigos: o botão leva o alvo."""
+
+    activity: str
+    version: int
+    action: str
+    target: int
+
+    @property
+    def activity_id(self) -> UUID:
+        return UUID(hex=self.activity)
+
+
 class PvpCombatCallback(CallbackData, prefix="pv"):
     activity: str
     version: str
@@ -2296,6 +2309,9 @@ _COOLDOWN_BUTTON_CONTEXTS = frozenset(
 )
 
 
+_ROAD_CONTEXTS = frozenset({"road", "pvpve", "group_hunt"})
+
+
 def _render_combat(view: CombatView) -> Screen:
     state = view.combat
     is_trial = view.context == "class_trial"
@@ -2709,7 +2725,8 @@ def _render_combat(view: CombatView) -> Screen:
             ).pack()
         elif (
             is_chronicle_intent
-            or is_campaign_party
+            # Caçada, PvPvE e Desbravar em grupo respondem por "fight:" e "gt:".
+            or (is_campaign_party and view.context not in _ROAD_CONTEXTS)
             or is_varzeas_solo_campaign
             or is_altos_solo_campaign
             or is_world_event
@@ -2790,6 +2807,32 @@ def _render_combat(view: CombatView) -> Screen:
                 )
                 if slot in {1, 2, 3}:
                     callback_action = f"a{slot}"
+            definition = player_actions.get(action)
+            targets = (
+                ()
+                if view.context == "chronicle"
+                or definition is None
+                or definition.target_mode in {"self", "all_opponents", "all_allies"}
+                else action_target_ids(state, action, actor_key=action_actor_key)
+            )
+            if len(targets) > 1:
+                # Sem alvo o domínio ignora a ação: um botão por alvo.
+                names = {fighter.id: fighter.name for fighter in state.fighters.values()}
+                target_button_rows.extend(
+                    [
+                        InlineKeyboardButton(
+                            text=f"{label} · {names.get(target_id, 'Oponente')[:24]}",
+                            callback_data=TargetCombatCallback(
+                                activity=view.activity_id.hex,
+                                version=state.version,
+                                action=callback_action,
+                                target=index,
+                            ).pack(),
+                        )
+                    ]
+                    for index, target_id in enumerate(targets)
+                )
+                continue
             callback = (
                 ChronicleCombatCallback
                 if view.context == "chronicle"
