@@ -2,7 +2,7 @@
 
 **Índice atualizado:** 2027-01-01.
 
-> **Sincronização 2027-01-01 (v1.170, meta aprovada pelo Pedro):** `docs/DECISIONS.md`, seção "v1.170". Substitui na v1.169 o HP e o dano dos monstros, Chefes e Flagelos, e muda o XP para subir do Nv. 1 ao 9. Os números vigentes são os do código.
+> **Sincronização 2027-01-01 (v1.171, meta aprovada pelo Pedro):** `docs/DECISIONS.md`, seção "v1.171". Substitui na v1.169 o HP e o dano dos monstros, Chefes e Flagelos, e muda o XP para subir do Nv. 1 ao 9. Os números vigentes são os do código.
 
 > **Sincronização 2027-01-01 (começo mais justo e números ×10, aprovada pelo Pedro):** o registro completo é `docs/DECISIONS.md`, seção "v1.169"; os números vigentes são os do código. Substitui, onde houver conflito: (1) a escala de HP, ATQ, DEF, AGI e dano da Escala FINAL v1.0.0 (§2.1, §2.2, §2.4 e §2.5), que passa a valer 10 vezes, com as mesmas proporções; (2) a potência de todas as Artes de dano; (3) Defender, Contra-ataque e o teto de redução; (4) os bônus de raridade, Runa e Encantamento; (5) na perda de XP, a derrota só tira XP do Nv. 5 em diante; (6) as quedas de equipamento do Desbravar até o Nv. 10. "Sem durabilidade" (GDD v1.8.0) continua valendo.
 

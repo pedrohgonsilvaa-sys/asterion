@@ -174,7 +174,7 @@ def test_base_reward_uses_global_conventions():
 def test_each_participant_rolls_piece_recipe_or_nothing_and_stable():
     assert fl.personal_drop("evt", "c") == fl.personal_drop("evt", "c")
     found = Counter(fl.personal_drop(f"evt{i}", "c") for i in range(20_000))
-    assert 0.07 < found["piece"] / 20_000 < 0.09
+    assert 0.11 < found["piece"] / 20_000 < 0.13
     assert 0.14 < found["recipe"] / 20_000 < 0.16
 
 
