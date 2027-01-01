@@ -251,7 +251,7 @@ async def test_expired_hunt_is_recorded_once_as_abandoned(database):
 
 
 @pytest.mark.asyncio
-async def test_exploration_combat_is_not_recorded(database, monkeypatch):
+async def test_exploration_combat_is_recorded_with_equipment(database, monkeypatch):
     import asterion.application.road as road_module
 
     ttk.configure(enabled=True)
@@ -266,7 +266,10 @@ async def test_exploration_combat_is_not_recorded(database, monkeypatch):
     view = await service.explore(actor)
     assert view.kind == "combat"
     await _play_to_end(service, actor, view)
-    assert await _rows(database) == []
+    (row,) = await _rows(database)
+    assert row.source == "explore_manual" and row.result in {"victory", "defeat"}
+    assert row.player_level >= 1 and row.equipment
+    assert {"slot", "rarity", "item_level", "enhancement"} <= set(row.equipment[0])
 
 
 # --- Ronda ----------------------------------------------------------------------------

@@ -97,9 +97,28 @@ def agility_damage(level: int, own: Decimal, attacker: Decimal) -> Decimal:
 # As criaturas foram medidas contra o kit Comum sem nada disso. Do Nv.5 ao Nv.12 o jogador
 # completa o equipamento, e o inimigo do Desbravar acompanha: (nível, dano, HP). Entre dois
 # níveis varia aos poucos. Medir com ``scripts/sim_jogador_real.py``.
-FIELD_LEVELS = (4, 8, 12, 60)
-FIELD_DAMAGE = (D("1.00"), D("1.40"), D("1.44"), D("1.42"))
-FIELD_HP = (D("1.00"), D("1.10"), D("1.27"), D("1.28"))
+# Do Nv.11 em diante (2027-01-01): calibrado para quem tem só item Comum (meta do autor: até 15%
+# de derrota com Arte e Poção). Medir com ``scripts/sim_tres_jogadores.py``.
+FIELD_LEVELS = (
+    4, 8, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20,
+    21, 23, 25, 27, 29, 30, 31, 33, 35, 37, 39, 40,
+    41, 43, 45, 47, 49, 50, 51, 52, 53, 54, 55, 57,
+    59, 60,
+)
+FIELD_DAMAGE = tuple(map(D, (
+    "1.00", "1.40", "1.38", "1.18", "1.16", "1.14", "1.10", "1.18",
+    "1.22", "1.25", "1.21", "1.29", "1.16", "1.14", "1.09", "1.20",
+    "1.23", "1.31", "1.12", "1.11", "1.10", "1.19", "1.30", "1.31",
+    "1.21", "1.15", "1.14", "1.17", "1.27", "1.33", "1.17", "1.10",
+    "1.15", "1.10", "1.18", "1.20", "1.26", "1.27",
+)))
+FIELD_HP = tuple(map(D, (
+    "1.00", "1.10", "1.14", "1.00", "1.00", "0.99", "0.96", "1.03",
+    "1.06", "1.09", "1.05", "1.12", "1.01", "0.99", "0.95", "1.05",
+    "1.08", "1.15", "0.98", "0.98", "0.97", "1.05", "1.15", "1.16",
+    "1.07", "1.02", "1.01", "1.04", "1.13", "1.18", "1.04", "0.98",
+    "1.03", "0.98", "1.05", "1.06", "1.12", "1.13",
+)))
 
 
 def region_damage_factor(level: int) -> Decimal:
@@ -123,7 +142,7 @@ def field_hp_factor(level: int) -> Decimal:
 EARLY_LEVELS = (1, 2, 3, 4, 5, 8, 9, 10, 11)
 EARLY_RELIEF = (
     D("1.00"), D("0.90"), D("0.91"), D("0.91"), D("0.78"),
-    D("0.77"), D("0.83"), D("0.95"), D("1.00"),
+    D("0.77"), D("0.83"), D("0.93"), D("1.00"),
 )
 
 

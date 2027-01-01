@@ -20,7 +20,10 @@ CRYPT = "dungeon.tdo.cripta_ocaso"
 
 
 def test_level_requirement_is_two_and_a_half_times_the_reference():
-    assert (level_requirement(1), level_requirement(59)) == (300, 2480)
+    # 1x até o Nv.5, subindo até 2,5x no Nv.10 (v1.171).
+    assert (level_requirement(1), level_requirement(59)) == (120, 2480)
+    assert level_requirement(5) == level_xp(5)
+    assert level_requirement(10) == 630  # 2,5x de 250, arredondado à dezena
     assert level_xp(1) == 120
 
 
