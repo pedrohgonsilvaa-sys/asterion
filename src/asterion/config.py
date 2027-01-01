@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     # Community supergroup and its Mercado topic; unset means Divulgar shows copy text.
     community_chat_id: int | None = None
     community_market_topic_id: int | None = None
+    # Topic of the same supergroup for group requests; unset hides Procurar Grupo.
+    community_group_topic_id: int | None = None
     # Relatos topic of the same supergroup; unset means Compartilhar História is off.
     community_relatos_topic_id: int | None = None
     # Tópico Chat Global do mesmo grupo, para o Divulgar História; vazio = texto para copiar.
@@ -96,6 +98,7 @@ class Settings(BaseSettings):
         "community_chat_id",
         "community_market_topic_id",
         "community_relatos_topic_id",
+        "community_group_topic_id",
         "community_global_topic_id",
         "community_stories_topic_id",
         "community_events_topic_id",

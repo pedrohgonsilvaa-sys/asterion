@@ -81,7 +81,8 @@ def contracts_router(
             view = await service.accept(actor, instance_id, version)
             await show(query, render_contract(view))
         elif action == "o":
-            await show(query, render_contract(await service.get(actor, instance_id)))
+            back = "story:diary:ctr" if parts[4:] == ["d"] else None
+            await show(query, render_contract(await service.get(actor, instance_id), back))
         elif action == "c":
             view = await service.claim(actor, instance_id, version)
             await show(query, render_contract(view))

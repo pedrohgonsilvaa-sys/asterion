@@ -33,6 +33,7 @@ CONTINUE_LABEL = "👣 Continuar"
 STALE = "Esta tela está desatualizada."
 DIARY_TITLE = "<b>🪶 Missões Secundárias</b>"
 DIARY_EMPTY = "Nenhuma missão secundária anotada por enquanto."
+DIARY_TEXT = "Favores e assuntos de quem cruzou o seu caminho, guardados por Região."
 _CAPTION_LIMIT = 1024
 # Alda, Darian e Sila ficam fora de ``REFUGES``.
 _TDO_ROLES = {
@@ -153,8 +154,11 @@ def _entry(mission: str, status: str) -> str:
     if status == "done":
         heading, text = f"{emoji} <b>{escape(name)}</b>", data["diary"]["done"]
     else:
-        label = "Abandonada" if status == "abandoned" else "Missão Atual"
-        heading = field(emoji, label, name)
+        heading = (
+            field(emoji, "Abandonada", name)
+            if status == "abandoned"
+            else f"{emoji} <b>{escape(name)}</b>"
+        )
         text = data["diary"]["report" if status == "report" else "active"]
     return f"{heading}\n\n{_italic(text)}"
 
@@ -173,8 +177,8 @@ def _diary_pages(diary: SideDiary) -> list[tuple[str, list[str]]]:
         pages.append((region, []))
         for entry in entries:
             text = _entry(entry.mission, entry.status)
-            # Folga de 100 para o título, a Região e o número da página.
-            if pages[-1][1] and _visible_length([*pages[-1][1], text]) > _CAPTION_LIMIT - 100:
+            # Folga para o título, a Região, as duas descrições e o número da página.
+            if pages[-1][1] and _visible_length([*pages[-1][1], text]) > _CAPTION_LIMIT - 300:
                 pages.append((region, []))
             pages[-1][1].append(text)
     return pages
@@ -185,7 +189,7 @@ def render_diary_side(diary: SideDiary, page: int | None = None) -> Screen:
     pages = _diary_pages(diary)
     if not pages:
         return Screen(
-            blocks(DIARY_TITLE, f"<i>{DIARY_EMPTY}</i>"),
+            blocks(DIARY_TITLE, f"<i>{DIARY_TEXT}</i>", f"<i>{DIARY_EMPTY}</i>"),
             CHARACTER_SKIN,
             keyboard(*back_home("story:diary")),
             "HTML",
@@ -194,12 +198,14 @@ def render_diary_side(diary: SideDiary, page: int | None = None) -> Screen:
         page = next((i for i, (region, _) in enumerate(pages) if region == diary.current), 0)
     page = min(max(page, 0), len(pages) - 1)
     region, entries = pages[page]
-    act = next(act for act in story.ACTS.values() if act.region == region)
+    number, act = next((n, act) for n, act in story.ACTS.items() if act.region == region)
     nav = page_nav(page, len(pages), lambda target: f"story:diary:side:{target}")
     text = blocks(
         DIARY_TITLE,
+        f"<i>{DIARY_TEXT}</i>",
         field("📄", "Página", f"{page + 1}/{len(pages)}") if len(pages) > 1 else None,
         f"{act.region_emoji} <b>{escape(act.region_label)}</b>",
+        f"<i>{story.REGION_DESCRIPTIONS[number]}</i>",
         *entries,
     )
     return Screen(

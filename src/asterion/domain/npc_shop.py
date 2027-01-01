@@ -281,7 +281,9 @@ def shop_consumables(region_key: str) -> tuple[ShopConsumable, ...]:
     if region_key in SHOP_BELT_UPGRADES:
         item_id, crowns = SHOP_BELT_UPGRADES[region_key]
         upgrade = CONSUMABLE_CATALOG[item_id]
-        entries.append(ShopConsumable(upgrade.id, upgrade.name, upgrade.family, crowns, 1))
+        # No balcão, sem o número do espaço (autor, 2027-01-01).
+        name = upgrade.name.split(" (")[0]
+        entries.append(ShopConsumable(upgrade.id, name, upgrade.family, crowns, 1))
     return tuple(entries)
 
 

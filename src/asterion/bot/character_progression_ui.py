@@ -10,7 +10,7 @@ from asterion.application.active_arts import ActiveArtCharacterView
 from asterion.application.talents import TalentView
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import KEYCAPS, back_home, page_nav
-from asterion.bot.world_ui import CLASS_EMOJI
+from asterion.bot.world_ui import CLASS_LABELS
 from asterion.domain.art_texts import ART_DESCRIPTIONS
 from asterion.domain.arts import (
     ACTIVE_ART_IDS_BY_CLASS,
@@ -818,6 +818,14 @@ ARTS_TEXT = (
     "Você só consegue manter algumas prontas de cada vez; escolha as que vão com você "
     "para a luta."
 )
+CLASS_ARTS_TEXT = (
+    "Estas são as Artes da sua classe, {name}: o que se aprende antes de qualquer escolha "
+    "de Caminho."
+)
+PATH_ARTS_TEXT = (
+    "Estas são as Artes do seu Caminho, {path}: gestos que só aprende quem escolheu "
+    "seguir por ele."
+)
 # v1.65: cada Arte tem o próprio emoji (antes era um por Categoria).
 ART_EMOJI = {
     "class_art.sentinela.golpe_de_guarda": "🛡️",
@@ -1158,13 +1166,12 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
             equipped_lines.append("🚫 <code>Vazio</code>")
     pages = art_pages(view.character_class, view.selected_path)
     page = min(max(page, 0), len(pages) - 1)
-    title, path_id, arts = pages[page]
-    if path_id is None:
-        emoji = CLASS_EMOJI.get(view.character_class, "🧿")
-        owner = _class_label(view.character_class)
-    else:
-        emoji = PATH_DEFINITIONS[path_id].emoji
-        owner = PATH_DEFINITIONS[path_id].name
+    _, path_id, arts = pages[page]
+    about = (
+        PATH_ARTS_TEXT.format(path=PATH_DEFINITIONS[path_id].name)
+        if path_id
+        else CLASS_ARTS_TEXT.format(name=CLASS_LABELS[view.character_class])
+    )
     art_lines = []
     rows = []
     for art_id in arts:
@@ -1197,9 +1204,9 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
     parts = [
         f"<b>{escape(ARTS_TITLE)}</b>",
         f"<i>{escape(ARTS_TEXT)}</i>",
+        f"<i>{escape(about)}</i>",
         f"📄 <b>Página</b> · <code>{page + 1}/{len(pages)}</code>" if len(pages) > 1 else None,
-        f"{emoji} <b>{escape(title)}</b> · <code>{escape(owner)}</code>\n\n"
-        + "\n\n".join(art_lines),
+        "\n\n".join(art_lines),
         "📜 <b>Artes Equipadas:</b>\n\n" + "\n".join(equipped_lines),
     ]
     # Sem Caminho escolhido há só uma página: a linha "Página" some por completo.

@@ -127,7 +127,7 @@ def _emoji(view: ContractView) -> str:
     return creature_emoji_for_name(view.definition.creature_name) or "🐾"
 
 
-def _heading(view: ContractView) -> str:
+def contract_heading(view: ContractView) -> str:
     return f"{_emoji(view)} <b>{escape(view.definition.name)}</b>"
 
 
@@ -139,14 +139,16 @@ def _status(view: ContractView) -> str:
     return f"⬜️ {mono('Contrato em Andamento')}"
 
 
-def _region_line(view: ContractView) -> str:
+def region_line(view: ContractView) -> str:
     region = view.definition.region
     emoji = story.ACTS[int(region[1:])].region_emoji  # "R1".."R6"
     return f"{emoji} {escape(REGION_NAMES[region])}"
 
 
-def _entry_button(view: ContractView, action: str) -> InlineKeyboardButton:
-    return _button(f"{_emoji(view)} {view.definition.name}", f"ctr:{action}:{_ref(view)}")
+def entry_button(view: ContractView, action: str, origin: str = "") -> InlineKeyboardButton:
+    """Botão que abre o contrato; ``origin`` diz ao detalhe para onde o Retornar volta."""
+    data = f"ctr:{action}:{_ref(view)}{origin}"
+    return _button(f"{_emoji(view)} {view.definition.name}", data)
 
 
 def _rewards(view: ContractView) -> str:
@@ -203,6 +205,10 @@ def mission_text(definition: ContractDefinition) -> str:
     )
 
 
+BOARD_FULL_TEXT = (
+    "Você já pegou todos os contratos de hoje, e não sobrou papel seu no mural. Volte "
+    "depois das 06h, quando chegam pedidos novos."
+)
 # Busca e Narrativo têm o mesmo objetivo na tela (decisão do Pedro em 30/12/2026).
 SEARCH_GOAL = "Encontrar o Alvo"
 
@@ -219,9 +225,13 @@ def _goals(definition: ContractDefinition) -> tuple[str, ...]:
     return (f"{definition.target} {definition.target_name}",)
 
 
+def goal_lines(view: ContractView) -> str:
+    """O que o contrato pede: a linha do mural."""
+    return "\n".join(f"🎯 {mono(goal)}" for goal in _goals(view.definition))
+
+
 def _offer(view: ContractView) -> str:
-    goals = "\n".join(f"🎯 {mono(goal)}" for goal in _goals(view.definition))
-    return f"{_heading(view)}\n{goals}"
+    return f"{contract_heading(view)}\n{goal_lines(view)}"
 
 
 def progress_lines(view: ContractView) -> str:
@@ -229,7 +239,7 @@ def progress_lines(view: ContractView) -> str:
     definition = view.definition
     name = (
         SEARCH_GOAL
-        if definition.contract_type == cfg.SEARCH
+        if definition.contract_type in (cfg.SEARCH, cfg.STORY)
         else definition.creature_name
     )
     rows = view.counts or ((name, view.progress, view.target),)
@@ -241,16 +251,20 @@ def progress_lines(view: ContractView) -> str:
 def render_board(board: BoardView) -> Screen:
     """Mesmo molde em todas as Regiões (molde do autor, 2026-12-24)."""
     accepted = field("🔖", "Aceitos Hoje", f"{board.accepted_today}/{board.daily_limit}")
+    # Limite do dia já usado: o mural fica vazio em todas as Regiões.
+    full = board.accepted_today >= board.daily_limit
+    offers = () if full else board.offers
+    empty = BOARD_FULL_TEXT if full else BOARD_EMPTY_TEXT
     text = blocks(
         "📜 <b>Contratos</b>",
-        narrative(BOARD_TEXT if board.offers else BOARD_EMPTY_TEXT),
-        accepted,
-        *(_offer(offer) for offer in board.offers),
+        narrative(BOARD_TEXT if offers else empty),
+        None if full else accepted,
+        *(_offer(offer) for offer in offers),
     )
     return _screen(
         text,
         [
-            *([_entry_button(offer, "d")] for offer in board.offers),
+            *([entry_button(offer, "d")] for offer in offers),
             [_button("📜 Meus Contratos", "ctr:m")],
             *back_home("refuge:alda"),
         ],
@@ -258,7 +272,9 @@ def render_board(board: BoardView) -> Screen:
     )
 
 
-def _contract_screen(view: ContractView, *actions: InlineKeyboardButton) -> Screen:
+def _contract_screen(
+    view: ContractView, *actions: InlineKeyboardButton, back: str = "ctr:b"
+) -> Screen:
     definition = view.definition
     cap = cfg.DAILY_TYPE_LIMIT.get(definition.contract_type)
     text = blocks(
@@ -268,7 +284,7 @@ def _contract_screen(view: ContractView, *actions: InlineKeyboardButton) -> Scre
         f"<i>Limite de {cap} por dia.</i>" if cap else None,
         _rewards(view),
     )
-    return _screen(text, [*column(*actions), *back_home("ctr:b")], definition.region)
+    return _screen(text, [*column(*actions), *back_home(back)], definition.region)
 
 
 def render_detail(view: ContractView) -> Screen:
@@ -284,18 +300,22 @@ def action_buttons(view: ContractView) -> list[InlineKeyboardButton]:
     return [_button("❌ Abandonar", f"ctr:x:{_ref(view)}")]
 
 
-def render_contract(view: ContractView) -> Screen:
+def render_contract(view: ContractView, back: str | None = None) -> Screen:
     if view.state in (COMPLETED, CLAIMED):
-        text = blocks(_heading(view), narrative(view.definition.description), _rewards(view))
-        return _screen(
-            text, [*column(*action_buttons(view)), *back_home("ctr:m")], view.definition.region
+        text = blocks(
+            contract_heading(view), narrative(view.definition.description), _rewards(view)
         )
-    return _contract_screen(view, *action_buttons(view))
+        return _screen(
+            text,
+            [*column(*action_buttons(view)), *back_home(back or "ctr:m")],
+            view.definition.region,
+        )
+    return _contract_screen(view, *action_buttons(view), back=back or "ctr:b")
 
 
 def render_mine(views: tuple[ContractView, ...], page: int = 0) -> Screen:
-    # Sem passar do limite de botões (Retornar e Menu Principal ocupam 2).
-    paged = len(views) + 2 > MAX_BUTTONS
+    # Os 3 do dia cabem numa mensagem só; pagina apenas se sobrarem muitos de dias anteriores.
+    paged = len(views) > cfg.MINE_PAGE_SIZE
     size = cfg.MINE_PAGE_SIZE if paged else max(len(views), 1)
     pages = max(1, -(-len(views) // size))
     page = min(max(page, 0), pages - 1)
@@ -307,17 +327,17 @@ def render_mine(views: tuple[ContractView, ...], page: int = 0) -> Screen:
         turn.append(_button("➡️ Próxima", f"ctr:m:{page + 1}"))
     text = blocks(
         "📜 <b>Meus Contratos</b>",
-        mono(f"{page + 1}/{pages}") if paged else None,
+        field("📄", "Página", f"{page + 1}/{pages}") if paged else None,
         narrative(MINE_TEXT if views else MINE_EMPTY_TEXT),
         *(
-            f"{_heading(view)}\n{_region_line(view)}\n{progress_lines(view)}\n{_status(view)}"
+            f"{contract_heading(view)}\n{region_line(view)}\n{progress_lines(view)}\n{_status(view)}"
             for view in shown
         ),
     )
     return _screen(
         text,
         [
-            *([_entry_button(view, "o")] for view in shown),
+            *([entry_button(view, "o")] for view in shown),
             *([turn] if turn else []),
             *back_home("ctr:b"),
         ],

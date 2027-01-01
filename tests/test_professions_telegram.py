@@ -351,9 +351,10 @@ async def test_replace_primary_and_secondary_with_cancel_and_cost(database):
         screen.text
     )
     assert "⚙️ <b>Artífice</b> · <code>Secundário</code>" in screen.text
-    assert "⚠️ O Ofício Secundário vai no máximo até o Nv. 15" in screen.text
+    assert "<i>O Ofício Secundário vai no máximo até o Nv. 15" in screen.text
     assert _rows(screen) == [
-        ["🔄 Alterar Principal", "🔄 Alterar Secundário"],
+        ["🔄 Alterar Principal"],
+        ["🔄 Alterar Secundário"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
