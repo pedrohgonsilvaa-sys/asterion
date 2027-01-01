@@ -274,11 +274,13 @@ def filter_label(active_filter: str) -> str:
 
 
 def _recipe_filter_rows(
-    active_professions: tuple[str, ...],
     recipes: tuple[RecipeDefinition, ...],
     state: RecipeFilter,
 ) -> list[list[InlineKeyboardButton]]:
-    """O filtro ativo não tem botão; os demais ficam em duas colunas. Raridade, em três."""
+    """O filtro ativo não tem botão; os demais ficam em duas colunas. Raridade, em três.
+
+    Sem filtro de Ofício: a lista abre dentro de um Ofício (decisão do autor 2027-01-01).
+    """
 
     def option(label: str, **change) -> InlineKeyboardButton:
         return _button(label, f"craft:list:{replace(state, **change)}:0")
@@ -286,13 +288,6 @@ def _recipe_filter_rows(
     def columns(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton]]:
         return [buttons[start : start + 2] for start in range(0, len(buttons), 2)]
 
-    professions = [
-        option(_profession_label(item), profession=str(_index(item)))
-        for item in active_professions
-        if state.profession != str(_index(item))
-    ]
-    if state.profession != FILTER_ALL:
-        professions.append(option("📚 Todos", profession=FILTER_ALL))
     in_profession = [r for r in recipes if replace(state, grade=None, rarity=None).accepts(r)]
     grades = sorted({r.grade for r in in_profession})
     regions = []
@@ -315,7 +310,7 @@ def _recipe_filter_rows(
         ]
         if state.rarity is not None:
             rarities.append(option("✨ Todas", rarity=None))
-    return columns(professions) + columns(regions) + [
+    return columns(regions) + [
         rarities[start : start + 3] for start in range(0, len(rarities), 3)
     ]
 
@@ -342,17 +337,24 @@ def render_recipe_list(
         )
     )
     page, pages, _start, visible = page_slice(recipes, page)
+    title, back_to = "📚 <b>Receitas</b>", "prof:root"
+    if state.profession != FILTER_ALL:
+        profession_id = PROFESSION_IDS[int(state.profession)]
+        title = f"📚 <b>Receitas de {PROFESSION_BY_ID[profession_id].name}</b>"
+        back_to = f"prof:own:{state.profession}"
+    refined = state.grade is not None or state.rarity is not None
+    filtering = f"🔎 <b>Filtro</b> · <code>{filter_label(active_filter)}</code>"
     lines = [
-        "📚 Receitas",
+        title,
         "",
-        "<i>Consulte as Receitas que você descobriu, examine os materiais e recursos necessários "
-        "e escolha o que deseja fabricar. Reúna os componentes exigidos e, quando tiver tudo em "
-        "mãos, utilize seus Ofícios para transformar esses recursos em novos itens. Quanto mais "
-        "Receitas você descobrir e dominar, maiores serão as possibilidades de criação à sua "
-        "disposição.</i>",
-        "",
-        f"🔎 <b>Filtro</b> · <code>{filter_label(active_filter)}</code>",
+        "<i>Escolha uma Receita para ver os materiais e fabricar.</i>",
+        *(["", filtering] if refined else []),
         *([f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>"] if pages > 1 else []),
+        *(
+            []
+            if visible
+            else ["", "Nenhuma Receita aqui ainda. Procure na loja ou na Pesquisa de Receitas."]
+        ),
     ]
     if visible:
         # Molde 11: cada Receita em bloco (nome, Tipo e Requisito), sem linha extra entre eles.
@@ -368,8 +370,8 @@ def render_recipe_list(
         for item in visible
     ]
     rows.extend(page_buttons(page, pages, f"craft:list:{active_filter}"))
-    rows.extend(_recipe_filter_rows(active_professions, known, state))
-    rows.append([_button(RETURN, "prof:root")])
+    rows.extend(_recipe_filter_rows(known, state))
+    rows.append([_button(RETURN, back_to)])
     return _screen(lines, rows, "crafting")
 
 

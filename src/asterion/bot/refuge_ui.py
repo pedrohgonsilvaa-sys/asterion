@@ -88,6 +88,7 @@ DARIAN_LINES = (
         "— Aqui se aprende a segurar o aço do jeito certo. Escolha o que quer treinar, e "
         "não me faça repetir a mesma correção duas vezes."
     ),
+    "Ele indica com o queixo o fogo aceso logo atrás.",
     (
         "— E arma cega não se corrige com postura. A forja ali atrás é de todos: "
         "encaixe Runas, grave Encantamentos, aprimore ou desmonte o que não serve "
@@ -300,7 +301,7 @@ def render_darian(
             trainer.title, base + scene, npc_key(trainer.portrait), *trainings
         )
     return Screen(
-        npc_text(DARIAN, (DARIAN_LINES[:-1] if extra else DARIAN_LINES) + extra),
+        npc_text(DARIAN, (DARIAN_LINES[:-2] if extra else DARIAN_LINES) + extra),
         npc_key("darian veyr"),
         keyboard(*column(*trainings), *back_home(CB_LOCAL)),
         "HTML",

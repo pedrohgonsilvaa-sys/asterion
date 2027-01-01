@@ -61,9 +61,9 @@ REFUGES: dict[str, RegionRefuge] = {
                     "olha para você. As botas dela têm lama até o tornozelo.",
                     "— Se a corda canta, você volta. Não me importa quanta coragem trouxe.",
                     "Ela aponta para o vale, onde as raízes cortam a estrada.",
-                    "— Atalho que sempre funcionou já me levou gente boa. Descanse, confira o "
-                    "que carrega e saia por onde eu disser que dá para sair.",
-                    "— E se quiser trabalho, os pedidos do vale passam por mim.",
+                    "— Atalho que sempre funcionou já me levou gente boa. Descanse, confira o que "
+                    "carrega e saia por onde eu disser que dá para sair. E se quiser trabalho, os "
+                    "pedidos do vale passam por mim.",
                 ),
                 True,
             ),
@@ -87,9 +87,9 @@ REFUGES: dict[str, RegionRefuge] = {
                     "metade de quem prometeu.",
                     "Ele abre espaço diante dos suportes de treino.",
                     "— Trocar de arma é fácil. Difícil é trocar de hábito. Escolha o que quer "
-                    "aprender e a gente descobre o que o seu corpo vai ter que esquecer.",
-                    "— E leve o equipamento à forja antes de sair. Runa, Encantamento e aço "
-                    "aprimorado já salvaram quem treinou pouco.",
+                    "aprender e a gente descobre o que o seu corpo vai ter que esquecer. E leve o "
+                    "equipamento à forja antes de sair. Runa, Encantamento e aço aprimorado já "
+                    "salvaram quem treinou pouco.",
                 ),
             ),
             RegionNpc(
@@ -127,8 +127,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "mapa de ontem.",
                     "Ela prende o lenço contra o vento e indica o portão.",
                     "— Rota óbvia é a que ninguém conferiu. Se achar um marco fora do lugar, "
-                    "volte e me conte antes de seguir por ele.",
-                    "— O que a planície precisa passa por mim. Se quer serviço, veja os pedidos.",
+                    "volte e me conte antes de seguir por ele. O que a planície precisa passa por "
+                    "mim. Se quer serviço, veja os pedidos.",
                 ),
                 True,
             ),
@@ -151,9 +151,9 @@ REFUGES: dict[str, RegionRefuge] = {
                     "— Campo aberto não perdoa. Não há parede para as suas costas nem canto para "
                     "se esconder.",
                     "Ele risca um círculo com a ponta da bota.",
-                    "— Entre aí e me mostre como se move. Depois a gente fala de arma.",
-                    "— A forja fica ali. Encaixe Runas, aprimore o que presta e desmonte o resto. "
-                    "Peso morto em campo aberto mata.",
+                    "— Entre aí e me mostre como se move. Depois a gente fala de arma. A forja "
+                    "fica ali. Encaixe Runas, aprimore o que presta e desmonte o resto. Peso "
+                    "morto em campo aberto mata.",
                 ),
             ),
             RegionNpc(
@@ -191,9 +191,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "— Mais meio palmo e o cais de baixo teria ido embora. Boa noite para você "
                     "também.",
                     "Ela enxuga as mãos no casaco encerado.",
-                    "— Água não escolhe culpado, então aqui ninguém escolhe. Descanse. Se ouvir "
-                    "o sino três vezes, suba.",
-                    "— Se quiser ajudar, os pedidos do Porto estão comigo.",
+                    "— Água não escolhe culpado, então aqui ninguém escolhe. Descanse. Se ouvir o "
+                    "sino três vezes, suba. Se quiser ajudar, os pedidos do Porto estão comigo.",
                 ),
                 True,
             ),
@@ -216,9 +215,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "— Você pisou em três tábuas soltas para vir até aqui. Eu contei.",
                     "Ele indica um trecho seco, marcado com giz.",
                     "— Em chão ruim, quem escolhe onde pisar escolhe quem cai. Comece por aí. A "
-                    "arma vem depois.",
-                    "— A forja é ali. Runa, Encantamento, aprimoramento: resolva antes de pisar "
-                    "na chuva.",
+                    "arma vem depois. A forja é ali. Runa, Encantamento, aprimoramento: resolva "
+                    "antes de pisar na chuva.",
                 ),
             ),
             RegionNpc(
@@ -255,8 +253,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "— Vim até aqui atrás da versão oficial. Encontrei quatro.",
                     "Ele guarda as folhas no estojo, uma por vez.",
                     "— O Concordato decidia muito e lembrava pouco. Se alguém lhe contar que "
-                    "aquela época foi gloriosa, pergunte quem carregava a pedra.",
-                    "— Se procura o que fazer, os pedidos do Abrigo ficam comigo.",
+                    "aquela época foi gloriosa, pergunte quem carregava a pedra. Se procura o que "
+                    "fazer, os pedidos do Abrigo ficam comigo.",
                 ),
             ),
             RegionNpc(
@@ -281,9 +279,9 @@ REFUGES: dict[str, RegionRefuge] = {
                     "cima.",
                     "Ela joga a corda no ombro e encara você.",
                     "— Aqui se treina para o que acontece, e não para o que está escrito. Pegue "
-                    "uma arma e me mostre onde você perde o equilíbrio.",
-                    "— A forja está acesa. Encaixe Runas, aprimore, desmonte o que sobrou. Gancho "
-                    "ruim e lâmina ruim se descobrem tarde.",
+                    "uma arma e me mostre onde você perde o equilíbrio. A forja está acesa. "
+                    "Encaixe Runas, aprimore, desmonte o que sobrou. Gancho ruim e lâmina ruim se "
+                    "descobrem tarde.",
                 ),
                 True,
             ),
@@ -320,8 +318,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "— Iguais. Bom. Diga o seu nome mais uma vez, por favor.",
                     "Ela escuta, e só então relaxa os ombros.",
                     "— Não é desconfiança de você. É de mim. Aqui, ninguém sai sem que duas "
-                    "pessoas saibam por onde.",
-                    "— Se vai sair, leve um dos pedidos do Refúgio. Eu anoto qual.",
+                    "pessoas saibam por onde. Se vai sair, leve um dos pedidos do Refúgio. Eu "
+                    "anoto qual.",
                 ),
                 True,
             ),
@@ -346,8 +344,8 @@ REFUGES: dict[str, RegionRefuge] = {
                     "— Ida e volta. Já andei por uma estrada que só existia na volta. Nem todos "
                     "os meus companheiros descobriram a tempo.",
                     "Ele crava uma estaca no chão de treino.",
-                    "— Primeiro você aprende a recuar sem se perder. Depois eu ensino a avançar.",
-                    "— Antes de ir, passe pela forja. Uma Runa ou um Encantamento bem escolhidos "
+                    "— Primeiro você aprende a recuar sem se perder. Depois eu ensino a avançar. "
+                    "Antes de ir, passe pela forja. Uma Runa ou um Encantamento bem escolhidos "
                     "ajudam a trazer você de volta.",
                 ),
             ),

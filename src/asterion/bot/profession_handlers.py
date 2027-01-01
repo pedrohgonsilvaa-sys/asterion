@@ -205,7 +205,11 @@ def profession_router(
         if len(values) == 1:
             profession_id = PROFESSION_IDS[int(values[0])]
             grades = await research.grades(actor, profession_id)
-            if grades is not None:
+            if grades is not None and len(grades) == 1:
+                # Um Grau só: não há o que escolher.
+                option = await research.preview(actor, profession_id, grades[0])
+                screen = render_research_preview(option, "prof:res") if option else None
+            elif grades is not None:
                 screen = render_research_grades(profession_id, grades)
         elif len(values) == 2:
             chosen = (actor, PROFESSION_IDS[int(values[0])], int(values[1]))
