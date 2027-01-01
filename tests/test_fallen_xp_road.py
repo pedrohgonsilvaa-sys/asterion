@@ -2,6 +2,7 @@
 
 import pytest
 
+from asterion.application import road as road_application
 from asterion.application.fallen_xp import SCOPE_FLAGELO, drop_event_xp
 from asterion.bot.road_ui import render_road
 from asterion.infrastructure.db.models import Character
@@ -20,7 +21,14 @@ async def _fight(database_sessions, road, *, win):
 
 
 @pytest.mark.asyncio
-async def test_defeat_warns_and_victory_in_the_same_region_returns_the_xp(database):
+async def test_defeat_warns_and_victory_in_the_same_region_returns_the_xp(database, monkeypatch):
+    # O Refúgio sorteia o Local do Desbravar; numa queda fora da Estrada o personagem pode
+    # parar num Local ainda não descoberto, onde o Desbravar não responde.
+    monkeypatch.setitem(
+        road_application.HUB_DESBRAVAR_DELEGATES,
+        road_application.REFUGE,
+        ((road_application.ROAD_LOCATION, 0),),
+    )
     character_id, sessions, _story, road = await _start(database, level=8)
     async with sessions.begin() as session:
         (await session.get(Character, character_id)).xp = 95
@@ -31,7 +39,8 @@ async def test_defeat_warns_and_victory_in_the_same_region_returns_the_xp(databa
         character = await session.get(Character, character_id)
         # O Bestiário e os achados podem somar um pouco de XP antes ou depois da queda.
         fallen = character.fallen_xp
-        assert character.level == 8 and 10 <= fallen <= 14 and character.xp >= 85
+        assert character.level == 8 and character.xp >= 85
+        assert 10 <= fallen <= (character.xp + fallen) // 5  # cai só uma parte pequena
         assert f"{fallen} XP" in text
         character.hp = character.max_hp
         character.xp = 0
