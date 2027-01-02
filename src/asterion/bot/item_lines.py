@@ -148,23 +148,34 @@ def stat_parts(
 
 
 def stat_lines(
-    contribution: EquipmentStatContribution | None, *, attack_icon: str = "⚔️"
+    contribution: EquipmentStatContribution | None,
+    *,
+    attack_icon: str = "⚔️",
+    full: EquipmentStatContribution | None = None,
 ) -> list[str]:
     """Molde único dos atributos de uma peça (Inventário, Equipamentos e Trocar equipamento).
 
     Primários (ATQ, HP, DEF, AGI) ficam lado a lado, 2 por linha, sempre antes dos
     subatributos. Cada subatributo (Precisão, Crítico, Esquiva, Bloqueio) fica sozinho
-    na própria linha.
+    na própria linha. ``full``: valor cheio da arma usada na Secundária, entre parênteses.
     """
     if contribution is None:
         return []
+    cheio = (
+        {label: value for _, label, value in stat_parts(full, attack_icon=attack_icon)}
+        if full is not None
+        else {}
+    )
     primary, secondary = [], []
     for (_, _, _, percentage), (icon, label, value) in zip(
         [row for row in STAT_ROWS if getattr(contribution, row[0]) != 0],
         stat_parts(contribution, attack_icon=attack_icon),
         strict=True,
     ):
-        (secondary if percentage else primary).append(f"{icon} {mono(f'{value} {label}')}")
+        if cheio.get(label, value) != value:
+            value = f"{value} ({cheio[label].lstrip('+')})"
+        text = f"{icon} {mono(f'{value} {label}')}"
+        (secondary if percentage else primary).append(text)
     lines = [" · ".join(primary[i : i + 2]) for i in range(0, len(primary), 2)]
     return lines + secondary
 

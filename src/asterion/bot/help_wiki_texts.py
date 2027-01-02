@@ -468,6 +468,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Arma Principal, Arma Secundária, Cabeça, Torso, Mãos, Pés, Acessório e "
              "Artefato. Há um só Acessório. Arma de duas mãos ocupa a Principal e bloqueia a"
              " Secundária. Escudo só vai na Secundária e não convive com arma de duas mãos. "
+             "Arma de uma mão pode ir na Principal ou na Secundária. Arma da Principal usada na "
+             "Secundária conta metade do ATQ e parte dos secundários; a passiva vale inteira. "
              "Não existe peso, carga nem durabilidade."),
             ("📈 Nível, Grau e Raridade",
              "Para equipar, o seu nível precisa ser igual ou maior que o do item. Você pode "

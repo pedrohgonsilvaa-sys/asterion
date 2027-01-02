@@ -10,7 +10,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from asterion.domain.combat_math import CombatStats, resolve_combat_stats
-from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot, parse_equipment_slot
+from asterion.domain.equipment import (
+    EquipmentSlot,
+    assignment_for_item_slot,
+    equippable_slots,
+    parse_equipment_slot,
+)
 from asterion.domain.equipment_stats import (
     EquipmentConfigurationError,
     EquipmentConfigurationSnapshot,
@@ -115,7 +120,7 @@ def build_equipment_configuration(
         if item.item_level > character.level:
             raise EquipmentConfigurationError("Equipped item level requirement is not met.")
         assignment = assignment_for_item_slot(item.slot)
-        if assignment is None or assignment.slot != slot:
+        if assignment is None or slot not in equippable_slots(item.slot, item.payload):
             raise EquipmentConfigurationError("Item slot does not match its equipped slot.")
         if item.rarity.casefold() in {"mítico", "mythic"}:
             mythic_count += 1

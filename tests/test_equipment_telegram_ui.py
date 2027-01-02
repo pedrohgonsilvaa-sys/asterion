@@ -487,8 +487,8 @@ def test_candidate_selection_equips_directly_with_named_buttons():
     ]  # fmt: skip
     callbacks = [b.callback_data for b in _buttons(screen)]
     assert callbacks[:2] == [
-        f"eq:e:{first.item_instance_id.hex}:9999999999999999999:s",
-        f"eq:e:{second.item_instance_id.hex}:9999999999999999999:s",
+        f"eq:e:{first.item_instance_id.hex}:9999999999999999999:s:p",
+        f"eq:e:{second.item_instance_id.hex}:9999999999999999999:s:p",
     ]
     assert callbacks[-2:] == ["eq:r", "menu:back"]
     assert not any(c.startswith("eq:v:") for c in callbacks)
@@ -628,3 +628,10 @@ def test_stat_lines_primarios_lado_a_lado_e_subatributos_um_por_linha():
     assert "AGI" in lines[1] and "·" not in lines[1]
     for line, label in zip(lines[2:], ("Precisão", "Crítico", "Bloqueio"), strict=True):
         assert label in line and "·" not in line
+
+
+def test_off_hand_weapon_shows_full_value_between_parentheses():
+    from asterion.bot.item_lines import stat_lines
+
+    lines = stat_lines(_stats(attack=Decimal("80")), full=_stats(attack=Decimal("160")))
+    assert "+80 (160) ATQ" in lines[0]

@@ -42,8 +42,8 @@ SLOT_ELIGIBILITY_TO_ITEM_SLOT = {
     "weapon.slot.main_two_handed": "2H",
 }
 SLOT_ELIGIBILITY_LABELS = {
-    "weapon.slot.main_only": "Principal",
-    "weapon.slot.secondary_only": "Secundária",
+    "weapon.slot.main_only": "Principal ou Secundária",
+    "weapon.slot.secondary_only": "Principal ou Secundária",
     "weapon.slot.main_two_handed": "Duas Mãos",
 }
 COMPATIBILITY_LABELS = {
@@ -122,6 +122,8 @@ class WeaponDefinition:
 
     @property
     def slot_label(self) -> str:
+        if self.weapon_form == "weapon.form.shield":
+            return "Secundária"
         return SLOT_ELIGIBILITY_LABELS[self.slot_eligibility]
 
     @property
@@ -157,7 +159,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "weapon.type.tdo.guarda_caminhante",
-        "Guarda do Caminhante",
+        "Adaga do Caminhante",
         "weapon.form.dagger",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -173,7 +175,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "weapon.type.tdo.guarda_primeiro_selo",
-        "Guarda do Primeiro Selo",
+        "Martelo do Primeiro Selo",
         "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -189,7 +191,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "weapon.type.vde.guarda_enredada",
-        "Guarda Enredada",
+        "Adaga de Raiz Enredada",
         "weapon.form.dagger",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -205,7 +207,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "weapon.type.vde.guarda_no_antigo",
-        "Guarda do Nó Antigo",
+        "Espada do Nó Antigo",
         "weapon.form.sword",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -221,7 +223,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "weapon.type.nareth.guarda_marco",
-        "Guarda de Marco",
+        "Adaga de Fronteira",
         "weapon.form.dagger",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -237,7 +239,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "weapon.type.nareth.guarda_camara_invertida",
-        "Guarda da Câmara Invertida",
+        "Espada da Câmara Invertida",
         "weapon.form.sword",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -245,7 +247,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "weapon.type.nareth.guarda_referencia",
-        "Guarda da Referência",
+        "Martelo da Referência",
         "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -261,7 +263,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "weapon.type.varzeas.guarda_salmoura",
-        "Guarda de Salmoura",
+        "Adaga de Salmoura",
         "weapon.form.dagger",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -277,7 +279,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "weapon.type.varzeas.guarda_transferencia",
-        "Guarda de Transferência",
+        "Espada de Transferência",
         "weapon.form.sword",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -293,7 +295,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "weapon.type.altos.guarda_escora",
-        "Guarda de Escora",
+        "Machado da Viga",
         "weapon.form.axe",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -309,7 +311,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "equipment.altos.campaign.p30.guarda_contraforte_final",
-        "Guarda do Contraforte Final",
+        "Martelo do Contraforte Final",
         "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -317,7 +319,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "equipment.altos.special.guarda_ordem_profunda",
-        "Guarda da Ordem Profunda",
+        "Espada da Ordem Profunda",
         "weapon.form.sword",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -325,7 +327,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "equipment.confins.campaign.p36.guarda_ultimo_protocolo",
-        "Guarda do Último Protocolo",
+        "Martelo das Regras Finais",
         "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -333,7 +335,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "equipment.confins.special.guarda_duas_versoes",
-        "Guarda das Duas Versões",
+        "Espada das Duas Versões",
         "weapon.form.sword",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
@@ -350,7 +352,7 @@ _CANONICAL_WEAPON_ROWS = (
     ),
     (
         "craft.confins.ferreiro.secundaria.guarda_marcha",
-        "Guarda da Marcha",
+        "Adaga da Longa Marcha",
         "weapon.form.dagger",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
