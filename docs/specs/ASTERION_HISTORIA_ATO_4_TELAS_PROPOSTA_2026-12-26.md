@@ -787,8 +787,7 @@ _As Galerias acabam numa porta redonda, aberta. Atrás dela, anéis de metal den
 
 _Todos os canos chegam ao centro. Ao lado dele há uma cama vazia, com o lençol dobrado em ângulo e o ferro preparado em cima. É do seu tamanho. Quando a sua bota toca a grade, a batida para pela primeira vez, e o lençol se abre sozinho._
 
-[ 👤 Solo ]\
-[ 👥 Grupo ]\
+[ 👣 Continuar ]\
 [ ↩️ Retornar ]\
 [ 🏠 Menu Principal ]
 

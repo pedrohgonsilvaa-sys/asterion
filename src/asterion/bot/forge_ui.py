@@ -26,15 +26,14 @@ from asterion.bot.item_lines import (
     rarity_emoji,
     stat_parts,
 )
-from asterion.bot.ui_format import page_nav
+from asterion.bot.ui_format import home, page_nav
 from asterion.domain.professions import ELEVATION_TARGET
 
 FORGE_TITLE = "⚒️ Forja Pública"
 FORGE_TEXT = (
-    "Prepare seus equipamentos para a próxima etapa da jornada. Na Forja Pública, você pode "
-    "instalar "
-    "ou remover Runas, aplicar ou substituir Encantamentos, aprimorar equipamentos ou "
-    "desmontar peças para recuperar materiais."
+    "Prepare seus equipamentos para a próxima etapa da jornada. A Forja Pública faz o serviço "
+    "na hora, mas cobra caro: o artesão de outro aventureiro costuma sair mais em conta. "
+    "Procure os Serviços nas Lojas."
 )
 ENHANCE_LIST_TEXT = (
     "Escolha um equipamento para aumentar sua etapa de aprimoramento. Ao selecionar uma peça, "
@@ -49,8 +48,9 @@ DISMANTLE_LIST_TEXT = (
 REROLL_TITLE = "🎲 Reroll"
 REROLL_LIST_TEXT = "Escolha um equipamento para rerrolar um de seus atributos secundários."
 ELEVATE_LIST_TEXT = (
-    "Escolha um equipamento Raro ou Épico para subir a raridade dele. A operação sempre dá "
-    "certo e a peça ganha 1 atributo secundário. Você precisa do Ofício que fabrica a peça."
+    "Escolha um equipamento Comum, Raro, Épico ou Lendário para subir a raridade dele. "
+    "A operação sempre dá certo e a peça ganha 1 atributo secundário. "
+    "Você precisa do Ofício que fabrica a peça."
 )
 EMPTY_TEXT = "Nenhum equipamento disponível para esta operação."
 BACK_TO_TRAINER = "refuge:darian"
@@ -80,6 +80,7 @@ def render_forge_root() -> Screen:
             InlineKeyboardButton(text="🌟 Elevar", callback_data="forge:l:v:0"),
         ],
         [InlineKeyboardButton(text="↩️ Retornar", callback_data=BACK_TO_TRAINER)],
+        home(),
     ]
     return Screen(
         f"<b>{FORGE_TITLE}</b>\n\n<i>{escape(FORGE_TEXT)}</i>",
@@ -89,11 +90,11 @@ def render_forge_root() -> Screen:
     )
 
 
-def _entry_block(entry: InventoryEntry, *, show_enhancement: bool, always: bool) -> str:
+def _entry_block(entry: InventoryEntry, *, show_enhancement: bool) -> str:
     payload = entry.payload or {}
     enhancement = int(payload.get("enhancement", 0) or 0)
     title = f"{rarity_emoji(entry.rarity)} <b>{escape(entry.title)}</b>"
-    if show_enhancement and (always or enhancement > 0):
+    if show_enhancement and enhancement > 0:
         title += f" · <code>+{enhancement}</code>"
     lines = [title]
     contribution = contribution_from_payload(
@@ -127,7 +128,7 @@ def render_forge_list(
             token = UUID(entry.key).hex
         except (ValueError, TypeError):
             continue
-        blocks.append(_entry_block(entry, show_enhancement=show_enhancement, always=action == "h"))
+        blocks.append(_entry_block(entry, show_enhancement=show_enhancement))
         rows.append(
             [
                 InlineKeyboardButton(
@@ -140,12 +141,13 @@ def render_forge_list(
     if nav:
         rows.append(nav)
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="forge:root")])
+    rows.append(home())
     parts = [f"<b>{escape(title)}</b>", f"<i>{escape(text)}</i>"]
     if blocks:
         parts.extend(page_line(page, pages))
         parts.append("\n\n".join(blocks))
     else:
-        parts.append(EMPTY_TEXT)
+        parts.append(f"<i>{EMPTY_TEXT}</i>")
     return Screen(
         "\n\n".join(parts),
         "market",

@@ -492,9 +492,10 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "com 2 e com 4 peças. Arma de duas mãos conta 1. Contra jogadores valem metade, "
              "e o de 4 peças do Véu não vale lá."),
             ("🌟 Elevar Raridade",
-             "Na Forja, uma peça Rara vira Épica, e uma Épica vira Lendária. Pede o Ofício "
-             "que fabrica a peça (Nv. 12 e 22), os materiais de fabricar e Núcleos de "
-             "Masmorra. Sempre dá certo e a peça mantém o que já tinha."),
+             "Na Forja, a peça sobe um degrau: Comum, Rara, Épica, Lendária e Mítica. Pede "
+             "o Ofício que fabrica a peça (Nv. 5, 12, 22 ou 28), os materiais de fabricar "
+             "e Núcleos de Masmorra. "
+             "Sempre dá certo e a peça mantém o que já tinha."),
             ("🔨 Aprimoramento",
              "De +0 a +10, sempre com sucesso: não há falha, destruição nem queda. O bônus "
              "cresce até 1,25 vez no +10. O custo sobe a cada etapa e depende do Grau, da "
@@ -505,7 +506,10 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Uma Runa é um componente que entra e sai do equipamento e guarda a própria "
              "identidade. Um Encantamento é uma modificação do item: cada item aceita 1, e "
              "um novo substitui e destrói o anterior, com aviso. O Grau do componente não "
-             "pode passar o Grau do equipamento. O Artífice é o Ofício dos Encantamentos."),
+             "pode passar o Grau do equipamento. O Artífice é o Ofício dos Encantamentos. Na "
+             "Forja Pública, instalar ou remover uma Runa e aplicar um Encantamento custam "
+             "Coroas, conforme o nível da peça; o Serviço de um Artífice é a alternativa. "
+             "Aprimorar e Reroll na Forja custam 3 vezes o que custam por Serviço."),
             ("🔗 Vínculo",
              "Vinculado ao Adquirir prende o item a você assim que o recebe. Vinculado ao "
              "Equipar prende no primeiro uso. Item vinculado não pode ser vendido nem "
@@ -702,9 +706,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Comum e Raro é menor. Comum, Raro, Épico, Lendário "
              "e Mítico exigem, respectivamente, nível de Ofício 1, 5, 12, 22 e 28."),
             ("🛠️ Serviços",
-             "Um Serviço é a sua Receita vendida como trabalho, na sua Loja (ver a página "
-             "Mercado). O cliente traz os materiais e paga o preço; você ganha as Coroas e a"
-             " experiência."),
+             "Um Serviço é o seu trabalho vendido na sua Loja (ver a página Mercado): uma "
+             "Receita, um Componente, um trabalho na peça do cliente ou, no Alquimista, "
+             "transmutar materiais."),
             ("♻️ Desmontagem",
              "Destruir um equipamento devolve materiais, nunca Coroas. Ver a página "
              "Equipamentos."),
@@ -725,12 +729,22 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "bolsa, ou para Entregas Pendentes se a bolsa estiver cheia. Itens equipados, "
              "vinculados ou travados não podem ser anunciados."),
             ("🛠️ Serviços",
-             "Cada Loja oferece até 3 Serviços, cada um válido por 7 dias. Um Serviço é uma "
-             "Receita que você conhece, vendida como trabalho: o cliente traz os materiais e"
-             " paga o seu preço mais a taxa da Receita, e você ganha as Coroas e a "
-             "experiência de Ofício. Se o seu nível de Ofício cair abaixo do exigido, o "
-             "Serviço fica suspenso até você voltar a atender. Você não pode contratar o "
-             "próprio Serviço."),
+             "Cada Loja oferece até 3 Serviços, cada um válido por 7 dias. Numa Receita ou "
+             "Componente, o cliente traz os materiais e paga o seu preço mais a taxa da "
+             "Receita. O Artífice também instala Runa, remove Runa e encanta a peça do "
+             "cliente, até o Grau que o nível dele alcança: o cliente paga só o seu preço, "
+             "mais a taxa da Receita quando o Encantamento é criado na hora. Ferreiro, "
+             "Curtidor e Joalheiro aprimoram, fazem Reroll e elevam peças do próprio Ofício: "
+             "o cliente paga o custo da operação mais o seu preço. O Alquimista transmuta 3 "
+             "materiais em 1 de outro tipo do mesmo Grau (ferro, couro e erva). Fabricar dá "
+             "experiência de Ofício; instalar, remover e aplicar o que o cliente já tem, não. "
+             "Se o seu nível de Ofício cair abaixo do exigido, o Serviço fica suspenso. Você "
+             "não pode contratar o próprio Serviço."),
+            ("📜 Encomendas",
+             "Você publica o que precisa e o pagamento fica guardado. Numa Fabricação, os "
+             "materiais e a taxa da Receita também ficam, e um artesão com nível fabrica na "
+             "hora. Num pedido de Item, quem tiver o item sem vínculo entrega. Até 3 abertas "
+             "por vez; depois de 7 dias ou ao cancelar, o que estava guardado volta para você."),
             ("🔑 Loja e Código",
              "Toda Loja tem um Código único, que você passa a quem quiser. Quem tem o Código"
              " encontra a Loja pela busca Lojas. Para divulgá-la, use o botão Divulgar "

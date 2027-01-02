@@ -4,7 +4,7 @@ Renomeia o que os jogadores já têm: Inventário, Armazém, pendências, anúnc
 comprovantes e encomendas de fabricação. Só muda o texto do nome.
 
 Revision ID: 20270101_0103
-Revises: 20270101_0101
+Revises: 20270101_0102
 """
 
 from sqlalchemy import text
@@ -12,7 +12,7 @@ from sqlalchemy import text
 from alembic import op
 
 revision = "20270101_0103"
-down_revision = "20270101_0101"
+down_revision = "20270101_0102"
 branch_labels = None
 depends_on = None
 

@@ -132,7 +132,8 @@ def test_components_are_made_by_one_profession_and_used_by_another():
         assert recipe.fixed_materials[-1].quantity == 2
         assert recipe_sale_price(recipe, 10) is None
         assert material_buyback_price(recipe.output_id) is None
-        assert not recipe_offerable(recipe)
+        # 2026-12-31: Componentes passaram a ser vendidos como Serviço.
+        assert recipe_offerable(recipe)
     for recipe in RECIPE_DEFINITIONS:
         needed = [m for m in recipe.fixed_materials if m.material_id in COMPONENT_NAMES]
         if recipe.required_level < 18:
@@ -396,12 +397,12 @@ async def test_belt_takes_one_grand_mixture(database):
 
 
 @pytest.mark.asyncio
-async def test_services_do_not_offer_components_nor_mastery(database):
+async def test_services_offer_components_but_not_mastery(database):
     actor = 993007
     await _artisan(database, actor, "artificer", 30)
     offered = await CraftServiceService(database[1], "ocaso").offerable_recipes(actor, "artificer")
     assert offered and not any(is_mastery(row.recipe) for row in offered)
-    assert not any(row.recipe.output_kind == "material" for row in offered)
+    assert any(row.recipe.output_kind == "material" for row in offered)
 
 
 @pytest.fixture(autouse=True)

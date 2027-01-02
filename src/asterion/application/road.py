@@ -114,6 +114,8 @@ from asterion.domain.hub_discovery import (
 from asterion.domain.item_names import (
     consumable_emoji,
     pluralize_item,
+    recipe_before_codex,
+    recipe_drop_line,
     rune_emoji,
     rune_names_by_family,
     rune_title,
@@ -8739,11 +8741,10 @@ class RoadService:
                 reward_lines.append(
                     f"{consumable_emoji(consumable_name)} <code>{_thousands(row.quantity)} "
                     f"{html_escape(pluralize_item(consumable_name, int(row.quantity)))}</code>"
-                    f" · Nv.{consumable_definition(row.item_id).required_level}"
                 )
             elif row.kind == "unlock" and payload.get("revealed") and row.item_id in RECIPE_BY_ID:
-                recipe_name = html_escape(RECIPE_BY_ID[row.item_id].name)
-                reward_lines.append(f"📜 <code>1 Receita · {recipe_name}</code>")
+                recipe = RECIPE_BY_ID[row.item_id]
+                reward_lines.append(recipe_drop_line(recipe.name, recipe.rarity))
             elif row.kind == "dungeon_key":
                 reward_lines.append(f"🗝 <code>{row.quantity} Chave da Masmorra</code>")
             elif row.kind == "bestiary":
@@ -8770,7 +8771,7 @@ class RoadService:
             name=c.name,
             hp=c.hp,
             max_hp=c.max_hp,
-            reward_lines=tuple(reward_lines),
+            reward_lines=tuple(recipe_before_codex(reward_lines)),
             creature=creature_for(context.creature_id).name,
             variant=VARIANT_LABELS.get(context.variant, context.variant),
         )
@@ -8903,17 +8904,17 @@ def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
 def _loot_line(kind: str, item_id: str | None, quantity: int, payload: dict) -> str:
     """Linha do Saque no resultado do Desbravar: nome exibido do item, nunca o código."""
     if kind == "equipment":
-        level = f" · Nv.{payload['item_level']}" if payload.get("item_level") else ""
-        return f"{RARITY_EMOJI.get(payload['rarity'], '⚪️')} {html_escape(str(payload['item_name']))}{level}"
+        name = html_escape(str(payload['item_name']))
+        return f"{RARITY_EMOJI.get(payload['rarity'], '⚪️')} {name}"
     if kind == "unlock" and payload.get("revealed"):
-        return f"📜 Receita · {html_escape(RECIPE_BY_ID[item_id].name)}"
+        recipe = RECIPE_BY_ID[item_id]
+        return recipe_drop_line(recipe.name, recipe.rarity)
     if kind == "rune":
         name = rune_title(payload["family"], payload.get("grade"))
         return f"{rune_emoji(name)} {html_escape(name)} · {payload['rarity']}"
     if kind == "consumable":
         name = consumable_definition(item_id).name
-        level = consumable_definition(item_id).required_level
-        return f"{consumable_emoji(name)} {html_escape(name)} · {quantity} · Nv.{level}"
+        return f"{consumable_emoji(name)} {html_escape(name)} · {quantity}"
     known = MATERIAL_TEXTS.get(item_id or "")
     name = known[0] if known else MATERIAL_LABELS.get(item_id, item_id)
     return f"📦 {html_escape(str(name))} · {quantity}"

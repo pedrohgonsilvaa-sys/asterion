@@ -162,9 +162,11 @@ async def _pending(session, character_id, fight: SceneFight) -> bool:
 async def _won(session, character, fight: SceneFight, _started_at) -> tuple[str, ...]:
     """Vitória na luta da cena. Repetida ou fora de hora, não muda nada."""
     row, state = await _fight_row(session, character.id, fight.ref)
-    if row is not None:
-        _store(session, character.id, row, side.proceed(state, fight_won=True))
-    return ()
+    if row is None:
+        return ()
+    after = side.proceed(state, fight_won=True)
+    _store(session, character.id, row, after)
+    return ("📜 Missão Concluída",) if after.kind == "report" else ()
 
 
 scene_fights.register("side", pending=_pending, won=_won)

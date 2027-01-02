@@ -127,6 +127,7 @@ def test_market_menu_without_forja():
         ["🔎 Lojas"],
         ["🏪 Loja Pessoal"],
         ["🤝 Negociação"],
+        ["📜 Encomendas"],
         ["🏠 Menu Principal"],
     ]
 

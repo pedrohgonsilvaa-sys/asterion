@@ -23,7 +23,7 @@ from asterion.application.inventory import InventoryService
 from asterion.application.world import WorldService
 from asterion.bot.belt_handlers import belt_router
 from asterion.bot.belt_ui import PAGE_SIZE, render_belt
-from asterion.bot.item_lines import level_line, level_suffix
+from asterion.bot.item_lines import level_line
 from asterion.bot.world_handlers import world_router
 from asterion.domain.combat import (
     CONSUMABLE_ACTION,
@@ -234,8 +234,6 @@ def test_level_line_warns_who_is_below():
     assert level_line(21, 30) == level_line(21) == "📈 <b>Nível</b> · <code>21</code>"
     assert level_line(21, 20) == "📈 <b>Nível</b> · <code>21</code>"
     assert level_line(None, 20) is None
-    assert level_suffix(definition(HEAL_II).name) == " · Nv.11"
-    assert level_suffix("Ferro de Fuligem") == ""
 
 
 def test_belt_screen_pages_and_fits_telegram():

@@ -10,10 +10,11 @@ from asterion.bot.runtime import get_bot_runtime
 from asterion.config import get_settings
 from asterion.infrastructure.db.session import SessionFactory, engine
 
-# Lista do botão azul "Menu" do Telegram, na ordem pedida pelo Pedro. /menu e /start continuam
-# funcionando digitados, só não aparecem mais na lista (o Menu Principal já está na navegação).
+# Lista do botão azul "Menu" do Telegram, na ordem pedida pelo Pedro. /start continua
+# funcionando digitado, só não aparece mais na lista.
 BOT_COMMANDS = [
     BotCommand(command="atualizar", description="🔄 Atualizar"),
+    BotCommand(command="menu", description="🏠 Menu Principal"),
     BotCommand(command="personagem", description="👤 Personagem"),
     BotCommand(command="aventura", description="⛰️ Aventura"),
     BotCommand(command="arena", description="🏟️ Arena"),

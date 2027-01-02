@@ -109,6 +109,8 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
             option = ACT.scenes[node][choices[node[:3]]] if node in ACT.scenes else None
             if option and option.label in labels():
                 await tap(option.label)
+            elif "👤 Solo" in labels():
+                await tap("👤 Solo")
             elif "👣 Continuar" in labels():
                 await tap("👣 Continuar")
             else:
@@ -154,7 +156,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
     await tap(data="tdo:explore")
     await tap(data="adv:hub")
     await tap("⚙️ Câmara da Matriz")
-    await tap("👤 Solo")
+    await tap("👣 Continuar")
     await scenes()
     assert "Aventura" in shown[-1].text
     await tap(data="refuge:alda")

@@ -437,15 +437,19 @@ async def test_elevate_keeps_everything_and_spends_once(database):
 
 
 @pytest.mark.asyncio
-async def test_common_and_legendary_do_not_go_up(database):
+async def test_mythic_does_not_go_up_and_legendary_goes_to_mythic(database):
     actor = 940102
     _, character_id = await _artisan(database, actor, "blacksmith", 30)
     service = EquipmentModificationService(database[1], "ocaso")
-    for rarity in ("Comum", "Lendário", "Mítico"):
-        item_id = await _rare(database, character_id, rarity=rarity)
-        preview = await service.elevation_preview(actor, item_id)
-        assert preview.reason == "ELEVATION_LIMIT"
-        render_elevation(preview)
+    item_id = await _rare(database, character_id, rarity="Mítico")
+    preview = await service.elevation_preview(actor, item_id)
+    assert preview.reason == "ELEVATION_LIMIT"
+    render_elevation(preview)
+    item_id = await _rare(database, character_id, rarity="Lendário")
+    preview = await service.elevation_preview(actor, item_id)
+    assert preview.details["target_rarity"] == "Mítico"
+    assert preview.details["required_level"] == 28
+    render_elevation(preview)
 
 
 @pytest.mark.asyncio
@@ -484,7 +488,7 @@ async def test_mastery_offers_three_passives_to_who_crafted(database):
     # Até escolher (ou se vender sem escolher), vale a primeira.
     assert detail.item.passive_line == ip.passive_line(options[0], "Lendário")
     screen = render_passive_choice(detail.item, detail.combat_configuration_version)
-    assert len(screen.keyboard.inline_keyboard) == 4
+    assert len(screen.keyboard.inline_keyboard) == 5
     assert "Escolher Passiva" in str(render_equipment_detail(detail, context="i").keyboard)
     service = EquipmentModificationService(database[1], "ocaso")
     versions = {

@@ -1,4 +1,5 @@
 # ruff: noqa: E501
+import logging
 from collections.abc import Sequence
 from uuid import UUID
 
@@ -38,6 +39,7 @@ from asterion.application.warehouse import WarehouseRejected, WarehouseService
 from asterion.application.world import WorldService
 from asterion.bot.belt_ui import belt_item_id
 from asterion.bot.benefits_ui import community_invite_text, community_keyboard
+from asterion.bot.character_surfaces_handlers import COMMUNITY_CHAT_ID
 from asterion.bot.class_trial_ui import render_class_trial_view
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_handlers import present
@@ -63,6 +65,7 @@ from asterion.bot.refuge_ui import (
     render_region_npc,
 )
 from asterion.bot.road_ui import (
+    CONTRACT_DONE_NOTICE,
     is_brazier_result,
     render_brazier_rested,
     render_invalid_location_menu,
@@ -86,6 +89,23 @@ from asterion.domain.region_hubs import HUB_LABELS, REGION_HUBS, NpcRole, hub_of
 
 
 REST_FULL_HP_NOTICE = "Você já está com a vida cheia. Não há o que descansar agora."
+
+
+logger = logging.getLogger(__name__)
+
+
+async def _in_community(bot, chat_id: int | None, actor: int) -> bool:
+    """Já está no grupo oficial? Na dúvida (falha do Telegram), não: o convite aparece."""
+    try:
+        member = await bot.get_chat_member(
+            chat_id if chat_id is not None else COMMUNITY_CHAT_ID, actor
+        )
+    except Exception:
+        logger.warning("community membership check failed", exc_info=True)
+        return False
+    if member.status == "restricted":
+        return bool(member.is_member)
+    return member.status in {"creator", "administrator", "member"}
 
 
 def _discard_error(code: str) -> str:
@@ -151,6 +171,7 @@ def world_router(
     warehouse: WarehouseService | None = None,
     discard: DiscardService | None = None,
     community_url: str | None = None,
+    community_chat_id: int | None = None,
     chronicle_activities: ChronicleActivityService | None = None,
     chronicle_encounters: ChronicleEncounterService | None = None,
     tdo_explore: TdoExploreService | None = None,
@@ -467,7 +488,11 @@ def world_router(
             else:
                 screen = await region_main_screen(query.from_user.id, view)
             await present(query.message, screen, images, edit=True)
-            if view.first_menu and community_url:
+            if (
+                view.first_menu
+                and community_url
+                and not await _in_community(query.bot, community_chat_id, query.from_user.id)
+            ):
                 await query.message.answer(
                     community_invite_text(),
                     reply_markup=community_keyboard(community_url, with_menu=False),
@@ -730,7 +755,12 @@ def world_router(
         # Só quem vai sozinho: Secundária e, depois, contratos (``desbravar_finds``).
         found = await find_before_explore(finds, actor)
         if found is not None:
-            await query.answer()
+            if "📜 Contrato Concluído" in found.text:
+                # Cumprido: sem tela de Continuar, o jogador segue no menu Aventura.
+                await query.answer(CONTRACT_DONE_NOTICE, show_alert=True)
+                found = await adventure_menu(actor, region_key_of(view.location))
+            else:
+                await query.answer()
             await present(query.message, found, images, edit=True)
             return
         # Decisão do autor 2026-12-02: sem navegar. O Desbravar acontece no próprio hub,

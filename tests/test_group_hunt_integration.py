@@ -11,10 +11,10 @@ from sqlalchemy import select
 from asterion.application import group_hunts as group_hunts_module
 from asterion.application.group_hunts import group_hunt_scaling
 from asterion.application.groups import GroupError, GroupService
-from asterion.application.road import ROAD, RoadService
+from asterion.application.road import ROAD, RoadService, RoadView
 from asterion.bot.combat_ui import TargetCombatCallback
 from asterion.bot.road_ui import render_road
-from asterion.domain.combat import active_player_key
+from asterion.domain.combat import active_player_key, pass_turn
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
@@ -900,3 +900,39 @@ async def test_group_hunt_pack_offers_targets_and_pays_one_reward(database, monk
         async with database[1]() as session:
             events = list((await session.scalars(select(RewardEvent))).all())
             assert len([e for e in events if e.source_id.startswith("activity:")]) == 2
+
+
+def test_group_screen_renders_the_art_of_a_member_who_is_not_the_leader():
+    arts = (((), ()), (("class_art.sentinela.muralha_breve",),
+                       ({"slot": 1, "art_id": "class_art.sentinela.muralha_breve"},)))
+    party = tuple(
+        PlayerCombatantSpec(
+            fighter_key=f"p{index}",
+            character_id=f"character-{index}",
+            name=f"Hunter{index}",
+            character_class="sentinela",
+            race="remanescente",
+            level=10,
+            hp=Decimal("1000"),
+            equipment_configuration=EquipmentConfigurationSnapshot(0),
+            active_art_ids=ids,
+            active_art_snapshots=slots,
+        )
+        for index, (ids, slots) in enumerate(arts)
+    )
+    combat = create_creature_party_combat(
+        uuid4(), "Hunter0", "sentinela", "remanescente", Decimal("1000"),
+        (CreatureCombatantSpec(creature_for("dog_cinereo"), 10, "enemy"),),
+        player_level=10, party=party, player_first=True,
+    )
+    for _ in range(6):
+        if active_player_key(combat) == "p1":
+            break
+        combat = pass_turn(combat, active_player_key(combat))
+    view = RoadView(
+        "combat", uuid4(), ROAD, activity_id=uuid4(), combat=combat,
+        combat_context="group_hunt", combat_actor_key="p1",
+    )
+    screen = render_road(view)
+    data = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
+    assert any(item.startswith("fight:") and item.endswith(":a1") for item in data)
