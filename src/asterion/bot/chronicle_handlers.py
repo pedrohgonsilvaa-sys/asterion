@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 
 from aiogram import F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
@@ -14,7 +14,6 @@ from asterion.application.chronicle_activities import ChronicleActivityService
 from asterion.application.chronicle_encounters import ChronicleEncounterService
 from asterion.bot.chronicle_ui import (
     error_text,
-    render_calendar,
     render_chapter,
     render_chronicle,
     render_encounter,
@@ -40,22 +39,48 @@ from asterion.bot.groups_ui import render_call_empty
 from asterion.bot.telegram_outbox import OutboundTelegram, TelegramOutbox
 from asterion.domain.chronicle import Outcome
 
+# Tópico da Crônica na comunidade (decisão do autor, 2027-01-02).
+NOTICE_TOPIC_ID = 1999
+
+
+def chronicle_notice_target(settings) -> tuple[int | None, int | None]:
+    """Grupo e tópico dos avisos da Crônica (tópico escolhido pelo autor)."""
+    from asterion.bot.flagelo_handlers import community_target
+
+    return community_target(settings, settings.community_chronicle_topic_id, NOTICE_TOPIC_ID)
+
 
 async def send_chronicle_notices(
-    service: ChronicleService, outbox: TelegramOutbox, *, now: datetime | None = None
+    service: ChronicleService,
+    outbox: TelegramOutbox,
+    chat_id: int | None,
+    topic_id: int | None,
+    bot_username: str | None = None,
+    *,
+    now: datetime | None = None,
 ) -> int:
-    """Enfileira os avisos da Crônica; repetir o job não repete mensagem."""
+    """Enfileira os avisos no tópico da comunidade; repetir o job não repete mensagem."""
+    if chat_id is None:
+        return 0
+    notices = await service.community_notices(now=now)
+    if not notices:
+        return 0
+    if bot_username is None:
+        from asterion.bot.runtime import get_bot_runtime
+
+        bot_username = (await get_bot_runtime().bot.me()).username
     messages = []
-    for notice in await service.notices(now=now):
-        screen = render_notice(notice)
+    for notice in notices:
+        screen = render_notice(notice, bot_username)
         messages.append(
             OutboundTelegram(
-                chat_id=notice.telegram_id,
+                chat_id=chat_id,
                 text=screen.text,
                 dedup_key=notice.key,
                 reply_markup=screen.keyboard,
                 parse_mode=screen.parse_mode,
                 expires_at=notice.expires_at,
+                message_thread_id=topic_id,
             )
         )
     return await outbox.send_many(messages)
@@ -165,6 +190,11 @@ def chronicle_router(
             case _:
                 raise ChronicleError("unknown")
 
+    @router.message(CommandStart(magic=F.args == "cronica"), F.chat.type == "private")
+    async def open_from_notice(message: Message) -> None:
+        screen = render_chronicle(await service.view(message.from_user.id))
+        await present(message, screen, images)
+
     @router.message(CommandStart(), F.chat.type == "private")
     @router.message(Command("menu"), F.chat.type == "private")
     async def resume_fight(message: Message) -> None:
@@ -216,12 +246,6 @@ def chronicle_router(
             return
         await query.answer()
         await show(query, render_encounter(view))
-
-    @router.callback_query(F.data == "calendar:root")
-    async def calendar(query: CallbackQuery) -> None:
-        view = await service.view(query.from_user.id)
-        await show(query, render_calendar(view, datetime.now(UTC)))
-        await query.answer()
 
     @router.callback_query(F.data.startswith("cr:"))
     async def callback(query: CallbackQuery) -> None:

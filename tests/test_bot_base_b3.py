@@ -353,12 +353,6 @@ async def test_settings_commands_navigation_and_no_noop_buttons(database):
     }
     update_id += 1
     await dispatcher.feed_raw_update(
-        bot, callback_update("calendar:root", actor=actor, update_id=update_id)
-    )
-    screen = _last_screen(bot)
-    assert "Calendário" in screen.text and "Nova Vigília" in screen.text
-    update_id += 1
-    await dispatcher.feed_raw_update(
         bot, callback_update("world:adventure", actor=actor, update_id=update_id)
     )
     screen = _last_screen(bot)

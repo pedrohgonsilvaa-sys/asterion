@@ -564,6 +564,16 @@ class ChronicleNotice:
     expires_at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class CommunityNotice:
+    """Aviso do tópico da Crônica na comunidade; ``key`` evita repetir."""
+
+    key: str
+    kind: str  # 'chapter', 'runoff' ou 'result'
+    chapter: int | None
+    expires_at: datetime
+
+
 # Um aviso só sai nas 24h seguintes ao fato: um job atrasado não despeja capítulos velhos.
 NOTICE_WINDOW = timedelta(hours=24)
 
@@ -825,6 +835,36 @@ class ChronicleService:
                     )
                 )
             return tuple(result)
+
+    async def community_notices(
+        self, *, now: datetime | None = None
+    ) -> tuple[CommunityNotice, ...]:
+        """O que avisar agora no tópico: capítulo novo, desempate e resultado."""
+        now = _utcnow(now)
+        async with self.sessions() as session:
+            cycle = await load_cycle(session, self.server_id)
+            if cycle is None:
+                return ()
+            calendar = calendar_of(cycle)
+            events: list[tuple[str, str, int | None, datetime]] = []
+            opened = calendar.chapters_open(now)
+            if opened:
+                since = calendar.chapter_opens_at(opened)
+                events.append(("chapter", f"chapter:{opened}", opened, since))
+            if cycle.runoff_options and cycle.runoff_closed_at is None:
+                events.append(("runoff", "runoff", None, calendar.vote_closes_at))
+            if cycle.outcome is not None:
+                events.append(("result", "result", None, calendar.end_at))
+            return tuple(
+                CommunityNotice(
+                    f"chronicle:{self.server_id}:{cycle.chronicle_id}:{key}:community",
+                    kind,
+                    chapter,
+                    since + NOTICE_WINDOW,
+                )
+                for kind, key, chapter, since in events
+                if since <= now < since + NOTICE_WINDOW
+            )
 
     async def notices(self, *, now: datetime | None = None) -> tuple[ChronicleNotice, ...]:
         """Avisos due now: the newest chapter, the runoff and the result.

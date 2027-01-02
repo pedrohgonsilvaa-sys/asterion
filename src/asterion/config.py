@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     # O mesmo para A Ruptura do Véu; sem ele vale o tópico oficial
     # (``world_event_veu_handlers.veu_notice_target``).
     community_veu_topic_id: int | None = None
+    community_chronicle_topic_id: int | None = None
     # O mesmo para o Juramento da Guilda (``oath_handlers.oath_notice_target``).
     community_oath_topic_id: int | None = None
     # O mesmo para a Expedição (``expedition_handlers.expedition_notice_target``).
@@ -103,6 +104,7 @@ class Settings(BaseSettings):
         "community_stories_topic_id",
         "community_events_topic_id",
         "community_veu_topic_id",
+        "community_chronicle_topic_id",
         "community_oath_topic_id",
         "community_expedition_topic_id",
         "community_guild_battle_topic_id",

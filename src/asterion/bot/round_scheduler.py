@@ -31,7 +31,10 @@ from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.bot.achievement_notice import achievement_target, register_achievement_notices
-from asterion.bot.chronicle_handlers import send_chronicle_notices
+from asterion.bot.chronicle_handlers import (
+    chronicle_notice_target,
+    send_chronicle_notices,
+)
 from asterion.bot.craft_order_ui import expired_notice
 from asterion.bot.expedition_handlers import (
     deliver_expedition_notices,
@@ -258,6 +261,7 @@ def build_round_scheduler() -> AsyncIOScheduler:
             send_chronicle_notices,
             ChronicleService(SessionFactory, settings.server_id),
             outbox,
+            *chronicle_notice_target(settings),
         ),
         "interval",
         seconds=300,

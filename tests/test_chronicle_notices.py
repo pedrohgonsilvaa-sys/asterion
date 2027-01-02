@@ -1,4 +1,4 @@
-"""Avisos privados da Crônica: capítulo, desempate e resultado."""
+"""Avisos da Crônica no tópico da comunidade: capítulo, desempate e resultado."""
 
 from __future__ import annotations
 
@@ -9,8 +9,14 @@ from sqlalchemy import func, select
 from asterion.application.chronicle import ChronicleService
 from asterion.bot.chronicle_handlers import send_chronicle_notices
 from asterion.bot.telegram_outbox import TelegramOutbox
-from asterion.infrastructure.db.models import CharacterNotificationPreference, OutboxMessage
-from tests.test_chronicle import ANA, BEA, CAL, SERVER, WEEK1, _make, _schedule
+from asterion.infrastructure.db.models import OutboxMessage
+from tests.test_chronicle import ANA, CAL, SERVER, WEEK1, _make, _schedule
+
+CHAT, TOPIC = -1001, 1999
+
+
+async def _send(service, outbox, *, now):
+    return await send_chronicle_notices(service, outbox, CHAT, TOPIC, "bot", now=now)
 
 
 async def _queued(database) -> int:
@@ -18,24 +24,23 @@ async def _queued(database) -> int:
         return await session.scalar(select(func.count()).select_from(OutboxMessage))
 
 
-async def test_chapter_notice_once_and_muted_players_left_out(database):
-    await _make(database, ANA, "Ana")
-    muted = await _make(database, BEA, "Bea")
-    async with database[1].begin() as session:
-        session.add(
-            CharacterNotificationPreference(
-                character_id=muted, category="chronicle", enabled=False
-            )
-        )
+async def test_chapter_notice_goes_once_to_the_topic(database):
     service = ChronicleService(database[1], SERVER)
     outbox = TelegramOutbox(database[1])
-    assert await send_chronicle_notices(service, outbox, now=WEEK1) == 0  # sem Dia 1
+    assert await _send(service, outbox, now=WEEK1) == 0  # sem Dia 1
     await _schedule(database)
-    assert await send_chronicle_notices(service, outbox, now=WEEK1) == 1
-    assert await send_chronicle_notices(service, outbox, now=WEEK1) == 0
-    second = CAL.chapter_opens_at(2)
-    assert await send_chronicle_notices(service, outbox, now=second) == 1
-    assert await _queued(database) == 2
+    assert await send_chronicle_notices(service, outbox, None, None, "bot", now=WEEK1) == 0
+    assert await _send(service, outbox, now=WEEK1) == 1
+    assert await _send(service, outbox, now=WEEK1) == 0
+    assert await _send(service, outbox, now=CAL.chapter_opens_at(2)) == 1
+    async with database[1]() as session:
+        payload = await session.scalar(
+            select(OutboxMessage.payload).order_by(OutboxMessage.created_at).limit(1)
+        )
+    assert (payload["chat_id"], payload["message_thread_id"]) == (CHAT, TOPIC)
+    assert "Capítulo 1, O Pulso" in payload["text"]
+    button = payload["reply_markup"]["inline_keyboard"][0][0]
+    assert button["url"] == "https://t.me/bot?start=cronica"
 
 
 async def test_no_notice_outside_the_24h_window(database):

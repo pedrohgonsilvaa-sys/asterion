@@ -10,9 +10,9 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.chronicle import (
     ChapterView,
-    ChronicleNotice,
     ChronicleView,
     ClaimResult,
+    CommunityNotice,
     HallRow,
     HallView,
     TrackView,
@@ -29,7 +29,6 @@ from asterion.application.prologue import CombatView
 from asterion.bot.benefits_ui import bundle_lines, granted_html
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
-from asterion.bot.flavor_ui import with_flavor
 from asterion.bot.ui_format import (
     back_home,
     blocks,
@@ -43,7 +42,6 @@ from asterion.bot.ui_format import (
     rewards,
     title,
 )
-from asterion.domain.calendar_cycles import next_daily_reset, next_new_vigil
 from asterion.domain.chronicle import (
     CHAPTER_COUNT,
     CHAPTERS_BY_NUMBER,
@@ -189,22 +187,6 @@ def chronicle_hud_status(view: ChronicleView) -> str:
     if view.phase in (Phase.CLOSING, Phase.RESCUE):
         return f"Encerrada · resgate da Trilha até {_when(view.calendar.rescue_ends_at)}"
     return "Arquivada"
-
-
-def render_calendar(view: ChronicleView, now: datetime) -> Screen:
-    """Menu → Calendário: cycles, times, Nova Vigília and the Crônica (GDD §34, §37.2)."""
-    screen = _html(
-        [
-            title("🗓️ Calendário"),
-            field("🌅", "Reset diário", _when(next_daily_reset(now)))
-            + "\n"
-            + field("🛡️", "Nova Vigília", _when(next_new_vigil(now))),
-            field("🌌", f"Crônica I · {CHRONICLE_NAME}", chronicle_hud_status(view)),
-            narrative("Horários de Brasília (America/Sao_Paulo)."),
-        ],
-        [[_button("🌌 Crônica", "cr:root")], home()],
-    )
-    return with_flavor(screen, "calendario", now_epoch=int(now.timestamp()))
 
 
 def render_chronicle(view: ChronicleView) -> Screen:
@@ -575,8 +557,8 @@ def render_encounter(view: CombatView | EncounterResultView) -> Screen:
 # ----------------------------------------------------------------------- vote
 
 
-def render_notice(notice: ChronicleNotice) -> Screen:
-    """Aviso privado. Só usa texto de base: título de capítulo não revela nada."""
+def render_notice(notice: CommunityNotice, bot_username: str) -> Screen:
+    """Aviso do tópico; o botão abre a Crônica no privado do bot."""
     if notice.kind == "chapter" and notice.chapter is not None:
         chapter = CHAPTERS_BY_NUMBER[notice.chapter]
         notice_text = scenes()[notice.chapter]["notice"]
@@ -601,7 +583,10 @@ def render_notice(notice: ChronicleNotice) -> Screen:
                 "O resultado está na tela da Crônica. Resgate o que faltar na Trilha em 14 dias."
             ),
         ]
-    return _html(parts, [[_button("🔔 Abrir a Crônica", "cr:root")]])
+    link = InlineKeyboardButton(
+        text="🔔 Abrir a Crônica", url=f"https://t.me/{bot_username}?start=cronica"
+    )
+    return _html(parts, [[link]])
 
 
 _OUTCOME_EMOJI = {

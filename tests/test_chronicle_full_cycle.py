@@ -42,8 +42,8 @@ async def test_eight_weeks_from_day_one_to_archive(database):
 
     for chapter in range(1, 9):
         now = CAL.chapter_opens_at(chapter)
-        assert await send_chronicle_notices(service, outbox, now=now) == 2
-        assert await send_chronicle_notices(service, outbox, now=now) == 0
+        assert await send_chronicle_notices(service, outbox, -1001, 1999, "bot", now=now) == 1
+        assert await send_chronicle_notices(service, outbox, -1001, 1999, "bot", now=now) == 0
         view = await service.view(ANA, now=now)
         assert view.chapters_open == chapter
         for actor in (ANA, BEA):
@@ -73,13 +73,17 @@ async def test_eight_weeks_from_day_one_to_archive(database):
     await service.vote(ANA, Outcome.SELAR.value, now=voting)
     await service.vote(BEA, Outcome.DESTRUIR.value, now=voting)
     await service.run_maintenance(now=CAL.vote_closes_at)
-    assert await send_chronicle_notices(service, outbox, now=CAL.vote_closes_at) == 2
+    assert await send_chronicle_notices(
+        service, outbox, -1001, 1999, "bot", now=CAL.vote_closes_at
+    ) == 1
     await service.vote(ANA, Outcome.SELAR.value, now=CAL.vote_closes_at)
     await service.vote(BEA, Outcome.DESTRUIR.value, now=CAL.vote_closes_at)
     await service.run_maintenance(now=CAL.runoff_closes_at)
 
     assert (await service.view(ANA, now=CAL.end_at)).outcome is Outcome.EM_ESPERA
-    assert await send_chronicle_notices(service, outbox, now=CAL.end_at) == 2
+    assert await send_chronicle_notices(
+        service, outbox, -1001, 1999, "bot", now=CAL.end_at
+    ) == 1
 
     # Resgate: Bea não clica; a liquidação entrega uma única vez.
     assert await _claims(database, BEA) == []
