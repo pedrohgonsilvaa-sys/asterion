@@ -29,10 +29,14 @@ from asterion.bot.ui_format import (
     back_home,
     blocks,
     field,
+    home,
     narrative,
     page_bounds,
     page_nav,
     points_text,
+    reward_line,
+    rewards,
+    title,
 )
 from asterion.domain.calendar_cycles import next_daily_reset, next_new_vigil
 from asterion.domain.chronicle import (
@@ -104,7 +108,20 @@ def _when(moment: datetime) -> str:
     return moment.astimezone(TIMEZONE).strftime("%d/%m/%Y às %H:%M")
 
 
-_BACK = [_button("← Crônica", "cr:root")]
+_BACK = back_home("cr:root")
+
+
+def _html(parts: list[str | None], rows: list[list[InlineKeyboardButton]]) -> Screen:
+    return Screen(blocks(*parts), _IMAGE, _keyboard(rows), parse_mode="HTML")
+
+
+def _prose(text: str) -> str:
+    """Narração em itálico; falas (começam com travessão) em texto normal."""
+    return "\n\n".join(
+        escape(part) if part.startswith("—") else narrative(part)
+        for part in text.split("\n\n")
+        if part
+    )
 
 
 _COSMETIC_EMOJI = {"title": "🎖️", "frame": "🖼️", "appearance": "👘"}
@@ -165,31 +182,18 @@ def chronicle_hud_status(view: ChronicleView) -> str:
 
 def render_calendar(view: ChronicleView, now: datetime) -> Screen:
     """Menu → Calendário: cycles, times, Nova Vigília and the Crônica (GDD §34, §37.2)."""
-    lines = [
-        "🗓️ Calendário",
-        "",
-        f"🌅 Reset diário · {_when(next_daily_reset(now))}",
-        f"🛡️ Nova Vigília · {_when(next_new_vigil(now))}",
-        "",
-        f"🌌 Crônica I · {CHRONICLE_NAME}",
-    ]
-    if view.phase is Phase.UNSCHEDULED or view.calendar is None:
-        lines.append("Sem data ainda. Ela abre quando o Dia 1 for anunciado.")
-    elif view.phase is Phase.SCHEDULED:
-        lines.append(f"Começa em {_when(view.calendar.starts_at)}.")
-    elif view.phase is Phase.ACTIVE:
-        lines.append(f"Em andamento · termina em {_when(view.calendar.end_at)}.")
-    elif view.phase in (Phase.CLOSING, Phase.RESCUE):
-        lines.append(f"Encerrada · resgate da Trilha até {_when(view.calendar.rescue_ends_at)}.")
-    else:
-        lines.append("Arquivada.")
-    lines.extend(["", "Horários de Brasília (America/Sao_Paulo)."])
-    rows = [[_button("Crônica", "cr:root")], [_button("← Menu", "menu:back")]]
-    return with_flavor(
-        Screen("\n".join(lines), _IMAGE, _keyboard(rows)),
-        "calendario",
-        now_epoch=int(now.timestamp()),
+    screen = _html(
+        [
+            title("🗓️ Calendário"),
+            field("🌅", "Reset diário", _when(next_daily_reset(now)))
+            + "\n"
+            + field("🛡️", "Nova Vigília", _when(next_new_vigil(now))),
+            field("🌌", f"Crônica I · {CHRONICLE_NAME}", chronicle_hud_status(view)),
+            narrative("Horários de Brasília (America/Sao_Paulo)."),
+        ],
+        [[_button("🌌 Crônica", "cr:root")], home()],
     )
+    return with_flavor(screen, "calendario", now_epoch=int(now.timestamp()))
 
 
 def render_chronicle(view: ChronicleView) -> Screen:
@@ -211,13 +215,14 @@ def render_chronicle(view: ChronicleView) -> Screen:
             )
         elif view.phase in (Phase.CLOSING, Phase.RESCUE):
             parts.append(
-                "A Crônica terminou. Resgate da Trilha até "
-                f"{_when(view.calendar.rescue_ends_at)}."
+                narrative("A Crônica terminou.")
+                + "\n\n"
+                + field("🎁", "Resgate da Trilha até", _when(view.calendar.rescue_ends_at))
             )
         else:
             parts.append(narrative(ARCHIVED_TEXT))
         if not view.gate_ok and view.phase is Phase.ACTIVE:
-            parts.append("A Crônica ainda não está disponível.")
+            parts.append("⚠️ A Crônica ainda não está disponível.")
         for chapter in view.chapters:
             mark = "✅" if chapter.concluded else "▫️"
             label = f"{mark} {chapter.number} · {chapter.title}"
@@ -240,18 +245,35 @@ def render_chronicle(view: ChronicleView) -> Screen:
     return Screen(blocks(*parts), _IMAGE, _keyboard(rows), parse_mode="HTML")
 
 
-def _objective_line(item, archived: bool = False) -> str:
-    objective = item.objective
-    if item.done:
-        mark = "✅"
-    elif item.level_locked:
-        mark = f"⏳ Requer Nv. {objective.min_level} ·"
-    else:
-        mark = "▫️"
-    optional = "" if objective.required else " · opcional"
-    points = "" if archived else f" · {objective.points} pts"
-    return f"{mark} {objective.title} · {KIND_LABELS[objective.kind]}{optional}{points}"
+_KIND_EMOJI = {
+    ObjectiveKind.NPC: "💬",
+    ObjectiveKind.DESBRAVAR: "🧭",
+    ObjectiveKind.EVIDENCE: "🔎",
+    ObjectiveKind.ENCOUNTER: "⚔️",
+    ObjectiveKind.DUNGEON: "🏰",
+    ObjectiveKind.EVENT: "🌍",
+}
 
+
+def _objective_block(item, where: str | None, archived: bool) -> str:
+    """Nome e pontos; embaixo, o que fazer e onde (some quando o objetivo está feito)."""
+    objective = item.objective
+    mark = "✅" if item.done else "▫️"
+    head = f"{mark} <b>{escape(objective.title)}</b>"
+    if not archived:
+        head += f" · {_mono(f'{objective.points} pts')}"
+    detail = f"{_KIND_EMOJI[objective.kind]} {KIND_LABELS[objective.kind]}"
+    if not objective.required:
+        detail += " · opcional"
+    if item.level_locked and not item.done:
+        detail += f" · ⏳ Requer Nv. {objective.min_level}"
+    if where and where.startswith(KIND_LABELS[objective.kind]):
+        detail = detail.replace(KIND_LABELS[objective.kind], escape(where), 1)
+    elif where:
+        detail += f" · {escape(where)}"
+    if item.done and not where:
+        return head
+    return f"{head}\n{detail}"
 
 
 # Started elsewhere: Desbravar has its own button in the Local, a Masmorra its own menu.
@@ -281,33 +303,32 @@ def _event_when(action: ActionView) -> str:
     return f"{_WEEKDAYS[local.weekday()]} {local:%d/%m/%Y} às {local:%H:%M}"
 
 
-def _action_line(action: ActionView) -> str:
-    title = action.objective.title
+def _action_where(action: ActionView) -> str:
     if action.objective.kind is ObjectiveKind.EVENT:
-        return f"📍 {title} · {_event_when(action)} · Eventos Mundiais, versão {action.location}"
+        return f"{_event_when(action)} · Eventos Mundiais, versão {action.location}"
     if action.objective.kind is ObjectiveKind.NPC:
-        return f"📍 {title} · {action.npc} · {action.location}"
+        return f"{action.npc} · {action.location}"
     if action.objective.kind is ObjectiveKind.EVIDENCE:
-        return f"📍 {title} · {action.points_done}/{action.points_total} · {action.location}"
+        return f"{action.points_done}/{action.points_total} · {action.location}"
     if action.objective.kind is ObjectiveKind.DUNGEON:
         if not action.dungeons:
-            return f"📍 {title} · sem Masmorra liberada: Desbravar em {action.location}"
+            return f"sem Masmorra liberada: Desbravar em {action.location}"
         if not action.focus:
-            return f"📍 {title} · qualquer Masmorra liberada"
-        return f"📍 {title} · Masmorra: {' ou '.join(action.dungeons)}"
-    return f"📍 {title} · Desbravar em {action.location}"
+            return "qualquer Masmorra liberada"
+        return f"Masmorra: {' ou '.join(action.dungeons)}"
+    return f"Desbravar em {action.location}"
+
+
+def _fight_where(item: EncounterActionView) -> str:
+    name = item.encounter.creature.name
+    if item.won:
+        return f"{name} · Enfrentar o Eco de novo em {item.location}"
+    return f"{name} · {item.location}"
 
 
 def _fight_listed(item: EncounterActionView) -> bool:
     """Pending Encontros, and won ones while the Eco still pays Trilha today."""
     return not item.level_locked and (not item.won or item.repeat_open)
-
-
-def _encounter_line(item: EncounterActionView) -> str:
-    name = item.encounter.creature.name
-    if item.won:
-        return f"🔁 {name} · Enfrentar o Eco de novo em {item.location}"
-    return f"📍 {item.objective.title} · {name} · {item.location}"
 
 
 def _encounter_button(item: EncounterActionView) -> list[InlineKeyboardButton]:
@@ -330,18 +351,23 @@ def render_chapter(
     actions: tuple[ActionView, ...] = (),
     encounters: tuple[EncounterActionView, ...] = (),
 ) -> Screen:
-    lines = [f"🌌 Capítulo {chapter.number} · {chapter.title}", "", chapter.summary, ""]
     archived = view.phase is Phase.ARCHIVED
-    lines.extend(_objective_line(item, archived) for item in chapter.objectives)
-    points = "" if archived else " · 250 pts"
-    lines.append(f"{'✅' if chapter.concluded else '▫️'} Conclusão do capítulo{points}")
     fights = tuple(item for item in encounters if _fight_listed(item))
-    if actions or fights:
-        lines.append("")
-        lines.extend(_action_line(item) for item in actions)
-        lines.extend(_encounter_line(item) for item in fights)
-    if chapter.concluded:
-        lines.extend(["", chapter.conclusion])
+    where = {item.objective.objective_id: _action_where(item) for item in actions}
+    where.update({item.objective.objective_id: _fight_where(item) for item in fights})
+    objectives = [
+        _objective_block(item, where.get(item.objective.objective_id), archived)
+        for item in chapter.objectives
+    ]
+    points = "" if archived else f" · {_mono('250 pts')}"
+    mark = "✅" if chapter.concluded else "▫️"
+    objectives.append(f"{mark} <b>Conclusão do capítulo</b>{points}")
+    parts = [
+        title(f"🌌 Capítulo {chapter.number} · {chapter.title}"),
+        narrative(chapter.summary),
+        *objectives,
+        narrative(chapter.conclusion) if chapter.concluded else None,
+    ]
     rows = [
         _action_button(item)
         for item in actions
@@ -349,54 +375,69 @@ def render_chapter(
     ]
     rows.extend(_encounter_button(item) for item in fights if item.here)
     if chapter.can_conclude:
-        rows.append([_button("Concluir capítulo", f"cr:conclude:{chapter.number}")])
-    rows.append(_BACK)
-    return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
+        rows.append([_button("✅ Concluir capítulo", f"cr:conclude:{chapter.number}")])
+    rows.extend(_BACK)
+    return _html(parts, rows)
 
 
-def _back_to_chapter(chapter: int) -> list[InlineKeyboardButton]:
-    return [_button(f"← Capítulo {chapter}", f"cr:ch:{chapter}")]
+def _back_to_chapter(chapter: int) -> list[list[InlineKeyboardButton]]:
+    return back_home(f"cr:ch:{chapter}")
 
 
 def render_here(
     actions: tuple[ActionView, ...], encounters: tuple[EncounterActionView, ...] = ()
 ) -> Screen:
-    lines = ["🌌 Crônica · Neste Local", ""]
+    parts = [title("🌌 Crônica · Neste Local")]
     if not actions and not encounters:
-        lines.append("Nada da Crônica para fazer aqui agora.")
-    lines.extend(_action_line(item) for item in actions)
-    lines.extend(_encounter_line(item) for item in encounters)
+        parts.append(narrative("Nada da Crônica para fazer aqui agora."))
+    for item, where in (
+        *((item, _action_where(item)) for item in actions),
+        *((item, _fight_where(item)) for item in encounters),
+    ):
+        kind = item.objective.kind
+        parts.append(
+            f"{_KIND_EMOJI[kind]} <b>{escape(item.objective.title)}</b>\n{escape(where)}"
+        )
     rows = [_action_button(item) for item in actions]
     rows.extend(_encounter_button(item) for item in encounters)
-    rows.append([_button("🌌 Crônica", "cr:root")])
-    return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
+    rows.extend(_BACK)
+    return _html(parts, rows)
 
 
 def render_talk(view: TalkView) -> Screen:
-    lines = [f"💬 {view.objective.title}", "", view.text]
-    if view.completed_now:
-        lines.extend(["", f"✅ {view.objective.title} concluído"])
-    rows = [_back_to_chapter(view.objective.chapter)]
-    return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
+    parts = [
+        title(f"💬 {view.objective.title}"),
+        _prose(view.text),
+        "✅ <b>Objetivo concluído</b>" if view.completed_now else None,
+    ]
+    return _html(parts, _back_to_chapter(view.objective.chapter))
 
 
 def render_readings(view: ReadingsView) -> Screen:
     done = sum(item.done for item in view.points)
-    lines = [f"🔎 {view.objective.title} · {done}/{len(view.points)}", f"📍 {view.location}", ""]
-    if view.last_text:
-        lines.extend([view.last_text, ""])
-    if view.completed_now:
-        lines.extend([f"✅ {view.objective.title} concluído", ""])
-    lines.extend(f"{'✅' if item.done else '⚪'} {item.label}" for item in view.points)
+    parts = [
+        title(f"🔎 {view.objective.title}"),
+        field("🔎", "Leituras", f"{done}/{len(view.points)}")
+        + "\n"
+        + field("📍", "Local", view.location),
+        _prose(view.last_text) if view.last_text else None,
+        "\n".join(f"{'✅' if p.done else '▫️'} {escape(p.label)}" for p in view.points),
+        "✅ <b>Objetivo concluído</b>" if view.completed_now else None,
+    ]
     objective = view.objective
     slot = objective.objective_id[-2:].lstrip("0")
     rows = [
-        [_button(f"Examinar · {item.label}", f"cr:read:{objective.chapter}:{slot}:{item.point_id}")]
+        [
+            _button(
+                f"🔎 Examinar · {item.label}",
+                f"cr:read:{objective.chapter}:{slot}:{item.point_id}",
+            )
+        ]
         for item in view.points
         if not item.done
     ]
-    rows.append(_back_to_chapter(objective.chapter))
-    return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
+    rows.extend(_back_to_chapter(objective.chapter))
+    return _html(parts, rows)
 
 
 # ------------------------------------------------------------------ Encontros
@@ -407,43 +448,47 @@ def render_encounter(view: CombatView | EncounterResultView) -> Screen:
     if isinstance(view, CombatView):
         return render_combat(view)
     name = view.encounter.creature.name
-    back = _keyboard([_back_to_chapter(view.objective.chapter)])
+    rows = _back_to_chapter(view.objective.chapter)
+    mark = "🏆" if view.victory else "💀"
+    outcome = "Vitória" if view.victory else "Derrota"
+    parts = [title(f"{mark} {name} · Nv.{view.enemy_level} · {outcome}")]
+    woke = (
+        field("🔥", "Você desperta em", view.recovery_location) if view.recovery_location else None
+    )
     if view.helper:
-        outcome = "Vitória" if view.victory else "Derrota"
-        lines = [
-            f"{'🏆' if view.victory else '💀'} {name} · Nv.{view.enemy_level} · {outcome}",
-            "",
-            "Você lutou como Ajudante: este Encontro não conta para a sua Crônica.",
-        ]
-        if view.recovery_location:
-            lines.append(f"🔥 Você desperta em {view.recovery_location}.")
-        return Screen("\n".join(lines), _IMAGE, back)
+        helper = "Você lutou como Ajudante: este Encontro não conta para a sua Crônica."
+        parts.append(narrative(helper))
+        parts.append(woke)
+        return _html(parts, rows)
     if not view.victory:
-        lines = [
-            f"💀 {name} · Nv.{view.enemy_level}",
-            "",
-            "O Eco continua onde estava. Você não perdeu nada.",
-        ]
-        if view.recovery_location:
-            lines.append(f"🔥 Você desperta em {view.recovery_location}.")
-        lines.append("Enfrente-o de novo quando quiser.")
-        return Screen("\n".join(lines), _IMAGE, back)
-    lines = [f"🏆 {name} · Nv.{view.enemy_level} · Vitória", ""]
+        parts.append(
+            narrative(
+                "O Eco continua onde estava. Você não perdeu nada. "
+                "Enfrente-o de novo quando quiser."
+            )
+        )
+        parts.append(woke)
+        return _html(parts, rows)
+    gains = []
     if view.repeat:
         if view.trail_points:
-            lines.append(f"🧭 Trilha da Crônica · +{view.trail_points} pontos")
+            gains.append(reward_line("🧭", f"{view.trail_points} pontos de Trilha"))
         else:
-            lines.append("🧭 Trilha da Crônica · limite de repetíveis já atingido")
+            parts.append("⚠️ Limite de repetíveis da Trilha já atingido.")
     else:
         if view.objective_completed:
-            lines.append(f"✅ {view.objective.title} concluído · {view.objective.points} pts")
+            parts.append(
+                f"✅ <b>{escape(view.objective.title)}</b> · "
+                f"{_mono(f'{view.objective.points} pts')}"
+            )
         if view.xp:
-            lines.append(f"✨ +{view.xp} XP")
+            gains.append(reward_line("✨", f"{view.xp} XP"))
         if view.feat:
-            lines.append(f"🎖️ Feito · {view.feat}")
+            gains.append(reward_line("🎖️", f"Feito · {view.feat}"))
     if view.bestiary_stage:
-        lines.append("📖 <code>Códice Atualizado</code>")
-    return Screen("\n".join(lines), _IMAGE, back, parse_mode="HTML")
+        gains.append(reward_line("📖", "Códice Atualizado"))
+    parts.append(rewards(gains))
+    return _html(parts, rows)
 
 
 # ----------------------------------------------------------------------- vote
@@ -453,62 +498,67 @@ def render_notice(notice: ChronicleNotice) -> Screen:
     """Aviso privado. Só usa texto de base: título de capítulo não revela nada."""
     if notice.kind == "chapter" and notice.chapter is not None:
         chapter = CHAPTERS_BY_NUMBER[notice.chapter]
-        lines = [
-            "🌌 <b>Novo capítulo da Crônica</b>",
-            "",
-            f"📖 Capítulo {chapter.number} · {escape(chapter.title)}",
+        parts = [
+            title("🌌 Novo capítulo da Crônica"),
+            field("📖", f"Capítulo {chapter.number}", chapter.title),
         ]
         if notice.chapter == CHAPTER_COUNT:
-            lines.append("🗳️ A votação final está aberta.")
+            parts.append("🗳️ A votação final está aberta.")
     elif notice.kind == "runoff":
-        lines = [
-            "🗳️ <b>Desempate da votação final</b>",
-            "",
-            "Houve empate. Você tem até 24h para votar entre as opções empatadas.",
+        parts = [
+            title("🗳️ Desempate da votação final"),
+            narrative("Houve empate. Você tem até 24h para votar entre as opções empatadas."),
         ]
     else:
-        lines = [
-            "📜 <b>A Crônica terminou</b>",
-            "",
-            "O resultado está na tela da Crônica. Resgate o que faltar na Trilha em 14 dias.",
+        parts = [
+            title("📜 A Crônica terminou"),
+            narrative(
+                "O resultado está na tela da Crônica. Resgate o que faltar na Trilha em 14 dias."
+            ),
         ]
-    keyboard = _keyboard([[_button("🌌 Abrir a Crônica", "cr:root")]])
-    return Screen("\n".join(lines), _IMAGE, keyboard, parse_mode="HTML")
+    return _html(parts, [[_button("🌌 Abrir a Crônica", "cr:root")]])
+
+
+_OUTCOME_EMOJI = {
+    Outcome.SELAR: "🔒",
+    Outcome.ESTABILIZAR: "⚖️",
+    Outcome.HERDEIROS: "📚",
+    Outcome.DESTRUIR: "💥",
+}
 
 
 def render_vote(view: ChronicleView, notice: str | None = None) -> Screen:
     vote = view.vote
-    lines = ["🗳️ A Resposta · Votação final", ""]
-    if notice:
-        lines.extend([notice, ""])
+    parts: list[str | None] = [title("🗳️ A Resposta · Votação final")]
     rows: list[list[InlineKeyboardButton]] = []
     if vote is None or vote.round is None:
-        lines.append("A votação não está aberta agora.")
-        rows.append(_BACK)
-        return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
+        parts.append(narrative("A votação não está aberta agora."))
+        return _html(parts, list(_BACK))
+    if notice:
+        parts.append(f"✅ <b>{escape(notice)}</b>")
     if vote.round == "runoff":
-        lines.extend(["Desempate de 24h entre as opções empatadas.", ""])
+        parts.append(narrative("Desempate de 24h entre as opções empatadas."))
     if vote.closes_at is not None:
-        lines.append(f"Fecha em {_when(vote.closes_at)}.")
+        parts.append(field("⏳", "Fecha em", _when(vote.closes_at)))
     if not vote.eligible:
-        lines.append(
-            f"Para votar: 4 de 8 capítulos concluídos ({vote.chapters_concluded}/4) e "
-            f"1 objetivo da fase final ({min(vote.final_objectives, 1)}/1)."
+        parts.append(
+            "⚠️ Para votar: 4 de 8 capítulos concluídos "
+            f"({vote.chapters_concluded}/4) e 1 objetivo da fase final "
+            f"({min(vote.final_objectives, 1)}/1)."
         )
-    lines.append("")
     for option in vote.options:
         texts = VOTE_TEXTS[option]
-        chosen = " · seu voto" if vote.choice is option else ""
-        lines.append(f"{'☑️' if chosen else '▫️'} {texts.label}{chosen}")
-        lines.append(texts.text)
+        emoji = _OUTCOME_EMOJI[option]
+        chosen = " · ✅ seu voto" if vote.choice is option else ""
+        body = narrative(texts.text)
         if Layer.C3 in view.layers:
-            lines.append(texts.c3)
-        lines.append("")
+            body += "\n" + narrative(texts.c3)
+        parts.append(f"{emoji} <b>{escape(texts.label)}</b>{chosen}\n{body}")
         if vote.eligible:
-            rows.append([_button(f"Votar · {texts.label}", f"cr:vote:{option.value}")])
-    lines.append(VOTE_FOOTER)
-    rows.append(_BACK)
-    return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
+            rows.append([_button(f"{emoji} Votar · {texts.label}", f"cr:vote:{option.value}")])
+    parts.append(narrative(VOTE_FOOTER))
+    rows.extend(_BACK)
+    return _html(parts, rows)
 
 
 def vote_notice(option: Outcome) -> str:
@@ -671,31 +721,39 @@ _GUILD_REWARD_LABELS = {
 
 
 def render_hall(view: HallView) -> Screen:
-    lines = ["🏛️ Salão da Vigília", ""]
+    parts = [title("🏛️ Salão da Vigília")]
     if view.chronicle_id is None:
-        lines.append("Nenhuma Crônica foi encerrada ainda.")
+        parts.append(narrative("Nenhuma Crônica foi encerrada ainda."))
     else:
-        lines.extend([f"Crônica I · {CHRONICLE_NAME}", "", "🏟️ Arena da Vigília"])
-        lines.extend(_hall_line(row, arena=True) for row in view.arena)
-        if not view.arena:
-            lines.append("Ninguém completou a Colocação neste ciclo.")
+        arena = [escape(_hall_line(row, arena=True)) for row in view.arena]
+        guilds = [escape(_hall_line(row, arena=False)) for row in view.guilds]
+        parts.append(field("🌌", "Crônica I", CHRONICLE_NAME))
+        parts.append(
+            "🏟️ <b>Arena da Vigília</b>\n"
+            + ("\n".join(arena) or narrative("Ninguém completou a Colocação neste ciclo."))
+        )
         if view.own_arena is not None:
-            lines.extend(["", "Sua posição", _hall_line(view.own_arena, arena=True)])
-        lines.extend(["", "🛡️ Batalha de Guildas"])
-        lines.extend(_hall_line(row, arena=False) for row in view.guilds)
-        if not view.guilds:
-            lines.append("Nenhuma Guilda batalhou neste ciclo.")
+            parts.append(
+                "👤 <b>Sua posição</b>\n" + escape(_hall_line(view.own_arena, arena=True))
+            )
+        parts.append(
+            "🛡️ <b>Batalha de Guildas</b>\n"
+            + ("\n".join(guilds) or narrative("Nenhuma Guilda batalhou neste ciclo."))
+        )
     return Screen(
-        "\n".join(lines),
+        blocks(*parts),
         "menu.salao_vigilia",
-        _keyboard([[_button("← Classificação da Vigília", "pvp:rank")]]),
+        _keyboard(back_home("pvp:rank")),
+        parse_mode="HTML",
     )
 
 
 def render_group_fight_over() -> Screen:
     """A luta em Grupo acabou na vez de outro integrante; o progresso já foi gravado."""
-    return Screen(
-        "🌌 A luta em grupo terminou.\n\nAbra a Crônica para ver o que mudou.",
-        _IMAGE,
-        _keyboard([[_button("🌌 Crônica", "cr:root")]]),
+    return _html(
+        [
+            title("🌌 A luta em grupo terminou"),
+            narrative("Abra a Crônica para ver o que mudou."),
+        ],
+        [[_button("🌌 Crônica", "cr:root")], home()],
     )
