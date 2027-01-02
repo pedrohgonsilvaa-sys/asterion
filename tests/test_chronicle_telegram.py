@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from uuid import uuid4
 
 from asterion.application.chronicle import (
     ChapterView,
@@ -15,6 +16,7 @@ from asterion.application.chronicle import (
     VoteView,
 )
 from asterion.application.engagement import Granted, GrantedItem
+from asterion.application.road import RoadView
 from asterion.bot.benefits_ui import render_benefits
 from asterion.bot.chronicle_ui import (
     error_text,
@@ -22,10 +24,12 @@ from asterion.bot.chronicle_ui import (
     render_chronicle,
     render_hall,
     render_milestones,
+    render_past,
     render_trail,
     render_vote,
 )
 from asterion.bot.creation_handlers import _caption_too_long
+from asterion.bot.road_ui import render_road
 from asterion.domain.chronicle import (
     CHAPTERS,
     VOTE_OPTIONS,
@@ -188,3 +192,21 @@ def test_benefits_opens_the_trilha_and_errors_are_translated():
     assert "não está disponível" in error_text("chronicle_gate")
     assert error_text("whatever") == "Esta ação não está mais disponível."
     assert CAL.end_at - CAL.starts_at < timedelta(days=56)
+
+
+def test_past_chronicles_lists_only_what_has_ended():
+    running = render_past(_view())
+    assert "Nenhuma Crônica terminou" in running.text and "cr:root" in _buttons(running)
+    ended = render_past(_view(Phase.ARCHIVED))
+    assert any("Ecos da Convergência" in b.text for r in ended.keyboard.inline_keyboard for b in r)
+
+
+def test_discovery_result_offers_the_three_choices():
+    view = RoadView(
+        "exploration", uuid4(), "Estrada das Cinzas",
+        exploration_category="narrative", result_id="dsc_cr01_c01_pulso",
+        result_text="A pedra estremece.", attempt_id=uuid4(),
+    )  # fmt: skip
+    screen = render_road(view)
+    assert "A Pedra que Fala" in screen.text
+    assert _buttons(screen)[:3] == ["cr:choose:1:0", "cr:choose:1:1", "cr:choose:1:2"]

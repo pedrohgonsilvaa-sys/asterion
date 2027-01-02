@@ -22,6 +22,7 @@ from asterion.bot.chronicle_ui import (
     render_here,
     render_milestones,
     render_notice,
+    render_past,
     render_readings,
     render_talk,
     render_trail,
@@ -137,6 +138,8 @@ def chronicle_router(
             case ["cr", "conclude", number] if number.isdigit():
                 await service.conclude_chapter(actor, int(number))
                 await show(query, await chapter_screen(actor, int(number)))
+            case ["cr", "past"]:
+                await show(query, render_past(await service.view(actor)))
             case ["cr", "eco"]:
                 fights = () if encounters is None else await encounters.encounters(actor)
                 await show(query, render_eco(fights))

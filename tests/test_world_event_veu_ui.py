@@ -102,7 +102,7 @@ def test_events_menu_lists_calendar_rupture_and_awakening_one_per_line():
     assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [
         ["🕳️ Ruptura do Véu"],
         ["🔥 Despertar dos Flagelos"],
-        ["🌌 Crônica"],
+        ["🔔 Crônica"],
         ["🏠 Menu Principal"],
     ]
     assert _callbacks(screen) == ["veu:hub", "flg:hub", "cr:root", "menu:back"]

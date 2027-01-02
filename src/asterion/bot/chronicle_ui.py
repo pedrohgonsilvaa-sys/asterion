@@ -245,6 +245,7 @@ def render_chronicle(view: ChronicleView) -> Screen:
         rows.append([_button("🗳️ Votação final", "cr:vote")])
     rows.append([_button("🛒 Comprar Trilha Premium", _BUY[1])])
     rows.append([_button("📜 Trilha da Crônica", "cr:trail")])
+    rows.append([_button("📚 Crônicas Passadas", "cr:past")])
     if view.phase in (Phase.CLOSING, Phase.RESCUE, Phase.ARCHIVED):
         rows.append([_button("🏛️ Salão da Vigília", "cr:hall")])
     rows.extend(back_home("wev:hub"))
@@ -462,6 +463,20 @@ def _back_to_chapter(chapter: int) -> list[list[InlineKeyboardButton]]:
     return back_home(f"cr:ch:{chapter}" if chapter else "cr:eco")
 
 
+def render_past(view: ChronicleView) -> Screen:
+    """As Crônicas terminadas: só para reler, sem prêmio."""
+    parts = ["📚 <b>Crônicas Passadas</b>"]
+    rows: list[list[InlineKeyboardButton]] = []
+    if view.phase is Phase.ARCHIVED:
+        parts.append(narrative("O que já terminou pode ser relido, sem pontos nem prêmio."))
+        rows.append([_button(f"🔔 {CHRONICLE_NAME}", "cr:root")])
+    else:
+        running = "Nenhuma Crônica terminou ainda. A primeira está acontecendo agora."
+        parts.append(narrative(running))
+    rows.extend(_BACK)
+    return _html(parts, rows)
+
+
 def _fight_scene(encounter_view) -> dict:
     """Os textos da luta: do capítulo, ou do Eco do Dia da Região."""
     objective = encounter_view.objective
@@ -492,7 +507,7 @@ def render_eco(encounters: tuple[EncounterActionView, ...]) -> Screen:
 def render_here(
     actions: tuple[ActionView, ...], encounters: tuple[EncounterActionView, ...] = ()
 ) -> Screen:
-    parts = [title("🌌 Crônica · Neste Local")]
+    parts = [title("🔔 Crônica · Neste Local")]
     if not actions and not encounters:
         parts.append(narrative("Nada da Crônica para fazer aqui agora."))
     for item, where in (
@@ -768,7 +783,7 @@ def render_trail(view: TrackView, result: ClaimResult | None = None) -> Screen:
     if not view.premium:
         rows.append([_button(*_BUY)])
     rows.append([_button("🧾 Meus Pedidos", "pay:orders:pass")])
-    rows.append([_button("🌌 Crônica", "cr:root")])
+    rows.append([_button("🔔 Crônica", "cr:root")])
     rows.extend(back_home("bn:root"))
     # Logo após o resgate, o que chegou ocupa o lugar da lista de cosméticos: as duas juntas
     # passam do limite da legenda de foto do Telegram.
@@ -883,5 +898,5 @@ def render_group_fight_over() -> Screen:
             title("🌌 A luta em grupo terminou"),
             narrative("Abra a Crônica para ver o que mudou."),
         ],
-        [[_button("🌌 Crônica", "cr:root")], home()],
+        [[_button("🔔 Crônica", "cr:root")], home()],
     )

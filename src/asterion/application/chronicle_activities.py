@@ -824,7 +824,7 @@ async def settle_desbravar(
         if await record_objective(
             session, character.server_id, character, objective_id, now=now, receipt=gains
         ):
-            lines.append(f"🌌 Crônica · {OBJECTIVES_BY_ID[objective_id].title} concluído")
+            lines.append(f"🔔 Crônica · {OBJECTIVES_BY_ID[objective_id].title} concluído")
             lines.extend(gains)
     elif attempt.result_id == VESTIGIO_RESULT and (
         await record_repeatable(

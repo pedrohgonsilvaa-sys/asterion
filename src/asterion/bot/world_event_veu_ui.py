@@ -172,7 +172,7 @@ def render_events_menu() -> Screen:
             inline_keyboard=[
                 [_button("🕳️ Ruptura do Véu", "veu:hub")],
                 [_button(*FLAGELO_ENTRY)],
-                [_button("🌌 Crônica", "cr:root")],
+                [_button("🔔 Crônica", "cr:root")],
                 home(),
             ]
         ),

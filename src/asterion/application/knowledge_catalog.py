@@ -1790,7 +1790,7 @@ CONFINS_REGION_LABEL = "🌫️ Confins do Véu · Nv. 51–60"
 VDE_REGION_ID = "vde"
 # Crônica I creatures have no Region (proposal §11): the Bestiário lists them apart.
 CR01_BESTIARY_GROUP = "cr01"
-CR01_BESTIARY_LABEL = "🌌 Crônica I · Ecos da Convergência"
+CR01_BESTIARY_LABEL = "🔔 Crônica I · Ecos da Convergência"
 # Bestiário do Véu (v1.3.0 §25.2): coleção de origem/evento, fora das seis Regiões.
 VEU_BESTIARY_GROUP = "veu"
 VEU_BESTIARY_LABEL = "🌫️ Bestiário do Véu · A Ruptura do Véu"
