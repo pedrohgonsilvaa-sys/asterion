@@ -41,6 +41,7 @@ NEW_FAMILIES = {
     ConsumableFamily.HUNT_OIL,
     ConsumableFamily.DUEL,
     ConsumableFamily.GAG,
+    ConsumableFamily.ELIXIR,
 } | UPGRADE_FAMILIES
 
 
@@ -60,7 +61,7 @@ def test_catalog_has_all_seven_families_and_stable_item_ids():
     } | NEW_FAMILIES
     # 38 frascos antigos + 14 tipos novos em 6 Regiões + 7 Frascos Reforçados + 9 Odres
     # + 14 pares de Grande Mistura em 6 Regiões.
-    assert len(CONSUMABLE_CATALOG) == 38 + 14 * 6 + 7 + 9 + 14 * 6 + 3 * 6  # fase 4b
+    assert len(CONSUMABLE_CATALOG) == 38 + 14 * 6 + 7 + 9 + 14 * 6 + 3 * 6 + 48  # fase 4b e 48 Elixires
     assert len(CONSUMABLE_CATALOG) == len(set(CONSUMABLE_CATALOG))
     assert all(len(item_id) <= 64 for item_id in CONSUMABLE_CATALOG)
     assert all(family_definitions(family) for family in CONSUMABLE_FAMILIES)
@@ -266,7 +267,7 @@ def test_only_healing_and_purification_are_round_eligible_and_combat_items_share
     assert round_eligible("consumable.dispeller.vde.ii") is False
     assert round_eligible("consumable.warding.nareth.iii") is False
     for item in CONSUMABLE_CATALOG.values():
-        if item.family in {ConsumableFamily.VIGOR, *UPGRADE_FAMILIES}:
+        if item.family in {ConsumableFamily.VIGOR, ConsumableFamily.ELIXIR, *UPGRADE_FAMILIES}:
             assert item.use_context is UseContext.OUT_OF_COMBAT
             assert item.cooldown_group is None
         else:

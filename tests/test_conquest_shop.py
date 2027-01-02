@@ -166,10 +166,10 @@ def _callbacks(screen):
 @pytest.mark.parametrize("shop", rules.SHOPS)
 def test_every_screen_fits_telegram(open_shops, shop):
     view = _view(shop)
-    assert len(view.offers) == 43  # 42 peças e a Poção de Cura da Região
+    assert len(view.offers) == 91  # 42 peças, a Poção de Cura da Região e 48 Elixires
     screens = [ui.render_root(view)]
     for category in range(len(rules.CATEGORIES)):
-        screens += [ui.render_list(view, category, page) for page in range(4)]
+        screens += [ui.render_list(view, category, page) for page in range(8)]
     screens += [ui.render_detail(view, index) for index in range(len(view.offers))]
     for screen in screens:
         assert len(screen.text) <= 1024
