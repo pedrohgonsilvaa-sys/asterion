@@ -1124,7 +1124,7 @@ class GroupHuntService:
                     target_id = targets[0] if targets else None
                     parent = "items"
                 else:
-                    target_id = "player"
+                    target_id = item_options[0].target_id
                     parent = "items"
                 selected = tuple(option for option in item_options if option.target_id == target_id)
                 return self.road._selection_after_target(
