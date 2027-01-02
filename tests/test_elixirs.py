@@ -6,9 +6,15 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from asterion.application.elixirs import ElixirError, ElixirService, active_elixirs
+from asterion.application.elixir_state import active_elixirs
+from asterion.application.elixirs import ElixirError, ElixirService
+from asterion.application.equipment_configuration import (
+    load_equipment_configuration,
+    reconcile_character_hp,
+)
 from asterion.domain.elixirs import ELIXIRS
-from asterion.infrastructure.db.models import ConsumableStack
+from asterion.domain.equipment_stats import equipment_configuration_from_data
+from asterion.infrastructure.db.models import Character, ConsumableStack
 from tests.test_equipment_modifications_integration import _seed
 
 WEAK, STRONG = "consumable.elixir_attack.1", "consumable.elixir_attack.2"
@@ -42,3 +48,33 @@ async def test_same_elixir_adds_time_and_a_higher_grade_replaces_it(database):
         ((elixir, expires),) = await active_elixirs(session, character_id, now=NOW)
         assert (elixir.id, expires) == (WEAK, second)
         assert await active_elixirs(session, character_id, now=second) == ()
+
+
+@pytest.mark.asyncio
+async def test_elixir_raises_the_stat_halves_versus_players_and_leaves_on_expiry(database):
+    character_id = await _seed(database, 874002)
+    async with database[1].begin() as session:
+        session.add_all(
+            ConsumableStack(character_id=character_id, consumable_id=item, quantity=1)
+            for item in ("consumable.elixir_hp.1", "consumable.elixir_crit.1")
+        )
+        before = await session.get(Character, character_id)
+        reconcile_character_hp(before, await load_equipment_configuration(session, before))
+        base_max = before.max_hp
+    service = ElixirService(database[1], "ocaso")
+    await service.drink(874002, "consumable.elixir_hp.1")
+    await service.drink(874002, "consumable.elixir_crit.1")
+
+    async with database[1].begin() as session:
+        character = await session.get(Character, character_id)
+        assert character.max_hp > base_max
+        full = await load_equipment_configuration(session, character)
+        half = await load_equipment_configuration(session, character, versus_players=True)
+    assert full.contribution().buff_points[5] == 2
+    assert half.contribution().buff_points[5] == 1
+    restored = equipment_configuration_from_data(full.to_data("x"))
+    assert restored.elixirs == full.elixirs
+
+    assert await service.run_maintenance(now=datetime.now(UTC) + timedelta(hours=2)) == 1
+    async with database[1]() as session:
+        assert (await session.get(Character, character_id)).max_hp == base_max

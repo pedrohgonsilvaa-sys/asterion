@@ -105,6 +105,9 @@ class EquipmentStatContribution:
     rune_points: tuple[Decimal, ...] = ZERO_STAGE
     enchantment_percent: tuple[Decimal, ...] = ZERO_STAGE
     enchantment_points: tuple[Decimal, ...] = ZERO_STAGE
+    # Elixires ativos: último estágio, sobre o total já composto.
+    buff_percent: tuple[Decimal, ...] = ZERO_STAGE
+    buff_points: tuple[Decimal, ...] = ZERO_STAGE
 
     def values(self) -> tuple[Decimal, ...]:
         return (
@@ -125,6 +128,8 @@ class EquipmentStatContribution:
             rune_points=_add_stage(self.rune_points, other.rune_points),
             enchantment_percent=_add_stage(self.enchantment_percent, other.enchantment_percent),
             enchantment_points=_add_stage(self.enchantment_points, other.enchantment_points),
+            buff_percent=_add_stage(self.buff_percent, other.buff_percent),
+            buff_points=_add_stage(self.buff_points, other.buff_points),
         )
 
 
@@ -214,6 +219,8 @@ class EquipmentConfigurationSnapshot:
     items: tuple[EquippedItemSnapshot, ...] = ()
     selected_path: str | None = None
     talent_choices: tuple[tuple[int, str], ...] = ()
+    # Elixires: ``(atributo, valor, é percentual)``, congelados com a atividade.
+    elixirs: tuple[tuple[str, Decimal, bool], ...] = ()
 
     @property
     def mission_effects(self) -> tuple[str, ...]:
@@ -246,10 +253,22 @@ class EquipmentConfigurationSnapshot:
             raise EquipmentConfigurationError("A two-handed item blocks the secondary slot.")
         if not 0 <= self.combat_configuration_version:
             raise EquipmentConfigurationError("Invalid combat configuration version.")
+        if self.elixirs:
+            result = result + _elixir_contribution(self.elixirs)
         return result
 
     def to_data(self, ruleset_version: str) -> dict[str, Any]:
-        return {
+        extra = (
+            {
+                "elixirs": [
+                    {"stat": stat, "value": str(value), "percent": percent}
+                    for stat, value, percent in self.elixirs
+                ]
+            }
+            if self.elixirs
+            else {}
+        )
+        return extra | {
             "combat_configuration_version": self.combat_configuration_version,
             "ruleset_version": ruleset_version,
             "equipment": [item.to_data() for item in self.items],
@@ -527,6 +546,10 @@ def equipment_configuration_from_data(data: Mapping[str, Any]) -> EquipmentConfi
         tuple(items),
         selected_path,
         tuple(sorted(talent_choices)),
+        tuple(
+            (str(raw["stat"]), _decimal_value(raw["value"], allow_zero=False), bool(raw["percent"]))
+            for raw in data.get("elixirs", ())
+        ),
     )
     result.contribution()  # validate duplicates and 2H/off-hand invariants
     return result
@@ -544,6 +567,20 @@ def _decimal_value(value: Any, *, allow_zero: bool) -> Decimal:
     if not result.is_finite() or result < ZERO or (not allow_zero and result == ZERO):
         raise EquipmentConfigurationError("Equipment stat value is out of range.")
     return result
+
+
+# Ordem dos 8 atributos em todos os estágios.
+_STAGE_ORDER = ("hp", "attack", "defense", "agility", "per", "crit", "evasion", "block")
+
+
+def _elixir_contribution(elixirs) -> EquipmentStatContribution:
+    percent, points = list(ZERO_STAGE), list(ZERO_STAGE)
+    for stat, value, is_percent in elixirs:
+        if is_percent:
+            percent[_STAGE_ORDER.index(stat)] += value / 100
+        else:
+            points[_STAGE_ORDER.index(stat)] += value
+    return EquipmentStatContribution(buff_percent=tuple(percent), buff_points=tuple(points))
 
 
 def _add_stage(left: tuple[Decimal, ...], right: tuple[Decimal, ...]) -> tuple[Decimal, ...]:

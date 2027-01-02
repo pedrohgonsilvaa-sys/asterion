@@ -3,34 +3,23 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.equipment_configuration import (
+    load_equipment_configuration,
+    reconcile_character_hp,
+)
 from asterion.application.item_escrow import require_trading_character
 from asterion.domain.elixirs import ELIXIR_DURATION, ELIXIRS, Elixir
-from asterion.infrastructure.db.models import CharacterBuff, ConsumableStack
+from asterion.infrastructure.db.models import Character, CharacterBuff, ConsumableStack
 
 
 class ElixirError(ValueError):
     def __init__(self, code: str):
         self.code = code
         super().__init__(code)
-
-
-async def active_elixirs(
-    session: AsyncSession, character_id: UUID, *, now: datetime | None = None
-) -> tuple[tuple[Elixir, datetime], ...]:
-    now = now or datetime.now(UTC)
-    rows = await session.scalars(
-        select(CharacterBuff)
-        .where(CharacterBuff.character_id == character_id, CharacterBuff.expires_at > now)
-        .order_by(CharacterBuff.stat)
-    )
-    return tuple(
-        (ELIXIRS[row.elixir_id], row.expires_at) for row in rows if row.elixir_id in ELIXIRS
-    )
 
 
 class ElixirService:
@@ -82,4 +71,37 @@ class ElixirService:
                 buff.elixir_id = elixir.id
                 buff.expires_at = expires
             stack.quantity -= 1
+            await session.flush()
+            await _reconcile(session, character)
             return elixir, expires
+
+    async def run_maintenance(self, *, now: datetime | None = None, limit: int = 200) -> int:
+        """Apaga os Elixires vencidos e recalcula a Vida máxima de quem os tinha."""
+        now = now or datetime.now(UTC)
+        async with self.sessions.begin() as session:
+            owners = (
+                await session.scalars(
+                    select(CharacterBuff.character_id)
+                    .where(CharacterBuff.expires_at <= now)
+                    .distinct()
+                    .limit(limit)
+                )
+            ).all()
+            for character_id in sorted(owners):
+                character = await session.get(Character, character_id, with_for_update=True)
+                for row in await session.scalars(
+                    select(CharacterBuff).where(
+                        CharacterBuff.character_id == character_id,
+                        CharacterBuff.expires_at <= now,
+                    )
+                ):
+                    await session.delete(row)
+                await session.flush()
+                await _reconcile(session, character)
+        return len(owners)
+
+
+async def _reconcile(session, character) -> None:
+    """A Vida máxima gravada acompanha os Elixires, mantendo a proporção da Vida."""
+    configuration = await load_equipment_configuration(session, character)
+    reconcile_character_hp(character, configuration)

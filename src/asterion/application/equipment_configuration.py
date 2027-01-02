@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
 from uuid import UUID
@@ -9,7 +10,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from asterion.application.elixir_state import active_elixirs
 from asterion.domain.combat_math import CombatStats, resolve_combat_stats
+from asterion.domain.elixirs import PVP_FACTOR
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_stats import (
     EquipmentConfigurationError,
@@ -38,6 +41,7 @@ async def load_equipment_configuration(
     character: Character,
     *,
     lock_rows: bool = True,
+    versus_players: bool = False,
 ) -> EquipmentConfigurationSnapshot:
     """Load and validate the character's equipped item instances in one transaction.
 
@@ -62,12 +66,18 @@ async def load_equipment_configuration(
         if slot is None or slot in assignments:
             raise EquipmentConfigurationError("Invalid equipped slot state.")
         assignments[slot] = row.equipment_item_id
+    factor = PVP_FACTOR if versus_players else 1
+    elixirs = tuple(
+        (elixir.stat, elixir.value * factor, elixir.percent)
+        for elixir, _expires in await active_elixirs(session, character.id)
+    )
     item_ids = tuple(sorted(set(assignments.values()), key=str))
     if not item_ids:
         return EquipmentConfigurationSnapshot(
             character.combat_configuration_version,
             selected_path=character.selected_path,
             talent_choices=talent_choices,
+            elixirs=elixirs,
         )
 
     items_statement = (
@@ -85,12 +95,13 @@ async def load_equipment_configuration(
     if len(item_by_id) != len(item_ids):
         raise EquipmentConfigurationError("An equipped item is missing or not owned.")
     entries = [(slot, item_by_id[item_id]) for slot, item_id in assignments.items()]
-    return build_equipment_configuration(
+    built = build_equipment_configuration(
         character,
         entries,
         version=character.combat_configuration_version,
         talent_choices=talent_choices,
     )
+    return replace(built, elixirs=elixirs)
 
 
 def build_equipment_configuration(
