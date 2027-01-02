@@ -44,6 +44,7 @@ from asterion.bot.item_lines import (
     stat_parts,
 )
 from asterion.bot.market_ui import item_description
+from asterion.bot.professions_ui import recipe_tipo
 from asterion.bot.ui_format import (
     back,
     blocks,
@@ -462,6 +463,10 @@ RECIPES_INTRO = (
 )
 
 
+def _recipe_emoji(recipe) -> str:
+    return rarity_emoji(recipe.rarity or "Comum")
+
+
 def render_shop_recipes(view: ShopView, notice: str | None = None, page: int = 0) -> Screen:
     """Receitas à venda na Região; as que o jogador já sabe ou tem não aparecem."""
     everything = [
@@ -475,13 +480,14 @@ def render_shop_recipes(view: ShopView, notice: str | None = None, page: int = 0
         items.append(
             "\n".join(
                 [
-                    f"📜 <b>{escape(recipe.name)}</b>",
+                    f"{_recipe_emoji(recipe)} <b>{escape(recipe.name)}</b>",
+                    field("🏷️", "Tipo", recipe_tipo(recipe)),
                     field("🛠️", "Ofício", profession_name(recipe.profession_id)),
                     f"🪙 <b>Preço</b> · {mono(f'{number(shop_recipe_price(recipe))} Coroas')}",
                 ]
             )
         )
-        buttons.append(button(f"📜 {recipe.name}", f"shop:rc:{index}"))
+        buttons.append(button(f"{_recipe_emoji(recipe)} {recipe.name}", f"shop:rc:{index}"))
     text = blocks(
         _notice(notice),
         "📜 <b>Receitas</b>",
@@ -501,7 +507,8 @@ def render_shop_recipe_confirm(view: ShopView, index: int) -> Screen:
         narrative(CONFIRM_BUY_TEXT),
         "\n".join(
             [
-                f"📜 <b>Receita: {escape(recipe.name)}</b>",
+                f"{_recipe_emoji(recipe)} <b>Receita: {escape(recipe.name)}</b>",
+                field("🏷️", "Tipo", recipe_tipo(recipe)),
                 field("🛠️", "Ofício", profession_name(recipe.profession_id)),
                 field("🪙", "Preço", f"{number(shop_recipe_price(recipe))} Coroas"),
             ]

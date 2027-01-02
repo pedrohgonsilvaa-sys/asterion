@@ -863,6 +863,93 @@ def screens(act: int = 1) -> dict[str, dict]:
     return _catalog(act)["screens"]
 
 
+# Resumo do ato concluído no Diário: um parágrafo curto por missão.
+DIARY_SUMMARIES: dict[int, tuple[str, str, str]] = {
+    1: (
+        (
+            'Nas pedras marcadas de mãos, você achou Ansel com vida e o trouxe de volta ao '
+            'Refúgio.'
+        ),
+        (
+            'Você seguiu o sulco dos guardas de pedra até as ruínas e achou Joel morto, atrás'
+            ' de uma porta fechada por fora.'
+        ),
+        (
+            'Na Câmara do Poente, o Vigia Partido parou de andar. Ficou uma placa com três '
+            'palavras, "Guardem a porta", que ninguém soube explicar.'
+        ),
+    ),
+    2: (
+        (
+            'Você seguiu as cordas caídas, achou Ruta com vida e esteve na casa de um velho '
+            'cordoeiro.'
+        ),
+        (
+            'Do outro lado das pontes, você achou o lugar onde Ilse, filha do cordoeiro, '
+            'viveu, e ouviu o que respira mais adiante.'
+        ),
+        (
+            'No Berço, a Matriarca das Raízes caiu. Havia uma segunda placa, "Não cortem a '
+            'ligação", e o zumbido debaixo dela continua.'
+        ),
+    ),
+    3: (
+        (
+            'Entre marcos que mudam de distância, você achou Três Poços, uma vila que tinha '
+            'sido raspada do mapa.'
+        ),
+        (
+            'Seguindo o prumo de Talen, você passou pelo livro de medições. Três Poços voltou'
+            ' ao mapa, mas as distâncias continuavam erradas.'
+        ),
+        (
+            'O Arconte Invertido caiu sobre as próprias linhas. A placa dizia "Corrijam o '
+            'que discordar". Ele e o Vigia eram guardas quebrados, e os canais secos '
+            'descem para as Várzeas.'
+        ),
+    ),
+    4: (
+        (
+            'Você descobriu que o que mantém Miro Roan vivo sai dos vizinhos, que '
+            'enfraquecem.'
+        ),
+        (
+            'Numa enfermaria alagada, você achou as quatro pilhas de Hemaris e falou com Edda'
+            ' no corredor.'
+        ),
+        (
+            'A Matriz Rubra parou. A placa dizia "Não deixem ninguém parar". Os fracos se '
+            'levantaram, e Miro Roan morreu na mesma noite.'
+        ),
+    ),
+    5: (
+        'Na ponte alta, o cabo mestre arrebentou, e o pior da queda já passou.',
+        (
+            'Na Bastilha de Carga, você leu o manifesto dos Desvelados e a nota da Regência, '
+            'e ouviu o que Maro sabe sobre Ansel.'
+        ),
+        (
+            'O Colosso Cinéreo caiu. A quinta placa dizia "Sustentem o peso", e Ansel levou '
+            'as cinco embora.'
+        ),
+    ),
+    6: (
+        (
+            'Num alicerce no meio do campo, você achou a casa que era de Ansel e ouviu uma '
+            'menina cantar atrás de uma porta.'
+        ),
+        (
+            'No Nó Central, você leu os três relatos daquela noite e achou a mesa que Ansel '
+            'pôs para três.'
+        ),
+        (
+            'O Regente Fraturado parou. A sexta placa dizia "Até nova ordem", e a última '
+            'ordem foi dada por você.'
+        ),
+    ),
+}
+
+
 def diary(act: int = 1) -> dict[str, dict]:
     return _catalog(act)["diary"]
 
@@ -1086,3 +1173,17 @@ def talk_screen(state: StoryState) -> str:
 
 def paid_screen(act: int, mission: int, marks: frozenset[str]) -> str:
     return variant(act, ACTS[act].paid[mission], marks).screen
+
+
+# Linha de apresentação da Região no Diário, uma por ato.
+REGION_DESCRIPTIONS = {
+    1: (
+        "Estradas cobertas de fuligem, ruínas que ainda guardam nomes e um punhado de "
+        "sobreviventes em volta do fogo. Aqui o crepúsculo parece não ter fim."
+    ),
+    2: "O vento balança cordas que ninguém lembra de ter atado, e a névoa esconde as pontes.",
+    3: "Campos abertos onde nada se esconde, a não ser o que já está debaixo da terra.",
+    4: "A água parada tem a cor de coisa antiga, e quem pisa fundo nem sempre volta.",
+    5: "Pedra, cinza e frio. Lá do alto se vê tudo, menos o que vem logo atrás.",
+    6: "Onde o mundo afina. Do outro lado do Véu, alguém parece escutar.",
+}

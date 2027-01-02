@@ -165,9 +165,10 @@ def test_diary_pages_fit_and_open_on_the_current_act():
         DiaryPage(2, "Vales dos Enforcados", (texts["1"]["act"],), "Cordas na Névoa", None),
     ]
     screen = render_diary_main(tuple(pages))
-    assert "2/2" in screen.text and "🪢 <b>Ato 2, Vales dos Enforcados</b>" in screen.text
+    assert "2/6" in screen.text and "🪢 <b>Ato 2, Vales dos Enforcados</b>" in screen.text
     assert texts["waiting"]["mission"] in screen.text and "Alda" not in screen.text
-    assert "1/2" in render_diary_main(tuple(pages), 0).text
+    assert "1/6" in render_diary_main(tuple(pages), 0).text
+    assert "<b>Ato 6, Confins do Véu</b>" in render_diary_main(tuple(pages), 5).text
     for moment, found in texts.items():
         page = DiaryPage(2, "Vales dos Enforcados", (found.get("act", texts["1"]["act"]),),
                          "Cordas na Névoa", found.get("mission"))

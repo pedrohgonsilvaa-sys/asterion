@@ -133,10 +133,10 @@ def test_resource_numbers_match_the_constants_used_by_combat():
         assert info.base_bonus == bonus
 
 
-def test_errante_screen_shows_target_and_oportunismo_lines():
+def test_errante_screen_tells_oportunismo_in_the_text():
     text = plain(_all_pages(_view(character_class="errante", path="carrasco")))
-    assert "Alvo · 1 Inimigo" in text
-    assert f"Oportunismo · {signed_percent(OPORTUNISMO_BONUS)} em alvo com DoT/Debuff" in text
+    assert "Alvo ·" not in text
+    assert f"Oportunismo ainda soma {signed_percent(OPORTUNISMO_BONUS)} de Dano Final" in text
 
 
 def test_every_class_passive_is_a_single_paragraph():

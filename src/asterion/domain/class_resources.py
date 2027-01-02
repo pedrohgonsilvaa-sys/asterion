@@ -247,7 +247,9 @@ _BRECHA = ClassResourceInfo(
         "O Errante fere para abrir caminho. **Veneno, Sangramento ou Debuff** deixam uma "
         "**Brecha** no alvo, e a próxima **Arte de Dano Direto** passa por ela com "
         f"**{signed_percent(BRECHA_BONUS_BASE)} de potência**. A Brecha dura "
-        f"**{BRECHA_DURATION} turnos**, e só **uma presa por vez** carrega a abertura.",
+        f"**{BRECHA_DURATION} turnos**, e só **uma presa por vez** carrega a abertura. Em alvo "
+        "com **DoT ou Debuff**, o **Oportunismo** ainda soma "
+        f"**{signed_percent(OPORTUNISMO_BONUS)} de Dano Final**.",
     ),
     generates="Arte com DoT ou Debuff",
     consumes="Arte de Dano Direto",
@@ -257,14 +259,6 @@ _BRECHA = ClassResourceInfo(
         "carrasco": f"{signed_percent(BRECHA_BONUS_CARRASCO)} (Carrasco)",
         "sabotador": f"{signed_percent(BRECHA_BONUS_SABOTADOR)} (Sabotador)",
     },
-    extras=(
-        ("🎯", "Alvo", "1 Inimigo"),
-        (
-            "🗡️",
-            "Oportunismo",
-            f"{signed_percent(OPORTUNISMO_BONUS)} em alvo com DoT/Debuff",
-        ),
-    ),
     possessive="a sua",
 )
 
