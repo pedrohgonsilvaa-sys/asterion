@@ -7,7 +7,6 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
-from chronicle_support import ready_to_fight
 from sqlalchemy import select
 
 from asterion.application import groups as groups_module
@@ -60,6 +59,7 @@ from asterion.infrastructure.db.models import (
     SocialGroupMember,
     WorldState,
 )
+from tests.chronicle_support import ready_to_fight
 
 D = Decimal
 SERVER = "ocaso"

@@ -6,7 +6,6 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from chronicle_support import ready_to_fight
 from sqlalchemy import select
 
 from asterion.application.character_surfaces import CharacterSurfacesService
@@ -52,6 +51,7 @@ from asterion.infrastructure.db.models import (
     RewardEvent,
     WorldState,
 )
+from tests.chronicle_support import ready_to_fight
 
 D = Decimal
 SERVER = "ocaso"

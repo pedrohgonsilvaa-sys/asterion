@@ -6,7 +6,6 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from chronicle_support import before_fight, mark
 from sqlalchemy import select
 
 from asterion.application.chronicle import ChronicleAdmin, ChronicleError, record_repeatable
@@ -37,6 +36,7 @@ from asterion.infrastructure.db.models import (
     Unlock,
     WorldState,
 )
+from tests.chronicle_support import before_fight, mark
 
 SERVER = "ocaso"
 DAY1 = date(2026, 12, 1)

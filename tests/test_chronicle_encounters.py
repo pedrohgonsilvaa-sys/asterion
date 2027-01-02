@@ -7,7 +7,6 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from chronicle_support import ready_to_fight
 from sqlalchemy import select
 
 from asterion.application.chronicle import ChronicleAdmin, ChronicleError
@@ -57,6 +56,7 @@ from asterion.infrastructure.db.models import (
     RewardEvent,
     WorldState,
 )
+from tests.chronicle_support import ready_to_fight
 
 D = Decimal
 SERVER = "ocaso"
