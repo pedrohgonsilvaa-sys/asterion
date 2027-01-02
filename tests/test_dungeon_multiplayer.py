@@ -41,6 +41,7 @@ from asterion.infrastructure.db.models import (
     Unlock,
     WorldState,
 )
+from tests.helpers.belt import belted
 from tests.test_creation_ui import callback_update
 
 D = Decimal
@@ -866,3 +867,47 @@ async def test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database
 @pytest.mark.asyncio
 async def test_member_without_vigor_repeating_a_dungeon_gets_15_percent_xp(database):
     await test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database, cleared=True)
+
+
+@pytest.mark.asyncio
+async def test_every_dungeon_group_member_can_use_healing_potion(database):
+    actors = (781090, 781091)
+    sessions, character_ids = await _seed_party(database, actors)
+    service = DungeonService(sessions, "ocaso")
+    ready = await _form_matchmade_party(service, actors, "dungeon.tdo.cripta_ocaso")
+    fight = await service.begin_encounter(actors[0], ready.run_id, ready.state_version)
+    async with sessions.begin() as session:
+        for character_id in character_ids:
+            session.add(belted(character_id, "consumable.heal", 1))
+        record = await session.get(CombatRecord, fight.combat.id)
+        shell = await session.get(GameActivity, fight.activity_id)
+        combat = decode(record.snapshot, record.id, shell.ruleset_version, fight.combat.version)
+        for key, member in combat.fighters.items():
+            if key.startswith("member_"):
+                member.hp = member.stats.hp // 2
+        record.snapshot = encode(combat)
+
+    used = set()
+    for _ in range(2):
+        view = await service.resume(actors[0])
+        key = active_player_key(view.combat)
+        actor = actors[int(key.removeprefix("member_")) - 1]
+        view = await service.resume(actor)
+        chosen = await service.consumable_selection(
+            actor, view.activity_id, view.combat.version,
+            screen="choose_item", item_id="consumable.heal",
+        )
+        assert chosen.consumable_notice is None
+        option = chosen.ready_consumable_option
+        assert option.target_id == key
+        healed = await service.consume_for_activity(
+            actor, view.activity_id, view.combat.version,
+            item_id=option.item_id, target_id=option.target_id, effect_id=None,
+        )
+        assert healed.combat.fighters[key].hp > view.combat.fighters[key].hp
+        used.add(key)
+        # O frasco não gasta o turno: ataca para passar a vez.
+        await service.action(
+            actor, ready.run_id, view.activity_id, healed.combat.version, "attack", "enemy"
+        )
+    assert used == {"member_1", "member_2"}

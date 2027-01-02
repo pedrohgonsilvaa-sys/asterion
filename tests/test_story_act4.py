@@ -109,6 +109,8 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
             option = ACT.scenes[node][choices[node[:3]]] if node in ACT.scenes else None
             if option and option.label in labels():
                 await tap(option.label)
+            elif "👤 Solo" in labels():
+                await tap("👤 Solo")
             elif "👣 Continuar" in labels():
                 await tap("👣 Continuar")
             else:
@@ -139,7 +141,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
         await tap("✍️ Aceitar Missão")
         assert "Sera" in shown[-1].text
         diary = await tap(data="story:diary:main")
-        assert re.search(r"(\d+)/\1<", diary) and mission.partition(" ")[2] in diary
+        assert re.search(r"\d/6<", diary) and mission.partition(" ")[2] in diary
         await tap(data="tdo:explore")
         await scenes()
         assert "Aventura" in shown[-1].text
@@ -154,7 +156,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
     await tap(data="tdo:explore")
     await tap(data="adv:hub")
     await tap("⚙️ Câmara da Matriz")
-    await tap("👤 Solo")
+    await tap("👣 Continuar")
     await scenes()
     assert "Aventura" in shown[-1].text
     await tap(data="refuge:alda")
@@ -175,7 +177,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level):
     assert meet in await tap(data="tdo:explore")
     assert (await _row(sessions, character_id)).node == "done:3"
     diary = await tap(data="story:diary:main")
-    assert re.search(r"(\d+)/\1<", diary) and "Missão Atual" not in diary
+    assert re.search(r"\d/6<", diary) and "Missão Atual" not in diary
     assert any(node.startswith("3.0") for node in seen), seen
 
     assert fights == (0 if choices is CALM else 4)

@@ -535,3 +535,23 @@ def test_equipped_agility_crit_evasion_and_block_reach_the_combat_engine(monkeyp
     )
     _perform(block_combat, "enemy", "bite")
     assert block_combat.events[-1].blocked
+
+
+def test_main_weapon_in_off_hand_is_reduced():
+    """Par de armas empata com a de duas mãos: a segunda conta metade do ATQ."""
+    from asterion.domain.equipment_stats import (
+        equipment_stat_contribution,
+        item_snapshot_from_persisted,
+    )
+
+    payload = {"slot": "Principal", "enhancement": 0, "core": {"ATQ": "160"}, "secondaries": []}
+    main, off = (
+        equipment_stat_contribution(
+            item_snapshot_from_persisted(
+                item_instance_id=hand, equipped_slot=hand, item_slot="Principal",
+                item_level=60, rarity="Comum", payload=payload,
+            )
+        )
+        for hand in ("Principal", "Secundária")
+    )
+    assert (main.attack, off.attack) == (160, 80)

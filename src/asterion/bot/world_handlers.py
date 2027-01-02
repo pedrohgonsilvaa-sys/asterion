@@ -1,4 +1,5 @@
 # ruff: noqa: E501
+import logging
 from collections.abc import Sequence
 from uuid import UUID
 
@@ -11,6 +12,7 @@ from asterion.application.chronicle_encounters import ChronicleEncounterService
 from asterion.application.class_trials import ClassTrialService
 from asterion.application.consumables import ConsumableService
 from asterion.application.dungeons import DungeonService
+from asterion.application.elixirs import ElixirError, ElixirService
 from asterion.application.foreground import has_foreground_for_actor
 from asterion.application.guilds import GuildService
 from asterion.application.inventory import InventoryService
@@ -38,6 +40,7 @@ from asterion.application.warehouse import WarehouseRejected, WarehouseService
 from asterion.application.world import WorldService
 from asterion.bot.belt_ui import belt_item_id
 from asterion.bot.benefits_ui import community_invite_text, community_keyboard
+from asterion.bot.character_surfaces_handlers import COMMUNITY_CHAT_ID
 from asterion.bot.class_trial_ui import render_class_trial_view
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_handlers import present
@@ -63,6 +66,7 @@ from asterion.bot.refuge_ui import (
     render_region_npc,
 )
 from asterion.bot.road_ui import (
+    CONTRACT_DONE_NOTICE,
     is_brazier_result,
     render_brazier_rested,
     render_invalid_location_menu,
@@ -70,6 +74,7 @@ from asterion.bot.road_ui import (
 )
 from asterion.bot.side_ui import add_mission_buttons
 from asterion.bot.story_ui import render_story
+from asterion.bot.time_left import time_left
 from asterion.bot.trainer_menu import proficiency_menu, trainer_menu
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
@@ -80,12 +85,30 @@ from asterion.bot.world_ui import (
     render_refuge_dashboard,
     render_world,
 )
+from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.region_hubs import HUB_LABELS, REGION_HUBS, NpcRole, hub_of_location
 
 # Sorteio uniforme do Local das Caçadas (decisão do autor, 2026-11-24).
 
 
 REST_FULL_HP_NOTICE = "Você já está com a vida cheia. Não há o que descansar agora."
+
+
+logger = logging.getLogger(__name__)
+
+
+async def _in_community(bot, chat_id: int | None, actor: int) -> bool:
+    """Já está no grupo oficial? Na dúvida (falha do Telegram), não: o convite aparece."""
+    try:
+        member = await bot.get_chat_member(
+            chat_id if chat_id is not None else COMMUNITY_CHAT_ID, actor
+        )
+    except Exception:
+        logger.warning("community membership check failed", exc_info=True)
+        return False
+    if member.status == "restricted":
+        return bool(member.is_member)
+    return member.status in {"creator", "administrator", "member"}
 
 
 def _discard_error(code: str) -> str:
@@ -151,6 +174,7 @@ def world_router(
     warehouse: WarehouseService | None = None,
     discard: DiscardService | None = None,
     community_url: str | None = None,
+    community_chat_id: int | None = None,
     chronicle_activities: ChronicleActivityService | None = None,
     chronicle_encounters: ChronicleEncounterService | None = None,
     tdo_explore: TdoExploreService | None = None,
@@ -467,7 +491,11 @@ def world_router(
             else:
                 screen = await region_main_screen(query.from_user.id, view)
             await present(query.message, screen, images, edit=True)
-            if view.first_menu and community_url:
+            if (
+                view.first_menu
+                and community_url
+                and not await _in_community(query.bot, community_chat_id, query.from_user.id)
+            ):
                 await query.message.answer(
                     community_invite_text(),
                     reply_markup=community_keyboard(community_url, with_menu=False),
@@ -730,7 +758,12 @@ def world_router(
         # Só quem vai sozinho: Secundária e, depois, contratos (``desbravar_finds``).
         found = await find_before_explore(finds, actor)
         if found is not None:
-            await query.answer()
+            if "📜 Contrato Concluído" in found.text:
+                # Cumprido: sem tela de Continuar, o jogador segue no menu Aventura.
+                await query.answer(CONTRACT_DONE_NOTICE, show_alert=True)
+                found = await adventure_menu(actor, region_key_of(view.location))
+            else:
+                await query.answer()
             await present(query.message, found, images, edit=True)
             return
         # Decisão do autor 2026-12-02: sem navegar. O Desbravar acontece no próprio hub,
@@ -1387,12 +1420,41 @@ def world_router(
         if view is not None:
             await present(query.message, render_inventory(view), images, edit=True)
 
+    async def drink_elixir(query: CallbackQuery, item_id: str) -> None:
+        service = ElixirService(inventory.sessions, inventory.server_id)
+        before = await service.is_active(query.from_user.id, item_id)
+        try:
+            elixir, expires = await service.drink(query.from_user.id, item_id)
+        except ElixirError as exc:
+            notice = {
+                "level": "Seu nível ainda não alcança este Elixir.",
+                "empty": "Você não tem este Elixir.",
+                "stronger_active": "Você já tem um Elixir mais forte deste tipo ativo.",
+                "foreground_locked": "Termine a luta ou a atividade antes de usar.",
+            }.get(exc.code, "Item indisponível.")
+            await query.answer(notice, show_alert=True)
+            return
+        left = time_left(expires)
+        await query.answer(
+            f"🧪 {elixir.name}: agora são {left}."
+            if before
+            else f"🧪 {elixir.name} ativo por {left}."
+        )
+        view = await inventory.consumable_detail(query.from_user.id, item_id)
+        if view is None:
+            view = await inventory.category(query.from_user.id, "consumables")
+        if view is not None and isinstance(query.message, Message):
+            await present(query.message, render_inventory(view), images, edit=True)
+
     @router.callback_query(F.data.startswith("consumable:use:"))
     async def use_upgrade(query: CallbackQuery):
         if consumables is None or inventory is None or not isinstance(query.message, Message):
             await query.answer()
             return
         item_id = (query.data or "").split(":", maxsplit=2)[-1]
+        if item_id in ELIXIRS:
+            await drink_elixir(query, item_id)
+            return
         result = await consumables.use_upgrade(query.from_user.id, item_id)
         notice = {
             "used": "Pronto. A melhoria vale para sempre.",
@@ -1718,10 +1780,16 @@ def world_router(
             return
         current = await service.resume(actor)
         if current is None or region_key_of(current.location) != key:
-            if await road.travel_map_region(actor, key) is None:
+            moved = await road.travel_map_region(actor, key)
+            if moved is None:
                 await query.answer(
                     "Não é possível viajar para esta Região agora.", show_alert=True
                 )
+                return
+            if region_key_of(moved.location) != key:
+                # Luta ou resultado pendente barra a viagem: mostra a tela que falta fechar.
+                await query.answer("Conclua a tela atual antes de viajar.", show_alert=True)
+                await present(query.message, render_road(moved), images, edit=True)
                 return
         if not await open_region_home(query):
             await query.answer()

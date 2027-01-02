@@ -1575,7 +1575,9 @@ class PvpveService:
         for side, members in (("a", members_a), ("b", members_b)):
             for index, queued in enumerate(members, start=1):
                 character = characters_by_id[queued.character_id]
-                equipment = await load_equipment_configuration(session, character)
+                equipment = await load_equipment_configuration(
+                    session, character, versus_players=True
+                )
                 arts = await load_active_art_configuration(session, character)
                 reconcile_character_hp(character, equipment)
                 member_specs.append(

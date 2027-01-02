@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 
 from asterion.domain.approved_texts import CONSUMABLE_TEXTS, MATERIAL_TEXTS, RUNE_TEXTS
+from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.equipment_texts import equipment_description as _own_equipment_text
 
 __all__ = [
@@ -227,6 +228,17 @@ MIXTURE_TEXTS = {
     "dew": "Água colhida antes do sol, guardada no escuro. Não cura de uma vez: trabalha "
     "devagar, gole a gole, enquanto você ainda luta. Em combate, **recupera {regeneration} do "
     "seu HP Máximo por turno, durante 3 turnos**.",
+    "wind": "Cheira a chuva chegando. Os pés quase não tocam o chão. Em combate, **aumenta sua "
+    "AGI em {first} e sua Esquiva em {second} por 3 turnos**. Só uma mistura de atributo age "
+    "por vez: a nova tira a antiga.",
+    "gaze": "Arde nos olhos e depois tudo fica nítido. Em combate, **aumenta seu Crítico e sua "
+    "Precisão em {first} por 3 turnos**. Só uma mistura de atributo age por vez: a nova tira a "
+    "antiga.",
+    "wall": "Pesa no estômago como pedra assentada. Em combate, **aumenta seu Bloqueio em "
+    "{first} e sua DEF em {second} por 3 turnos**. Só uma mistura de atributo age por vez: a "
+    "nova tira a antiga.",
+    "colossus": "Grossa e morna, como se a pele ganhasse outra por cima. Em combate, **cria uma "
+    "Barreira de {barrier} do HP Máximo por 3 turnos**.",
     "war": "Quem bebe isto não treme. A mão fica firme e o corpo aprende a receber o golpe sem "
     "recuar. Em combate, **aumenta seu ATQ e sua DEF em {attack} por 3 turnos**. Só uma mistura "
     "de ataque ou defesa age por vez: a nova tira a antiga.",
@@ -277,22 +289,57 @@ _PART_TEXTS = {
     "blood_stone": "recupera {heal} do HP Máximo com Barreira de {barrier} por 2 turnos",
     "dew": "recupera {regeneration} do HP Máximo por turno, durante 3 turnos",
     "war": "aumenta ATQ e DEF em {attack} por 3 turnos",
+    "colossus": "cria uma Barreira de {barrier} do HP Máximo por 3 turnos",
+    "wind": "aumenta AGI em {first} e Esquiva em {second} por 3 turnos",
+    "gaze": "aumenta Crítico e Precisão em {first} por 3 turnos",
+    "wall": "aumenta Bloqueio em {first} e DEF em {second} por 3 turnos",
     "purity": "remove 1 efeito negativo e impede o mesmo tipo por {turns} turnos",
     "fury": "aumenta o ATQ em {attack} e reduz a DEF em {defense} por 3 turnos",
     "last_breath": "recupera {heal} do HP Máximo, só abaixo de 30% do HP",
 }
 
 
+def _buff_texts(item) -> tuple[str, str]:
+    """Os dois valores das misturas do Vento, do Olhar e da Muralha, já com ``%``."""
+    from asterion.domain.consumables import percent
+
+    values = [percent(value / 100 if points else value) for _, value, points in item.stat_buffs]
+    return tuple((values + ["", ""])[:2])
+
+
 def _part_text(part) -> str:
     from asterion.domain.consumables import percent
 
+    first, second = _buff_texts(part)
     return _PART_TEXTS[part.family.value].format(
+        first=first,
+        second=second,
         heal=percent(part.heal_fraction),
         barrier=percent(part.barrier_fraction),
         regeneration=percent(part.regeneration_fraction),
         attack=percent(part.attack_bonus),
         defense=percent(-part.defense_change),
         turns=part.mixture_turns,
+    )
+
+
+_ELIXIR_FLAVOR = {
+    "attack": "O gosto é de ferro, e o braço chega mais pesado no golpe.",
+    "defense": "Desce grosso como barro, e a pele parece aguentar mais.",
+    "hp": "Um calor demorado se espalha pelo peito e fica.",
+    "agility": "As pernas ficam leves, como se o chão empurrasse.",
+    "crit": "A vista encontra a fresta antes de a mão decidir.",
+    "per": "O tremor some, e o alvo fica parado tempo bastante.",
+    "evasion": "O corpo começa a sair do caminho antes do aviso.",
+    "block": "Os ombros endurecem e o escudo sobe sozinho.",
+}
+
+
+def _elixir_text(elixir) -> str:
+    value = f"{format(elixir.value.normalize(), 'f').replace('.', ',')}%"
+    return (
+        f"{_ELIXIR_FLAVOR[elixir.stat]} Aumenta o **{elixir.label} em {value}** por "
+        "**1 hora**, metade contra jogadores."
     )
 
 
@@ -306,8 +353,14 @@ def consumable_text(consumable_id: str | None, *, marked: bool = False) -> str |
     item = definition(consumable_id or "")
     if item is None:
         return None
+    if item.family is ConsumableFamily.ELIXIR:
+        text = _elixir_text(ELIXIRS[item.id])
+        return text if marked else text.replace("**", "")
     if item.family.value in MIXTURE_TEXTS:
+        first, second = _buff_texts(item)
         text = MIXTURE_TEXTS[item.family.value].format(
+            first=first,
+            second=second,
             heal=percent(item.heal_fraction),
             barrier=percent(item.barrier_fraction),
             regeneration=percent(item.regeneration_fraction),

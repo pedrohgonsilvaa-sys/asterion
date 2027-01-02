@@ -144,6 +144,8 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
             title = re.search(r"<b>\S+ (.+?)</b>", shown[-1].text)
             if title and title[1] in choices and choices[title[1]] in labels():
                 await tap(choices[title[1]])
+            elif "👤 Solo" in labels():
+                await tap("👤 Solo")
             elif "👣 Continuar" in labels():
                 await tap("👣 Continuar")
             else:
@@ -162,7 +164,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
 
     # Passagem de ato: o Diário avisa, o botão aparece no hub, Dara ainda não tem missão.
     diary = await tap(data="story:diary:main")
-    assert re.search(r"(\d+)/\1<", diary) and "Ansel falou em outra placa" in diary
+    assert re.search(r"\d/6<", diary) and "Ansel falou em outra placa" in diary
     assert "🌫️ Cordas na Névoa" not in (await tap(data="refuge:alda") and labels())
     await tap(data="refuge:local")
     assert "Guardei um lugar" in await tap("🍞 Ansel")
@@ -184,7 +186,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
         await tap("✍️ Aceitar Missão")
         assert "Dara" in shown[-1].text and "Alda" not in shown[-1].text
         diary = await tap(data="story:diary:main")
-        assert re.search(r"(\d+)/\1<", diary) and mission.partition(" ")[2] in diary
+        assert re.search(r"\d/6<", diary) and mission.partition(" ")[2] in diary
         await tap(data="tdo:explore")
         await scenes()
         assert "Aventura" in shown[-1].text
@@ -200,7 +202,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
     await tap(data="adv:hub")
     await tap("🌳 Berço da Matriarca")
     # A cena de antes da luta aparece, apesar de "linha" e "em_grupo" do Ato 1.
-    assert "A Velha" in await tap("👤 Solo")
+    assert "A Velha" in await tap("👣 Continuar")
     await scenes()
     assert "Aventura" in shown[-1].text
     await tap(data="refuge:alda")
@@ -223,7 +225,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices, level, d
     assert (await _row(sessions, character_id)).node == "done:3"
     diary = await tap(data="story:diary:main")
     # Com o Ato 3 programado, a última página é o "antes" dele; o fim do Ato 2 é a anterior.
-    assert re.search(r"(\d+)/\1<", diary) and "Ato 3" in diary and "Missão Atual" not in diary
+    assert re.search(r"\d/6<", diary) and "Ato 3" in diary and "Missão Atual" not in diary
     diary = await tap("◀️ Anterior")
     assert "Ato 2" in diary and "Missão Atual" not in diary and "Não cortem" in diary
     assert "Página" in await tap("◀️ Anterior")

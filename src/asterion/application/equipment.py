@@ -33,6 +33,7 @@ from asterion.domain.equipment import (
     EquipmentSlot,
     assign_equipment_instance_id,
     assignment_for_item_slot,
+    equippable_slots,
     parse_equipment_slot,
 )
 from asterion.infrastructure.db.models import (
@@ -102,8 +103,10 @@ class EquipmentService:
         actor: int,
         item_instance_id: UUID,
         *,
+        slot: EquipmentSlot | None = None,
         expected_configuration_version: int | None = None,
     ) -> EquipmentMutationResult | None:
+        """``slot``: a mão escolhida; sem ela, a posição do próprio item."""
         async with self.sessions.begin() as session:
             character = await self._lock_character(session, actor)
             if character is None:
@@ -123,6 +126,9 @@ class EquipmentService:
             assignment = assignment_for_item_slot(item.slot)
             if assignment is None:
                 raise EquipmentMutationRejected(EquipmentMutationCode.INVALID_ITEM)
+            target = slot or assignment.slot
+            if target not in equippable_slots(item.slot, item.payload):
+                raise EquipmentMutationRejected(EquipmentMutationCode.INVALID_SLOT)
             payload_slot = (item.payload or {}).get("slot")
             if payload_slot is not None:
                 payload_assignment = assignment_for_item_slot(str(payload_slot))
@@ -153,10 +159,10 @@ class EquipmentService:
                 None,
             )
             if current_item_slot is not None:
-                if current_item_slot == assignment.slot:
+                if current_item_slot == target:
                     return EquipmentMutationResult(
                         EquipmentMutationStatus.ALREADY_EQUIPPED,
-                        assignment.slot,
+                        target,
                         item.id,
                         character.combat_configuration_version,
                     )
@@ -175,7 +181,7 @@ class EquipmentService:
                 raise EquipmentMutationRejected(ARMOR_PROFICIENCY_CODES[missing_armor])
 
             if (
-                assignment.slot == EquipmentSlot.SECUNDARIA
+                target == EquipmentSlot.SECUNDARIA
                 and (main_assignment := assignment_by_id.get(current.get(EquipmentSlot.PRINCIPAL)))
                 is not None
                 and main_assignment.two_handed
@@ -185,7 +191,7 @@ class EquipmentService:
                 )
 
             final = dict(current)
-            final[assignment.slot] = item.id
+            final[target] = item.id
             if assignment.two_handed:
                 final.pop(EquipmentSlot.SECUNDARIA, None)
 
@@ -197,7 +203,7 @@ class EquipmentService:
             if final == current:
                 return EquipmentMutationResult(
                     EquipmentMutationStatus.ALREADY_EQUIPPED,
-                    assignment.slot,
+                    target,
                     item.id,
                     character.combat_configuration_version,
                 )
@@ -228,7 +234,7 @@ class EquipmentService:
             await session.flush()
             return EquipmentMutationResult(
                 EquipmentMutationStatus.CHANGED,
-                assignment.slot,
+                target,
                 item.id,
                 character.combat_configuration_version,
             )
@@ -376,7 +382,8 @@ class EquipmentService:
             )
         for slot, item_id in current.items():
             assignment = assignment_for_item_slot(equipped_items[item_id].slot)
-            if assignment is None or assignment.slot != slot:
+            item = equipped_items[item_id]
+            if assignment is None or slot not in equippable_slots(item.slot, item.payload):
                 raise EquipmentMutationRejected(
                     EquipmentMutationCode.INVALID_CURRENT_CONFIGURATION
                 )

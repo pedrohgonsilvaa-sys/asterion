@@ -121,7 +121,7 @@ def social_router(
             return True
         elif action == "sr":
             await social.send_request(actor, UUID(hex=parts[2]))
-            await query.answer("📩 Pedido enviado.", show_alert=True)
+            await query.answer("Pedido enviado.", show_alert=True)
             return True
         elif action == "ux":
             await social.remove_friend(actor, UUID(hex=parts[2]))
@@ -131,7 +131,10 @@ def social_router(
             await profile(query, actor, parts[2], origin=_origin(parts))
         elif action == "add":
             await social.send_request(actor, UUID(hex=parts[2]))
-            await profile(query, actor, parts[2], "📩 Pedido enviado.", _origin(parts))
+            # Aviso que some sozinho: o pedido aparece no botão Cancelar Pedido.
+            await query.answer("Pedido enviado.")
+            await profile(query, actor, parts[2], origin=_origin(parts))
+            return True
         elif action == "grp":
             await invite_to_group(query, actor, parts[2])
             return True

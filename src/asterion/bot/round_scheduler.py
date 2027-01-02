@@ -2,12 +2,15 @@
 
 from functools import partial
 
+from aiogram.exceptions import TelegramAPIError
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from asterion.application.account import filter_private_notices
 from asterion.application.chronicle import ChronicleService
+from asterion.application.craft_orders import CraftOrderService
 from asterion.application.craft_services import CraftServiceService
+from asterion.application.elixirs import ElixirService
 from asterion.application.expeditions import ExpeditionService
 from asterion.application.flagelos import FlageloService
 from asterion.application.guild_battle import GuildBattleService
@@ -29,6 +32,7 @@ from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.bot.achievement_notice import achievement_target, register_achievement_notices
 from asterion.bot.chronicle_handlers import send_chronicle_notices
+from asterion.bot.craft_order_ui import expired_notice
 from asterion.bot.expedition_handlers import (
     deliver_expedition_notices,
     expedition_notice_target,
@@ -109,6 +113,7 @@ def build_round_scheduler() -> AsyncIOScheduler:
     for job_id, job in (
         ("market-upkeep", MarketService(SessionFactory, settings.server_id).run_maintenance),
         ("trade-upkeep", TradeService(SessionFactory, settings.server_id).run_maintenance),
+        ("elixir-upkeep", ElixirService(SessionFactory, settings.server_id).run_maintenance),
         (
             "craft-service-upkeep",
             CraftServiceService(SessionFactory, settings.server_id).run_maintenance,
@@ -123,6 +128,28 @@ def build_round_scheduler() -> AsyncIOScheduler:
             coalesce=True,
             replace_existing=True,
         )
+    craft_orders = CraftOrderService(SessionFactory, settings.server_id)
+
+    async def run_order_expiry() -> None:
+        expired = await craft_orders.run_maintenance()
+        if not (expired and settings.telegram_bot_enabled and settings.telegram_bot_token):
+            return
+        bot = get_bot_runtime().bot
+        for notice in expired:
+            try:
+                await bot.send_message(notice.telegram_id, expired_notice(notice.title))
+            except TelegramAPIError:
+                continue  # O que estava guardado já voltou.
+
+    scheduler.add_job(
+        run_order_expiry,
+        "interval",
+        seconds=60,
+        id="craft-order-upkeep",
+        max_instances=1,
+        coalesce=True,
+        replace_existing=True,
+    )
     # Notices go through the Outbox; importing telegram_outbox registers its handler.
     outbox = TelegramOutbox(SessionFactory)
     pvp = PvpService(SessionFactory, settings.server_id)

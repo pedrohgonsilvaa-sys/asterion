@@ -64,7 +64,7 @@ class StoryView:
     fight: bool = False
     options: tuple[tuple[int, str], ...] = ()  # (índice, rótulo), já embaralhadas
     rewards: tuple[int, int] | None = None  # (XP, Coroas) só na tela que acabou de pagar
-    enter: str | None = None  # "solo" ou "group": o Continuar abre a luta do covil
+    choose_party: bool = False  # resposta da soleira: falta escolher Solo ou Grupo
     lair_ready: bool = False  # tela do covil: Solo e Grupo já abrem a luta
     items: tuple[EquipmentItemView, ...] = ()  # os 3 itens do ato, ou só o escolhido
 
@@ -426,6 +426,7 @@ class StoryService:
                     if mission_key and not waiting
                     else None
                 ),
+                max((mission or 1) - 1, 0),
             )
         )
         if (following := story.next_act(state)) is not None:
@@ -434,12 +435,20 @@ class StoryService:
 
     @staticmethod
     def _page(
-        act: int, moment: str, mission: str | None = None, objective: str | None = None
+        act: int,
+        moment: str,
+        mission: str | None = None,
+        objective: str | None = None,
+        done_missions: int = 0,
     ) -> DiaryPage:
         catalog = story.diary(act)
-        order = ("before", "1", "2", "3", "done")
-        told = order[1 : order.index(moment) + 1] if moment != "before" else ("before",)
-        narration = tuple(catalog[key]["act"] for key in told)
+        # Um resumo por missão já concluída; a atual vem à parte, na mesma página.
+        narration = {
+            "before": (catalog.get("before", {}).get("act"),),
+            "done": story.DIARY_SUMMARIES[act],
+        }
+        told = story.DIARY_SUMMARIES[act][:done_missions]
+        narration = tuple(text for text in narration.get(moment, told) if text)
         return DiaryPage(act, story.ACTS[act].region_label, narration, mission, objective)
 
     async def current(self, actor: int) -> StoryView | None:
@@ -532,11 +541,9 @@ class StoryService:
             following = story.proceed(chosen) if chosen.value.startswith("3.3") else chosen
             row = _store(session, character.id, row, following)
             if following.kind == "lair":
-                # A resposta da soleira já deixa o covil pronto: o Continuar dela abre a luta.
-                group = story.ACTS[chosen.act].lair_group in chosen.marks
-                enter = "group" if group else "solo"
+                # A resposta da soleira já deixa o covil pronto: Solo ou Grupo abrem a luta.
                 return StoryView(
-                    chosen.value, row.state_version, character.id, chosen.act, enter=enter
+                    chosen.value, row.state_version, character.id, chosen.act, choose_party=True
                 )
             return _view(character.id, row)
 

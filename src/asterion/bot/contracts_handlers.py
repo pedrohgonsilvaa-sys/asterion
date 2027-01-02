@@ -5,8 +5,9 @@ from __future__ import annotations
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
-from asterion.application.contracts import ContractError, ContractService
+from asterion.application.contracts import COMPLETED, ContractError, ContractService
 from asterion.application.foreground import has_foreground_for_actor
+from asterion.application.road import region_key_of
 from asterion.application.scene_fights import SceneFight
 from asterion.bot.contracts_ui import (
     ABANDONED_TEXT,
@@ -22,7 +23,8 @@ from asterion.bot.contracts_ui import (
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import unpack
-from asterion.bot.road_ui import render_road
+from asterion.bot.road_ui import CONTRACT_DONE_NOTICE, render_road
+from asterion.bot.world_ui import render_adventure
 
 
 class ContractFind:
@@ -40,7 +42,9 @@ class ContractFind:
         return None if found is None else render_sighting(found)
 
 
-def contracts_router(service: ContractService, images: dict[str, str]) -> Router:
+def contracts_router(
+    service: ContractService, images: dict[str, str], story=None
+) -> Router:
     router = Router(name="contracts")
     road = service.road
 
@@ -77,7 +81,8 @@ def contracts_router(service: ContractService, images: dict[str, str]) -> Router
             view = await service.accept(actor, instance_id, version)
             await show(query, render_contract(view))
         elif action == "o":
-            await show(query, render_contract(await service.get(actor, instance_id)))
+            back = "story:diary:ctr" if parts[4:] == ["d"] else None
+            await show(query, render_contract(await service.get(actor, instance_id), back))
         elif action == "c":
             view = await service.claim(actor, instance_id, version)
             await show(query, render_contract(view))
@@ -92,7 +97,22 @@ def contracts_router(service: ContractService, images: dict[str, str]) -> Router
                 await show(query, render_road(blocking))
             elif action == "s":
                 view = await service.choose(actor, instance_id, version, int(parts[4]))
-                await show(query, render_answer(view))
+                if view.state != COMPLETED:
+                    await show(query, render_answer(view))
+                    return None
+                # Cumprido: sem tela de Continuar, o jogador segue no menu Aventura.
+                place = await road.resume(actor)
+                lair = await story.lair_button(actor) if story is not None else None
+                steps = await road.first_steps(actor)
+                await show(
+                    query,
+                    render_adventure(
+                        region_key_of(place.location) if place else None,
+                        lair,
+                        len(steps) if steps is not None else None,
+                    ),
+                )
+                return CONTRACT_DONE_NOTICE
             else:
                 view = await service.scene_fight(actor, instance_id, version)
                 fight = await road.explore(
@@ -116,6 +136,9 @@ def contracts_router(service: ContractService, images: dict[str, str]) -> Router
             return
         except (IndexError, KeyError, ValueError):
             await query.answer(error_text("stale"), show_alert=True)
+            return
+        if notice == CONTRACT_DONE_NOTICE:
+            await query.answer(notice, show_alert=True)
             return
         await query.answer(notice[:190] if notice else None)
 

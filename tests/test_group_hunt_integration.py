@@ -11,8 +11,10 @@ from sqlalchemy import select
 from asterion.application import group_hunts as group_hunts_module
 from asterion.application.group_hunts import group_hunt_scaling
 from asterion.application.groups import GroupError, GroupService
-from asterion.application.road import ROAD, RoadService
-from asterion.domain.combat import active_player_key
+from asterion.application.road import ROAD, RoadService, RoadView
+from asterion.bot.combat_ui import TargetCombatCallback
+from asterion.bot.road_ui import render_road
+from asterion.domain.combat import active_player_key, pass_turn
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
@@ -36,6 +38,7 @@ from asterion.infrastructure.db.models import (
     Unlock,
     WorldState,
 )
+from tests.helpers.belt import belted
 
 ACTORS = (882001, 882002, 882003, 882004)
 NAMES = ("Alpha", "Bravo", "Cedar", "Doran")
@@ -870,6 +873,16 @@ async def test_group_hunt_pack_offers_targets_and_pays_one_reward(database, monk
         for character_id in ids.values():
             character = await session.get(Character, character_id)
             character.hp = character.max_hp
+    turn = next(m for m in members if m.actor_key == active_player_key(view.combat))
+    actor = next(actors[n] for n in NAMES[:2] if ids[n] == turn.character_id)
+    screen = render_road(await road.resume(actor))
+    attacks = [
+        button.callback_data
+        for row in screen.keyboard.inline_keyboard
+        for button in row
+        if button.text.startswith("⚔️ Atacar")
+    ]
+    assert [TargetCombatCallback.unpack(data).target for data in attacks] == [0, 1]
     actor_of = {m.actor_key: actors[n] for m in members for n in NAMES[:2]
                 if ids[n] == m.character_id}
     activity_of = {m.actor_key: m.game_activity_id for m in members}
@@ -888,3 +901,80 @@ async def test_group_hunt_pack_offers_targets_and_pays_one_reward(database, monk
         async with database[1]() as session:
             events = list((await session.scalars(select(RewardEvent))).all())
             assert len([e for e in events if e.source_id.startswith("activity:")]) == 2
+
+
+@pytest.mark.asyncio
+async def test_each_group_member_uses_own_healing_potion(database, monkeypatch):
+    road, actors, ids, encounter_id = await _start_weak_pve_hunt(database, monkeypatch)
+    potion = "consumable.heal"
+    async with database[1].begin() as session:
+        for name in NAMES[:2]:
+            session.add(belted(ids[name], potion, 1))
+        encounter = await session.get(GroupHuntEncounter, encounter_id)
+        combat = decode(
+            encounter.combat_snapshot,
+            encounter.combat_id,
+            encounter.ruleset_version,
+            encounter.state_version,
+        )
+        for fighter in combat.fighters.values():
+            if fighter.side != "enemy":
+                fighter.hp = fighter.stats.hp // 2
+        encounter.combat_snapshot = encode(combat)
+
+    used = set()
+    for _ in range(2):
+        _encounter, _members, combat, active = await _load_hunt(database, encounter_id)
+        actor = _telegram_of(actors, ids, active.character_id)
+        view = await road.resume(actor)
+        chosen = await road.consumable_selection(
+            actor, view.activity_id, view.state_version, screen="choose_item", item_id=potion
+        )
+        assert chosen.consumable_notice is None
+        assert chosen.ready_consumable_option.target_id == active.actor_key
+        await road.action(
+            actor, view.activity_id, view.state_version,
+            consumable_id=potion, target_id=active.actor_key,
+        )
+        used.add(active.actor_key)
+        # O frasco não gasta o turno: o prazo estourado passa a vez.
+        encounter = (await _load_hunt(database, encounter_id))[0]
+        due = encounter.deadline_at + timedelta(seconds=1)
+        assert await road.group_hunts.run_maintenance(now=due) == 1
+    assert len(used) == 2
+
+
+def test_group_screen_renders_the_art_of_a_member_who_is_not_the_leader():
+    arts = (((), ()), (("class_art.sentinela.muralha_breve",),
+                       ({"slot": 1, "art_id": "class_art.sentinela.muralha_breve"},)))
+    party = tuple(
+        PlayerCombatantSpec(
+            fighter_key=f"p{index}",
+            character_id=f"character-{index}",
+            name=f"Hunter{index}",
+            character_class="sentinela",
+            race="remanescente",
+            level=10,
+            hp=Decimal("1000"),
+            equipment_configuration=EquipmentConfigurationSnapshot(0),
+            active_art_ids=ids,
+            active_art_snapshots=slots,
+        )
+        for index, (ids, slots) in enumerate(arts)
+    )
+    combat = create_creature_party_combat(
+        uuid4(), "Hunter0", "sentinela", "remanescente", Decimal("1000"),
+        (CreatureCombatantSpec(creature_for("dog_cinereo"), 10, "enemy"),),
+        player_level=10, party=party, player_first=True,
+    )
+    for _ in range(6):
+        if active_player_key(combat) == "p1":
+            break
+        combat = pass_turn(combat, active_player_key(combat))
+    view = RoadView(
+        "combat", uuid4(), ROAD, activity_id=uuid4(), combat=combat,
+        combat_context="group_hunt", combat_actor_key="p1",
+    )
+    screen = render_road(view)
+    data = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
+    assert any(item.startswith("fight:") and item.endswith(":a1") for item in data)

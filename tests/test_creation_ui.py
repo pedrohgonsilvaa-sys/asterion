@@ -75,7 +75,7 @@ def test_intro_comes_first_and_leads_to_the_name():
     screen = render(state)
     assert screen.text.startswith("🎴 <b>Asterion, o Véu Partido</b>\n\n<i>")
     assert "MMORPG" in screen.text and "Souls-like" in screen.text
-    assert screen.text.count("<i>") == 3 and len(screen.text) <= 1024
+    assert screen.text.count("<i>") == 2 and len(screen.text) <= 1024
     assert screen.image_key == "intro" and screen.fallback_image_key == "name"
     button = screen.keyboard.inline_keyboard[0][0]
     assert button.text == "⚔️ Começar Jornada"

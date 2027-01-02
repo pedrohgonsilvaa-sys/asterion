@@ -25,6 +25,7 @@ from asterion.bot.ui_format import (
 )
 from asterion.domain import encounters as enc
 from asterion.domain.consumables import CONSUMABLE_CATALOG
+from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.encounters import EncounterError
 from asterion.domain.engagement import material_name
 from asterion.domain.item_descriptions import consumable_text
@@ -116,7 +117,7 @@ class _Ware:
     kind: str | None = None  # Tipo; a mercadoria fechada não revela o seu
 
 
-def _wares(view: EncounterView) -> tuple[_Ware, _Ware]:
+def _wares(view: EncounterView) -> tuple[_Ware, ...]:
     data = enc.get(view.encounter)
     open_price, closed_price = view.prices
     kind, item_id, quantity = view.goods[0]
@@ -135,9 +136,24 @@ def _wares(view: EncounterView) -> tuple[_Ware, _Ware]:
             reward_line(mark, escape(title))
             for mark, title in (_item_name(k, i) for k, i, _ in view.goods)
         )
-    return (
+    wares = (
         _Ware(emoji, name, stock, open_price, description, level, contents, ware_type),
         _Ware(data["options"][1].partition(" ")[0], data["closed"], "1", closed_price, CLOSED_TEXT),
+    )
+    if view.elixir is None:
+        return wares
+    elixir = ELIXIRS[view.elixir]
+    return (
+        *wares,
+        _Ware(
+            elixir.emoji,
+            elixir.name,
+            "1",
+            elixir.price,
+            marked_html(consumable_text(elixir.id, marked=True)),
+            level_line(elixir.required_level, view.level),
+            kind="Consumível",
+        ),
     )
 
 
@@ -179,9 +195,10 @@ def _render_stall(view: EncounterView) -> Screen:
 
 def render_ware(view: EncounterView, index: int) -> Screen:
     """Confirmação da compra, igual à da loja dos NPCs."""
-    if index not in (0, 1):
+    wares = _wares(view)
+    if not 0 <= index < len(wares):
         raise EncounterError("stale")
-    ware = _wares(view)[index]
+    ware = wares[index]
     return _screen(
         view,
         blocks(
@@ -206,7 +223,10 @@ def render_ware(view: EncounterView, index: int) -> Screen:
             field("👛", "Carteira", f"{number(view.crowns)} Coroas"),
         ),
         [
-            button("✅ Confirmar", f"enc:pick:{view.version}:{index}"),
+            button(
+                "✅ Confirmar",
+                f"enc:elx:{view.version}" if index == 2 else f"enc:pick:{view.version}:{index}",
+            ),
             button("❌ Cancelar", f"enc:stall:{view.version}"),
         ],
         back(f"enc:stall:{view.version}"),

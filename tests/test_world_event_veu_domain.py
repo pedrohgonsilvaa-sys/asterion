@@ -363,3 +363,19 @@ def test_each_event_draws_two_nuclei_per_phase_and_the_last_phase_is_the_boss():
         assert all(ev.phase_should_advance(phase, draw) for draw in draws)
         assert not any(ev.phase_should_advance(phase, draw[:1]) for draw in draws)
     assert {ev.drawn_nuclei(key, 3) for key in keys} == {(ev.FINAL_NUCLEUS_KEY,)}
+
+
+def test_percentage_point_buff_survives_engine_conversion():
+    """Passo Velado no Flagelo: +25 de Esquiva é ponto percentual, não 2500%."""
+    from decimal import Decimal
+
+    from asterion.domain import veu_combat
+
+    points = veu_combat.engine_effect(
+        veu_combat.PlayerEffect("step", "evasion", Decimal(25), 2, "buff")
+    )
+    assert points.stat_modifier_mode == "percentage_points"
+    fraction = veu_combat.engine_effect(
+        veu_combat.PlayerEffect("war", "attack", Decimal("0.10"), 2, "buff")
+    )
+    assert fraction.stat_modifier_mode == "multiplicative"

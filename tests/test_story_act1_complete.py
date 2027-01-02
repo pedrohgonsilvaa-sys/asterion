@@ -129,6 +129,8 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
             title = re.search(r"<b>\S+ (.+?)</b>", shown[-1].text)
             if title and title[1] in choices and choices[title[1]] in labels():
                 await tap(choices[title[1]])
+            elif "👤 Solo" in labels():
+                await tap("👤 Solo")
             elif "👣 Continuar" in labels():
                 await tap("👣 Continuar")
             else:
@@ -165,7 +167,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
     await tap("🌇 Câmara do Poente")
     await tap("✍️ Aceitar Missão")
     await tap(data="tdo:explore")
-    await tap("👤 Solo")
+    await tap("👣 Continuar")
     await scenes()
     assert "Aventura" in shown[-1].text
     await tap(data="refuge:alda")
@@ -201,7 +203,7 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
     assert "Metade do Pão" in await tap(data="tdo:explore")
     diary = await tap(data="story:diary:main")
     # O Diário abre em "Antes da Vigília" (Ato 2); o Ato 1 concluído fica na página anterior.
-    assert re.search(r"(\d+)/\1<", diary) and "Missão Atual" not in diary and "Antes" not in diary
+    assert "2/6<" in diary and "Missão Atual" not in diary and "Antes" not in diary
     assert "procure por ele perto do braseiro" in diary
     diary = await tap("◀️ Anterior")
     assert "Missão Atual" not in diary and "Guardem a porta" in diary

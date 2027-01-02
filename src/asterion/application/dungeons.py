@@ -556,7 +556,7 @@ DUNGEON_FAMILIES = {
         basic_material_pool=SANCTUARY_BASIC_MATERIALS,
         catalyst_material=SANCTUARY_CATALYST,
         fragment_material=SANCTUARY_FRAGMENT,
-        recipe_name="Guarda do Nó Antigo",
+        recipe_name="Espada do Nó Antigo",
     ),
     NARETH_GALLERIES_FAMILY_ID: DungeonFamily(
         NARETH_GALLERIES_FAMILY_ID,
@@ -608,7 +608,7 @@ DUNGEON_FAMILIES = {
         basic_material_pool=NARETH_DUNGEON_BASIC_MATERIALS,
         catalyst_material=NARETH_DUNGEON_CATALYST,
         fragment_material=NARETH_DUNGEON_FRAGMENT,
-        recipe_name="Guarda da Referência",
+        recipe_name="Martelo da Referência",
     ),
     VARZEAS_INFIRMARY_FAMILY_ID: DungeonFamily(
         VARZEAS_INFIRMARY_FAMILY_ID,
@@ -3713,10 +3713,7 @@ class DungeonService:
         for material_id, quantity in sorted(materials.items()):
             lines.append(f"📦 {labels.get(material_id, material_id)} · {quantity}")
         if equipment:
-            lines.append(
-                f"🛡️ {equipment['item_name']} · {equipment['rarity']} · "
-                f"Nv.{equipment['item_level']}"
-            )
+            lines.append(f"🛡️ {equipment['item_name']} · {equipment['rarity']}")
         if rune:
             lines.append(f"🔷 Runa · {rune['family']} · {rune['rarity']} · Grau {rune['grade']}")
         if recipe:
@@ -5277,6 +5274,11 @@ class DungeonService:
         member_first_clear = progress.get("first_clear_by_character", {}).get(
             member_key, progress.get("first_clear", False)
         )
+        keys_bought = (
+            character.dungeon_keys_bought or 0
+            if character.dungeon_key_cycle == daily_consumable_cycle(datetime.now(UTC))
+            else 0
+        )
         return DungeonView(
             kind=kind,
             character_id=character.id,
@@ -5308,12 +5310,8 @@ class DungeonService:
             first_clear=bool(member_first_clear),
             fallen_xp=fallen_from(character, f"dungeon:{run.id}") if run is not None else 0,
             reason=reason,
-            key_price=dungeon_keys.dungeon_key_price(character.level),
-            keys_bought=(
-                character.dungeon_keys_bought or 0
-                if character.dungeon_key_cycle == daily_consumable_cycle(datetime.now(UTC))
-                else 0
-            ),
+            key_price=dungeon_keys.dungeon_key_price(character.level, keys_bought),
+            keys_bought=keys_bought,
             family_id=family.family_id,
             dungeon_name=family.name,
             range_label=family.range_label,
@@ -5421,7 +5419,9 @@ class DungeonService:
             if character.dungeon_key_cycle != cycle:
                 character.dungeon_key_cycle = cycle
                 character.dungeon_keys_bought = 0
-            price = dungeon_keys.dungeon_key_price(character.level)
+            price = dungeon_keys.dungeon_key_price(
+                character.level, character.dungeon_keys_bought
+            )
             if character.dungeon_keys_bought >= dungeon_keys.DUNGEON_KEY_DAILY_BUY_LIMIT:
                 reason = "key_limit"
             elif character.crowns < price:
@@ -5632,13 +5632,9 @@ class DungeonService:
             run, _member = await self._active_run(session, character.id)
             if run is None:
                 return None
-            owns_activity = await session.scalar(
-                select(DungeonRunEncounter.run_id).where(
-                    DungeonRunEncounter.run_id == run.id,
-                    DungeonRunEncounter.activity_id == activity_id,
-                )
-            )
-            if owns_activity is None:
+            # Em grupo cada membro tem a sua atividade; a do encontro é só a de um deles.
+            activity = await self._active_activity(session, character.id)
+            if activity is None or activity.id != activity_id:
                 return None
         return await self.action(
             actor,
@@ -5705,7 +5701,7 @@ class DungeonService:
                     target_id = target_ids[0] if target_ids else None
                     parent = "items"
                 else:
-                    target_id = "player"
+                    target_id = options[0].target_id
                     parent = "items"
                 selected = tuple(option for option in options if option.target_id == target_id)
                 return self._selection_after_target(

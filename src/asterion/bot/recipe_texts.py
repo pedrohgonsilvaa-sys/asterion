@@ -7,7 +7,7 @@ from asterion.domain.flagelo_catalog import TEMPLATES as FLAGELO_TEMPLATES
 RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     # --- Caminhante (Cinza) ---
     "Arma do Caminhante": ("Aço reto e sem ornamento, forjado com Ferro de Fuligem e um Resíduo do Ocaso que escureceu o fio. Foi feita para quem anda sozinho e não espera que a estrada o poupe. O peso se divide bem entre o punho e a lâmina, e a cinza do metal nunca sai por inteiro.", "Espada"),
-    "Guarda do Caminhante": ("Ferro riscado por tantas estradas que já não guarda o brilho de nenhuma.", "Adaga"),
+    "Adaga do Caminhante": ("Ferro riscado por tantas estradas que já não guarda o brilho de nenhuma.", "Adaga"),
     "Arma Pesada do Caminhante": ("Pesa nos ombros de quem a carrega, e é por isso que ainda ninguém a largou.", "Arco"),
     "Elmo de Fuligem": ("O ferro enegreceu antes de ser usado; a Fuligem chegou primeiro.", "Elmo"),
     "Couraça de Fuligem": ("Escura de uma cinza que nenhuma lavagem tirou do metal.", "Couraça"),
@@ -21,7 +21,7 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Relicário de Cinzas": ("Guarda pó de algo que já foi gente, e que Sila se recusa a nomear.", "Relicário"),
     # --- Vale (Laços) ---
     "Arma do Vale": ("Feita onde a mata prende o que passa, para quem precisa passar mesmo assim.", "Machado"),
-    "Guarda Enredada": ("Raízes finas correm pelo metal e o seguram como se fosse osso.", "Adaga"),
+    "Adaga de Raiz Enredada": ("Raízes finas correm pelo metal e o seguram como se fosse osso.", "Adaga"),
     "Arma Pesada dos Laços": ("Cada volta de corda na empunhadura foi atada por alguém que não voltou.", "Besta Pesada"),
     "Elmo Enlaçado": ("Fios trançados sobre o ferro, apertados até o metal ceder um pouco.", "Elmo"),
     "Couraça do Vale": ("Carrega o peso úmido do Vale, onde nada seca por inteiro.", "Couraça"),
@@ -35,7 +35,7 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Relicário Enredado": ("Uma trama de raízes fecha a tampa, e o que dorme dentro prefere assim.", "Relicário"),
     # --- Meridiano ---
     "Arma do Meridiano": ("Alinhada a uma linha que só os antigos agrimensores sabiam traçar.", "Lança"),
-    "Guarda de Marco": ("Lembra um marco de fronteira, firme em lugares onde já não há fronteira.", "Adaga"),
+    "Adaga de Fronteira": ("Lembra um marco de fronteira, firme em lugares onde já não há fronteira.", "Adaga"),
     "Arma Pesada do Horizonte": ("Forjada olhando para longe, e por isso lenta de se erguer.", "Arco"),
     "Elmo do Prumo": ("Aprumado a fio, para que a cabeça nunca incline para o lado errado.", "Elmo"),
     "Couraça de Nareth": ("Trabalho de Nareth: metal medido duas vezes e nunca explicado.", "Couraça"),
@@ -49,7 +49,7 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Relicário de Referência": ("Guarda um ponto de partida que ninguém mais consegue encontrar.", "Relicário"),
     # --- Dique (Salmoura) ---
     "Arma do Dique": ("Ferro velho de comporta, aberto e refeito para uma só finalidade.", "Martelo"),
-    "Guarda de Salmoura": ("O sal comeu as bordas, mas o centro aguenta o que vier da maré.", "Adaga"),
+    "Adaga de Salmoura": ("O sal comeu as bordas, mas o centro aguenta o que vier da maré.", "Adaga"),
     "Arma Pesada de Transferência": ("Feita para mover coisas de um lado a outro, e quase sempre vidas.", "Besta Pesada"),
     "Elmo das Válvulas": ("Rebites e canos soldados ao ferro, que ainda chiam quando esfria.", "Elmo"),
     "Couraça das Várzeas": ("Pesada como a água parada onde foi forjada, e tão fria quanto ela.", "Couraça"),
@@ -160,13 +160,13 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Eco do Encerramento": ("O último som de uma comporta que se fecha e não torna a abrir.", "Encantamento"),
     # --- Reliquias e peças de Chefes (primeira leva) ---
     "Relicário dos Sem-Nome": ("Dentro, o pó de muitos que ninguém soube nomear, e Sila prefere não contar quantos.", "Relicário"),
-    "Guarda do Primeiro Selo": ("Foi a primeira a lacrar uma porta e a última a ser largada.", "Martelo"),
+    "Martelo do Primeiro Selo": ("Foi a primeira a lacrar uma porta e a última a ser largada.", "Martelo"),
     "Eco do Vigia Partido": ("A ronda de um sentinela que continua a andar depois de quebrado.", "Encantamento"),
     "Seiva da Matriarca": ("Densa, âmbar e quente, vinda de algo que ainda se lembra de ser mãe.", "Encantamento"),
     "Relicário das Cordas Mortas": ("Fibras apodrecidas enroladas em volta de um espaço onde antes havia alguém.", "Relicário"),
-    "Guarda do Nó Antigo": ("Seu desenho foi atado por mãos que a mata já enterrou.", "Espada"),
+    "Espada do Nó Antigo": ("Seu desenho foi atado por mãos que a mata já enterrou.", "Espada"),
     "Relicário do Circuito Retornado": ("Fecha-se sobre si mesmo, como um caminho que acaba no próprio começo.", "Relicário"),
-    "Guarda da Referência": ("Mantida em posição fixa até que o mundo à volta tenha de se ajustar.", "Martelo"),
+    "Martelo da Referência": ("Mantida em posição fixa até que o mundo à volta tenha de se ajustar.", "Martelo"),
     "Calibração do Arconte": ("Ajuste frio e exato, feito por quem governava sem nunca ser visto.", "Encantamento"),
     "Regulação da Matriz": ("Uma ordem repetida em silêncio até que o metal aprenda a obedecer.", "Encantamento"),
     "Máscara da Triagem Silenciosa": ("Quem a usa decide, sem dizer nada, quem ainda vale a pena salvar.", "Máscara"),
@@ -174,9 +174,9 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Continuidade do Colosso": ("O gesto que não termina, herdado de algo grande demais para cair de uma vez.", "Encantamento"),
     "Relicário da Pedra-Lastro": ("Uma pedra presa no fundo pesa mais do que o estojo inteiro deveria pesar.", "Relicário"),
     "Relicário do Peso Suspenso": ("Uma carga pendurada no ar, que nenhuma corda visível sustenta.", "Relicário"),
-    "Guarda da Ordem Profunda": ("Uma forma de defesa mais antiga que o Ocaso, ainda seguindo regras que ninguém conhece.", "Espada"),
+    "Espada da Ordem Profunda": ("Uma forma de defesa mais antiga que o Ocaso, ainda seguindo regras que ninguém conhece.", "Espada"),
     "Relicário da Entrada Duplicada": ("Uma porta com duas dobradiças, e ninguém sabe qual delas já cedeu.", "Relicário"),
-    "Guarda das Duas Versões": ("Duas cópias da mesma guarda, sobrepostas, discordando levemente.", "Espada"),
+    "Espada das Duas Versões": ("Duas cópias da mesma guarda, sobrepostas, discordando levemente.", "Espada"),
     # --- Conjunto: Cinza (Brasa) ---
     "Lâmina da Última Brasa": ("Sobrevive como o último calor numa fogueira que todos já deram por morta.", "Espada"),
     "Guarda da Fuligem Presa": ("A Fuligem, retida no metal, nunca tornou a subir ao ar.", "Adaga"),

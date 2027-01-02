@@ -487,8 +487,8 @@ def test_candidate_selection_equips_directly_with_named_buttons():
     ]  # fmt: skip
     callbacks = [b.callback_data for b in _buttons(screen)]
     assert callbacks[:2] == [
-        f"eq:e:{first.item_instance_id.hex}:9999999999999999999:s",
-        f"eq:e:{second.item_instance_id.hex}:9999999999999999999:s",
+        f"eq:e:{first.item_instance_id.hex}:9999999999999999999:s:p",
+        f"eq:e:{second.item_instance_id.hex}:9999999999999999999:s:p",
     ]
     assert callbacks[-2:] == ["eq:r", "menu:back"]
     assert not any(c.startswith("eq:v:") for c in callbacks)
@@ -556,11 +556,11 @@ def test_forge_root_lists_the_four_actions_and_each_list_opens_the_operation():
     assert root.text.startswith("<b>⚒️ Forja Pública</b>\n\n<i>Prepare seus equipamentos")
     assert _texts(root) == [
         ["🔮 Runas", "✨ Encantamentos"], ["⚒️ Aprimorar", "🔧 Desmontar"],
-        ["🎲 Reroll", "🌟 Elevar"], ["↩️ Retornar"],
+        ["🎲 Reroll", "🌟 Elevar"], ["↩️ Retornar"], ["🏠 Menu Principal"],
     ]  # fmt: skip
     assert [b.callback_data for b in _buttons(root)] == [
         "forge:l:r:0", "forge:l:e:0", "forge:l:h:0", "forge:l:d:0", "forge:l:l:0",
-        "forge:l:v:0", "refuge:darian",
+        "forge:l:v:0", "refuge:darian", "menu:back",
     ]  # fmt: skip
 
     item_id = uuid4()
@@ -576,7 +576,7 @@ def test_forge_root_lists_the_four_actions_and_each_list_opens_the_operation():
     assert runes.text.startswith("<b>🔮 Runas</b>")
     assert "Ferro" not in runes.text
     assert [b.callback_data for b in _buttons(runes)] == [
-        f"em:r:{item_id.hex}", f"em:r:{maxed_id.hex}", "forge:root",
+        f"em:r:{item_id.hex}", f"em:r:{maxed_id.hex}", "forge:root", "menu:back",
     ]  # fmt: skip
     assert _texts(runes)[0] == ["⚪️ Adaga"]
     enhance = render_forge_list(entries, "h")
@@ -628,3 +628,10 @@ def test_stat_lines_primarios_lado_a_lado_e_subatributos_um_por_linha():
     assert "AGI" in lines[1] and "·" not in lines[1]
     for line, label in zip(lines[2:], ("Precisão", "Crítico", "Bloqueio"), strict=True):
         assert label in line and "·" not in line
+
+
+def test_off_hand_weapon_shows_full_value_between_parentheses():
+    from asterion.bot.item_lines import stat_lines
+
+    lines = stat_lines(_stats(attack=Decimal("80")), full=_stats(attack=Decimal("160")))
+    assert "+80 (160) ATQ" in lines[0]

@@ -422,7 +422,7 @@ def _consumable_duel_line(state, event, actor_name: str, target_name: str, numbe
     victim = state.fighters.get(_entity_key(state, event.target))
     if (weakening := flask_weakening(item, victim is not None and victim.boss)) is not None:
         return f"{head} recebeu {weakening}."
-    if family == ConsumableFamily.PROTECTION:
+    if family in {ConsumableFamily.PROTECTION, ConsumableFamily.COLOSSUS}:
         turns = event.barrier_duration or 2
         return f"{head} recebeu <b>Barreira {number(event.barrier_value)}</b> ({turns})."
     if family == ConsumableFamily.WARDING:

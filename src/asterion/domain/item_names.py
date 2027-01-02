@@ -8,6 +8,7 @@ por ``display_name`` na hora de aparecer.
 from __future__ import annotations
 
 from asterion.domain.approved_texts import MATERIAL_EMOJI_BY_NAME, RUNE_EMOJI_BY_NAME
+from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.special_components import BY_FAMILY, BY_TITLE
 
 # Atributo → nome da Runa por Grau (1 Terras do Ocaso, 2 Vales, 3 Nareth, 4 Várzeas,
@@ -212,6 +213,9 @@ def consumable_emoji(name: str) -> str:
 
     if name in _CONSUMABLE_EMOJI_BY_NAME:
         return _CONSUMABLE_EMOJI_BY_NAME[name]
+    for elixir in ELIXIRS.values():
+        if elixir.name == name:
+            return elixir.emoji
     for item in CONSUMABLE_CATALOG.values():
         if item.name == name:
             kind = f"{item.family.value}.{item.dot_kind}" if item.dot_kind else item.family.value
@@ -338,6 +342,10 @@ _CONSUMABLE_EMOJI_BY_FAMILY = {
     "blood_stone": "🫀",
     "dew": "💧",
     "war": "🐺",
+    "wind": "🌬️",
+    "gaze": "👁️",
+    "wall": "🏯",
+    "colossus": "🗿",
     "purity": "🕊️",
     "grand": "🌟",
     "fury": "👹",
@@ -392,3 +400,41 @@ def pluralize_item(name: str, quantity: int) -> str:
             break
         out.append(_plural_word(word))
     return " ".join(out)
+
+
+_RECIPE_RARITY_EMOJI = {"Com": "⚪️", "Rar": "🔵", "Épi": "🟣", "Len": "🟠", "Mít": "🔴"}
+
+
+def recipe_drop_line(name: str, rarity: str | None = None) -> str:
+    """Receita nas Recompensas: ``<code>(emoji da raridade) Nome (Receita)</code>``.
+
+    Sem ``rarity``, vale a da Receita com esse nome ou a do consumível que ela fabrica.
+    """
+    from html import escape
+
+    from asterion.domain.professions import RECIPE_BY_ID
+
+    if rarity is None:
+        rarity = next(
+            (row.rarity for row in RECIPE_BY_ID.values() if row.name == name and row.rarity), None
+        )
+    if rarity is None:
+        from asterion.domain.consumables import CONSUMABLE_CATALOG
+
+        rarity = next(
+            (item.rarity for item in CONSUMABLE_CATALOG.values() if item.name == name), None
+        )
+    emoji = _RECIPE_RARITY_EMOJI.get((rarity or "")[:3]) or consumable_emoji(name)
+    return f"<code>{emoji} {escape(name, quote=False)} (Receita)</code>"
+
+
+def recipe_before_codex(lines):
+    """Recompensas: a Receita é a penúltima; o Códice fecha a lista (decisão do autor)."""
+    return sorted(
+        lines,
+        key=lambda line: 2
+        if "Códice Atualizado" in line
+        else 1
+        if line.endswith("(Receita)</code>")
+        else 0,
+    )

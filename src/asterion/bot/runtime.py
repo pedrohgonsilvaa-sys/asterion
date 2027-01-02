@@ -19,6 +19,7 @@ from asterion.application.contracts import ContractService
 from asterion.application.contracts import set_enabled as set_contracts_enabled
 from asterion.application.contracts import set_types_enabled as set_contract_types_enabled
 from asterion.application.cosmetics import CosmeticService
+from asterion.application.craft_orders import CraftOrderService
 from asterion.application.craft_services import CraftServiceService
 from asterion.application.crafting import CraftingService
 from asterion.application.creation import CreationService
@@ -80,6 +81,7 @@ from asterion.bot.combat_handlers import combat_router
 from asterion.bot.conquest_shop_handlers import conquest_shop_router
 from asterion.bot.contracts_handlers import ContractFind, contracts_router
 from asterion.bot.cosmetics_handlers import cosmetics_router
+from asterion.bot.craft_order_handlers import craft_order_router
 from asterion.bot.craft_service_handlers import craft_service_router
 from asterion.bot.creation_handlers import (
     creation_router,
@@ -95,7 +97,7 @@ from asterion.bot.equipment_modification_handlers import equipment_modification_
 from asterion.bot.expedition_handlers import expedition_router, runtime_expedition_notifier
 from asterion.bot.flagelo_handlers import flagelo_router
 from asterion.bot.group_pull import GroupStarter
-from asterion.bot.groups_handlers import groups_router
+from asterion.bot.groups_handlers import GROUP_CHAT_ID, GROUP_TOPIC_ID, groups_router
 from asterion.bot.guards import FloodGuardMiddleware, SuspensionMiddleware
 from asterion.bot.guild_activity import GuildActivityMiddleware
 from asterion.bot.guild_battle_handlers import guild_battle_router
@@ -106,7 +108,7 @@ from asterion.bot.metrics_middleware import MetricsMiddleware
 from asterion.bot.npc_shop_handlers import npc_shop_router
 from asterion.bot.oath_handlers import oath_group_router, oath_router, runtime_oath_notifier
 from asterion.bot.path_handlers import path_router
-from asterion.bot.popup_text import PopupPlainTextMiddleware
+from asterion.bot.popup_text import PopupEmojiMiddleware
 from asterion.bot.profession_handlers import profession_router
 from asterion.bot.proximo_evento_handlers import proximo_evento_router
 from asterion.bot.pvp_handlers import pvp_router
@@ -394,6 +396,8 @@ def get_bot_runtime() -> BotRuntime:
         )
     )
     dispatcher.include_router(craft_service_router(craft_services, settings.creation_images))
+    craft_orders = CraftOrderService(SessionFactory, settings.server_id)
+    dispatcher.include_router(craft_order_router(craft_orders, settings.creation_images))
     # Contratos Regionais: dormant unless ASTERION_CONTRACTS_ENABLED
     # (see docs/CONTRATOS_REGIONAIS_CONFLITOS.md).
     set_contracts_enabled(settings.contracts_enabled)
@@ -403,7 +407,9 @@ def get_bot_runtime() -> BotRuntime:
     )
     dispatcher.include_router(
         contracts_router(
-            ContractService(SessionFactory, settings.server_id, road), settings.creation_images
+            ContractService(SessionFactory, settings.server_id, road),
+            settings.creation_images,
+            StoryService(SessionFactory, settings.server_id),
         )
     )
     # Also before creation_router, for the same deep-link reason.
@@ -444,6 +450,8 @@ def get_bot_runtime() -> BotRuntime:
         groups_router(
             groups,
             settings.creation_images,
+            community_chat_id=settings.community_chat_id or GROUP_CHAT_ID,
+            group_topic_id=settings.community_group_topic_id or GROUP_TOPIC_ID,
             road=road,
             oaths=oaths,
             chronicle=chronicle_encounters,
@@ -490,6 +498,7 @@ def get_bot_runtime() -> BotRuntime:
             equipment_views,
             inventory,
             settings.creation_images,
+            equipment,
         )
     )
     # História em 6 atos: desligada até ASTERION_STORY_ENABLED=true.
@@ -527,6 +536,7 @@ def get_bot_runtime() -> BotRuntime:
             consumables,
             prologue=prologue,
             community_url=settings.community_url,
+            community_chat_id=settings.community_chat_id,
             class_trials=class_trials,
             dungeons=dungeons,
             legacy=legacy,
@@ -572,7 +582,7 @@ def get_bot_runtime() -> BotRuntime:
     # UI v1.6.2, 66.1 item 6: nas Terras do Ocaso o retorno se chama Voltar ao Refúgio.
     bot.session.middleware(TdoReturnLabelMiddleware(_character_region))
     # v3.0: nenhum pop-up do Telegram leva emoji.
-    bot.session.middleware(PopupPlainTextMiddleware())
+    bot.session.middleware(PopupEmojiMiddleware())
     # Atalhos do botão azul "Menu" do Telegram.
     bot.session.middleware(CommandTapMiddleware(last_views))
     return BotRuntime(bot=bot, dispatcher=dispatcher)

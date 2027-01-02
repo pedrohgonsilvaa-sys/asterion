@@ -44,7 +44,12 @@ from asterion.bot.ui_format import (
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.combat import action_target_ids
 from asterion.domain.dungeon_keys import DUNGEON_KEY_DAILY_BUY_LIMIT
-from asterion.domain.item_names import material_emoji, pluralize_item
+from asterion.domain.item_names import (
+    material_emoji,
+    pluralize_item,
+    recipe_before_codex,
+    recipe_drop_line,
+)
 from asterion.domain.story_lair import (
     ARCONTE_LAIR_ID,
     BERCO_LAIR_ID,
@@ -342,17 +347,16 @@ def _reward(line: str, view: DungeonView) -> str:
         shown = pluralize_item(family.core_name, count)
         return f"{material_emoji(family.core_name)} {mono(f'{quantity} {shown}')}"
     if line.startswith("🛡️ "):
-        # "🛡️ Nome · Raridade · Nv.N" -> "🟣 `1 Nome` · Nv.N": emoji da raridade, quantidade, nome
-        # e nível (decisão do autor 2026-12-28, no lugar da de 2026-12-15).
+        # "🛡️ Nome · Raridade" -> "🟣 `1 Nome`": emoji da raridade, quantidade e nome; sem nível
+        # (pedido do autor 2027-01-01). Linhas antigas ainda trazem "Nv.N": é ignorado.
         from asterion.bot.item_lines import RARITY_EMOJI
 
         name, *rest = line.removeprefix("🛡️ ").split(" · ")
         rarity = rest[0] if rest else ""
-        level = f" · {rest[1]}" if len(rest) > 1 else ""
-        return f"{RARITY_EMOJI.get(rarity, '🛡️')} {mono(f'1 {name}')}{level}"
+        return f"{RARITY_EMOJI.get(rarity, '🛡️')} {mono(f'1 {name}')}"
     if line.startswith("📜 Receita · "):
         name = line.removeprefix("📜 Receita · ").removesuffix(" · Revelada")
-        return f"📜 {mono(f'1 Receita · {name}')}"
+        return recipe_drop_line(name)
     return reward_html(line)
 
 
@@ -569,7 +573,10 @@ def _render_lair(view: DungeonView) -> Screen | None:
             blocks(
                 "🏆 <b>Vitória</b>",
                 _story(view, "completed"),
-                rewards([_reward(line, view) for line in view.reward_lines]) or None,
+                rewards(
+                    recipe_before_codex([_reward(line, view) for line in view.reward_lines])
+                )
+                or None,
             ),
             "dungeon_crypt",
             _kb(follow, _main_menu()),
@@ -710,7 +717,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
             _story(view, "completed"),
             rewards(
                 [
-                    *(_reward(line, view) for line in view.reward_lines),
+                    *recipe_before_codex([_reward(line, view) for line in view.reward_lines]),
                     f"🏆 {mono(feat)}" if feat else None,
                 ]
             ),

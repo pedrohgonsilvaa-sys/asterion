@@ -99,7 +99,12 @@ from asterion.domain.combat import Effect
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.engagement import Bundle
 from asterion.domain.guild_honor import FLAGELO_HONOR, HonorSource
-from asterion.domain.recipe_items import recipe_item_payload, recipe_item_title
+from asterion.domain.professions import RECIPE_BY_ID
+from asterion.domain.recipe_items import (
+    recipe_for_item_family,
+    recipe_item_payload,
+    recipe_item_title,
+)
 from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import materialize_equipment
@@ -144,6 +149,10 @@ CONSUMABLE_FAMILIES = (
     cons.ConsumableFamily.WAR,
     cons.ConsumableFamily.PURITY,
     cons.ConsumableFamily.FURY,
+    cons.ConsumableFamily.WIND,
+    cons.ConsumableFamily.GAZE,
+    cons.ConsumableFamily.WALL,
+    cons.ConsumableFamily.COLOSSUS,
     cons.ConsumableFamily.LAST_BREATH,
     cons.ConsumableFamily.GRAND,
     cons.ConsumableFamily.OIL,
@@ -1186,14 +1195,10 @@ class FlageloService:
                 )
                 existing.flask_id = target_ref
                 return True
+            same = (action_type, art_slot, target_ref)
             if existing is not None and not flask_only:
-                if (existing.action_type, existing.art_slot, existing.target_ref) != (
-                    action_type,
-                    art_slot,
-                    target_ref,
-                ):
-                    raise FlageloError("already_registered")
-                return False
+                if (existing.action_type, existing.art_slot, existing.target_ref) == same:
+                    return False
             if action_type in {"art", "defend"}:
                 recharge = await self._recharge(
                     session, event, character, participant, round_number
@@ -1207,6 +1212,8 @@ class FlageloService:
                 )
             if flask_only:
                 existing.flask_id = existing.target_ref
+            if existing is not None:
+                # Troca de ação: vale a última escolha enquanto o turno está aberto.
                 existing.action_type = action_type
                 existing.art_slot = art_slot
                 existing.target_ref = target_ref
@@ -2083,12 +2090,15 @@ class FlageloService:
             f"recipe_tier:{event.id}",
         )
         if extra:
-            reward["recipe_extra_name"] = recipe_item_title(recipe_item_payload(extra)["family"])
+            family = recipe_item_payload(extra)["family"]
+            reward["recipe_extra_name"] = recipe_item_title(family)
+            reward["recipe_extra_rarity"] = recipe_for_item_family(family).rarity
         if found:
             # v1.4: a Receita especial vem como item na bolsa; usar o item a aprende.
             await grant_recipe_item(session, character.id, found, f"recipe_item:{event.id}")
             reward["recipe"] = found
             reward["recipe_name"] = catalog.TEMPLATES_BY_RECIPE[found].name
+            reward["recipe_rarity"] = RECIPE_BY_ID[found].rarity
 
     async def _rune(self, session, event, character, reward: dict) -> None:
         found = event_rune(

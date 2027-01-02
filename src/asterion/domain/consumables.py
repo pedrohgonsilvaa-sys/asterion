@@ -9,6 +9,7 @@ from itertools import combinations
 from types import MappingProxyType
 
 from asterion.domain.economy import crowns_per_level
+from asterion.domain.elixirs import ALCHEMIST_LEVELS, ELIXIRS
 from asterion.domain.rounding import ceil_int
 
 # Força dos frascos por Grau (= Região, 1 a 6), aprovada pelo autor em 2026-12-28
@@ -35,6 +36,13 @@ WAR_BONUS = (Decimal("0.10"), Decimal("0.15"))
 FURY_ATTACK = (Decimal("0.20"), Decimal("0.30"))
 FURY_DEFENSE_LOSS = Decimal("0.15")
 LAST_BREATH_HEAL = (Decimal("0.35"), Decimal("0.45"))
+# Autor, 2027-01-01: do Grau 1 ao 6. Percentual do atributo, ou pontos percentuais.
+WIND_AGILITY = (Decimal("0.10"), Decimal("0.15"))
+WIND_EVASION = (Decimal(5), Decimal(10))
+GAZE_POINTS = (Decimal(5), Decimal(10))
+WALL_BLOCK = (Decimal(5), Decimal(10))
+WALL_DEFENSE = (Decimal("0.10"), Decimal("0.15"))
+COLOSSUS_BARRIER = (Decimal("0.10"), Decimal("0.15"))
 # Último Fôlego só abre abaixo desta parte do HP Máximo.
 LAST_BREATH_BELOW = Decimal("0.30")
 MIXTURE_TURNS = 3
@@ -118,6 +126,15 @@ class ConsumableFamily(StrEnum):
     # Usados fora de luta, uma vez cada: abrem espaço no cinto e mais Poções de Vigor por dia.
     BELT_UPGRADE = "belt_upgrade"
     VIGOR_UPGRADE = "vigor_upgrade"
+    # Misturas de 2027-01-01: Vento (AGI e Esquiva), Olhar (Crítico e Precisão) e Muralha
+    # (Bloqueio e DEF).
+    WIND = "wind"
+    GAZE = "gaze"
+    WALL = "wall"
+    # Mistura do Colosso: Barreira por 3 turnos.
+    COLOSSUS = "colossus"
+    # Buffs de 1 hora tomados fora de luta (domain/elixirs.py).
+    ELIXIR = "elixir"
 
 
 # O jogador escolhe em qual inimigo o frasco vai.
@@ -247,6 +264,24 @@ class ConsumableDefinition:
         )
 
     @property
+    def stat_buffs(self) -> tuple[tuple[str, Decimal, bool], ...]:
+        """Misturas do Vento, do Olhar e da Muralha: ``(atributo, valor, são pontos)``."""
+        if self.family is ConsumableFamily.WIND:
+            return (
+                ("agility", self._scaled(WIND_AGILITY), False),
+                ("evasion", self._scaled(WIND_EVASION), True),
+            )
+        if self.family is ConsumableFamily.GAZE:
+            points = self._scaled(GAZE_POINTS)
+            return (("crit", points, True), ("per", points, True))
+        if self.family is ConsumableFamily.WALL:
+            return (
+                ("block", self._scaled(WALL_BLOCK), True),
+                ("defense", self._scaled(WALL_DEFENSE), False),
+            )
+        return ()
+
+    @property
     def attack_bonus(self) -> Decimal:
         if self.family is ConsumableFamily.WAR:
             return self._scaled(WAR_BONUS)
@@ -269,6 +304,8 @@ class ConsumableDefinition:
     def barrier_fraction(self) -> Decimal:
         if self.family is ConsumableFamily.BLOOD_STONE:
             return self._scaled(BLOOD_STONE_BARRIER)
+        if self.family is ConsumableFamily.COLOSSUS:
+            return self._scaled(COLOSSUS_BARRIER)
         if self.family is not ConsumableFamily.PROTECTION:
             return Decimal(0)
         return BARRIER_BY_GRADE[self.grade - 1]
@@ -311,6 +348,32 @@ def vigor_potion_usable(vigor: int, max_vigor: int) -> bool:
 
 FAMILY_POLICIES = MappingProxyType(
     {
+        **{
+            family: ConsumableFamilyPolicy(
+                family,
+                1,
+                UseContext.COMBAT_PVE,
+                ConsumableTarget.SELF,
+                "consumable",
+                False,
+                ("stat_up", "duration:3T"),
+            )
+            for family in (
+                ConsumableFamily.WIND,
+                ConsumableFamily.GAZE,
+                ConsumableFamily.WALL,
+                ConsumableFamily.COLOSSUS,
+            )
+        },
+        ConsumableFamily.ELIXIR: ConsumableFamilyPolicy(
+            ConsumableFamily.ELIXIR,
+            1,
+            UseContext.OUT_OF_COMBAT,
+            ConsumableTarget.SELF,
+            None,
+            False,
+            ("elixir",),
+        ),
         ConsumableFamily.HEALING: ConsumableFamilyPolicy(
             ConsumableFamily.HEALING,
             1,
@@ -1222,6 +1285,42 @@ def _grand_items(catalog: tuple[ConsumableDefinition, ...]) -> tuple[ConsumableD
 _CATALOG = (*_CATALOG, *_alchemy_items(), *_upgrade_items())
 _CATALOG = (*_CATALOG, *_grand_items(_CATALOG))
 _CATALOG = (*_CATALOG, *_alchemy_items(_ALCHEMY_4B))
+
+
+def _elixir_items() -> tuple[ConsumableDefinition, ...]:
+    """8 Elixires em 6 Graus: 3 ervas e 3 resíduos da Região, com a taxa das misturas Raras."""
+    base, _powder, _catalyst, fee = _ALCHEMY_COSTS["Raro"]
+    items = []
+    for elixir in ELIXIRS.values():
+        region, _, _, herb, residue = _REGIONS[elixir.grade - 1]
+        cost = ceil_int(fee * crowns_per_level(10 * elixir.grade) / crowns_per_level(60))
+        items.append(
+            _item(
+                elixir.id,
+                ConsumableFamily.ELIXIR,
+                elixir.name,
+                elixir.grade,
+                region,
+                _recipe(
+                    ALCHEMIST_LEVELS[elixir.grade - 1],
+                    (_ingredient(herb, base), _ingredient(residue, base)),
+                    cost,
+                ),
+                rarity="Raro",
+                dot_kind=elixir.stat,
+            )
+        )
+    return tuple(items)
+
+
+_CATALOG = (*_CATALOG, *_elixir_items())
+_ALCHEMY_2027 = (
+    ("wind", ConsumableFamily.WIND, "Mistura do Vento", "Épico", 12, None),
+    ("gaze", ConsumableFamily.GAZE, "Mistura do Olhar", "Épico", 12, None),
+    ("wall", ConsumableFamily.WALL, "Mistura da Muralha", "Épico", 12, None),
+    ("colossus", ConsumableFamily.COLOSSUS, "Mistura do Colosso", "Épico", 12, None),
+)
+_CATALOG = (*_CATALOG, *_alchemy_items(_ALCHEMY_2027))
 
 CONSUMABLE_CATALOG = MappingProxyType({item.id: item for item in _CATALOG})
 

@@ -39,7 +39,6 @@ from asterion.bot.combat_duel_hud import (
 from asterion.bot.combat_ui import consumable_block, flask_clause, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.equipment_ui import RARITY_ICON
-from asterion.bot.item_lines import level_suffix
 from asterion.bot.prologue_ui import art_label, class_emoji
 from asterion.bot.ui_format import (
     NEXT_LABEL,
@@ -61,6 +60,7 @@ from asterion.domain.item_names import (
     consumable_short_name,
     material_emoji,
     pluralize_item,
+    recipe_drop_line,
     rune_title,
 )
 
@@ -625,11 +625,9 @@ def render_combat(
         lines.insert(0, f"☄️ {escape(flagelo.short_name)} prepara um golpe pesado.")
     heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.personal_turn}</code>"
     rows: list[list[InlineKeyboardButton]] = []
-    if not fallen and view.seconds_left > 0 and not view.waiting and not view.acted:
+    if not fallen and view.seconds_left > 0 and not view.waiting:
+        # Os botões ficam depois da escolha: dá para trocar até o turno virar.
         rows.extend(action_rows(view, "flg:a", view.round_number))
-    elif not fallen and view.seconds_left > 0 and not view.waiting:
-        # Ação já escolhida: o frasco ainda vale nesta rodada.
-        rows.append(action_rows(view, "flg:a", view.round_number)[-1])
     if pages > 1:
         nav = [_button(PREVIOUS_LABEL, f"flg:pg:{page - 1}")] if page > 0 else []
         if page < pages - 1:
@@ -750,28 +748,27 @@ def _reward_lines(reward: dict) -> list[str]:
     if reward.get("honor"):
         lines.append(f"🎖️ <code>+{int(reward['honor'])} de Honra da Guilda</code>")
     totals: dict[str, int] = {}
-    levels: dict[str, int | None] = {}
     for item in reward.get("items", ()):
-        levels[item["name"]] = item.get("item_level")
         totals[item["name"]] = totals.get(item["name"], 0) + int(item["quantity"])
     lines.extend(
         f"{material_emoji(name, '📦')} <code>{quantity} {escape(pluralize_item(name, quantity))}"
-        f"</code>{level_suffix(name, levels[name])}"
+        f"</code>"
         for name, quantity in totals.items()
     )
     equipment = reward.get("equipment")
     if isinstance(equipment, dict):
         icon = RARITY_ICON.get(equipment["rarity"], "🎁")
-        level = level_suffix(equipment["name"], equipment.get("item_level"))
-        lines.append(f"{icon} <code>{escape(equipment['name'])}</code>{level}")
+        lines.append(f"{icon} <code>{escape(equipment['name'])}</code>")
     rune = reward.get("rune")
     if isinstance(rune, dict):
         name = escape(rune_title(rune["family"], rune["grade"]))
         lines.append(f"🔮 <code>{name}</code> ({rune['rarity']})")
     if reward.get("recipe_name"):
-        lines.append(f"📜 <code>{escape(reward['recipe_name'])}</code> (Receita)")
+        lines.append(recipe_drop_line(reward["recipe_name"], reward.get("recipe_rarity")))
     if reward.get("recipe_extra_name"):
-        lines.append(f"📜 <code>{escape(reward['recipe_extra_name'])}</code>")
+        lines.append(recipe_drop_line(
+            reward["recipe_extra_name"].removeprefix("Receita: "), reward.get("recipe_extra_rarity")
+        ))
     return lines
 
 

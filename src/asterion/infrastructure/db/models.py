@@ -3244,6 +3244,63 @@ class CraftServiceOrder(Base):
     committed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class CraftOrder(Base):
+    """Encomenda (application/craft_orders.py): o que está guardado fica em ``data``."""
+
+    __tablename__ = "craft_orders"
+    __table_args__ = (
+        CheckConstraint("kind IN ('craft','item')", name="ck_craft_order_kind"),
+        CheckConstraint(
+            "status IN ('open','delivered','cancelled','expired')", name="ck_craft_order_status"
+        ),
+        CheckConstraint("payment > 0 AND quantity > 0", name="ck_craft_order_amounts"),
+        Index("ix_craft_order_client", "client_character_id", "status"),
+        Index(
+            "ix_craft_order_open",
+            "server_id",
+            "kind",
+            "expires_at",
+            postgresql_where=text("status = 'open'"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    server_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    client_character_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("characters.id", ondelete="SET NULL")
+    )
+    supplier_character_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("characters.id", ondelete="SET NULL")
+    )
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    recipe_id: Mapped[str | None] = mapped_column(String(96))
+    profession_id: Mapped[str | None] = mapped_column(String(32))
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    payment: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    recipe_fee: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    fee: Mapped[int | None] = mapped_column(BigInteger)
+    net: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CharacterBuff(Base):
+    """Elixir ativo (application/elixirs.py): um por atributo."""
+
+    __tablename__ = "character_buffs"
+
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    stat: Mapped[str] = mapped_column(String(16), primary_key=True)
+    elixir_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class ShopSearchAttempt(Base):
     """§49.18 Buscar Loja rate limit; survives a bot restart."""
 

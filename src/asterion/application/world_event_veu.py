@@ -101,6 +101,10 @@ CONSUMABLE_FAMILIES = (
     cons.ConsumableFamily.WAR,
     cons.ConsumableFamily.PURITY,
     cons.ConsumableFamily.FURY,
+    cons.ConsumableFamily.WIND,
+    cons.ConsumableFamily.GAZE,
+    cons.ConsumableFamily.WALL,
+    cons.ConsumableFamily.COLOSSUS,
     cons.ConsumableFamily.LAST_BREATH,
     cons.ConsumableFamily.GRAND,
     cons.ConsumableFamily.OIL,
@@ -675,14 +679,10 @@ class VeuEventService:
                 )
                 existing.flask_id = target_ref
                 return self._action_view(existing, created=True)
+            same = (action_type, art_slot, target_ref)
             if existing is not None and not flask_only:
-                if (existing.action_type, existing.art_slot, existing.target_ref) != (
-                    action_type,
-                    art_slot,
-                    target_ref,
-                ):
-                    raise VeuEventError("action_already_registered")
-                return self._action_view(existing, created=False)
+                if (existing.action_type, existing.art_slot, existing.target_ref) == same:
+                    return self._action_view(existing, created=False)
             if action_type in {"art", "defend"}:
                 character = await session.get(Character, character_id)
                 recharge = await self.recharge(
@@ -696,6 +696,8 @@ class VeuEventService:
                 )
             if flask_only:
                 existing.flask_id = existing.target_ref
+            if existing is not None:
+                # Troca de ação: vale a última escolha enquanto o turno está aberto.
                 existing.action_type = action_type
                 existing.art_slot = art_slot
                 existing.target_ref = target_ref

@@ -137,7 +137,8 @@ MATERIAL_META = {
 # v1.4: o cartão do Consumível mostra só Grau, Quantidade, Uso e Tipo; efeito e alvo ficam
 # na descrição. Só o Vigor se usa fora de combate.
 CONSUMABLE_USE_LINES = {
-    family: "🌙 Uso · Fora de Combate" for family in ("vigor", "belt_upgrade", "vigor_upgrade")
+    family: "🌙 Uso · Fora de Combate"
+    for family in ("vigor", "belt_upgrade", "vigor_upgrade", "elixir")
 }
 COMBAT_USE_LINE = "⚔️ Uso · Combate"
 

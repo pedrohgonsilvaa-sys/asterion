@@ -22,6 +22,7 @@ from decimal import Decimal
 from asterion.domain.chronicle import daily_cycle
 from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.economy import ceil_crowns, crowns_per_level
+from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.guild_works import discounted
 from asterion.domain.professions import (
     _REGIONAL_MATERIALS,
@@ -281,8 +282,20 @@ def shop_consumables(region_key: str) -> tuple[ShopConsumable, ...]:
     if region_key in SHOP_BELT_UPGRADES:
         item_id, crowns = SHOP_BELT_UPGRADES[region_key]
         upgrade = CONSUMABLE_CATALOG[item_id]
-        entries.append(ShopConsumable(upgrade.id, upgrade.name, upgrade.family, crowns, 1))
+        # No balcão, sem o número do espaço (autor, 2027-01-01).
+        name = upgrade.name.split(" (")[0]
+        entries.append(ShopConsumable(upgrade.id, name, upgrade.family, crowns, 1))
     return tuple(entries)
+
+
+def shop_elixirs(region_key: str) -> tuple[ShopConsumable, ...]:
+    """Os Elixires do Grau da Região, sem estoque nem limite diário (autor, 2027-01-01)."""
+    grade = REGION_ORDER.index(region_key) + 1
+    return tuple(
+        ShopConsumable(item.id, item.name, ConsumableFamily.ELIXIR, item.price, 99)
+        for item in ELIXIRS.values()
+        if item.grade == grade
+    )
 
 
 def shop_consumable(consumable_id: str) -> tuple[str, ShopConsumable] | None:

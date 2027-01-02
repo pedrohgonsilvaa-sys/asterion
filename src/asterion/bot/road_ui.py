@@ -67,7 +67,7 @@ from asterion.bot.ui_format import (
     recovered_xp_line,
 )
 from asterion.domain.hub_discovery import is_wounded
-from asterion.domain.item_names import material_emoji, pluralize_item
+from asterion.domain.item_names import material_emoji, pluralize_item, recipe_before_codex
 from asterion.domain.road import EXPLORATION_PROFILES, LOCATION_LEVEL_BANDS
 
 
@@ -222,7 +222,7 @@ def _victory_codex(lines):
         for line in lines
     ]
     # O Códice fecha a lista: o contrato vem sempre em cima (decisão do autor 2026-12-26).
-    return sorted(lines, key=lambda line: line == CODEX_UPDATED_LINE)
+    return recipe_before_codex(lines)
 
 
 def _is_codex_receipt(line: str) -> bool:
@@ -1219,6 +1219,18 @@ _RECEIPT_ITEM = re.compile(r"📦 (.+?) · (\d+)$")
 _RECEIPT_CREATURE = re.compile(r"Combate · (.+)")
 _CONTRACT_RECEIPT = re.compile(r"📜 (?:\d+/\d+ .+|Contrato Concluído)")
 _RECEIPT_DAMAGE = re.compile(r"⚔️ Dano causado · ([\d.]+)")
+
+# Pop-up ao concluir no Desbravar: o jogador segue lá e recebe a recompensa depois.
+CONTRACT_DONE_NOTICE = "📜 Contrato concluído! Receba a recompensa no mural de Contratos."
+MISSION_DONE_NOTICE = "📜 Missão concluída! Receba a recompensa com quem fez o pedido."
+
+
+def completion_notice(view) -> str | None:
+    """Aviso de Contrato ou Missão concluídos por este resultado."""
+    text = getattr(view, "result_text", None) or ""
+    if "📜 Contrato Concluído" in text:
+        return CONTRACT_DONE_NOTICE
+    return MISSION_DONE_NOTICE if "📜 Missão Concluída" in text else None
 
 
 

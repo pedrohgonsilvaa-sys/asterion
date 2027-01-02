@@ -44,6 +44,7 @@ from asterion.bot.item_lines import (
     stat_parts,
 )
 from asterion.bot.market_ui import item_description
+from asterion.bot.professions_ui import recipe_tipo
 from asterion.bot.ui_format import (
     back,
     blocks,
@@ -64,12 +65,18 @@ from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.equipment import EquipmentSlot, parse_equipment_slot
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.item_descriptions import consumable_text
-from asterion.domain.item_names import is_enchantment_name, material_emoji, rune_emoji
+from asterion.domain.item_names import (
+    consumable_emoji,
+    is_enchantment_name,
+    material_emoji,
+    rune_emoji,
+)
 from asterion.domain.npc_shop import (
     ShopConsumable,
     consumable_buyback_price,
     shop_components,
     shop_consumables,
+    shop_elixirs,
     shop_equipment,
     shop_item_level,
     shop_materials,
@@ -218,6 +225,8 @@ def render_shop_buy_confirm(
     assert len(confirm.encode()) <= 64, confirm
     if consumable_id := getattr(entry, "consumable_id", None):
         icon, name, kind = _emoji(entry.family), entry.name, "Consumível"
+        if entry.family is ConsumableFamily.ELIXIR:
+            icon = consumable_emoji(entry.name)
         level = consumable_level(consumable_id)
     else:
         icon, name, kind = rarity_emoji("Comum"), entry.display_name, _equipment_kind(entry)
@@ -337,7 +346,8 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
     rows = [
         [button("🧴 Consumíveis", CB_SHOP_CONSUMABLES), button("⚔️ Equipamentos", "shop:e:0:0")],
         [button("📜 Receitas", "shop:r:0"), button("📦 Materiais", "shop:m")],
-        [button("🧩 Componentes", "shop:k"), button("🧾 Vender", "shop:s:0")],
+        [button("🧩 Componentes", "shop:k"), button("🧪 Elixires", "elx:l")],
+        [button("🧾 Vender", "shop:s:0")],
     ]
     return _shop_screen(text, *rows, back_to=CB_SILA_BACK)
 
@@ -462,6 +472,10 @@ RECIPES_INTRO = (
 )
 
 
+def _recipe_emoji(recipe) -> str:
+    return rarity_emoji(recipe.rarity or "Comum")
+
+
 def render_shop_recipes(view: ShopView, notice: str | None = None, page: int = 0) -> Screen:
     """Receitas à venda na Região; as que o jogador já sabe ou tem não aparecem."""
     everything = [
@@ -475,13 +489,14 @@ def render_shop_recipes(view: ShopView, notice: str | None = None, page: int = 0
         items.append(
             "\n".join(
                 [
-                    f"📜 <b>{escape(recipe.name)}</b>",
+                    f"{_recipe_emoji(recipe)} <b>{escape(recipe.name)}</b>",
+                    field("🏷️", "Tipo", recipe_tipo(recipe)),
                     field("🛠️", "Ofício", profession_name(recipe.profession_id)),
                     f"🪙 <b>Preço</b> · {mono(f'{number(shop_recipe_price(recipe))} Coroas')}",
                 ]
             )
         )
-        buttons.append(button(f"📜 {recipe.name}", f"shop:rc:{index}"))
+        buttons.append(button(f"{_recipe_emoji(recipe)} {recipe.name}", f"shop:rc:{index}"))
     text = blocks(
         _notice(notice),
         "📜 <b>Receitas</b>",
@@ -501,7 +516,8 @@ def render_shop_recipe_confirm(view: ShopView, index: int) -> Screen:
         narrative(CONFIRM_BUY_TEXT),
         "\n".join(
             [
-                f"📜 <b>Receita: {escape(recipe.name)}</b>",
+                f"{_recipe_emoji(recipe)} <b>Receita: {escape(recipe.name)}</b>",
+                field("🏷️", "Tipo", recipe_tipo(recipe)),
                 field("🛠️", "Ofício", profession_name(recipe.profession_id)),
                 field("🪙", "Preço", f"{number(shop_recipe_price(recipe))} Coroas"),
             ]
@@ -551,6 +567,62 @@ def render_shop_consumables(
     )
     nav = page_nav(page, pages, lambda n: f"shop:c:{n}")
     return _shop_screen(text, *column(*buttons), nav)
+
+
+ELIXIRS_INTRO = (
+    "Um gole antes de sair pela porta, e por uma hora o corpo responde melhor. Fortaleça o "
+    "que a estrada vai cobrar de você."
+)
+
+
+def render_shop_elixirs(view: ShopView, notice: str | None = None) -> Screen:
+    items, buttons = [], []
+    for entry in shop_elixirs(view.region_key):
+        emoji = consumable_emoji(entry.name)
+        owned = view.owned_consumables.get(entry.consumable_id, 0)
+        items.append(
+            "\n".join(
+                [
+                    f"{emoji} <b>{escape(entry.name)}</b>",
+                    field("🏷️", "Tipo", "Consumível"),
+                    level_line(consumable_level(entry.consumable_id), view.character_level) or "",
+                    f"📦 <b>Quantidade</b> · {mono(str(owned))}",
+                    f"🪙 <b>Preço</b> · {mono(f'{number(entry.price)} Coroas')}",
+                ]
+            )
+        )
+        buttons.append(button(f"{emoji} {entry.name}", f"elx:c:{entry.consumable_id}"))
+
+    def build(intro: str | None) -> str:
+        return blocks(
+            _notice(notice),
+            "🧪 <b>Elixires</b>",
+            intro,
+            "\n".join([_inventory_line(view), crowns_line(view)]),
+            "\n\n".join(items),
+        )
+
+    return _shop_screen(_list_text(build, ELIXIRS_INTRO), *column(*buttons))
+
+
+def render_shop_elixir(view: ShopView, elixir_id: str, notice: str | None = None) -> Screen:
+    """Compra de um Elixir: descrição e quantidade digitada no chat."""
+    entry = next(e for e in shop_elixirs(view.region_key) if e.consumable_id == elixir_id)
+    text = blocks(
+        _notice(notice),
+        f"{consumable_emoji(entry.name)} <b>{escape(entry.name)}</b>",
+        f"<i>{marked_html(consumable_text(elixir_id, marked=True))}</i>",
+        "\n".join(
+            [
+                field("🏷️", "Tipo", "Consumível"),
+                level_line(consumable_level(elixir_id), view.character_level) or "",
+                f"📦 <b>Quantidade</b> · {mono(str(view.owned_consumables.get(elixir_id, 0)))}",
+                f"🪙 <b>Preço</b> · {mono(f'{number(entry.price)} Coroas')}",
+            ]
+        ),
+        narrative(CHAT_BUY_PROMPT),
+    )
+    return _shop_screen(text, back_to="elx:l")
 
 
 def render_shop_buy_quantity(

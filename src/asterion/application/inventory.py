@@ -406,7 +406,12 @@ class InventoryService:
                 max_vigor=character.max_vigor,
                 vigor_usable=vigor_usable,
                 on_belt=on_belt,
-                upgrade_usable=entry.quantity > 0 and upgrade_problem(character, item) is None,
+                upgrade_usable=entry.quantity > 0
+                and (
+                    character.level >= item.required_level
+                    if item.family is ConsumableFamily.ELIXIR
+                    else upgrade_problem(character, item) is None
+                ),
                 daily_line=daily_line,
             )
 

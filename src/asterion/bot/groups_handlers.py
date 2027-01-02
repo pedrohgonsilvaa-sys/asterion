@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+from secrets import token_hex
 from uuid import UUID
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramAPIError
-from aiogram.filters import Command
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import CallbackQuery, Message
 
 from asterion.application.groups import GroupError, GroupService
 from asterion.application.oaths import OathError
 from asterion.application.social import SocialError
-from asterion.bot.creation_handlers import present
+from asterion.bot.creation_handlers import _screen_media, present
+from asterion.bot.creation_ui import Screen
 from asterion.bot.group_pull import GroupStarter
 from asterion.bot.groups_ui import (
     answer_keyboard,
+    lfg_keyboard,
+    lfg_post_text,
     render_call_empty,
     render_expired_group_action,
     render_group,
@@ -26,6 +31,14 @@ from asterion.bot.groups_ui import (
 from asterion.bot.invite_notices import send_answer_notice
 from asterion.bot.oath_ui import error_text as oath_error_text
 from asterion.bot.social_ui import error_text as social_error_text
+
+# Tópico de grupos da comunidade; a configuração do servidor tem prioridade.
+GROUP_CHAT_ID = -1003918371529
+GROUP_TOPIC_ID = 1260
+LFG_PREFIX = "lfg_"
+# Quanto tempo o botão do pedido vale, e o intervalo entre dois pedidos do mesmo jogador.
+LFG_TTL = timedelta(hours=1)
+LFG_COOLDOWN = timedelta(minutes=10)
 
 
 def _parse_revision(value: str) -> int:
@@ -42,6 +55,8 @@ def groups_router(
     chronicle=None,
     social=None,
     starter: GroupStarter | None = None,
+    community_chat_id: int | None = None,
+    group_topic_id: int | None = None,
 ) -> Router:
     router = Router(name="groups")
     starter = starter or GroupStarter(
@@ -49,6 +64,10 @@ def groups_router(
     )
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
+    finder = community_chat_id is not None and group_topic_id is not None
+    # Em memória: reiniciar o bot só encerra os pedidos já publicados.
+    requests: dict[str, tuple[UUID, datetime]] = {}
+    last_request: dict[int, datetime] = {}
 
     async def show_group(target: Message | CallbackQuery) -> None:
         group = await service.group(target.from_user.id)
@@ -59,7 +78,7 @@ def groups_router(
         if isinstance(message, Message):
             await present(
                 message,
-                render_group(group, friends),
+                render_group(group, friends, finder=finder),
                 images,
                 edit=isinstance(target, CallbackQuery),
             )
@@ -111,7 +130,73 @@ def groups_router(
             return
         friends = await social.friends(query.from_user.id, 0)
         recents = await social.recents(query.from_user.id, 0)
-        await present(query.message, render_group_pick(friends, recents), images, edit=True)
+        group = await service.group(query.from_user.id)
+        open_seat = group is None or (group.is_leader and len(group.members) < 4)
+        await present(
+            query.message,
+            render_group_pick(friends, recents, finder=finder and open_seat),
+            images,
+            edit=True,
+        )
+
+    @router.callback_query(F.data == "group:lfg")
+    async def group_lfg(query: CallbackQuery) -> None:
+        if not finder or not isinstance(query.message, Message):
+            await query.answer()
+            return
+        actor, now = query.from_user.id, datetime.now(UTC)
+        if now - last_request.get(actor, now - LFG_COOLDOWN) < LFG_COOLDOWN:
+            await query.answer("Você já chamou há pouco. Espere alguns minutos.", show_alert=True)
+            return
+        try:
+            group = await service.open_group(actor)
+        except GroupError as exc:
+            await query.answer(_error_text(exc.code), show_alert=True)
+            return
+        if not group.is_leader or len(group.members) >= 4:
+            code = "group_full" if group.is_leader else "leader_only"
+            await query.answer(_error_text(code), show_alert=True)
+            return
+        token = token_hex(8)
+        me = await query.bot.me()
+        text = lfg_post_text(group)
+        keyboard = lfg_keyboard(f"https://t.me/{me.username}?start={LFG_PREFIX}{token}")
+        # O retrato é o do líder, com a aparência e a moldura dele.
+        portrait = Screen(text, "character", keyboard, "HTML", portrait_owner=actor)
+        media, _, _ = await _screen_media(portrait, images, query.message.chat)
+        # Registrado antes do envio: o botão já pode ser tocado quando a mensagem chega.
+        requests[token] = (group.leader_character_id, now + LFG_TTL)
+        last_request[actor] = now
+        options = {"reply_markup": keyboard, "parse_mode": "HTML",
+                   "message_thread_id": group_topic_id}
+        try:
+            if media:
+                await query.bot.send_photo(community_chat_id, media, caption=text, **options)
+            else:
+                await query.bot.send_message(community_chat_id, text, **options)
+        except TelegramAPIError:
+            del requests[token], last_request[actor]
+            await query.answer("Não consegui publicar o pedido. Tente depois.", show_alert=True)
+            return
+        await query.answer("📣 Pedido publicado no tópico de grupos.")
+
+    @router.message(CommandStart(deep_link=True, magic=F.args.startswith(LFG_PREFIX)))
+    async def group_lfg_join(message: Message, command: CommandObject) -> None:
+        if message.from_user is None or command.args is None:
+            return
+        entry = requests.get(command.args.removeprefix(LFG_PREFIX))
+        if entry is None or entry[1] <= datetime.now(UTC):
+            await message.answer(_error_text("group_closed"))
+            return
+        try:
+            invite = await service.join_open(message.from_user.id, entry[0])
+        except GroupError as exc:
+            await message.answer(_error_text(exc.code))
+            return
+        parties = await service.invite_parties(invite.invite_id)
+        if parties is not None:
+            await notify_group_answer(message.bot, parties, accepted=True)
+        await show_group(message)
 
     @router.callback_query(F.data == "group:root")
     async def group_root(query: CallbackQuery) -> None:
@@ -336,6 +421,7 @@ def groups_router(
 def _error_text(code: str) -> str:
     messages = {
         "character_missing": "Personagem indisponível.",
+        "group_closed": "Esse pedido de grupo não está mais aberto.",
         "not_in_group": "Você não está em um Grupo.",
         "already_in_group": "Este personagem já está em um Grupo.",
         "group_full": "O Grupo já tem quatro integrantes.",

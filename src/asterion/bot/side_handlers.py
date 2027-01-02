@@ -12,7 +12,7 @@ from asterion.application.story import StoryService
 from asterion.bot import side_ui
 from asterion.bot.creation_handlers import present
 from asterion.bot.refuge_ui import render_region_npc
-from asterion.bot.road_ui import render_road
+from asterion.bot.road_ui import MISSION_DONE_NOTICE, render_road
 from asterion.bot.side_ui import add_mission_buttons, npc_role, render_side
 from asterion.bot.trainer_menu import trainer_menu
 from asterion.bot.world_ui import render_adventure
@@ -100,7 +100,7 @@ def side_router(
             view = await service.proceed(actor, mission, version)
             if view is None:
                 await show_adventure(query, actor, side.region_key(mission))
-                return None
+                return MISSION_DONE_NOTICE
             if view.fight is None:  # segunda cena, logo depois da primeira
                 await show(query, render_side(view))
                 return None

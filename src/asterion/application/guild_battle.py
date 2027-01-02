@@ -1082,7 +1082,9 @@ class GuildBattleService:
             for index, entry in enumerate(sorted(lineup[side], key=lambda row: row.character_id)):
                 character = characters[entry.character_id]
                 key = f"{side}{index + 1}"
-                equipment = await load_equipment_configuration(session, character)
+                equipment = await load_equipment_configuration(
+                    session, character, versus_players=True
+                )
                 arts = await load_active_art_configuration(session, character)
                 specs[side].append(
                     PlayerCombatantSpec(

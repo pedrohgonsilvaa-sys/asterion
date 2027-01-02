@@ -34,6 +34,7 @@ from asterion.domain.combat import (
     CombatConsumableOption,
     CombatEvent,
     action_target_ids,
+    active_art_entries,
     active_player_key,
     allowed_actions,
     consumable_effect_options,
@@ -63,6 +64,19 @@ class CombatCallback(CallbackData, prefix="fight"):
     activity: str
     version: int
     action: str
+
+    @property
+    def activity_id(self) -> UUID:
+        return UUID(hex=self.activity)
+
+
+class TargetCombatCallback(CallbackData, prefix="gt"):
+    """Luta em Grupo com vários inimigos: o botão leva o alvo."""
+
+    activity: str
+    version: int
+    action: str
+    target: int
 
     @property
     def activity_id(self) -> UUID:
@@ -354,6 +368,14 @@ _CONSUMABLE_CALLBACK_KEYS = {
             ("tdo.i", "vde.ii", "nareth.iii", "varzeas.iv", "altos.v", "confins.vi"), start=1
         )
     },
+    # Misturas de 2027-01-01 (Vento, Olhar e Muralha).
+    **{
+        f"consumable.{code}.{region}": f"{letter}{grade}"
+        for letter, code in zip("nqsw", ("wind", "gaze", "wall", "colossus"), strict=True)
+        for grade, region in enumerate(
+            ("tdo.i", "vde.ii", "nareth.iii", "varzeas.iv", "altos.v", "confins.vi"), start=1
+        )
+    },
     # Grande Mistura: letra do par + número do Grau.
     **{
         item.id: f"{'ABCDHNPRVWYZce'[index % 14]}{item.grade}"
@@ -573,6 +595,9 @@ def _consumable_summary(item_id: str) -> str:
         ConsumableFamily.ANTIDOTE: f"☣️ Remove 1 DoT inteiro e cura {heal}",
         ConsumableFamily.PROTECTION: (
             f"🔰 Barreira {percent(item.barrier_fraction)} do HP Máximo (2T)"
+        ),
+        ConsumableFamily.COLOSSUS: (
+            f"🗿 Barreira {percent(item.barrier_fraction)} do HP Máximo (3T)"
         ),
         ConsumableFamily.DISPELLER: (
             f"💨 Remove até {dispels} Efeitos Positivos do inimigo"
@@ -1377,6 +1402,14 @@ def flask_clause(item) -> str | None:
     if family == ConsumableFamily.FURY:
         attack, defense = percent(item.attack_bonus), percent(-item.defense_change)
         return f"recebeu <b>+{attack} ATQ e -{defense} DEF</b> (3)"
+    if item is not None and item.stat_buffs:
+        names = {"agility": "AGI", "evasion": "Esquiva", "crit": "Crítico", "per": "Precisão",
+                 "block": "Bloqueio", "defense": "DEF"}
+        done = " e ".join(
+            f"+{percent(value / 100 if points else value)} {names[stat]}"
+            for stat, value, points in item.stat_buffs
+        )
+        return f"recebeu <b>{done}</b> (3)"
     if family == ConsumableFamily.DEW:
         return f"vai recuperar <b>{percent(item.regeneration_fraction)} do HP</b> por turno (3)"
     if family == ConsumableFamily.OIL:
@@ -1453,9 +1486,9 @@ def _consumable_event_line(
         return f"{used} {dealt} e aplicou <b>2 de {DOT_NAMES[item.dot_kind]}</b>."
     if (weakening := flask_weakening(item, state.fighters[event.target].boss)) is not None:
         return f"{used} aplicou {weakening} em {target_name}."
-    if family == ConsumableFamily.PROTECTION:
+    if family in {ConsumableFamily.PROTECTION, ConsumableFamily.COLOSSUS}:
         barrier = f"<b>{number(event.barrier_value)} de Barreira</b>"
-        return f"{used} recebeu {barrier} (2)."
+        return f"{used} recebeu {barrier} ({event.barrier_duration or 2})."
     if family == ConsumableFamily.WARDING:
         return f"{used} recebeu <b>Resguardo</b> (2)."
     if family in {
@@ -2296,6 +2329,9 @@ _COOLDOWN_BUTTON_CONTEXTS = frozenset(
 )
 
 
+_ROAD_CONTEXTS = frozenset({"road", "pvpve", "group_hunt"})
+
+
 def _render_combat(view: CombatView) -> Screen:
     state = view.combat
     is_trial = view.context == "class_trial"
@@ -2709,7 +2745,8 @@ def _render_combat(view: CombatView) -> Screen:
             ).pack()
         elif (
             is_chronicle_intent
-            or is_campaign_party
+            # Caçada, PvPvE e Desbravar em grupo respondem por "fight:" e "gt:".
+            or (is_campaign_party and view.context not in _ROAD_CONTEXTS)
             or is_varzeas_solo_campaign
             or is_altos_solo_campaign
             or is_world_event
@@ -2776,20 +2813,43 @@ def _render_combat(view: CombatView) -> Screen:
             ).pack()
         else:
             callback_action = action
-            if action.startswith(("class_art.", "path_art.")) and isinstance(
-                state.configuration_snapshot, dict
-            ):
-                active = state.configuration_snapshot.get("active_arts", ())
+            if action.startswith(("class_art.", "path_art.")):
                 slot = next(
                     (
                         entry.get("slot")
-                        for entry in active
-                        if isinstance(entry, dict) and entry.get("art_id") == action
+                        for entry in active_art_entries(state, action_actor_key)
+                        if entry.get("art_id") == action
                     ),
                     None,
                 )
                 if slot in {1, 2, 3}:
                     callback_action = f"a{slot}"
+            definition = player_actions.get(action)
+            targets = (
+                ()
+                if view.context == "chronicle"
+                or definition is None
+                or definition.target_mode in {"self", "all_opponents", "all_allies"}
+                else action_target_ids(state, action, actor_key=action_actor_key)
+            )
+            if len(targets) > 1:
+                # Sem alvo o domínio ignora a ação: um botão por alvo.
+                names = {fighter.id: fighter.name for fighter in state.fighters.values()}
+                target_button_rows.extend(
+                    [
+                        InlineKeyboardButton(
+                            text=f"{label} · {names.get(target_id, 'Oponente')[:24]}",
+                            callback_data=TargetCombatCallback(
+                                activity=view.activity_id.hex,
+                                version=state.version,
+                                action=callback_action,
+                                target=index,
+                            ).pack(),
+                        )
+                    ]
+                    for index, target_id in enumerate(targets)
+                )
+                continue
             callback = (
                 ChronicleCombatCallback
                 if view.context == "chronicle"
