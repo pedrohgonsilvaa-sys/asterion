@@ -27,6 +27,7 @@ from asterion.domain.chronicle_content import (
     VALES,
     VARZEAS,
 )
+from asterion.domain.chronicle_flow import scenes
 from asterion.domain.combat import Combat, CombatPhaseTrigger
 from asterion.domain.road import (
     CR01_AGUARDA_RESPOSTA,
@@ -280,9 +281,20 @@ ENCOUNTERS: tuple[Encounter, ...] = (
     ),
 )
 ENCOUNTERS_BY_OBJECTIVE: dict[str, Encounter] = {item.objective_id: item for item in ENCOUNTERS}
+# Eco do Dia: um por Região (1 a 6), com os atributos de criaturas que a Crônica já tem.
+_ECO_KITS = (CR01_REPETIDOR, CR01_MARCADOR, CR01_GUARDA_REPETIDA) * 2
+ECO_ENCOUNTERS: tuple[Encounter, ...] = tuple(
+    Encounter(
+        f"eco_cr01_{number}",
+        f"eco_00_{number:02d}",
+        replace(kit, name=scenes()[0]["creatures"][number - 1]["title"]),
+        "O pulso de hoje levantou o que havia no chão.",
+    )
+    for number, kit in enumerate(_ECO_KITS, 1)
+)
 ENCOUNTERS_BY_CONTENT: dict[str, Encounter] = {
     content_id: item
-    for item in ENCOUNTERS
+    for item in (*ENCOUNTERS, *ECO_ENCOUNTERS)
     for content_id in (item.content_id, item.repeat_content_id)
 }
 CHRONICLE_CREATURES: dict[str, Creature] = {

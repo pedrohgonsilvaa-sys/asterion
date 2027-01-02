@@ -30,13 +30,12 @@ async def test_chapter_notice_goes_once_to_the_topic(database):
     assert await _send(service, outbox, now=WEEK1) == 0  # sem Dia 1
     await _schedule(database)
     assert await send_chronicle_notices(service, outbox, None, None, "bot", now=WEEK1) == 0
-    assert await _send(service, outbox, now=WEEK1) == 1
+    assert await _send(service, outbox, now=WEEK1) == 2  # capítulo e Eco do dia
     assert await _send(service, outbox, now=WEEK1) == 0
-    assert await _send(service, outbox, now=CAL.chapter_opens_at(2)) == 1
+    assert await _send(service, outbox, now=CAL.chapter_opens_at(2)) == 2
     async with database[1]() as session:
-        payload = await session.scalar(
-            select(OutboxMessage.payload).order_by(OutboxMessage.created_at).limit(1)
-        )
+        payloads = (await session.scalars(select(OutboxMessage.payload))).all()
+        payload = next(item for item in payloads if "O Pulso" in item["text"])
     assert (payload["chat_id"], payload["message_thread_id"]) == (CHAT, TOPIC)
     assert "Capítulo 1, O Pulso" in payload["text"]
     button = payload["reply_markup"]["inline_keyboard"][0][0]

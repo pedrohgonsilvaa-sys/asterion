@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from hashlib import sha256
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from asterion.application.engagement import grant_bundle
@@ -170,3 +171,30 @@ async def pay_step(session: AsyncSession, character, objective_id: str) -> list[
         for name, quantity in await grant_extras(session, character, reward, source)
     ]
     return lines
+
+
+def eco_source(day) -> str:
+    return f"cr01:eco:{day.isoformat()}"
+
+
+async def eco_done(session: AsyncSession, character, day) -> bool:
+    """O Personagem já venceu o Eco neste ciclo diário."""
+    found = await session.scalar(
+        select(RewardEvent.id).where(
+            RewardEvent.character_id == character.id, RewardEvent.source_id == eco_source(day)
+        )
+    )
+    return found is not None
+
+
+async def pay_eco(session: AsyncSession, character, region: str, day) -> list[str]:
+    """Coroas e material, como no Desbravar, uma vez por dia. O XP é o do inimigo."""
+    coins = combat_crowns(character.level, "common")
+    source = eco_source(day)
+    event = RewardEvent(character_id=character.id, source_id=source)
+    session.add(event)
+    await session.flush()
+    session.add(RewardComponent(reward_event_id=event.id, kind="crowns", quantity=coins))
+    character.crowns += coins
+    granted = await grant_bundle(session, character, Bundle(0, 1, 0), source, region=region)
+    return [f"🪙 {coins} Coroas", *(f"📦 {i.quantity}x {i.name}" for i in granted.items)]

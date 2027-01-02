@@ -235,6 +235,8 @@ def render_chronicle(view: ChronicleView) -> Screen:
     if view.claimable:
         trail.append(field("🎁", "Para resgatar", str(view.claimable)))
     parts.append("\n".join(trail))
+    if view.phase is Phase.ACTIVE and view.gate_ok and view.chapters:
+        rows.append([_button("⚔️ Eco do Dia", "cr:eco")])
     for chapter in view.chapters:
         mark = "✅" if chapter.concluded else "📖"
         label = f"{mark} Capítulo {chapter.number}, {scenes()[chapter.number]['call']['title']}"
@@ -457,7 +459,34 @@ def render_chapter(
 
 
 def _back_to_chapter(chapter: int) -> list[list[InlineKeyboardButton]]:
-    return back_home(f"cr:ch:{chapter}")
+    return back_home(f"cr:ch:{chapter}" if chapter else "cr:eco")
+
+
+def _fight_scene(encounter_view) -> dict:
+    """Os textos da luta: do capítulo, ou do Eco do Dia da Região."""
+    objective = encounter_view.objective
+    if objective.chapter:
+        return scenes()[objective.chapter]["fight"]
+    return scenes()[0]["creatures"][int(objective.objective_id[-2:]) - 1]
+
+
+def render_eco(encounters: tuple[EncounterActionView, ...]) -> Screen:
+    item = next((i for i in encounters if i.objective.chapter == 0), None)
+    parts = ["🔔 <b>Eco do Dia</b>"]
+    rows: list[list[InlineKeyboardButton]] = []
+    if item is None:
+        parts.append("⚠️ O Eco do Dia não está aberto para você agora.")
+    elif item.won:
+        parts.append(narrative("O Eco de hoje já caiu. Outro se levanta amanhã."))
+    else:
+        scene = _fight_scene(item)
+        parts += [_heading(scene), _scene_text(scene["body"], "", item.location)]
+        if item.here:
+            rows += _encounter_rows(item)
+        else:
+            parts.append(field("📍", "Lute em", item.location))
+    rows.extend(_BACK)
+    return _html(parts, rows)
 
 
 def render_here(
@@ -544,12 +573,12 @@ def render_encounter(view: CombatView | EncounterResultView) -> Screen:
         parts.append(woke)
         return _html(parts, rows)
     if not view.victory:
-        parts.append(_scene_text(scenes()[view.objective.chapter]["fight"]["defeat"], "", ""))
+        parts.append(_scene_text(_fight_scene(view)["defeat"], "", ""))
         parts.append(woke)
         return _html(parts, rows)
     gains = []
     if not view.repeat:
-        parts.append(_scene_text(scenes()[view.objective.chapter]["fight"]["victory"], "", ""))
+        parts.append(_scene_text(_fight_scene(view)["victory"], "", ""))
     if view.repeat:
         if view.trail_points:
             gains.append(reward_line("🧭", f"{view.trail_points} pontos de Trilha"))
@@ -589,6 +618,10 @@ def render_notice(notice: CommunityNotice, bot_username: str) -> Screen:
         ]
         if notice.chapter == CHAPTER_COUNT:
             parts.append("🗳️ A votação final está aberta.")
+    elif notice.kind == "eco":
+        texts = scenes()[0]["notices"]
+        day = notice.expires_at.date().toordinal()
+        parts = ["🔔 <b>Eco do Dia</b>", narrative(texts[day % len(texts)])]
     elif notice.kind == "runoff":
         parts = [
             title("🗳️ Desempate da votação final"),

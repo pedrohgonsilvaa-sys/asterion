@@ -152,7 +152,7 @@ def witness_points(lines: list[str]) -> list[dict]:
     for line in lines:
         head = re.match(r"^### (\S+) (Leitura [A-D])$", line)
         if head:
-            found.append({"emoji": head[1], "label": head[2], "region": [], "mirror": [], "second": []})
+            found.append({"emoji": head[1], "label": head[2], "region": [], "mirror": [], "second": []})  # noqa: E501
         elif found and line.endswith(":") and not line.startswith("*"):
             point = found[-1]
             if line.startswith("2ª"):
@@ -251,10 +251,38 @@ def chapter(lines: list[str]) -> dict:
     return found
 
 
+def eco() -> dict:
+    """Eco do Dia: uma criatura por Região (na ordem do jogo) e as variações do aviso."""
+    text = (SPECS / "ASTERION_CRONICA_I_ECO_E_PREMIUM_2027-01-02.md").read_text("utf-8")
+    first, rest = text.split("## Aviso diário", 1)
+    creatures = []
+    for block in re.split(r"(?m)^## ", first)[1:]:
+        lines = [line.rstrip() for line in block.splitlines() if line.strip()]
+        defeat, victory = lines.index("**Derrota**"), lines.index("**Vitória**")
+        emoji, name = title(lines)
+        creatures.append(
+            {
+                "emoji": emoji,
+                "title": name,
+                "body": body(lines[:victory]),
+                "victory": body(lines[victory:defeat]),
+                "defeat": body(lines[defeat:]),
+            }
+        )
+    notices = [
+        line.lstrip("> ").strip("*")
+        for line in rest.split("# Parte 2")[0].splitlines()
+        if line.startswith("> *")
+    ]
+    return {"creatures": creatures, "notices": notices}
+
+
 def main() -> None:
     catalog = {str(number): chapter(lines) for number, lines in sorted(chapters().items())}
+    daily = eco()
+    print("eco", len(daily["creatures"]), len(daily["notices"]))
     OUTPUT.write_text(
-        json.dumps(catalog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
+        json.dumps({"0": daily, **catalog}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"  # noqa: E501
     )
     for number, item in catalog.items():
         print(
@@ -264,9 +292,9 @@ def main() -> None:
             f"desc={len(item['discovery']['region'])}/{len(item['discovery']['mirror'])}",
             f"escolhas={len(item['discovery']['choices'])}/{len(item['results'])}",
             f"res={[len(r['body']) for r in item['results']]}",
-            f"pontos={[(len(p.get('region', [])), len(p.get('mirror', [])), len(p.get('second', []))) for p in item.get('readings', {}).get('points', [])]}",
-            f"luta={len(item['fight']['body'])},{len(item['fight']['defeat'])},{len(item['fight']['victory'])}",
-            f"entrega={len(item['delivery']['before'])},{len(item['delivery']['replies'])},{len(item['delivery']['after'])}",
+            f"pontos={[(len(p.get('region', [])), len(p.get('mirror', [])), len(p.get('second', []))) for p in item.get('readings', {}).get('points', [])]}",  # noqa: E501
+            f"luta={len(item['fight']['body'])},{len(item['fight']['defeat'])},{len(item['fight']['victory'])}",  # noqa: E501
+            f"entrega={len(item['delivery']['before'])},{len(item['delivery']['replies'])},{len(item['delivery']['after'])}",  # noqa: E501
             f"extra={'extra' in item}",
         )
 

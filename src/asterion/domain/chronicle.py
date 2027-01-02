@@ -383,6 +383,19 @@ def objectives_of(chapter: int) -> tuple[Objective, ...]:
     return tuple(item for item in OBJECTIVES if item.chapter == chapter)
 
 
+ECO_SOURCE = "rep_cr01_eco"
+
+
+def objective_of(objective_id: str) -> Objective | None:
+    """O objetivo de uma luta; o Eco do Dia (``eco_00_NN``) não está no catálogo."""
+    if objective_id.startswith("eco_00_"):
+        return Objective(
+            objective_id, 0, "Eco do Dia", ObjectiveKind.ENCOUNTER, False,
+            REPEATABLE_POINTS, False, 1,
+        )  # fmt: skip
+    return OBJECTIVES_BY_ID.get(objective_id)
+
+
 def current_step(chapter: int, done: Collection[str]) -> Step:
     """A etapa pendente da missão do capítulo para quem tem as marcas ``done``."""
     ids = {item.kind: item.objective_id for item in objectives_of(chapter)}
@@ -421,6 +434,7 @@ REPEATABLE_SOURCES: dict[str, RepeatableSource] = {
         RepeatableSource("rep_cr01_evento", "Evento Mundial", None),
         RepeatableSource("rep_cr01_desbravar", "Desbravar", 2),
         RepeatableSource("rep_cr01_encontro", "Encontro repetido", 2),
+        RepeatableSource("rep_cr01_eco", "Eco do Dia", 1),
     )
 }
 

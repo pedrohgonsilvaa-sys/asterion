@@ -42,7 +42,7 @@ async def test_eight_weeks_from_day_one_to_archive(database):
 
     for chapter in range(1, 9):
         now = CAL.chapter_opens_at(chapter)
-        assert await send_chronicle_notices(service, outbox, -1001, 1999, "bot", now=now) == 1
+        assert await send_chronicle_notices(service, outbox, -1001, 1999, "bot", now=now) == 2
         assert await send_chronicle_notices(service, outbox, -1001, 1999, "bot", now=now) == 0
         view = await service.view(ANA, now=now)
         assert view.chapters_open == chapter
@@ -75,7 +75,7 @@ async def test_eight_weeks_from_day_one_to_archive(database):
     await service.run_maintenance(now=CAL.vote_closes_at)
     assert await send_chronicle_notices(
         service, outbox, -1001, 1999, "bot", now=CAL.vote_closes_at
-    ) == 1
+    ) == 2
     await service.vote(ANA, Outcome.SELAR.value, now=CAL.vote_closes_at)
     await service.vote(BEA, Outcome.DESTRUIR.value, now=CAL.vote_closes_at)
     await service.run_maintenance(now=CAL.runoff_closes_at)

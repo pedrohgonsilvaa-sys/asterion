@@ -38,6 +38,7 @@ from asterion.domain.arena import elo_for, soft_reset_renome
 from asterion.domain.chronicle import (
     CHAPTER_COMPLETION_POINTS,
     CHAPTER_CONCLUSION_IDS,
+    CHAPTER_OPENS_AT,
     CHAPTERS,
     CHAPTERS_BY_NUMBER,
     CHRONICLE_COSMETICS_BY_ID,
@@ -47,6 +48,7 @@ from asterion.domain.chronicle import (
     PREMIUM_TRACK,
     REPEATABLE_POINTS,
     REPEATABLE_SOURCES,
+    TIMEZONE,
     VOTE_OPTIONS,
     Calendar,
     Layer,
@@ -858,6 +860,11 @@ class ChronicleService:
                 events.append(("chapter", f"chapter:{opened}", opened, since))
             if cycle.runoff_options and cycle.runoff_closed_at is None:
                 events.append(("runoff", "runoff", None, calendar.vote_closes_at))
+            # Eco do Dia: um aviso por ciclo diário (06:00) enquanto a Crônica está aberta.
+            if opened and now < calendar.end_at:
+                day = daily_cycle(now)
+                since = datetime.combine(day, CHAPTER_OPENS_AT, TIMEZONE)
+                events.append(("eco", f"eco:{day.isoformat()}", None, since))
             if cycle.outcome is not None:
                 events.append(("result", "result", None, calendar.end_at))
             return tuple(
