@@ -38,6 +38,7 @@ from asterion.infrastructure.db.models import (
     Unlock,
     WorldState,
 )
+from tests.helpers.belt import belted
 
 ACTORS = (882001, 882002, 882003, 882004)
 NAMES = ("Alpha", "Bravo", "Cedar", "Doran")
@@ -900,6 +901,47 @@ async def test_group_hunt_pack_offers_targets_and_pays_one_reward(database, monk
         async with database[1]() as session:
             events = list((await session.scalars(select(RewardEvent))).all())
             assert len([e for e in events if e.source_id.startswith("activity:")]) == 2
+
+
+@pytest.mark.asyncio
+async def test_each_group_member_uses_own_healing_potion(database, monkeypatch):
+    road, actors, ids, encounter_id = await _start_weak_pve_hunt(database, monkeypatch)
+    potion = "consumable.heal"
+    async with database[1].begin() as session:
+        for name in NAMES[:2]:
+            session.add(belted(ids[name], potion, 1))
+        encounter = await session.get(GroupHuntEncounter, encounter_id)
+        combat = decode(
+            encounter.combat_snapshot,
+            encounter.combat_id,
+            encounter.ruleset_version,
+            encounter.state_version,
+        )
+        for fighter in combat.fighters.values():
+            if fighter.side != "enemy":
+                fighter.hp = fighter.stats.hp // 2
+        encounter.combat_snapshot = encode(combat)
+
+    used = set()
+    for _ in range(2):
+        _encounter, _members, combat, active = await _load_hunt(database, encounter_id)
+        actor = _telegram_of(actors, ids, active.character_id)
+        view = await road.resume(actor)
+        chosen = await road.consumable_selection(
+            actor, view.activity_id, view.state_version, screen="choose_item", item_id=potion
+        )
+        assert chosen.consumable_notice is None
+        assert chosen.ready_consumable_option.target_id == active.actor_key
+        await road.action(
+            actor, view.activity_id, view.state_version,
+            consumable_id=potion, target_id=active.actor_key,
+        )
+        used.add(active.actor_key)
+        # O frasco não gasta o turno: o prazo estourado passa a vez.
+        encounter = (await _load_hunt(database, encounter_id))[0]
+        due = encounter.deadline_at + timedelta(seconds=1)
+        assert await road.group_hunts.run_maintenance(now=due) == 1
+    assert len(used) == 2
 
 
 def test_group_screen_renders_the_art_of_a_member_who_is_not_the_leader():

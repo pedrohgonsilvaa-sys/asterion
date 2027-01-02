@@ -157,7 +157,7 @@ def derive_consumable_selection(current, *, screen, item_id=None, target_id=None
         targets = tuple(dict.fromkeys(option.target_id for option in options))
         if item.targets_enemy and len(targets) > 1:
             return replace(current, consumable_screen="targets", selected_consumable_id=item.id)
-        target_id = targets[0] if item.targets_enemy and targets else "player"
+        target_id = targets[0] if item.targets_enemy and targets else options[0].target_id
         selected = tuple(option for option in options if option.target_id == target_id)
         return _selection_after_target(current, item.id, target_id, selected, parent="items")
     if screen == "choose_target" and item.targets_enemy:

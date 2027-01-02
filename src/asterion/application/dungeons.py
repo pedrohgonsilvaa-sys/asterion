@@ -5632,13 +5632,9 @@ class DungeonService:
             run, _member = await self._active_run(session, character.id)
             if run is None:
                 return None
-            owns_activity = await session.scalar(
-                select(DungeonRunEncounter.run_id).where(
-                    DungeonRunEncounter.run_id == run.id,
-                    DungeonRunEncounter.activity_id == activity_id,
-                )
-            )
-            if owns_activity is None:
+            # Em grupo cada membro tem a sua atividade; a do encontro é só a de um deles.
+            activity = await self._active_activity(session, character.id)
+            if activity is None or activity.id != activity_id:
                 return None
         return await self.action(
             actor,
@@ -5705,7 +5701,7 @@ class DungeonService:
                     target_id = target_ids[0] if target_ids else None
                     parent = "items"
                 else:
-                    target_id = "player"
+                    target_id = options[0].target_id
                     parent = "items"
                 selected = tuple(option for option in options if option.target_id == target_id)
                 return self._selection_after_target(
