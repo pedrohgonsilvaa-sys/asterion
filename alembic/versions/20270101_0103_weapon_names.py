@@ -40,6 +40,7 @@ TEXT_COLUMNS = (
     ("warehouse_equipment_items", "item_name"),
     ("market_listings", "title"),
     ("trade_items", "title"),
+    ("craft_orders", "title"),
 )
 JSON_COLUMNS = (
     ("equipment_items", "payload"),
@@ -50,6 +51,7 @@ JSON_COLUMNS = (
     ("crafting_receipts", "output_payload"),
     ("craft_service_orders", "output_payload"),
     ("reward_components", "payload"),
+    ("craft_orders", "data"),
 )
 
 
