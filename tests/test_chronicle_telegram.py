@@ -72,14 +72,14 @@ def test_unscheduled_and_scheduled_screens():
     unscheduled = ChronicleView(
         Phase.UNSCHEDULED, None, 0, False, (), 0, 0, 0, None, None, frozenset()
     )
-    assert "ainda não tem data" in render_chronicle(unscheduled).text
+    assert "ainda não começou" in render_chronicle(unscheduled).text
     scheduled = render_chronicle(_view(Phase.SCHEDULED)).text
-    assert "📅 <b>Começa em</b> · <code>01/12/2026 às 06:00</code>" in scheduled
+    assert "ainda não começou" in scheduled
 
 
 def test_chronicle_lists_open_chapters_and_trilha():
     screen = render_chronicle(_view(chapters=[_chapter(1, {"cap_01_conclusao"})]))
-    assert "CONVERGÊNCIA" in screen.text
+    assert "Convergência" in screen.text
     assert "🎁 <b>Para resgatar</b> · <code>2</code>" in screen.text
     assert {"cr:ch:1", "cr:trail", "wev:hub"} <= set(_buttons(screen))
 
@@ -88,8 +88,8 @@ def test_chapter_offers_conclusion_only_when_mandatory_objectives_are_done():
     required = {item.objective_id for item in objectives_of(1)}
     assert "cr:conclude:1" in _buttons(render_chapter(_view(), _chapter(1, required)))
     assert "cr:conclude:1" not in _buttons(render_chapter(_view(), _chapter(1, set())))
-    locked = render_chapter(_view(), _chapter(4, set(), level=4))
-    assert "⏳ Requer Nv. 5" in locked.text
+    closed = render_chapter(_view(), _chapter(4, set(), level=4))
+    assert "não está aberta" in closed.text
 
 
 def test_vote_screen_shows_cost_footer_and_c3_only_with_the_layer():

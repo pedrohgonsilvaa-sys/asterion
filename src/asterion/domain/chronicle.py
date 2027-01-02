@@ -24,13 +24,14 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
 from asterion.domain.arena import elo_for
+from asterion.domain.chronicle_flow import Step, step_of
 
 CHRONICLE_ID = "cr01"
 CHRONICLE_NAME = "Ecos da Convergência"
@@ -259,36 +260,39 @@ BOSS_MIN_LEVEL = 5
 
 # (chapter, slot, title, kind, required, points, final phase, minimum level)
 _OBJECTIVES: tuple[tuple[int, int, str, ObjectiveKind, bool, int, bool, int], ...] = (
-    (1, 1, "Relatar o Pulso", _N, True, 50, False, 1),
-    (1, 2, "O Que a Pedra Repetiu", _D, True, 70, False, 1),
-    (1, 3, "Leituras do Pulso", _E, True, 60, False, 1),
+    (1, 1, "Hora e Lugar", _N, True, 50, False, 1),
+    (1, 2, "A Pedra que Fala", _D, True, 70, False, 1),
+    (1, 3, "Ao Redor da Pedra", _E, True, 60, False, 1),
     (1, 4, "O Primeiro Eco", _F, True, 70, False, 1),
-    (2, 1, "Marcas que Vibram", _D, True, 60, False, 1),
-    (2, 2, "Quem Aponta", _F, True, 70, False, 1),
-    (2, 3, "Cartas Cruzadas", _N, True, 50, False, 1),
+    (2, 1, "Marcas que Vibram", _D, True, 90, False, 1),
+    (2, 2, "Quem Aponta", _F, True, 100, False, 1),
+    (2, 3, "Cartas Cruzadas", _N, True, 60, False, 1),
     (2, 4, "Sob as Pedras que Vigiam", _M, False, 70, False, 1),
-    (3, 1, "Travessias Fechadas", _N, True, 40, False, 1),
-    (3, 2, "A Ordem do Pulso", _E, True, 70, False, 1),
+    (3, 1, "A Ordem do Pulso", _N, True, 50, False, 1),
+    (3, 2, "Em Volta do Posto", _E, True, 60, False, 1),
     (3, 3, "Onde as Raízes Descem", _M, False, 70, False, 1),
     (3, 4, "O Posto Vazio", _F, True, 70, False, 1),
-    (4, 1, "Marcos que Apontam", _D, True, 50, False, 1),
-    (4, 2, "A Correção Publicada", _N, True, 50, False, 1),
+    (3, 5, "A Corda que Puxa", _D, True, 70, False, 1),
+    (4, 1, "Marcos que Apontam", _D, True, 90, False, 1),
+    (4, 2, "A Correção Publicada", _N, True, 60, False, 1),
     (4, 3, "Ressonância", _V, False, 60, False, 1),
-    (4, 4, "Fim de Turno", _F, True, 90, False, BOSS_MIN_LEVEL),
+    (4, 4, "Fim de Turno", _F, True, 100, False, BOSS_MIN_LEVEL),
     (5, 1, "Antes de Liberar a Água", _N, True, 50, False, 1),
-    (5, 2, "Compasso", _E, True, 70, False, 1),
+    (5, 2, "Compasso", _E, True, 60, False, 1),
     (5, 3, "O Peso que Ninguém Vê", _F, True, 70, False, 1),
     (5, 4, "O Que Ainda Bombeia", _M, False, 60, False, 1),
-    (6, 1, "A Ordem sem Data", _N, True, 50, False, 1),
-    (6, 2, "Ecos da Bastilha", _D, True, 60, False, 1),
+    (5, 5, "A Água em Compasso", _D, True, 70, False, 1),
+    (6, 1, "A Ordem sem Data", _N, True, 60, False, 1),
+    (6, 2, "Ecos da Bastilha", _D, True, 90, False, 1),
     (6, 3, "Prioridades Incompatíveis", _M, False, 60, False, 1),
-    (6, 4, "Fila sem Fim", _F, True, 80, False, ELITE_MIN_LEVEL),
+    (6, 4, "Fila sem Fim", _F, True, 100, False, ELITE_MIN_LEVEL),
     (7, 1, "Dupla Testemunha", _E, True, 60, False, 1),
-    (7, 2, "Registrar a Sequência", _N, True, 50, False, 1),
-    (7, 3, "O Registro que Risca", _F, True, 80, False, ELITE_MIN_LEVEL),
+    (7, 2, "Duas Colunas", _N, True, 50, False, 1),
+    (7, 3, "O Registro que Risca", _F, True, 70, False, ELITE_MIN_LEVEL),
     (7, 4, "Ressonância Plena", _V, False, 60, True, 1),
-    (8, 1, "Testemunho", _N, True, 50, True, 1),
-    (8, 2, "A Última Leitura", _D, True, 50, True, 1),
+    (7, 5, "O Traço na Estrada", _D, True, 70, False, 1),
+    (8, 1, "Testemunho", _N, True, 60, True, 1),
+    (8, 2, "A Última Leitura", _D, True, 90, True, 1),
     (8, 3, "Ressonância Plena", _V, False, 50, True, 1),
     (8, 4, "Sem Resposta", _F, True, 100, True, BOSS_MIN_LEVEL),
 )
@@ -377,6 +381,19 @@ OPENING_TEXT = (
 
 def objectives_of(chapter: int) -> tuple[Objective, ...]:
     return tuple(item for item in OBJECTIVES if item.chapter == chapter)
+
+
+def current_step(chapter: int, done: Collection[str]) -> Step:
+    """A etapa pendente da missão do capítulo para quem tem as marcas ``done``."""
+    ids = {item.kind: item.objective_id for item in objectives_of(chapter)}
+    return step_of(
+        chapter,
+        done,
+        discovery=ids[ObjectiveKind.DESBRAVAR],
+        readings=ids.get(ObjectiveKind.EVIDENCE),
+        fight=ids[ObjectiveKind.ENCOUNTER],
+        delivery=ids[ObjectiveKind.NPC],
+    )
 
 
 def required_objectives(chapter: int) -> frozenset[str]:

@@ -1,0 +1,1712 @@
+{
+ "1": {
+  "notice": [
+   "Começou sob os pés, antes de qualquer som. A pedra antiga de Asterion estremeceu, as chamas se deitaram de lado e os cães se calaram todos de uma vez. Nenhum muro caiu, e foi isso que mais assustou.",
+   "Nas inscrições que o tempo havia apagado, uma palavra ardeu por um instante: Convergência. Os registradores abriram os cadernos e procuram quem aceite voltar à pedra. O que quer que tenha batido lá embaixo ainda não terminou."
+  ],
+  "call": {
+   "emoji": "🔔",
+   "title": "O Pulso",
+   "region": [
+    [
+     "narration",
+     "{npc} escreve à luz de um toco de vela, e a mão não está firme. Há três relatos abertos sobre a mesa, manchados de dedos sujos de estrada. Nos três, a mesma linha aparece sublinhada com tanta força que o papel rasgou."
+    ],
+    [
+     "speech",
+     "— Sente-se e me diga se foi com você também. A pedra antiga estremeceu, sem fogo e sem desabamento, e nas letras apagadas voltou uma palavra."
+    ],
+    [
+     "narration",
+     "A unha preta de tinta para em cima dela: Convergência."
+    ],
+    [
+     "speech",
+     "— Ninguém sabe o que quer dizer, e eu não pago por palpite. Quero hora, lugar e o que os seus olhos viram."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "{npc} escreve à luz de um toco de vela, e a mão não está firme. Há três relatos abertos sobre a mesa, manchados de dedos sujos de estrada. Nos três, a mesma linha aparece sublinhada com tanta força que o papel rasgou."
+    ],
+    [
+     "speech",
+     "— Sente-se e me diga se foi com você também. A pedra antiga estremeceu, sem fogo e sem desabamento, e nas letras apagadas voltou uma palavra."
+    ],
+    [
+     "narration",
+     "A unha preta de tinta para em cima dela: Convergência."
+    ],
+    [
+     "speech",
+     "— Ninguém sabe o que quer dizer, e eu não pago por palpite. Quero hora, lugar e o que os seus olhos viram."
+    ]
+   ]
+  },
+  "accepted": "✍️ Missão aceita. Desbrave em {local} até sentir o pulso.",
+  "discovery": {
+   "emoji": "🪨",
+   "title": "A Pedra que Fala",
+   "region": [
+    [
+     "narration",
+     "Você sente nos dentes antes de ouvir. Um golpe surdo sobe do fundo da terra, o pó salta da rocha e fica suspenso na altura dos seus joelhos. Em volta, nada mais respira."
+    ],
+    [
+     "narration",
+     "Na face gasta da pedra, os sulcos se enchem de uma claridade baça, letra por letra, como brasa soprada. A palavra se completa: Convergência. A luz morre devagar, mas o pó continua no ar, esperando a próxima batida."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "Você sente nos dentes antes de ouvir. Um golpe surdo sobe do fundo da terra, o pó salta da rocha e fica suspenso na altura dos seus joelhos. Em volta, nada mais respira."
+    ],
+    [
+     "narration",
+     "Na face gasta da pedra, os sulcos se enchem de uma claridade baça, letra por letra, como brasa soprada. A palavra se completa: Convergência. A luz morre devagar, mas o pó continua no ar, esperando a próxima batida."
+    ]
+   ],
+   "choices": [
+    "🖐️ Tocar a Pedra",
+    "⌛ Contar o Intervalo",
+    "👣 Olhar o Entorno"
+   ]
+  },
+  "results": [
+   {
+    "emoji": "🪨",
+    "title": "Calor sem Sol",
+    "body": [
+     [
+      "narration",
+      "A rocha está morna como um corpo com febre. Você espalma a mão sobre as letras e espera, enquanto o pó gira devagar em volta do pulso."
+     ],
+     [
+      "narration",
+      "A batida vem por dentro. Sobe pelos dedos, trava o cotovelo e para no ombro, firme como o punho de alguém numa porta fechada. Quando você recolhe a mão, ela ainda bate sozinha."
+     ]
+    ]
+   },
+   {
+    "emoji": "🪨",
+    "title": "Entre uma Batida e Outra",
+    "body": [
+     [
+      "narration",
+      "Você conta num sussurro, sem tirar os olhos do pó. No silêncio entre um golpe e outro não há vento nem inseto, só a sua própria voz. A batida chega, e você recomeça."
+     ],
+     [
+      "narration",
+      "Três vezes o número é o mesmo, sem um fôlego de diferença. Rocha que cede estala quando quer. Isto espera a hora certa."
+     ]
+    ]
+   },
+   {
+    "emoji": "🪨",
+    "title": "Passos Perdidos",
+    "body": [
+     [
+      "narration",
+      "Você dá as costas à pedra, e a nuca avisa que não gostou. No chão, as botas de uma patrulha vêm em ordem, pesadas, uma atrás da outra."
+     ],
+     [
+      "narration",
+      "A poucos passos da rocha, a fila se desfaz. Há pegadas em círculo, marcas de joelho, um cantil largado ainda com água. Adiante os rastros seguem, mas ninguém voltou para buscá-lo."
+     ]
+    ]
+   }
+  ],
+  "fight": {
+   "emoji": "⚔️",
+   "title": "O Primeiro Eco",
+   "body": [
+    [
+     "narration",
+     "Desta vez a pedra não espera. Uma batida rasga o chão, e todo o pó dos anéis se ergue de uma só vez. Lascas com pedaços de letra se soltam da rocha e giram no ar, rangendo umas nas outras."
+    ],
+    [
+     "narration",
+     "Elas se encaixam sobre a poeira até formar um corpo alto, mais alto que você, sem rosto e sem boca. No lugar do peito, a palavra rachada acende e apaga no ritmo das batidas. Cada clarão é mais forte que o anterior."
+    ],
+    [
+     "narration",
+     "Você recua um passo, e a coisa recua o mesmo passo, um instante depois. Sua mão desce até a arma, e a dela desce também, arrastando pó. Então o peito racha de luz, e desta vez é o eco que se move primeiro."
+    ]
+   ],
+   "defeat": [
+    [
+     "narration",
+     "O eco devolve o seu próprio golpe com o peso de um desabamento. Você cai de lado, com terra na boca e a batida martelando os ouvidos. Quando consegue erguer a cabeça, o corpo de pó se desfez, mas a pedra continua morna."
+    ]
+   ],
+   "victory": [
+    [
+     "narration",
+     "O golpe acerta a palavra, e o peito se abre num estalo seco. O corpo desaba letra por letra, até restar apenas pó. A última lasca ainda pulsa na sua mão, uma vez, duas, e esfria. Há uma mesa esperando esse relato."
+    ]
+   ]
+  },
+  "delivery": {
+   "emoji": "📨",
+   "title": "Hora e Lugar",
+   "before": [
+    [
+     "narration",
+     "{npc} vê a poeira na sua roupa e o jeito como você protege o braço. Sem uma palavra, varre os outros relatos para o canto, puxa a cadeira e acende uma vela nova."
+    ],
+    [
+     "narration",
+     "Você conta tudo, desde a primeira batida. A pena corre, até chegar à coisa que se levantou. Ali ela para, e uma gota de tinta se abre no papel sem que ninguém a enxugue."
+    ]
+   ],
+   "replies": [
+    "— E o braço ainda lateja? Então não escrevo que você ouviu a pedra. Escrevo que ela encostou em você.",
+    "— Três contagens iguais. Desabamento não guarda compasso. Alguma coisa lá embaixo guarda, e tem paciência.",
+    "— Uma patrulha inteira perdeu o rumo e ninguém relatou. Ou tiveram vergonha, ou nem se lembram de ter parado."
+   ],
+   "after": [
+    [
+     "narration",
+     "{npc} abre a gaveta funda, tira um caderno de capa limpa e escreve a palavra no alto. Hesita com a pena no ar, depois sublinha."
+    ],
+    [
+     "speech",
+     "— Três relatos de tremor, eu ainda chamava de susto. Nenhum deles falava de uma coisa de pé. Durma perto da porta: se foi a primeira batida, quero você aqui na segunda."
+    ]
+   ]
+  },
+  "readings": {
+   "emoji": "🔍",
+   "title": "Ao Redor da Pedra",
+   "body": [
+    [
+     "narration",
+     "O tremor recolheu-se, mas o lugar não voltou ao que era. O pó assenta em anéis em volta da rocha, e nenhum pássaro se arrisca a pousar. Há três coisas aqui que não deviam estar assim."
+    ]
+   ],
+   "points": [
+    {
+     "emoji": "🔤",
+     "label": "Inscrição Apagada",
+     "region": [
+      "Líquen e sujeira cobrem a pedra inteira, menos as letras. Os sulcos estão limpos, de bordas vivas, como cortados esta manhã. Você aproxima o rosto, e lá do fundo sobe um cheiro de ferro quente."
+     ],
+     "mirror_emoji": "🔤",
+     "mirror_label": "Inscrição Apagada",
+     "mirror": [
+      "Líquen e sujeira cobrem a pedra inteira, menos as letras. Os sulcos estão limpos, de bordas vivas, como cortados esta manhã. Você aproxima o rosto, e lá do fundo sobe um cheiro de ferro quente."
+     ]
+    },
+    {
+     "emoji": "🪨",
+     "label": "Marco Deslocado",
+     "region": [
+      "O velho marco de estrada girou na base, e a face talhada agora encara a pedra. Um arco de terra úmida mostra o caminho que ele fez. Em volta não há pegada, corda nem sinal de alavanca."
+     ],
+     "mirror_emoji": "🪨",
+     "mirror_label": "Marco Deslocado",
+     "mirror": [
+      "O velho marco de estrada girou na base, e a face talhada agora encara a pedra. Um arco de terra úmida mostra o caminho que ele fez. Em volta não há pegada, corda nem sinal de alavanca."
+     ]
+    },
+    {
+     "emoji": "👣",
+     "label": "Rastro Interrompido",
+     "region": [
+      "As pegadas se atropelam e voltam sobre si mesmas. Uma delas vai e vem no mesmo palmo de chão, cada vez mais funda. Quem a deixou ficou ali muito tempo, tentando lembrar para onde ia."
+     ],
+     "mirror_emoji": "👣",
+     "mirror_label": "Rastro Interrompido",
+     "mirror": [
+      "As pegadas se atropelam e voltam sobre si mesmas. Uma delas vai e vem no mesmo palmo de chão, cada vez mais funda. Quem a deixou ficou ali muito tempo, tentando lembrar para onde ia."
+     ]
+    }
+   ]
+  }
+ },
+ "2": {
+  "notice": [
+   "O tremor voltou, e desta vez deixou desenho. No Ocaso, a fuligem das paredes se juntou em linhas retas, longas demais para serem obra do vento. Os Vigias seguiam os próprios rastros quando os rastros mudaram de rumo.",
+   "Marcas antigas, riscadas por mãos que ninguém lembra, vibram sem que nada as toque. Alda Veyr quer saber para onde elas apontam antes que a próxima patrulha saia. Enquanto não houver resposta, cada rota é um palpite."
+  ],
+  "call": {
+   "emoji": "🔔",
+   "title": "Marcas que Vibram",
+   "region": [
+    [
+     "narration",
+     "Alda Veyr está de pé diante do mapa, com o apito de metal preso entre os dedos. Três rotas foram cobertas por um risco de carvão, e a quarta tem um ponto de interrogação. Ela olha primeiro para a porta, depois para você."
+    ],
+    [
+     "speech",
+     "— Uma patrulha voltou jurando que seguiu o próprio rastro até o lugar errado. Não estavam bêbados nem feridos. A fuligem tremeu, e as marcas no chão já apontavam para outro lado."
+    ],
+    [
+     "narration",
+     "Ela deixa um pedaço de carvão na sua mão."
+    ],
+    [
+     "speech",
+     "— Preciso saber o que se mexeu e de quanto em quanto tempo. Traga o que viu, não o que acha."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "{npc} relê uma carta amassada, ainda com o cheiro de fumaça de quem a carregou. No verso, alguém desenhou linhas retas que se cruzam, com tanta pressa que o carvão borrou."
+    ],
+    [
+     "speech",
+     "— Isto veio de longe. Contam que a fuligem treme em linhas, que marcas antigas vibram sozinhas e que os rastros das patrulhas mudam de rumo."
+    ],
+    [
+     "narration",
+     "O papel é virado na sua direção."
+    ],
+    [
+     "speech",
+     "— Achei que era exagero de viajante, até um vigia nosso me descrever o mesmo desenho. Vá ver se as marcas daqui também se mexeram."
+    ]
+   ]
+  },
+  "accepted": "✍️ Missão aceita. Desbrave em {local} até encontrar as marcas que vibram.",
+  "discovery": {
+   "emoji": "🧭",
+   "title": "Linhas na Fuligem",
+   "region": [
+    [
+     "narration",
+     "Um zumbido baixo enche o ar, como corda grossa roçada com o polegar. Na parede queimada, marcas antigas estremecem tão depressa que as bordas parecem dobradas. A fuligem solta-se delas e escorre em linhas retas pelo chão."
+    ],
+    [
+     "narration",
+     "As linhas passam por baixo das pegadas dos Vigias. A cada batida, as pegadas mais frescas giram um pouco, todas para o mesmo rumo. A última da fila é a sua."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "Um zumbido baixo enche o ar, como corda grossa roçada com o polegar. Numa parede velha, riscos que você tomava por desgaste estremecem tão depressa que as bordas parecem dobradas. A fuligem solta-se deles e escorre em linhas retas pelo chão."
+    ],
+    [
+     "narration",
+     "As linhas passam por baixo das pegadas de uma patrulha. A cada batida, as pegadas mais frescas giram um pouco, todas para o mesmo rumo. A última da fila é a sua."
+    ]
+   ],
+   "choices": [
+    "🖐️ Deter a Marca",
+    "⌛ Marcar o Intervalo",
+    "👣 Seguir a Linha"
+   ]
+  },
+  "results": [
+   {
+    "emoji": "🧭",
+    "title": "Sob a Palma",
+    "body": [
+     [
+      "narration",
+      "Você cobre o risco com a mão aberta e aperta contra a parede. O tremor não para: atravessa a carne e continua do outro lado, nas costas dos dedos. O zumbido sobe um tom, como se reclamasse."
+     ],
+     [
+      "narration",
+      "Quando você solta, há uma linha preta na sua palma. Ela não sai ao esfregar, e aponta para o mesmo rumo das pegadas, mesmo quando você vira o pulso."
+     ]
+    ]
+   },
+   {
+    "emoji": "🧭",
+    "title": "Riscos de Carvão",
+    "body": [
+     [
+      "narration",
+      "Você risca um traço no braço a cada fôlego, do fim de uma batida até o começo da outra. O zumbido volta, e as marcas saltam juntas. Você recomeça logo abaixo."
+     ],
+     [
+      "narration",
+      "Ao fim, são quatro fileiras do mesmo tamanho. As marcas não tremem por susto nem por acaso. Elas voltam na hora, e a próxima já está perto."
+     ]
+    ]
+   },
+   {
+    "emoji": "🧭",
+    "title": "Rumo Emprestado",
+    "body": [
+     [
+      "narration",
+      "Você caminha ao lado do traço preto, contando os passos. Na primeira batida, ele dobra sem fazer curva, e seus pés dobram junto antes que você decida."
+     ],
+     [
+      "narration",
+      "Quando para, a parede já não está onde deveria. Você precisa olhar três vezes para achar o caminho de volta. Quem anda sem desconfiar nem percebe que mudou de rumo."
+     ]
+    ]
+   }
+  ],
+  "fight": {
+   "emoji": "⚔️",
+   "title": "Quem Aponta",
+   "body": [
+    [
+     "narration",
+     "O zumbido cresce até doer nos ouvidos. Todas as linhas do chão correm para o mesmo ponto, arrastando fuligem, cinza e carvão frio das fogueiras mortas. O monte sobe em pernas finas demais e não para de crescer."
+    ],
+    [
+     "narration",
+     "O que se ergue tem um braço só, comprido como o cabo de uma lança, coberto de riscos que vibram. Não há olhos na cabeça de fuligem. O braço varre o ar devagar, passa por tudo o que existe em volta e para em você."
+    ],
+    [
+     "narration",
+     "A marca na ponta se acende em brasa. Você dá um passo para o lado, e o braço acompanha sem atraso. Então a coisa inteira se inclina para a frente e corre pela linha que vai dar nos seus pés."
+    ]
+   ],
+   "defeat": [
+    [
+     "narration",
+     "O braço toca o seu peito antes que o golpe chegue ao corpo dele. Todas as linhas saltam juntas e puxam suas pernas para direções diferentes. Você acorda de bruços, sem saber de que lado veio, enquanto o zumbido se afasta."
+    ]
+   ],
+   "victory": [
+    [
+     "narration",
+     "Você corta o braço na junta, e as linhas perdem o rumo de uma vez. O corpo gira, aponta para cá e para lá, e desmorona em borralho. Um único risco continua vibrando entre os restos, voltado para muito longe."
+    ]
+   ]
+  },
+  "delivery": {
+   "emoji": "📨",
+   "title": "Cartas Cruzadas",
+   "before": [
+    [
+     "narration",
+     "{npc} toma o seu braço e vira os riscos de carvão para a luz. Depois abre três cartas sobre a mesa, uma de cada remetente, e passa o dedo pelos horários. O dedo volta ao começo e percorre tudo de novo."
+    ]
+   ],
+   "replies": [
+    "— Isso na sua mão ainda treme. Fique onde eu possa ver, e não use essa palma para escolher caminho.",
+    "— Intervalo anotado, fileira por fileira. Com isto dá para dizer a uma patrulha quando parar de andar.",
+    "— Então você sentiu o desvio nos próprios pés. A patrulha não mentiu, e eu quase risquei o relato dela."
+   ],
+   "after": [
+    [
+     "narration",
+     "As três cartas são postas lado a lado, e a sua conta vai para o meio."
+    ],
+    [
+     "speech",
+     "— Todos escrevem que o pulso volta em intervalos. Mas nenhum horário bate: cada um sentiu num momento um pouco diferente. A partir de hoje, nenhuma rota sai daqui sem a hora do pulso anotada."
+    ]
+   ]
+  },
+  "extra": {
+   "emoji": "⛏️",
+   "title": "Sob as Pedras que Vigiam",
+   "body": [
+    [
+     "narration",
+     "As linhas de fuligem não terminam na parede. Elas descem por frestas, e o zumbido continua lá embaixo, mais grave e mais cheio. Quem quiser saber de onde ele sobe terá que ir atrás."
+    ]
+   ]
+  }
+ },
+ "3": {
+  "notice": [
+   "Nos Vales, uma ponte torceu com gente no meio. As raízes que a seguravam se fecharam como um punho, as cordas gemeram e, um instante depois, tudo afrouxou. Quem atravessava chegou ao outro lado de joelhos.",
+   "Dara Venn mandou fechar as passagens nos horários de pulso. O problema é que a hora anotada num lugar não serve para o outro, e um posto de travessia deixou de responder. Alguém precisa descobrir o que chega primeiro."
+  ],
+  "call": {
+   "emoji": "🔔",
+   "title": "Travessias Fechadas",
+   "region": [
+    [
+     "narration",
+     "Dara Venn testa um nó com o peso do corpo, desfaz e amarra de novo. Na tábua ao lado, quase todas as travessias estão riscadas a giz. Ela só fala depois que a corda para de ranger."
+    ],
+    [
+     "speech",
+     "— A cada pulso as raízes se contraem e as pontes torcem. Fechei o que pude. Não é medo, é a conta de quantos quase caíram."
+    ],
+    [
+     "narration",
+     "Ela bate com o giz no único nome sem risco."
+    ],
+    [
+     "speech",
+     "— O vigia deste posto mandava sinal a cada virada de turno. Faz duas que não manda. Vá até lá, olhe as cordas antes de pisar e me diga a que horas elas puxam."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "{npc} lê em voz alta uma carta que chegou de longe, parando nas palavras borradas pela chuva. Ao terminar, dobra o papel e fica olhando para as cordas penduradas junto à porta."
+    ],
+    [
+     "speech",
+     "— Em travessias distantes estão fechando as passagens nos horários de pulso. Dizem que as raízes se contraem, as cordas rangem e as pontes torcem."
+    ],
+    [
+     "narration",
+     "A carta vai para o seu lado da mesa."
+    ],
+    [
+     "speech",
+     "— O que treme lá treme aqui. Temos um posto de passagem que não manda sinal há dois turnos. Veja as amarras no caminho e anote a hora em que elas puxam."
+    ]
+   ]
+  },
+  "accepted": "✍️ Missão aceita. Desbrave em {local} até chegar à corda que puxa sozinha.",
+  "discovery": {
+   "emoji": "🪢",
+   "title": "A Corda que Puxa",
+   "region": [
+    [
+     "narration",
+     "A corda da travessia está frouxa, e a ponte balança de leve sobre o fundo escuro. Então as raízes que a prendem se contraem, grossas e lentas, e a corda se estica com um estalo. As tábuas torcem até ficar quase de lado."
+    ],
+    [
+     "narration",
+     "Do outro lado está o posto, com a porta aberta. O sino de aviso pende da mesma corda e não toca: alguém enrolou um pano no badalo."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "Uma corda de passagem pende frouxa entre duas estacas antigas. Sem vento e sem ninguém por perto, ela se estica com um estalo, e a água presa nas fibras salta toda de uma vez. As estacas gemem na base."
+    ],
+    [
+     "narration",
+     "Adiante está o posto, com a porta aberta. O sino de aviso pende da mesma corda e não toca: alguém enrolou um pano no badalo."
+    ]
+   ],
+   "choices": [
+    "🖐️ Segurar a Corda",
+    "🔔 Soltar o Badalo",
+    "👂 Escutar o Posto"
+   ]
+  },
+  "results": [
+   {
+    "emoji": "🪢",
+    "title": "O Puxão",
+    "body": [
+     [
+      "narration",
+      "Você fecha as duas mãos na fibra molhada e firma os pés. O puxão seguinte arranca você um passo para a frente e queima as palmas."
+     ],
+     [
+      "narration",
+      "Não é um balanço solto. A força vem primeiro de um lado, corre por baixo dos seus dedos e só então chega à outra ponta. Você sente por onde ela entrou."
+     ]
+    ]
+   },
+   {
+    "emoji": "🪢",
+    "title": "A Voz do Sino",
+    "body": [
+     [
+      "narration",
+      "Você desenrola o pano, que está duro de tanto apanhar chuva. O sino balança livre e espera. Quando a corda estica, ele bate uma única vez, e o som viaja longe."
+     ],
+     [
+      "narration",
+      "Nenhuma resposta vem. Na face interna do pano há traços de carvão, um para cada toque que o vigia ouviu. Os últimos saem tortos, uns por cima dos outros."
+     ]
+    ]
+   },
+   {
+    "emoji": "🪢",
+    "title": "Do Lado de Dentro",
+    "body": [
+     [
+      "narration",
+      "Você encosta a orelha no batente e prende o fôlego. Lá dentro, algo arrasta, para, e arrasta de novo. O som obedece à corda, nunca antes dela."
+     ],
+     [
+      "narration",
+      "Você chama pelo vigia. O arrastar para no meio, e o silêncio dura mais que o intervalo entre dois puxões. Depois recomeça, agora junto à porta."
+     ]
+    ]
+   }
+  ],
+  "fight": {
+   "emoji": "⚔️",
+   "title": "O Posto Vazio",
+   "body": [
+    [
+     "narration",
+     "A porta bate sozinha contra a parede. Do escuro do posto saem cordas, mosquetões e argolas, arrastando o banco, a lanterna apagada e a capa de chuva do vigia. Tudo se enrola em volta de um vão onde deveria haver um corpo."
+    ],
+    [
+     "narration",
+     "A coisa veste a capa e assume o lugar na passagem. Ergue um braço de corda trançada, aberto, no gesto de quem manda parar. O capuz está vazio, mas se volta para você e não se desvia."
+    ],
+    [
+     "narration",
+     "O puxão chega primeiro nela. Você vê as fibras do ombro endurecerem, depois as do cotovelo, depois as da mão. Quando o laço dispara na direção do seu pescoço, resta só o tempo de um fôlego."
+    ]
+   ],
+   "defeat": [
+    [
+     "narration",
+     "O laço fecha no seu tornozelo e ergue você do chão. O mundo gira, o banco passa por cima, e a coisa segura firme até o pulso acabar. Só então larga, e volta a montar guarda na porta."
+    ]
+   ],
+   "victory": [
+    [
+     "narration",
+     "Você espera o puxão endurecer o braço e corta no ponto mais esticado. As cordas chicoteiam o ar e caem em montes frouxos sobre a capa. No bolso dela há um caderno de turnos, com a última hora escrita pela metade."
+    ]
+   ]
+  },
+  "delivery": {
+   "emoji": "📨",
+   "title": "A Ordem do Pulso",
+   "before": [
+    [
+     "narration",
+     "{npc} vê as marcas de corda na sua pele antes de ver o caderno. Abre-o na última página e fica um bom tempo diante da hora incompleta. Depois estica um cordão sobre a mesa e começa a dar nós, um para cada horário que você trouxe."
+    ]
+   ],
+   "replies": [
+    "— Suas mãos dizem de que lado veio. Nenhum relato escrito me deu isso.",
+    "— Ele abafou o sino. Acho que contar os toques já era mais do que conseguia ouvir.",
+    "— Você chamou e aquilo parou para ouvir. Da próxima vez, escute calado e volte."
+   ],
+   "after": [
+    [
+     "narration",
+     "Os nós não ficam à mesma distância. {npc} mede de novo, troca dois de lugar e puxa o cordão até esticar."
+    ],
+    [
+     "speech",
+     "— O pulso não chega a todos ao mesmo tempo. Chega num lugar, depois em outro, sempre nessa sequência. É a primeira tabela que temos, e espero que ela nos dê tempo de sair da ponte."
+    ]
+   ]
+  },
+  "readings": {
+   "emoji": "🔍",
+   "title": "Em Volta do Posto",
+   "body": [
+    [
+     "narration",
+     "O puxão passou, e a corda voltou a pingar. O banco do vigia está caído de lado, com a caneca ainda no chão, junto dele. Há três coisas aqui que guardam a passagem do pulso."
+    ]
+   ],
+   "points": [
+    {
+     "emoji": "🌿",
+     "label": "Raízes Contraídas",
+     "region": [
+      "As raízes esmagaram a própria casca onde se cruzam, e a seiva ainda escorre. Todas as dobras apontam no mesmo sentido, as velhas por baixo das novas. Nada aqui se torceu ao contrário, nem uma vez."
+     ],
+     "mirror_emoji": "📏",
+     "mirror_label": "Marca de Tensão",
+     "mirror": [
+      "A corda deixou um sulco fundo na estaca, polido de tanto correr. O desgaste pende todo para o mesmo lado. O pulso mais recente apenas raspou um pouco além dos outros."
+     ]
+    },
+    {
+     "emoji": "🪢",
+     "label": "Corda Refeita",
+     "region": [
+      "Os nós foram refeitos há pouco, por mãos cuidadosas que deixaram as pontas aparadas. Preso a um deles, um bilhete marca a hora do último puxão. Comparada com a hora de outra Região, não bate."
+     ],
+     "mirror_emoji": "📝",
+     "mirror_label": "Anotação de Viagem",
+     "mirror": [
+      "Sob a caneca, um viajante deixou a hora em que sentiu o pulso, escrita com pressa. Comparada à sua, a diferença é pequena. Nas linhas de baixo, ela se repete, sempre igual."
+     ]
+    },
+    {
+     "emoji": "🪨",
+     "label": "Pedra Estalada",
+     "region": [
+      "A pedra que segura a amarra estalou como madeira no frio. A rachadura nova nasce na ponta de uma antiga e segue a mesma direção das outras. Primeiro ali, depois aqui."
+     ],
+     "mirror_emoji": "🕸️",
+     "mirror_label": "Rachaduras Finas",
+     "mirror": [
+      "O chão batido junto às estacas está riscado de rachaduras finas como cabelo. A cada puxão, elas se abrem uma depois da outra. Primeiro ali, depois aqui."
+     ]
+    }
+   ]
+  },
+  "extra": {
+   "emoji": "⛏️",
+   "title": "Onde as Raízes Descem",
+   "body": [
+    [
+     "narration",
+     "As amarras não acabam nas estacas. Elas mergulham na terra, e a cada pulso algo lá embaixo puxa de volta. Quem descer vai ouvir o estalo antes de todo mundo."
+    ]
+   ]
+  }
+ },
+ "4": {
+  "notice": [
+   "Em Nareth, os marcos viraram o rosto. Por um instante, cada um deles encarou o mesmo lado da planície, como gado que fareja fumaça. Quando os medidores chegaram com os cordéis, tudo estava no lugar.",
+   "Talen Orm mediu, errou, publicou a correção com o próprio nome e mediu outra vez. O que sobrou da conta não agrada a ninguém. Ele precisa de outros olhos na linha antes de escrever o que ela mostra."
+  ],
+  "call": {
+   "emoji": "🔔",
+   "title": "Marcos que Apontam",
+   "region": [
+    [
+     "narration",
+     "Talen Orm alinha o compasso sobre um mapa coberto de correções. Cada traço antigo foi cortado com uma linha limpa, e ao lado de cada um está a assinatura dele. Ele termina de medir antes de erguer os olhos."
+    ],
+    [
+     "speech",
+     "— Publiquei que os marcos estavam firmes. Eu estava errado. Durante o pulso, todos apontam para o mesmo lado e depois voltam, sem deixar sulco na terra."
+    ],
+    [
+     "narration",
+     "Ele enrola um cordel de prumo e o estende a você."
+    ],
+    [
+     "speech",
+     "— Uma medição só minha é uma opinião bem desenhada. Vá à linha, espere o pulso e me diga para onde eles viram."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "{npc} desenrola um mapa vindo de longe e prende os cantos com o que tem à mão. As margens estão cheias de números, e uma assinatura se repete ao lado de cada correção."
+    ],
+    [
+     "speech",
+     "— Um medidor de muito longe mandou isto. Lá os marcos viram para o mesmo lado durante o pulso e depois voltam."
+    ],
+    [
+     "narration",
+     "Um dedo para sobre uma seta feita a tinta."
+    ],
+    [
+     "speech",
+     "— Ele pede que cada posto confira os seus. Nossos marcos nunca saíram do lugar, ou ninguém estava olhando. Vá até a linha, espere o pulso e olhe as sombras."
+    ]
+   ]
+  },
+  "accepted": "✍️ Missão aceita. Desbrave em {local} até ver os marcos mudarem de lado.",
+  "discovery": {
+   "emoji": "📐",
+   "title": "A Linha Torta",
+   "region": [
+    [
+     "narration",
+     "Os marcos seguem em fila até onde a vista alcança, cada um com a face para a estrada. A batida vem, e todos giram juntos, com um ronco de moinho. As faces agora encaram o mesmo ponto vazio do horizonte."
+    ],
+    [
+     "narration",
+     "As sombras giram com eles, mas uma chega atrasada. Os seus próprios pés já se viraram para lá."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "Os marcos seguem em fila ao lado do caminho, imóveis e gastos. A batida vem, e as sombras escorregam todas para um lado, sem que o sol tenha saído do lugar. Ficam ali, deitadas na direção de um mesmo ponto vazio."
+    ],
+    [
+     "narration",
+     "Uma delas demora a acompanhar as outras. Os seus próprios pés já se viraram para lá."
+    ]
+   ],
+   "choices": [
+    "📏 Esticar o Cordel",
+    "🔁 Virar as Costas",
+    "🌑 Seguir a Sombra"
+   ]
+  },
+  "results": [
+   {
+    "emoji": "📐",
+    "title": "Prumo Inclinado",
+    "body": [
+     [
+      "narration",
+      "Você prende o cordel no primeiro marco e o estende pelo rumo da sombra. O chumbo, solto para conferir o prumo, não cai reto. Fica suspenso de viés, puxado para o mesmo lado."
+     ],
+     [
+      "narration",
+      "Quando o pulso passa, o peso despenca e balança. No cordel ficou o risco que você precisava, e ele não aponta para nenhum lugar que se veja daqui."
+     ]
+    ]
+   },
+   {
+    "emoji": "📐",
+    "title": "Contra o Rumo",
+    "body": [
+     [
+      "narration",
+      "Você planta os calcanhares e encara o lado oposto. O pescoço endurece, os joelhos querem girar e a boca se enche de gosto de moeda."
+     ],
+     [
+      "narration",
+      "Aguentar custa o pulso inteiro. Quando ele solta, você percebe que deu três passos de costas, direto para o ponto que recusava olhar."
+     ]
+    ]
+   },
+   {
+    "emoji": "📐",
+    "title": "A Sombra Atrasada",
+    "body": [
+     [
+      "narration",
+      "Você se ajoelha ao lado da sombra lenta e a vê arrastar a borda pela terra. Ela é mais comprida que as outras e tem ombros."
+     ],
+     [
+      "narration",
+      "Nenhum marco tem essa forma. Quando a fila volta ao normal, ela fica onde está, virada para o ponto vazio, e só então se recolhe, sem pressa."
+     ]
+    ]
+   }
+  ],
+  "fight": {
+   "emoji": "⚔️",
+   "title": "Fim de Turno",
+   "body": [
+    [
+     "narration",
+     "A sombra comprida se levanta do chão e leva consigo o que encontra. Estacas de medição, cordéis partidos, lascas de marcos e chumbos de prumo se juntam em torno dela. O que fica de pé é largo como uma porta de celeiro e alto como dois de você."
+    ],
+    [
+     "narration",
+     "A coisa trabalha. Crava uma estaca, estica o cordel, confere o rumo e passa à seguinte, como quem ainda espera que alguém venha render o seu posto. A cada batida, refaz a mesma medida e não a aceita."
+    ],
+    [
+     "narration",
+     "Então encontra você atravessando a linha. Os cordéis se retesam de todos os lados e fecham a passagem atrás das suas costas. O maior dos chumbos começa a girar, cada volta mais baixa que a outra."
+    ]
+   ],
+   "defeat": [
+    [
+     "narration",
+     "O chumbo acerta o seu ombro e crava você na terra como mais uma estaca. A coisa passa um cordel em volta do seu braço, mede a distância e segue adiante. Você só se solta quando o pulso acaba."
+    ]
+   ],
+   "victory": [
+    [
+     "narration",
+     "Você corta o último cordel esticado, e a medida se perde. A coisa procura a ponta solta, tateia o chão e desaba sobre as próprias estacas. Uma delas continua de pé, inclinada para além de tudo o que se avista."
+    ]
+   ]
+  },
+  "delivery": {
+   "emoji": "📨",
+   "title": "A Correção Publicada",
+   "before": [
+    [
+     "narration",
+     "{npc} copia as suas medidas para o mapa, junta as de outros postos e estica uma linha a partir de cada um. As linhas não se cruzam entre as Regiões conhecidas. Seguem juntas até a borda do papel, e passam dela."
+    ]
+   ],
+   "replies": [
+    "— Um chumbo que cai torto não se discute. Vou anexar o seu risco tal como está.",
+    "— Três passos sem querer. Isto entra no aviso, porque quem monta guarda pode andar sem saber.",
+    "— Uma sombra sem marco que a faça. Não sei medir isso, e vou escrever que não sei."
+   ],
+   "after": [
+    [
+     "narration",
+     "{npc} assina o rodapé da folha e empurra a pena para o seu lado, para o segundo nome."
+    ],
+    [
+     "speech",
+     "— Somando as leituras, a conclusão é incômoda: o pulso tem direção. Vem de muito além daqui. Se alguém provar que erramos, publicamos a correção."
+    ]
+   ]
+  },
+  "extra": {
+   "emoji": "🌐",
+   "title": "Ressonância",
+   "body": [
+    [
+     "narration",
+     "Os postos combinaram olhar a mesma hora. Quando a batida vier, cada testemunha marca o rumo de onde estiver. Quanto mais mãos, mais firme fica a linha no mapa."
+    ]
+   ]
+  }
+ },
+ "5": {
+  "notice": [
+   "As válvulas antigas abriram sozinhas durante a noite, todas no mesmo instante. A água subiu um palmo, parou e desceu, como um peito que respira. Quem dormia perto acordou contando sem saber o quê.",
+   "Nos velhos cadernos de manutenção, alguém encontrou um nome para a batida: sinal de confirmação. Nenhuma página diz quem deve confirmar. A água não parece disposta a esperar para sempre."
+  ],
+  "call": {
+   "emoji": "🔔",
+   "title": "Compasso",
+   "region": [
+    [
+     "narration",
+     "Sera Morn gira a roda de uma comporta até o ferro gemer, e só então olha para você. A água do canal isolado devia estar morta. Ela sobe e desce contra a parede, deixando uma marca vermelha cada vez mais alta."
+    ],
+    [
+     "speech",
+     "— Fechei este canal há três dias e ele continua batendo. As válvulas se mexem a cada pulso, e Niva Sol prova a água antes que eu libere qualquer rota."
+    ],
+    [
+     "narration",
+     "Um caderno de manutenção, inchado de umidade, é aberto sobre o joelho. Uma única expressão sobreviveu à mancha."
+    ],
+    [
+     "speech",
+     "— Sinal de confirmação. Quero saber o que está perguntando antes que alguém responda sem querer."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "{npc} tem os pés erguidos sobre um banco, porque o chão da sala está molhado. Não choveu. A água brota das frestas a intervalos certos e recua antes que o pano a alcance."
+    ],
+    [
+     "speech",
+     "— Chegou carta das Várzeas: lá as válvulas antigas se movem sozinhas, no compasso do pulso. Achei que fosse exagero até meu balde começar a bater."
+    ],
+    [
+     "narration",
+     "A carta vem borrada pela viagem. Apenas uma expressão continua legível, sublinhada por quem a escreveu."
+    ],
+    [
+     "speech",
+     "— Sinal de confirmação. Descubra se a água daqui está pedindo a mesma coisa."
+    ]
+   ]
+  },
+  "accepted": "✍️ Missão aceita. Desbrave em {local} até ouvir a água marcar o compasso.",
+  "discovery": {
+   "emoji": "🌊",
+   "title": "A Água que Conta",
+   "region": [
+    [
+     "narration",
+     "Os juncos se dobram todos para o mesmo lado, sem um sopro de vento. No canal ao lado, a água vermelha se afasta das margens e se junta no meio, erguida como o dorso de um animal. Ela fica assim pelo tempo de um fôlego."
+    ],
+    [
+     "narration",
+     "Então desaba, e atrás de você uma válvula enferrujada dá um quarto de volta. Ninguém a tocou. O ferro range outra vez, esperando."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "Um cocho esquecido à beira do caminho transborda sem que nada caia dentro dele. A água se afasta das bordas, junta-se no meio e fica erguida pelo tempo de um fôlego."
+    ],
+    [
+     "narration",
+     "Então desaba, e todas as poças em volta estremecem juntas. Você não viu as comportas de que falam as cartas, mas reconhece o que é uma contagem."
+    ]
+   ],
+   "choices": [
+    "🖐️ Mergulhar a Mão",
+    "🪣 Tirar um Balde",
+    "👁️ Olhar o Reflexo"
+   ]
+  },
+  "results": [
+   {
+    "emoji": "🌊",
+    "title": "Sob a Superfície",
+    "body": [
+     [
+      "narration",
+      "A água está fria até o pulso e morna abaixo dele. Alguma coisa aperta seus dedos por todos os lados ao mesmo tempo, sem forma nenhuma que você possa agarrar."
+     ],
+     [
+      "narration",
+      "A pressão solta, espera e volta. Na terceira vez, seus dedos se fecham no compasso antes dela, e você puxa a mão depressa."
+     ]
+    ]
+   },
+   {
+    "emoji": "🌊",
+    "title": "A Água Separada",
+    "body": [
+     [
+      "narration",
+      "Você enche o balde e o leva a vinte passos dali. A água deveria se aquietar, longe de onde veio."
+     ],
+     [
+      "narration",
+      "Na batida seguinte, ela sobe pelas bordas junto com a outra, sem um instante de atraso. O balde pesa o dobro enquanto dura, e a alça corta a sua palma."
+     ]
+    ]
+   },
+   {
+    "emoji": "🌊",
+    "title": "O Reflexo Atrasado",
+    "body": [
+     [
+      "narration",
+      "Você se debruça e encontra o próprio rosto, escuro e trêmulo. O pulso passa, os anéis se abrem e a imagem se desfaz."
+     ],
+     [
+      "narration",
+      "Quando a água alisa, o reflexo ainda está de olhos baixos, e você já os levantou. Ele demora uma batida inteira para alcançar você."
+     ]
+    ]
+   }
+  ],
+  "fight": {
+   "emoji": "⚔️",
+   "title": "O Peso que Ninguém Vê",
+   "body": [
+    [
+     "narration",
+     "A água afunda diante de você, como se um corpo enorme acabasse de se sentar nela. A cavidade é lisa, larga e vazia, e as margens rangem sob uma carga que não está em lugar nenhum. O ar fica grosso a ponto de doer nos ouvidos."
+    ],
+    [
+     "narration",
+     "Então o buraco se move. Ele avança sobre a lama deixando um rastro esmagado, parte uma tábua ao meio e achata os juncos e o mato até virarem pasta. A água se atira para dentro dele e desenha, por um instante, ombros, um flanco e algo comprido que arrasta."
+    ],
+    [
+     "narration",
+     "A batida seguinte chega, e a coisa pisa junto com ela. Seus joelhos dobram sem que nada tenha encostado em você, e a arma parece pesar como uma âncora. Só a água mostra onde golpear, e ela já está escorrendo."
+    ]
+   ],
+   "defeat": [
+    [
+     "narration",
+     "O peso cai inteiro sobre as suas costas e prende o seu rosto a um dedo da água. Você ouve as próprias costelas rangerem no compasso. Quando a carga enfim se vai, fica no barro o contorno do seu corpo, fundo como uma cova rasa."
+    ]
+   ],
+   "victory": [
+    [
+     "narration",
+     "Você espera a água vestir a forma e golpeia onde o contorno é mais grosso. A coisa solta o peso de uma só vez, e uma onda passa por cima dos seus ombros. Na margem, a marca vermelha continua lá, um palmo acima da sua cabeça."
+    ]
+   ]
+  },
+  "delivery": {
+   "emoji": "📨",
+   "title": "O Compasso",
+   "before": [
+    [
+     "narration",
+     "{npc} puxa o banco para longe do chão molhado e oferece o lugar a você. Suas roupas pingam, e cada gota que cai é acompanhada por um olhar."
+    ],
+    [
+     "narration",
+     "Você conta da água erguida, da batida e do peso que não tinha corpo. Quando termina, as gotas que saem da sua manga ainda caem a intervalos iguais."
+    ]
+   ],
+   "replies": [
+    "— Seus dedos se fecharam antes da batida? Então não é só a água que está aprendendo o compasso.",
+    "— Vinte passos e nenhum atraso. Fechar comporta não adianta contra uma coisa que não precisa correr para chegar.",
+    "— Uma batida de atraso. Não vou anotar isso onde qualquer um leia, e você não vai se debruçar sobre água nenhuma esta noite."
+   ],
+   "after": [
+    [
+     "narration",
+     "{npc} abre o caderno inchado na última linha e não escreve sobre ela. Começa uma folha nova, com uma única palavra no alto: Sequência."
+    ],
+    [
+     "speech",
+     "— Uma batida é susto. Uma batida que pede confirmação, passo a passo, é uma conversa pela metade. Quero saber quem ficou calado do outro lado."
+    ]
+   ]
+  },
+  "readings": {
+   "emoji": "🔍",
+   "title": "Em Volta da Água",
+   "body": [
+    [
+     "narration",
+     "A superfície voltou a parecer comum, e é isso que incomoda. Há marcas de nível acima de onde qualquer cheia deveria chegar. Três coisas ainda obedecem à batida."
+    ]
+   ],
+   "points": [
+    {
+     "emoji": "⚙️",
+     "label": "Válvula Antiga",
+     "region": [
+      "A roda gira um quarto de volta, trava e retorna, sem água que a empurre. A ferrugem foi raspada em arco pelo próprio movimento. Pela fundura do sulco, isso começou muito antes de alguém notar."
+     ],
+     "mirror_emoji": "💧",
+     "mirror_label": "Goteira",
+     "mirror": [
+      "A gota se forma na ponta da telha e fica pendurada, gorda, sem cair. Só se solta quando o pulso passa. Embaixo, um furo fundo na terra mostra há quantas noites ela obedece."
+     ]
+    },
+    {
+     "emoji": "🚧",
+     "label": "Canal Isolado",
+     "region": [
+      "As duas comportas estão arriadas e calçadas com estacas. Entre elas, a água presa bate em uma parede, depois na outra, no compasso exato da que corre lá fora. Madeira nenhuma separa o que ela ouve."
+     ],
+     "mirror_emoji": "🫧",
+     "mirror_label": "Poça Parada",
+     "mirror": [
+      "Não há vento nem passos, e a poça se enche de anéis. Eles não se espalham do centro: nascem nas bordas e fecham para dentro. Quando se encontram, a água salta num único fio."
+     ]
+    },
+    {
+     "emoji": "📒",
+     "label": "Registro de Manutenção",
+     "region": [
+      "As páginas trazem a mesma anotação em letras diferentes, uma geração de mãos depois da outra. \"Sinal de confirmação recebido.\" Na última linha, a frase para em \"sinal de confirmação\", e o resto ficou em branco."
+     ],
+     "mirror_emoji": "🧱",
+     "mirror_label": "Juntas Molhadas",
+     "mirror": [
+      "As frestas da parede suam a cada batida e secam logo depois. O sal que fica para trás desenhou riscos paralelos, um para cada vez. Você desiste de contar perto do rodapé, onde eles se amontoam."
+     ]
+    }
+   ]
+  },
+  "extra": {
+   "emoji": "🏚️",
+   "title": "O Que Ainda Bombeia",
+   "body": [
+    [
+     "narration",
+     "No último salão, um êmbolo do tamanho de uma árvore sobe e desce, sem roda e sem braço que o mova. A cada curso, ele hesita no alto, como quem aguarda uma ordem. Depois desce assim mesmo."
+    ]
+   ]
+  }
+ },
+ "6": {
+  "notice": [
+   "Uma ordem antiga voltou a aparecer, e desta vez não se apagou. Ela não traz data, assinatura nem nome de quem deve obedecer. Termina pedindo confirmação.",
+   "Rava Kern proibiu qualquer tentativa de cumprir o que está escrito. Há quem já tenha sido visto de pé, à noite, esperando a própria vez sem saber de quê. Os registradores querem uma cópia feita por mãos que ainda se governem."
+  ],
+  "call": {
+   "emoji": "🔔",
+   "title": "A Ordem sem Data",
+   "region": [
+    [
+     "narration",
+     "Sel Ardan copia a mesma linha pela terceira vez e rasga a folha antes de chegar ao fim. O chão está coberto de tiras. Nenhuma delas tem a última palavra."
+    ],
+    [
+     "speech",
+     "— A ordem da Bastilha se repete a cada pulso. Maro Keln reconheceu o formato das instituições antigas, e Rava Kern proibiu qualquer um de tentar obedecer."
+    ],
+    [
+     "narration",
+     "A mão que segura a pena desce sozinha até o pé da página, onde caberia uma assinatura. Sel Ardan a prende com a outra."
+    ],
+    [
+     "speech",
+     "— Vá ler na fonte e me traga o que falta na minha cópia. Não confirme nada, nem com a cabeça."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "{npc} lê sem mover os lábios uma cópia enviada pelos Herdeiros, estudiosos que guardam e comparam registros antigos. A última linha foi coberta com uma tira de pano costurada ao papel."
+    ],
+    [
+     "speech",
+     "— Dos Altos avisam que uma ordem antiga se repete a cada pulso, sem data. Não é um aviso, é uma pergunta à espera de resposta, e ninguém sabe quem deveria dar."
+    ],
+    [
+     "narration",
+     "Do lado de fora, três pancadas soam numa porta onde não há ninguém. {npc} espera a terceira acabar antes de respirar."
+    ],
+    [
+     "speech",
+     "— Aqui também apareceu uma linha. Vá ler e volte sem ter respondido."
+    ]
+   ]
+  },
+  "accepted": "✍️ Missão aceita. Desbrave em {local} até achar a ordem. Não a confirme.",
+  "discovery": {
+   "emoji": "📜",
+   "title": "A Linha que Volta",
+   "region": [
+    [
+     "narration",
+     "Na muralha da Bastilha, uma chapa de ferro presa por rebites enormes começa a suar ferrugem. As letras emergem da crosta, uma a uma, alinhadas como soldados. Não há data onde deveria haver."
+    ],
+    [
+     "narration",
+     "A última linha pede confirmação. Abaixo dela, o ferro está liso e gasto, polido por incontáveis polegares."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "Numa chapa de ferro pregada a um poste torto, a ferrugem começa a escorrer para cima. As letras aparecem uma a uma, e você entende poucas. O tom é claro: alguém mandando."
+    ],
+    [
+     "narration",
+     "A última linha pede confirmação. Abaixo dela, há um espaço liso do tamanho de um polegar."
+    ]
+   ],
+   "choices": [
+    "✒️ Copiar a Ordem",
+    "🤐 Prender a Língua",
+    "📅 Procurar a Data"
+   ]
+  },
+  "results": [
+   {
+    "emoji": "📜",
+    "title": "A Mão que Obedece",
+    "body": [
+     [
+      "narration",
+      "As primeiras linhas saem tortas e as seguintes saem perfeitas, numa letra que não é a sua. Você escreve mais depressa do que consegue ler."
+     ],
+     [
+      "narration",
+      "No pé da folha, a pena desce para assinar. Você a arranca dos próprios dedos e vê o risco de tinta que quase virou um nome."
+     ]
+    ]
+   },
+   {
+    "emoji": "📜",
+    "title": "A Palavra na Garganta",
+    "body": [
+     [
+      "narration",
+      "Você cerra os dentes e espera o pulso passar. A resposta sobe assim mesmo, uma palavra curta que você nunca aprendeu, e empurra por trás dos lábios."
+     ],
+     [
+      "narration",
+      "Você a engole com gosto de sangue. Na chapa, as letras ficam acesas mais tempo do que antes, como quem ouviu um começo."
+     ]
+    ]
+   },
+   {
+    "emoji": "📜",
+    "title": "Nenhum Dia",
+    "body": [
+     [
+      "narration",
+      "Você raspa as bordas com a ponta da faca, linha por linha. Há um lugar para o dia, um para o turno e um para quem ordenou."
+     ],
+     [
+      "narration",
+      "Os três estão vazios, e não foram apagados: nunca receberam marca. Esta ordem foi feita para valer no dia em que alguém a ouvisse."
+     ]
+    ]
+   }
+  ],
+  "fight": {
+   "emoji": "⚔️",
+   "title": "Fila sem Fim",
+   "body": [
+    [
+     "narration",
+     "Três pancadas soam, e o chão atrás de você se enche de passos. Vultos de ferrugem e fumaça formam uma fila que se perde onde a vista não alcança. Cada um olha para a nuca do que está à frente e segura o polegar erguido."
+    ],
+    [
+     "narration",
+     "O primeiro chega à chapa, aperta o dedo no espaço liso e nada acontece. Ele se desfaz, o seguinte dá um passo e repete o gesto, e a fila inteira avança com um único baque. No meio deles abriu-se um lugar vago, exatamente onde você está."
+    ],
+    [
+     "narration",
+     "Uma mão áspera pousa no seu ombro e empurra você para a frente. Quando você se vira com a arma, todos os rostos sem feições se erguem juntos. Eles esperaram tempo demais para aceitar que alguém saia da fila."
+    ]
+   ],
+   "defeat": [
+    [
+     "narration",
+     "As mãos fecham nos seus braços e levam você, passo a passo, até a chapa. Seu polegar está a um dedo do ferro quando o pulso acaba e os vultos se desmancham. Você continua em pé ali, imóvel, esperando uma vez que não vem."
+    ]
+   ],
+   "victory": [
+    [
+     "narration",
+     "O golpe derruba o vulto que o segurava, e ele cai sobre o de trás, que cai sobre o seguinte. A queda corre pela fila até sumir de vista, com o estrondo de portões se fechando ao longe. Na chapa, o pedido continua aceso."
+    ]
+   ]
+  },
+  "delivery": {
+   "emoji": "📨",
+   "title": "Sem Assinatura",
+   "before": [
+    [
+     "narration",
+     "{npc} olha primeiro para o seu polegar, depois para o seu rosto. Só quando não encontra ferrugem em nenhum dos dois é que deixa você se sentar."
+    ],
+    [
+     "narration",
+     "Você conta da chapa, das três pancadas e da fila. {npc} conta os próprios dedos sobre a mesa enquanto escuta, e perde a conta mais de uma vez."
+    ]
+   ],
+   "replies": [
+    "— Queime a pena, não a cópia. Quero comparar essa letra com as outras, e tenho medo do que vou achar.",
+    "— Uma palavra que você nunca aprendeu. Não a repita para mim, nem dormindo, se puder.",
+    "— Ordem sem dia não vence. Pode atravessar gerações inteiras e continuar tão nova quanto na manhã em que foi dada."
+   ],
+   "after": [
+    [
+     "narration",
+     "Sobre a mesa há cartas de todas as Regiões, e os Herdeiros pedem as mesmas coisas em cada uma. {npc} amarra seu relato junto ao maço com um nó duplo."
+    ],
+    [
+     "speech",
+     "— Eles querem reunir todas as Leituras. Separadas, são sustos; juntas, talvez digam o que a ordem espera. Não sei se quero ouvir, mas já não podemos escolher isso."
+    ]
+   ]
+  },
+  "extra": {
+   "emoji": "🏚️",
+   "title": "Prioridades Incompatíveis",
+   "body": [
+    [
+     "narration",
+     "Duas chapas se encaram no mesmo salão. Uma manda manter o portão fechado, a outra manda abri-lo, e nenhuma tem data. As dobradiças estão rasgadas de tanto tentar cumprir as duas."
+    ]
+   ]
+  }
+ },
+ "7": {
+  "notice": [
+   "O pulso atravessou o mundo inteiro numa só batida. Quem estava deitado sentiu o chão empurrar, e quem estava de pé precisou de apoio. Depois vieram os cadernos com linhas riscadas por ninguém.",
+   "Falta pouco para a Sequência ficar completa nos registros. Nenhuma linha vale com um só par de olhos, porque o que uma pessoa vê já não permanece. Os registradores chamam quem aceite olhar duas vezes."
+  ],
+  "call": {
+   "emoji": "🔔",
+   "title": "Dupla Testemunha",
+   "region": [
+    [
+     "narration",
+     "Roven Pell escreve cada linha duas vezes, em duas colunas, e lê as duas em voz alta. Na da esquerda há um risco grosso que Roven Pell jura não ter feito. A tinta ainda brilha."
+    ],
+    [
+     "speech",
+     "— Aqui o pulso não chega de longe, ele parte daqui. As referências de todas as Regiões apontam para um mesmo ponto, e Eris Val me ajuda a reunir o que falta."
+    ],
+    [
+     "narration",
+     "Enquanto fala, outro risco atravessa a folha, devagar, sem pena nenhuma sobre o papel. Roven Pell não desvia os olhos de você."
+    ],
+    [
+     "speech",
+     "— Nenhuma leitura entra sem segunda testemunha. Vá, veja e faça alguém ver também."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "{npc} desenrola sobre a mesa a Sequência reunida que os Herdeiros enviaram. É tão comprida que a ponta toca o chão, e há trechos riscados com tanta força que o papel se abriu."
+    ],
+    [
+     "speech",
+     "— O pulso mais forte até agora atravessou a Região. Seja o que for isto, tenta completar uma última etapa e nunca recebe resposta."
+    ],
+    [
+     "narration",
+     "Um risco novo avança pela folha, sozinho, e para a um palmo da sua mão. {npc} pisa na ponta solta para que ela não se enrole."
+    ],
+    [
+     "speech",
+     "— Cada linha precisa de duas testemunhas contra o que existe aqui fora. Confira antes que não sobre o que conferir."
+    ]
+   ]
+  },
+  "accepted": "✍️ Missão aceita. Desbrave em {local} e não confie no que só você viu.",
+  "discovery": {
+   "emoji": "🖋️",
+   "title": "O que Some",
+   "region": [
+    [
+     "narration",
+     "A estrada à sua frente tem um marco, uma cerca e um carro tombado. Vem a batida, e um traço escuro corta o ar, fino como risco de pena. Onde ele passa, a cerca deixa de estar."
+    ],
+    [
+     "narration",
+     "Não há toco nem buraco, só o capim intacto. Você já não tem certeza de que eram quatro estacas, e a lembrança continua encolhendo."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "À beira do caminho há um poste, um varal de trapos e um carro tombado. Vem a batida, e um traço escuro corta o ar, fino como risco de pena. Onde ele passa, o varal deixa de estar."
+    ],
+    [
+     "narration",
+     "Não há nó nem trapo caído. Você já não tem certeza do que estava pendurado ali, e a lembrança continua encolhendo."
+    ]
+   ],
+   "choices": [
+    "🗣️ Dizer em Voz Alta",
+    "🔪 Marcar na Pele",
+    "🤝 Chamar Testemunha"
+   ]
+  },
+  "results": [
+   {
+    "emoji": "🖋️",
+    "title": "A Voz Cortada",
+    "body": [
+     [
+      "narration",
+      "Você descreve o que sumiu, palavra por palavra, para o caminho vazio. No meio da frase, outro traço risca o ar diante da sua boca."
+     ],
+     [
+      "narration",
+      "Você continua falando e não ouve o fim. A garganta se mexe, os lábios se fecham, e o que você acabou de dizer não está em lugar nenhum."
+     ]
+    ]
+   },
+   {
+    "emoji": "🖋️",
+    "title": "Quatro Cortes",
+    "body": [
+     [
+      "narration",
+      "Com a ponta da faca, você faz no antebraço um corte raso para cada coisa que ainda vê. A dor fixa a conta melhor que a memória."
+     ],
+     [
+      "narration",
+      "Depois da batida, há menos coisas no caminho e o mesmo número de cortes. Um deles já não se refere a nada, e arde mais que os outros."
+     ]
+    ]
+   },
+   {
+    "emoji": "🖋️",
+    "title": "Dois Pares de Olhos",
+    "body": [
+     [
+      "narration",
+      "Quem passa pela estrada para ao seu lado sem fazer perguntas. Vocês fixam a mesma coisa e a nomeiam ao mesmo tempo."
+     ],
+     [
+      "narration",
+      "O traço vem, encosta no nome e desliza, como lâmina em couro duro. Enquanto duas bocas dizem a mesma palavra, aquilo não consegue levá-la."
+     ]
+    ]
+   }
+  ],
+  "fight": {
+   "emoji": "⚔️",
+   "title": "O Registro que Risca",
+   "body": [
+    [
+     "narration",
+     "Os traços voltam todos juntos e não se apagam. Eles se cruzam sobre a estrada, engrossam e arrancam do ar tiras de caminho, de cerca e de céu, deixando falhas brancas como papel cru. As tiras se enrolam umas nas outras e ganham altura."
+    ],
+    [
+     "narration",
+     "O que se levanta é um corpo de linhas riscadas, curvado como um escriba sobre a mesa. No lugar do braço direito há um bico de pena comprido como uma lança, e dele pinga uma tinta que fura o chão. A cabeça, um rolo apertado, desenrola-se um pouco para ler você."
+    ],
+    [
+     "narration",
+     "O bico desce e traça um risco sobre a sua sombra, que perde uma perna. Seu corpo cambaleia como se a perna de verdade tivesse ido junto. A pena sobe outra vez, e agora aponta para o seu rosto."
+    ]
+   ],
+   "defeat": [
+    [
+     "narration",
+     "A pena risca você de um ombro ao quadril, sem tirar sangue. Você cai e, por um tempo que não sabe medir, não consegue lembrar o próprio nome. Ele volta aos pedaços, e uma sílaba demora mais que as outras."
+    ]
+   ],
+   "victory": [
+    [
+     "narration",
+     "Você apara o bico e o crava no rolo que serve de cabeça. A tinta corre por dentro do corpo e risca linha por linha, até nada se sustentar. As falhas se fecham, mas nem tudo volta para o lugar de onde saiu."
+    ]
+   ]
+  },
+  "delivery": {
+   "emoji": "📨",
+   "title": "Duas Colunas",
+   "before": [
+    [
+     "narration",
+     "{npc} pede que você diga o próprio nome antes de qualquer outra coisa. Escreve a resposta, compara com o que já estava anotado e só então solta o ar."
+    ],
+    [
+     "narration",
+     "Você dita as quatro leituras. Em cada uma, {npc} repete suas palavras em voz alta, e os dois esperam para ver se continuam no papel."
+    ]
+   ],
+   "replies": [
+    "— Você ouviu a própria frase sumir pela metade. Então falar não basta; alguém precisa escutar até o fim.",
+    "— Guarde o corte que sobrou. É a única prova de que havia alguma coisa ali, e nem você sabe mais o quê.",
+    "— Duas bocas seguraram a palavra. Se duas bastam para guardar, tenho pavor de pensar quantas bastariam para responder."
+   ],
+   "after": [
+    [
+     "narration",
+     "A última linha entra nas duas colunas. Nenhum risco aparece, e esse silêncio é pior que os riscos. {npc} lê a Sequência Pendente do começo ao fim sem que uma letra falte."
+    ],
+    [
+     "speech",
+     "— Está completa. Juntamos a pergunta inteira, e agora ela sabe onde nos achar. Vá descansar, porque vão querer uma resposta."
+    ]
+   ]
+  },
+  "readings": {
+   "emoji": "🔍",
+   "title": "Quatro Leituras",
+   "body": [
+    [
+     "narration",
+     "Os riscos recuaram, por enquanto. Restam quatro coisas que a Sequência descreve e que ainda podem ser conferidas. Cada uma só entra no registro depois do segundo olhar."
+    ]
+   ],
+   "points": [
+    {
+     "emoji": "🧭",
+     "label": "Leitura A",
+     "region": [
+      "Você solta a agulha do marco e ela gira até parar, apontando um ponto adiante onde não há nada para ver. Você a força para o outro lado. Ela volta e treme, presa ali."
+     ],
+     "mirror": [
+      "As sombras, as rachaduras e as teias esticadas seguem todas para o mesmo lado. Apontam mais longe do que antes, para além de onde o caminho acaba."
+     ],
+     "second": [
+      "A segunda pessoa dá as costas e indica a direção de olhos fechados. O braço dela se ergue exatamente sobre o seu, e nenhum dos dois consegue baixá-lo de imediato."
+     ]
+    },
+    {
+     "emoji": "⏱️",
+     "label": "Leitura B",
+     "region": [
+      "O pulso bate aqui antes do horário de qualquer registro. As outras Regiões anotam o eco, e você está ouvindo o golpe."
+     ],
+     "mirror": [
+      "O pulso atravessa o lugar com mais força do que em qualquer anotação daqui. Potes trincam, e os pássaros levantam voo antes que você sinta a batida."
+     ],
+     "second": [
+      "Você e a segunda pessoa contam de costas um para o outro. Os dois param no mesmo número, com o nariz sangrando do mesmo lado."
+     ]
+    },
+    {
+     "emoji": "📑",
+     "label": "Leitura C",
+     "region": [
+      "Duas versões da mesma inscrição, lado a lado, discordam nos nomes, nos números e na ordem das ações. Só o último pedido é igual, letra por letra: confirme."
+     ],
+     "mirror": [
+      "A cópia da Sequência confere com a inscrição daqui, linha por linha. Quem gravou uma nunca viu a outra, e até o erro de uma letra se repete."
+     ],
+     "second": [
+      "A segunda pessoa lê de baixo para cima, para não ser levada pelo sentido. Chega ao pedido de confirmação e tapa a própria boca com a mão."
+     ]
+    },
+    {
+     "emoji": "❓",
+     "label": "Leitura D",
+     "region": [
+      "A última linha pede confirmação. O espaço da resposta está inteiro, sem marca, risco ou rasura. Os riscos comeram quase tudo em volta e não tocaram nele."
+     ],
+     "mirror": [
+      "A última linha pede confirmação. O espaço da resposta está inteiro, sem marca, risco ou rasura. Os riscos comeram quase tudo em volta e não tocaram nele."
+     ],
+     "second": [
+      "A segunda pessoa olha o vazio por muito tempo e faz que sim com o queixo. Vocês dois prendem a respiração, com medo de que o gesto tenha contado."
+     ]
+    }
+   ]
+  },
+  "extra": {
+   "emoji": "🌐",
+   "title": "Ressonância Plena",
+   "body": [
+    [
+     "narration",
+     "A batida chega a todos ao mesmo tempo, e estranhos param no meio do passo para olhar uns para os outros. Por um instante, cada um sabe que o outro também está contando."
+    ]
+   ]
+  }
+ },
+ "8": {
+  "notice": [
+   "Já não há intervalo entre uma batida e outra que alguém consiga contar. A louça anda sobre as mesas, as crianças acordam com as mãos fechadas e ninguém termina uma frase sem esperar o golpe. A palavra parou nas inscrições e não se apaga.",
+   "A Sequência está reunida e quatro respostas foram postas na mesa. Antes que alguém escolha, é preciso olhar uma última vez para aquilo que pergunta. Os coordenadores chamam quem esteve lá desde a primeira batida ou chegou a tempo da última."
+  ],
+  "call": {
+   "emoji": "🔔",
+   "title": "A Última Leitura",
+   "region": [
+    [
+     "narration",
+     "{npc} mandou tirar da sala tudo o que pudesse cair. Restam a mesa, presa ao chão por cravos novos, e a Sequência enrolada debaixo das duas mãos. O papel estufa e murcha como um fole."
+    ],
+    [
+     "speech",
+     "— Quero ouvir tudo outra vez, do primeiro tremor até hoje. Quanto mais tempo ninguém responde, mais perto uma batida fica da outra."
+    ],
+    [
+     "narration",
+     "Você ainda não abriu a boca quando o pulso atravessa a sala e um cravo salta da madeira. {npc} o recolhe e bate de volta com o punho da faca."
+    ],
+    [
+     "speech",
+     "— Há quatro respostas na mesa, e nenhuma cura o mundo. Antes delas, vá ler o que está lá fora, porque não aceito decidir sobre uma coisa que ninguém olhou hoje."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "{npc} mandou tirar da sala tudo o que pudesse cair. Restam a mesa, presa ao chão por cravos novos, e a Sequência enrolada debaixo das duas mãos. O papel estufa e murcha como um fole."
+    ],
+    [
+     "speech",
+     "— Quero ouvir tudo outra vez, do primeiro tremor até hoje. Quanto mais tempo ninguém responde, mais perto uma batida fica da outra."
+    ],
+    [
+     "narration",
+     "Você ainda não abriu a boca quando o pulso atravessa a sala e um cravo salta da madeira. {npc} o recolhe e bate de volta com o punho da faca."
+    ],
+    [
+     "speech",
+     "— Há quatro respostas na mesa, e nenhuma cura o mundo. Antes delas, vá ler o que está lá fora, porque não aceito decidir sobre uma coisa que ninguém olhou hoje."
+    ]
+   ]
+  },
+  "accepted": "✍️ Missão aceita. Desbrave em {local} e faça a última leitura.",
+  "discovery": {
+   "emoji": "👁️",
+   "title": "A Palavra Inteira",
+   "region": [
+    [
+     "narration",
+     "Você não precisa procurar. Todas as marcas antigas à vista trazem a mesma palavra, Convergência, acesa de dia e sem tremer. Ela não se repete nem se apaga."
+    ],
+    [
+     "narration",
+     "As batidas se emendam num rugido baixo que sobe pelas pernas. Então cessam de uma vez, e no silêncio você entende que alguma coisa virou a atenção inteira para você."
+    ]
+   ],
+   "mirror": [
+    [
+     "narration",
+     "Você não precisa procurar. Todas as marcas antigas à vista trazem a mesma palavra, Convergência, acesa de dia e sem tremer. Ela não se repete nem se apaga."
+    ],
+    [
+     "narration",
+     "As batidas se emendam num rugido baixo que sobe pelas pernas. Então cessam de uma vez, e no silêncio você entende que alguma coisa virou a atenção inteira para você."
+    ]
+   ],
+   "choices": [
+    "🗣️ Ler a Última Linha",
+    "✋ Sustentar o Silêncio",
+    "📖 Relembrar o Caminho"
+   ]
+  },
+  "results": [
+   {
+    "emoji": "👁️",
+    "title": "O Pedido",
+    "body": [
+     [
+      "narration",
+      "Você lê devagar, parando antes da palavra que faria diferença entre ler e responder. O mundo inteiro parece inclinar a cabeça para ouvir o resto."
+     ],
+     [
+      "narration",
+      "Nada vem de você, e a palavra acesa escurece de um lado, como brasa ofendida. Depois recomeça o pedido desde o início, mais alto."
+     ]
+    ]
+   },
+   {
+    "emoji": "👁️",
+    "title": "Quem Espera Mais",
+    "body": [
+     [
+      "narration",
+      "Você fica de pé, sem gesto nem som, e deixa a espera correr. Os joelhos doem, a boca seca e a sombra muda de lugar aos seus pés."
+     ],
+     [
+      "narration",
+      "A coisa não se cansa. Em algum momento você percebe que ela já esperou assim por mais vidas do que a sua conta alcança, e que continuaria."
+     ]
+    ]
+   },
+   {
+    "emoji": "👁️",
+    "title": "Desde o Primeiro Golpe",
+    "body": [
+     [
+      "narration",
+      "Você refaz de memória o que ouviu e viu, do primeiro tremor até esta hora. A cada lembrança, uma batida responde, no tom certo."
+     ],
+     [
+      "narration",
+      "Quando você chega ao presente, ela bate mais uma vez, adiantada. Está pedindo o passo seguinte, aquele que ainda não aconteceu."
+     ]
+    ]
+   }
+  ],
+  "fight": {
+   "emoji": "⚔️",
+   "title": "Sem Resposta",
+   "body": [
+    [
+     "narration",
+     "O pedido de confirmação se solta de todas as inscrições ao mesmo tempo. As letras correm pelo chão como formigas em brasa, sobem umas sobre as outras e se erguem mais alto que qualquer telhado. O céu em volta perde a cor."
+    ],
+    [
+     "narration",
+     "A coisa não tem rosto, apenas um vão no peito do tamanho exato de uma palavra. Dentro dela você reconhece tudo o que já deteve você neste caminho: a batida no braço, o peso, a fila, o bico de pena. Cada forma aparece, golpeia o ar e volta para dentro."
+    ],
+    [
+     "narration",
+     "Ela se curva até o vão ficar diante da sua boca e espera. Como nada vem, o rugido recomeça, e a mão enorme desce para arrancar a resposta à força. Você ergue a arma, porque calar já não basta."
+    ]
+   ],
+   "defeat": [
+    [
+     "narration",
+     "A mão esmaga você contra o chão e abre a sua boca com dois dedos de letras. O som que sai é apenas um grito, e grito não confirma nada. A coisa solta você, endireita-se e volta a esperar."
+    ]
+   ],
+   "victory": [
+    [
+     "narration",
+     "Você golpeia a borda do vão até ele se partir. O corpo perde a altura letra por letra, e o rugido vira de novo uma batida só, lenta e distante. Ela não parou: está dando tempo para que decidam."
+    ]
+   ]
+  },
+  "delivery": {
+   "emoji": "📨",
+   "title": "Testemunho",
+   "before": [
+    [
+     "narration",
+     "{npc} não levanta para receber você, porque as duas mãos ainda seguram a Sequência. O papel agora respira devagar. Um banco foi deixado do lado oposto da mesa."
+    ],
+    [
+     "narration",
+     "Você conta o último trecho sem enfeitar nada. Quando termina, a próxima batida demora tanto que os dois chegam a olhar para a porta."
+    ]
+   ],
+   "replies": [
+    "— Você chegou à beira e parou. Que quem for votar saiba fazer o mesmo antes de falar.",
+    "— Ela espera mais que nós. Quem contar com o cansaço dela já perdeu, e vou deixar isso escrito.",
+    "— Então ela lembra de cada passo nosso. Seja qual for a resposta, vai ser ouvida por quem acompanhou a história inteira."
+   ],
+   "after": [
+    [
+     "narration",
+     "{npc} solta uma das mãos, escreve seu relato no fim do rolo e torna a segurar. Os dedos estão brancos de tanto apertar."
+    ],
+    [
+     "speech",
+     "— Seu testemunho fica no registro, com o que custou. Agora há quatro respostas e muita gente com medo de todas. Escolha a sua sabendo o preço, porque esta pergunta não aceita ser respondida de graça."
+    ]
+   ]
+  },
+  "extra": {
+   "emoji": "🌐",
+   "title": "Ressonância Plena",
+   "body": [
+    [
+     "narration",
+     "A batida não passa mais: fica. Em todas as estradas, quem anda ajusta o passo a ela sem querer, e parar fora do compasso exige esforço."
+    ]
+   ]
+  },
+  "vote": {
+   "emoji": "🗳️",
+   "title": "A Resposta",
+   "body": [
+    "*A Sequência aguarda. Quatro caminhos estão diante do mundo.*",
+    "**Selar:** lacrar a Sequência onde está. Custo: escolhemos não saber, e confiamos que o selo dure mais do que a pergunta.",
+    "**Estabilizar:** manter o pulso sob controle. Custo: quem mantém o ritmo passa a depender dele, e alguém sempre carrega mais peso.",
+    "**Entregar aos Herdeiros:** deixar que estudem antes que alguém aja. Custo: a decisão fica adiada, e a chave inteira fica nas mãos de poucos.",
+    "**Destruir:** romper a Sequência para sempre. Custo: perdemos de vez uma pergunta que ninguém respondeu.",
+    "*Nenhuma resposta cura o mundo. Todas custam algo.*"
+   ]
+  }
+ }
+}

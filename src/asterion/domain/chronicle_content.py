@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from asterion.domain.altos_bastilha_dungeon import ALTOS_BASTILHA_FAMILY_ID
 from asterion.domain.altos_pedreira_dungeon import ALTOS_PEDREIRA_FAMILY_ID
 from asterion.domain.chronicle import Layer
+from asterion.domain.chronicle_flow import scenes
 from asterion.domain.dungeons import CRYPT_FAMILY_ID
 from asterion.domain.road import (
     ALTOS_BASTILHA_LOCATION,
@@ -193,260 +194,121 @@ class DesbravarStep:
     complement: Complement | None = None
 
 
-NPC_STEPS: dict[str, NpcStep] = {
-    "cap_01_obj_01": NpcStep(
-        "registrar",
-        "{npc} larga a pena quando você entra.\n\n"
-        "— Também sentiu? Todos os que passam aqui contam a mesma coisa: a pedra antiga "
-        "estremeceu, sem fogo e sem desabamento. Nas inscrições apagadas voltou uma palavra, "
-        "CONVERGÊNCIA. Ninguém aqui sabe o que ela quer dizer. Me diga a hora e o lugar.",
-    ),
-    "cap_02_obj_03": NpcStep(
-        "registrar",
-        "{npc} abre três cartas lado a lado sobre a mesa.\n\n"
-        "— Outros registradores escrevem o mesmo: o pulso volta em intervalos. Mas olhe os "
-        "horários. Em cada Região ele chega num momento um pouco diferente.",
-    ),
-    "cap_03_obj_01": NpcStep(
-        "coordinator",
-        "{npc} risca mais uma travessia no mapa.\n\n"
-        "— A cada pulso as raízes se contraem, as cordas rangem e as pontes torcem. Nos "
-        "horários de pulso, ninguém atravessa. Não é medo: é a conta de quantos quase caíram.",
-        "{npc} lê em voz alta uma carta que chegou de longe.\n\n"
-        "— Em travessias distantes, as passagens estão sendo fechadas nos horários de pulso. "
-        "O que sentimos aqui também acontece lá. Vamos marcar nossas rotas do mesmo jeito.",
-    ),
-    "cap_04_obj_02": NpcStep(
-        "registrar",
-        "{npc} empurra a folha de medições até você, com o próprio nome no rodapé.\n\n"
-        "— Durante cada pulso, todos os marcos apontam para o mesmo lado e depois voltam. "
-        "Medi o desvio e publiquei a correção. Somando as leituras de três Regiões, a "
-        "conclusão é incômoda: o pulso tem direção.",
-        "{npc} estende um mapa enviado por outro registrador.\n\n"
-        "— Os marcos daqui também desviam, menos do que lá longe, mas desviam. Somando as "
-        "medições, todos chegam ao mesmo lugar: o pulso tem direção.",
-        Complement(
+def _text(screen: list[list[str]]) -> str:
+    """A tela aprovada como texto corrido; a fala começa com travessão."""
+    return "\n\n".join(line.replace("{npc}", "{npc}") for _kind, line in screen)
+
+
+# Quem chama em cada capítulo (desenho de 2027-01-02): (objetivo de entrega, papel).
+_DELIVERIES = (
+    ("cap_01_obj_01", "registrar"),
+    ("cap_02_obj_03", "registrar"),
+    ("cap_03_obj_01", "coordinator"),
+    ("cap_04_obj_02", "registrar"),
+    ("cap_05_obj_01", "coordinator"),
+    ("cap_06_obj_01", "registrar"),
+    ("cap_07_obj_02", "registrar"),
+    ("cap_08_obj_01", "coordinator"),
+)
+_COMPLEMENTS: dict[str, Complement] = {
+    "cap_04_obj_02": Complement(
             Layer.C2,
             "Para quem sabe o que as Âncoras faziam, o desvio parece uma comparação de "
             "referências que não recebe resposta.",
         ),
-    ),
-    "cap_05_obj_01": NpcStep(
-        "coordinator",
-        "{npc} isola mais um canal antes de responder.\n\n"
-        "— O pulso antigo entrou em compasso com o dos Brejos. As válvulas se movem a cada "
-        "batida, e Niva Sol testa a água antes de eu liberar qualquer rota. Nos registros de "
-        "manutenção, o pulso aparece como sinal de confirmação. Confirmação de quê, ninguém "
-        "escreveu.",
-        "{npc} aponta a umidade que sobe pela parede.\n\n"
-        "— A água daqui também reage ao pulso. Recebi a cópia de um registro antigo, e só uma "
-        "expressão ficou legível: sinal de confirmação.",
-        Complement(
+    "cap_05_obj_01": Complement(
             Layer.H,
             "Os protocolos que ainda operam nas instalações Hemaris reagem como se aguardassem "
             "instrução de fora. Isso não diz nada sobre os Hemários de hoje.",
         ),
-    ),
-    "cap_06_obj_01": NpcStep(
-        "registrar",
-        "{npc} copia a mesma linha pela terceira vez.\n\n"
-        "— Uma ordem antiga gravada na Bastilha se repete a cada pulso, sem data, pedindo uma "
-        "confirmação que ninguém sabe dar. Rava Kern proibiu qualquer um de tentar obedecer. "
-        "Maro Keln reconheceu o formato: é coisa das instituições antigas.",
-        "{npc} lê em voz baixa uma cópia enviada pelos Herdeiros, estudiosos que guardam e "
-        "comparam registros antigos.\n\n"
-        "— Não é um aviso. É uma pergunta à espera de resposta, e ninguém sabe quem deveria "
-        "responder.",
-        Complement(
+    "cap_06_obj_01": Complement(
             Layer.C3, "A ordem é uma etapa da Convergência interrompida na noite da Ruptura."
         ),
-    ),
-    "cap_07_obj_02": NpcStep(
-        "registrar",
-        "{npc} registra duas versões da mesma leitura, uma ao lado da outra.\n\n"
-        "— Aqui o pulso não chega de longe: parte daqui. As referências de todas as Regiões "
-        "convergem para um mesmo ponto. Eris Val ajuda a reunir o que falta, e cada linha da "
-        "Sequência Pendente só entra com dupla testemunha.",
-        "{npc} desenrola a Sequência reunida que os Herdeiros enviaram.\n\n"
-        "— O pulso mais forte até agora atravessou a Região. Seja o que for isto, tenta "
-        "completar uma última etapa e nunca recebe resposta.",
-        Complement(
+    "cap_07_obj_02": Complement(
             Layer.C4,
             "A origem está no Nó Central; a etapa pendente é o último passo de coordenação que "
             "nunca foi confirmado.",
         ),
-    ),
-    "cap_08_obj_01": NpcStep(
-        "coordinator",
-        "{npc} ouve seu relato até o fim antes de falar.\n\n"
-        "— A Sequência está reunida, e os pulsos ficam mais frequentes enquanto ninguém "
-        "responde. Há quatro respostas na mesa: Selar, Estabilizar, Entregar aos Herdeiros ou "
-        "Destruir. Nenhuma cura o mundo. Seu testemunho fica no registro.",
-    ),
+    "cap_02_obj_01": Complement(Layer.C1, "O pulso é mais forte perto da Âncora do Poente."),
 }
 
-_SECOND_WITNESS = "\n\nUma segunda testemunha confirma a leitura."
+NPC_STEPS: dict[str, NpcStep] = {
+    objective_id: NpcStep(
+        role,
+        _text(scenes()[chapter]["delivery"]["before"]),
+        complement=_COMPLEMENTS.get(objective_id),
+    )
+    for chapter, (objective_id, role) in enumerate(_DELIVERIES, 1)
+}
+
+# (capítulo, ids das leituras), na ordem dos botões aprovados.
+_READING_IDS = {
+    "cap_01_obj_03": (1, ("lei_cr01_c01_a", "lei_cr01_c01_b", "lei_cr01_c01_c")),
+    "cap_03_obj_02": (3, ("lei_cr01_c03_a", "lei_cr01_c03_b", "lei_cr01_c03_c")),
+    "cap_05_obj_02": (5, ("lei_cr01_c05_a", "lei_cr01_c05_b", "lei_cr01_c05_c")),
+}
 
 
-def _witnessed(
-    letter: str, text: str, mirror_text: str
-) -> tuple[ReadingPoint, ReadingPoint]:
-    """Chapter 7: each Leitura is confirmed at 2 points (§2, ``cap_07_obj_01``)."""
-    name = f"Leitura {letter.upper()}"
-    return (
+def _point(point_id: str, point: dict) -> ReadingPoint:
+    return ReadingPoint(
+        point_id,
+        point["label"],
+        "\n\n".join(point["region"]),
+        point["mirror_label"],
+        "\n\n".join(point["mirror"]),
+    )
+
+
+def _witnessed(letter: str, point: dict) -> tuple[ReadingPoint, ReadingPoint]:
+    """Capítulo 7: cada Leitura é confirmada em 2 pontos."""
+    name = point["label"]
+    second = "\n\n".join(point["second"])
+    return tuple(
         ReadingPoint(
-            f"lei_cr01_c07_{letter}1",
-            f"{name} · 1ª testemunha",
-            text,
-            f"{name} · 1ª testemunha",
-            mirror_text,
-        ),
-        ReadingPoint(
-            f"lei_cr01_c07_{letter}2",
-            f"{name} · 2ª testemunha",
-            text + _SECOND_WITNESS,
-            f"{name} · 2ª testemunha",
-            mirror_text + _SECOND_WITNESS,
-        ),
+            f"lei_cr01_c07_{letter}{number}",
+            f"{name} · {number}ª testemunha",
+            first if number == 1 else second,
+            f"{name} · {number}ª testemunha",
+            mirror if number == 1 else second,
+        )
+        for number, first, mirror in (
+            (1, "\n\n".join(point["region"]), "\n\n".join(point["mirror"])),
+            (2, second, second),
+        )
     )
 
 
 READING_STEPS: dict[str, tuple[ReadingPoint, ...]] = {
-    "cap_01_obj_03": (
-        ReadingPoint(
-            "lei_cr01_c01_a",
-            "Inscrição apagada",
-            "A inscrição apagada ainda guarda o contorno das letras que voltaram durante o pulso.",
-        ),
-        ReadingPoint(
-            "lei_cr01_c01_b",
-            "Marco deslocado",
-            "O pó assentou fora do lugar, como se o marco tivesse apontado para outra direção.",
-        ),
-        ReadingPoint(
-            "lei_cr01_c01_c",
-            "Rastro interrompido",
-            "As marcas de patrulha param aqui e recomeçam alguns passos adiante, como se a "
-            "rotina tivesse sido interrompida.",
-        ),
-    ),
-    "cap_03_obj_02": (
-        ReadingPoint(
-            "lei_cr01_c03_a",
-            "Raízes contraídas",
-            "As raízes guardam a marca do último aperto: cada pulso as contrai no mesmo sentido.",
-            "Marca de tensão",
-            "A pedra guarda a marca do último pulso, sempre no mesmo sentido.",
-        ),
-        ReadingPoint(
-            "lei_cr01_c03_b",
-            "Corda refeita",
-            "Os nós foram refeitos depois do último pulso. A anotação ao lado traz um horário "
-            "que não bate com o de outra Região.",
-            "Anotação de viagem",
-            "Uma anotação de viagem registra a hora de um pulso. Comparada à sua, a diferença "
-            "é pequena, mas constante.",
-        ),
-        ReadingPoint(
-            "lei_cr01_c03_c",
-            "Pedra estalada",
-            "A pedra estalou como madeira no frio. A rachadura nova segue a ordem das outras: "
-            "primeiro ali, depois aqui.",
-            "Rachaduras finas",
-            "As rachaduras finas seguem sempre a mesma sequência a cada pulso: primeiro ali, "
-            "depois aqui. Existe uma ordem.",
-        ),
-    ),
-    "cap_05_obj_02": (
-        ReadingPoint(
-            "lei_cr01_c05_a",
-            "Válvula antiga",
-            "A válvula se move sozinha a cada batida, sem água que a empurre.",
-            "Goteira",
-            "A água pinga no ritmo do pulso, uma gota a cada batida.",
-        ),
-        ReadingPoint(
-            "lei_cr01_c05_b",
-            "Canal isolado",
-            "Mesmo com o canal isolado, a lâmina de água treme em compasso.",
-            "Poça parada",
-            "A água parada treme em círculos, no mesmo compasso.",
-        ),
-        ReadingPoint(
-            "lei_cr01_c05_c",
-            "Registro de manutenção",
-            "Um registro de manutenção descreve o pulso com duas palavras: sinal de confirmação.",
-            "Junta úmida",
-            "As juntas da pedra suam a cada pulso e secam logo depois.",
-        ),
-        ReadingPoint(
-            "lei_cr01_c05_d",
-            "Juncos curvados",
-            "Os juncos se curvam ao mesmo tempo, sem vento, e voltam antes da próxima batida.",
-            "Mato curvado",
-            "O mato rente ao chão se curva ao mesmo tempo, sem vento, e volta antes da próxima "
-            "batida.",
-        ),
-    ),
-    "cap_07_obj_01": (
-        *_witnessed(
-            "a",
-            "A referência do marco aponta para um único ponto à frente.",
-            "As marcas do lugar apontam todas para o mesmo lado, mais longe do que antes.",
-        ),
-        *_witnessed(
-            "b",
-            "O pulso chega aqui antes de chegar a qualquer outro registro.",
-            "O pulso atravessa o lugar com mais força do que em qualquer registro daqui.",
-        ),
-        *_witnessed(
-            "c",
-            "Duas versões da mesma inscrição discordam em tudo, menos no último pedido.",
-            "Uma cópia da Sequência confere com a inscrição local, linha por linha.",
-        ),
-        *_witnessed(
-            "d",
-            "A última linha pede confirmação. Não há marca de que alguém a tenha dado.",
-            "A última linha pede confirmação. Não há marca de que alguém a tenha dado.",
-        ),
-    ),
+    objective_id: tuple(
+        _point(point_id, point)
+        for point_id, point in zip(ids, scenes()[chapter]["readings"]["points"], strict=True)
+    )
+    for objective_id, (chapter, ids) in _READING_IDS.items()
 }
+READING_STEPS["cap_07_obj_01"] = tuple(
+    item
+    for letter, point in zip("abcd", scenes()[7]["readings"]["points"], strict=True)
+    for item in _witnessed(letter, point)
+)
 
+_DISCOVERIES = (
+    (1, "cap_01_obj_02", "dsc_cr01_c01_pulso"),
+    (2, "cap_02_obj_01", "dsc_cr01_c02_marcas"),
+    (3, "cap_03_obj_05", "dsc_cr01_c03_corda"),
+    (4, "cap_04_obj_01", "dsc_cr01_c04_marcos"),
+    (5, "cap_05_obj_05", "dsc_cr01_c05_agua"),
+    (6, "cap_06_obj_02", "dsc_cr01_c06_ordem"),
+    (7, "cap_07_obj_05", "dsc_cr01_c07_traco"),
+    (8, "cap_08_obj_02", "dsc_cr01_c08_ultima_leitura"),
+)
 DESBRAVAR_STEPS: dict[str, DesbravarStep] = {
-    "cap_01_obj_02": DesbravarStep(
-        "dsc_cr01_c01_pulso",
-        "A pedra sob seus pés estremece num pulso seco. Numa inscrição que você jurava estar "
-        "apagada, as letras voltam por um instante, e a mesma palavra se repete: CONVERGÊNCIA. "
-        "Depois, só pedra outra vez.",
-    ),
-    "cap_02_obj_01": DesbravarStep(
-        "dsc_cr01_c02_marcas",
-        "A fuligem treme em linhas retas demais. Marcas antigas vibram sem que ninguém as "
-        "toque e, a cada batida, os rastros dos Vigias mudam de rumo. Você anota o intervalo "
-        "até a próxima.",
-        complement=Complement(Layer.C1, "O pulso é mais forte perto da Âncora do Poente."),
-    ),
-    "cap_04_obj_01": DesbravarStep(
-        "dsc_cr01_c04_marcos",
-        "Todos os marcos da linha apontam para o mesmo lado, como se alguém tivesse puxado um "
-        "fio. Você conta até o pulso passar, e eles voltam ao lugar sem sinal de terem se "
-        "movido.",
-        "As sombras dos marcos daqui escorregam para um mesmo lado por um instante, pouco, mas "
-        "todas juntas. Quando o pulso passa, tudo volta ao lugar.",
-    ),
-    "cap_06_obj_02": DesbravarStep(
-        "dsc_cr01_c06_ordem",
-        "Na parede, uma inscrição sem data volta a ficar legível a cada pulso. É uma ordem, "
-        "escrita para alguém que já não está aqui, e termina pedindo confirmação.",
-        "Riscada numa pedra velha, uma linha volta a aparecer a cada pulso. Você não entende "
-        "tudo, mas entende o tom: é uma ordem, e ela espera resposta.",
-    ),
-    "cap_08_obj_02": DesbravarStep(
-        "dsc_cr01_c08_ultima_leitura",
-        "O pulso agora vem sem intervalo que se possa anotar. Nas inscrições, a palavra deixa "
-        "de se repetir e fica parada, inteira, como quem espera. Você registra a última "
-        "leitura antes que ela se apague.",
-    ),
+    objective_id: DesbravarStep(
+        result_id,
+        _text(scenes()[chapter]["discovery"]["region"]),
+        _text(scenes()[chapter]["discovery"]["mirror"]),
+        _COMPLEMENTS.get(objective_id),
+    )
+    for chapter, objective_id, result_id in _DISCOVERIES
 }
 DESBRAVAR_OBJECTIVES: dict[str, str] = {
     step.result_id: objective_id for objective_id, step in DESBRAVAR_STEPS.items()

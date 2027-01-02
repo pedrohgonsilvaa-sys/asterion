@@ -7,6 +7,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
+from chronicle_support import ready_to_fight
 from sqlalchemy import select
 
 from asterion.application.chronicle import ChronicleAdmin, ChronicleError
@@ -259,7 +260,8 @@ async def _make(database, *, level=10, location=ROAD, actor=ANA):
         await session.flush()
         session.add(WorldState(character_id=character.id, region=OCASO, location=location))
         session.add(Quest(character_id=character.id, quest_id="P1", title="P1", status="completed"))
-        return character.id
+    await ready_to_fight(database, character.id)
+    return character.id
 
 
 def _service(database):
@@ -359,7 +361,8 @@ async def test_first_victory_pays_enemy_xp_and_the_objective_and_no_economy(data
         assert (entry.creature_id, entry.wins) == ("creature.cr01.repetidor", 1)
         done = await session.scalar(
             select(ChronicleCompletion.objective_id).where(
-                ChronicleCompletion.character_id == character_id
+                ChronicleCompletion.character_id == character_id,
+                ChronicleCompletion.objective_id == "cap_01_obj_04",
             )
         )
         assert done == "cap_01_obj_04"
@@ -404,7 +407,7 @@ async def test_defeat_costs_nothing_and_the_retry_keeps_the_frozen_level(databas
     assert after.hp == 0  # derrota: tomba com 0 (v1.93)
     assert await _trail(database) == 0
     assert await service.foreground(ANA) is None
-    assert "não perdeu nada" in render_encounter(result).text
+    assert "O eco devolve o seu próprio golpe" in render_encounter(result).text
     async with database[1].begin() as session:
         character = await session.get(Character, character_id)
         character.level = 9

@@ -204,7 +204,7 @@ async def test_trilha_materials_do_not_depend_on_where_the_player_is(database, r
     week3 = CAL.chapter_opens_at(3) + timedelta(hours=1)
     await _conclude_all(database, ANA, [1, 2, 3], week3)
     result = await ChronicleService(database[1], SERVER).claim(ANA, now=week3)
-    assert result.milestones[-1] == ("free", 12)
+    assert result.milestones[-1] == ("free", 14)
     assert {item.name: item.quantity for item in result.granted.items} == {
         "Ferro de Fuligem": 1, "Couro Escoriado": 1, "Erva Cinzenta": 1, "Pó de Têmpera I": 2,
         "Ferro Enredado": 2, "Couro Musgoso": 2, "Erva de Turfa": 2, "Pó de Têmpera II": 2,

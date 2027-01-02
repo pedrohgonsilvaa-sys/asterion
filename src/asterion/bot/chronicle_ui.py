@@ -17,7 +17,12 @@ from asterion.application.chronicle import (
     HallView,
     TrackView,
 )
-from asterion.application.chronicle_activities import ActionView, ReadingsView, TalkView
+from asterion.application.chronicle_activities import (
+    ActionView,
+    MissionView,
+    ReadingsView,
+    TalkView,
+)
 from asterion.application.chronicle_encounters import EncounterActionView, EncounterResultView
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID, RARITY_EMOJI
 from asterion.application.prologue import CombatView
@@ -50,7 +55,6 @@ from asterion.domain.chronicle import (
     MAX_POINTS,
     MILESTONE_COUNT,
     MILESTONE_STEP,
-    OPENING_TEXT,
     PREMIUM_TRACK,
     TIMEZONE,
     VOTE_FOOTER,
@@ -61,12 +65,19 @@ from asterion.domain.chronicle import (
     Phase,
     TrackReward,
 )
+from asterion.domain.chronicle_flow import Step, scenes
 from asterion.domain.engagement import Bundle
 from asterion.domain.world_events import ENTRY_WINDOW, EVENT_TIMEZONE
 
 _IMAGE = "menu.cronica"
+DESCRIPTION = (
+    "A pedra antiga de Asterion estremeceu e, nas inscrições que o tempo havia apagado, "
+    "uma palavra acendeu: Convergência. Siga os pulsos, ouça quem os sentiu e decida o que "
+    "responder quando a pergunta estiver inteira."
+)
 
 _ERRORS = {
+    "chronicle_not_ready": "Siga a missão na ordem: ainda falta uma etapa antes desta.",
     "no_character": "Crie um personagem para acompanhar a Crônica.",
     "nothing_to_claim": "Ainda não há Marco para resgatar.",
     "chronicle_closed": "A Crônica não está aceitando progresso agora.",
@@ -197,47 +208,43 @@ def render_calendar(view: ChronicleView, now: datetime) -> Screen:
 
 
 def render_chronicle(view: ChronicleView) -> Screen:
-    parts: list[str] = [f"<b>🌌 Crônica I · {escape(CHRONICLE_NAME)}</b>"]
+    parts: list[str] = [f"🔔 <b>{escape(CHRONICLE_NAME)}</b>", narrative(DESCRIPTION)]
     rows: list[list[InlineKeyboardButton]] = []
-    if view.phase is Phase.UNSCHEDULED or view.calendar is None:
+    if view.phase is Phase.ACTIVE and view.calendar is not None:
         parts.append(
-            narrative("A Crônica ainda não tem data. Ela abre quando o Dia 1 for anunciado.")
+            field("📖", "Capítulos liberados", f"{view.chapters_open}/{CHAPTER_COUNT}")
+            + "\n"
+            + field("⏳", "Termina em", _when(view.calendar.end_at))
         )
-    elif view.phase is Phase.SCHEDULED:
-        parts.append(field("📅", "Começa em", _when(view.calendar.starts_at)))
-    else:
-        parts.append(narrative(OPENING_TEXT))
-        if view.phase is Phase.ACTIVE:
-            parts.append(
-                field("📖", "Capítulos liberados", f"{view.chapters_open}/{CHAPTER_COUNT}")
-                + "\n"
-                + field("⏳", "Termina em", _when(view.calendar.end_at))
-            )
-        elif view.phase in (Phase.CLOSING, Phase.RESCUE):
-            parts.append(
-                narrative("A Crônica terminou.")
-                + "\n\n"
-                + field("🎁", "Resgate da Trilha até", _when(view.calendar.rescue_ends_at))
-            )
-        else:
-            parts.append(narrative(ARCHIVED_TEXT))
-        if not view.gate_ok and view.phase is Phase.ACTIVE:
+        if not view.gate_ok:
             parts.append("⚠️ A Crônica ainda não está disponível.")
-        for chapter in view.chapters:
-            mark = "✅" if chapter.concluded else "▫️"
-            label = f"{mark} {chapter.number} · {chapter.title}"
-            rows.append([_button(label, f"cr:ch:{chapter.number}")])
-        if view.outcome is not None:
-            parts.append(f"📜 <b>O Que Foi Respondido</b>\n{escape(EPILOGUES[view.outcome])}")
-        if view.vote is not None and view.vote.round is not None:
-            rows.append([_button("🗳️ Votação final", "cr:vote")])
+    elif view.phase in (Phase.CLOSING, Phase.RESCUE) and view.calendar is not None:
+        parts.append(
+            narrative("A Crônica terminou.")
+            + "\n\n"
+            + field("🎁", "Resgate da Trilha até", _when(view.calendar.rescue_ends_at))
+        )
+    elif view.phase is Phase.ARCHIVED:
+        parts.append(narrative(ARCHIVED_TEXT))
+    else:
+        parts.append("⚠️ A Crônica ainda não começou.")
+    if view.outcome is not None:
+        parts.append(f"📜 <b>O Que Foi Respondido</b>\n{escape(EPILOGUES[view.outcome])}")
     trail = [
         field("🧭", "Trilha", f"{view.points} pontos"),
         field("🚩", "Marco", f"{view.milestones}/{MILESTONE_COUNT}"),
+        _points_bar(view.points),
     ]
     if view.claimable:
         trail.append(field("🎁", "Para resgatar", str(view.claimable)))
     parts.append("\n".join(trail))
+    for chapter in view.chapters:
+        mark = "✅" if chapter.concluded else "📖"
+        label = f"{mark} Capítulo {chapter.number}, {scenes()[chapter.number]['call']['title']}"
+        rows.append([_button(label, f"cr:ch:{chapter.number}")])
+    if view.vote is not None and view.vote.round is not None:
+        rows.append([_button("🗳️ Votação final", "cr:vote")])
+    rows.append([_button("🛒 Comprar Trilha Premium", _BUY[1])])
     rows.append([_button("📜 Trilha da Crônica", "cr:trail")])
     if view.phase in (Phase.CLOSING, Phase.RESCUE, Phase.ARCHIVED):
         rows.append([_button("🏛️ Salão da Vigília", "cr:hall")])
@@ -331,51 +338,123 @@ def _fight_listed(item: EncounterActionView) -> bool:
     return not item.level_locked and (not item.won or item.repeat_open)
 
 
-def _encounter_button(item: EncounterActionView) -> list[InlineKeyboardButton]:
+def _encounter_rows(item: EncounterActionView) -> list[list[InlineKeyboardButton]]:
     objective = item.objective
     data = f"cr:fight:{objective.chapter}:{objective.objective_id[-2:].lstrip('0')}"
-    name = item.encounter.creature.name
-    row = (
-        [_button(f"🔁 Enfrentar o Eco de novo · {name}", data)]
-        if item.won
-        else [_button(f"⚔️ Enfrentar · {name}", data)]
-    )
+    if item.won:
+        rows = [[_button("🔁 Enfrentar o Eco de novo", data)]]
+    else:
+        rows = [[_button("👤 Solo", data)]]
     if item.in_group:
-        row.append(_button("👥 Em Grupo", data.replace("cr:fight:", "cr:gfight:", 1)))
-    return row
+        rows.append([_button("👥 Grupo", data.replace("cr:fight:", "cr:gfight:", 1))])
+    return rows
+
+
+def _scene_text(lines: list[list[str]], npc: str, local: str) -> str:
+    """Narração em itálico, fala com travessão, como nas missões."""
+    return "\n\n".join(
+        narrative(line.format(npc=npc, local=local))
+        if kind == "narration"
+        else escape(line.format(npc=npc))
+        for kind, line in lines
+    )
+
+
+def _heading(screen: dict) -> str:
+    return f"{screen['emoji']} <b>{escape(screen['title'])}</b>"
+
+
+def _optional_blocks(chapter: ChapterView, actions: tuple[ActionView, ...]) -> list[str]:
+    """Masmorra e Ressonância do capítulo: rendem pontos e não travam a missão."""
+    where = {item.objective.objective_id: _action_where(item) for item in actions}
+    return [
+        _objective_block(item, where.get(item.objective.objective_id), False)
+        for item in chapter.objectives
+        if not item.objective.required
+    ]
 
 
 def render_chapter(
     view: ChronicleView,
     chapter: ChapterView,
+    mission: MissionView | None = None,
     actions: tuple[ActionView, ...] = (),
     encounters: tuple[EncounterActionView, ...] = (),
 ) -> Screen:
-    archived = view.phase is Phase.ARCHIVED
-    fights = tuple(item for item in encounters if _fight_listed(item))
-    where = {item.objective.objective_id: _action_where(item) for item in actions}
-    where.update({item.objective.objective_id: _fight_where(item) for item in fights})
-    objectives = [
-        _objective_block(item, where.get(item.objective.objective_id), archived)
-        for item in chapter.objectives
-    ]
-    points = "" if archived else f" · {_mono('250 pts')}"
-    mark = "✅" if chapter.concluded else "▫️"
-    objectives.append(f"{mark} <b>Conclusão do capítulo</b>{points}")
-    parts = [
-        title(f"🌌 Capítulo {chapter.number} · {chapter.title}"),
-        narrative(chapter.summary),
-        *objectives,
-        narrative(chapter.conclusion) if chapter.concluded else None,
-    ]
-    rows = [
-        _action_button(item)
-        for item in actions
-        if item.here and item.objective.kind not in _NO_BUTTON
-    ]
-    rows.extend(_encounter_button(item) for item in fights if item.here)
-    if chapter.can_conclude:
-        rows.append([_button("✅ Concluir capítulo", f"cr:conclude:{chapter.number}")])
+    number = chapter.number
+    scene = scenes()[number]
+    head = f"🔔 <b>Capítulo {number}, {escape(scene['call']['title'])}</b>"
+    rows: list[list[InlineKeyboardButton]] = []
+    if mission is None:
+        parts = [head, narrative(scene["notice"][-1])]
+        parts.append("⚠️ A missão não está aberta para você agora.")
+        if chapter.can_conclude:
+            rows.append([_button("✅ Concluir capítulo", f"cr:conclude:{number}")])
+        rows.extend(_BACK)
+        return _html(parts, rows)
+    version = "mirror" if mission.mirrored else "region"
+    npc, local = mission.npc, mission.local
+    parts = []
+    step = mission.step
+    if step is Step.OFFER:
+        parts += [head, _scene_text(scene["call"][version], npc, local)]
+        parts.append(field("📍", "Onde", mission.hub))
+        if mission.at_hub:
+            rows.append([_button("✍️ Aceitar Missão", f"cr:accept:{number}")])
+    elif step is Step.SEARCH:
+        objective = scene["accepted"].split("✍️ Missão aceita. ")[-1]
+        parts += [head, narrative(objective.format(local=local))]
+        parts.append(field("🧭", "Desbravar em", local))
+    elif step is Step.CHOOSE:
+        found = scene["discovery"]
+        parts += [_heading(found), _scene_text(found[version], npc, local)]
+        rows += [
+            [_button(label, f"cr:choose:{number}:{index}")]
+            for index, label in enumerate(found["choices"])
+        ]
+    elif step is Step.EXAMINE:
+        result = scene["results"][mission.choice or 0]
+        parts += [_heading(result), _scene_text(result["body"], npc, local)]
+        if mission.at_local:
+            slot = next(
+                item.objective.objective_id[-2:].lstrip("0")
+                for item in chapter.objectives
+                if item.objective.kind is ObjectiveKind.EVIDENCE
+            )
+            rows.append([_button("🔍 Examinar o Lugar", f"cr:read:{number}:{slot}")])
+        else:
+            parts.append(field("📍", "Volte para", local))
+    elif step is Step.FIGHT:
+        if "readings" not in scene:
+            result = scene["results"][mission.choice or 0]
+            parts += [_heading(result), _scene_text(result["body"], npc, local)]
+        fight = scene["fight"]
+        parts += [_heading(fight), _scene_text(fight["body"], npc, local)]
+        here = [item for item in encounters if not item.won and item.here]
+        rows += [row for item in here if not item.level_locked for row in _encounter_rows(item)]
+        if any(item.level_locked for item in encounters if not item.won):
+            level = min(item.objective.min_level for item in encounters if not item.won)
+            parts.append(f"⚠️ Requer Nv. {level}.")
+        elif not here:
+            parts.append(field("📍", "Lute em", local))
+    elif step is Step.DELIVER:
+        parts += [head, narrative("A luta acabou. Há uma mesa esperando o seu relato.")]
+        parts.append(field("📍", "Entregue a", f"{npc} · {mission.hub}"))
+        if mission.at_hub:
+            slot = next(
+                item.objective.objective_id[-2:].lstrip("0")
+                for item in chapter.objectives
+                if item.objective.kind is ObjectiveKind.NPC
+            )
+            rows.append([_button("📨 Entregar Relato", f"cr:talk:{number}:{slot}")])
+    else:
+        delivery = scene["delivery"]
+        parts += [head, _scene_text(delivery["after"], npc, local), "✅ <b>Capítulo concluído</b>"]
+        repeat = [item for item in encounters if item.won and item.repeat_open and item.here]
+        rows += [row for item in repeat for row in _encounter_rows(item)]
+        if chapter.can_conclude:
+            rows.append([_button("✅ Concluir capítulo", f"cr:conclude:{number}")])
+    parts += _optional_blocks(chapter, actions)
     rows.extend(_BACK)
     return _html(parts, rows)
 
@@ -399,14 +478,14 @@ def render_here(
             f"{_KIND_EMOJI[kind]} <b>{escape(item.objective.title)}</b>\n{escape(where)}"
         )
     rows = [_action_button(item) for item in actions]
-    rows.extend(_encounter_button(item) for item in encounters)
+    rows.extend(row for item in encounters for row in _encounter_rows(item))
     rows.extend(_BACK)
     return _html(parts, rows)
 
 
 def render_talk(view: TalkView) -> Screen:
     parts = [
-        title(f"💬 {view.objective.title}"),
+        f"📨 <b>{escape(view.objective.title)}</b>",
         _prose(view.text),
         "✅ <b>Objetivo concluído</b>" if view.completed_now else None,
     ]
@@ -414,26 +493,31 @@ def render_talk(view: TalkView) -> Screen:
 
 
 def render_readings(view: ReadingsView) -> Screen:
+    objective = view.objective
+    intro = scenes()[objective.chapter]["readings"]
+    emojis = [point["emoji"] for point in intro["points"]]
+    per_point = max(1, len(view.points) // len(emojis))
+
+    def emoji(index: int) -> str:
+        return emojis[min(index // per_point, len(emojis) - 1)]
+
     done = sum(item.done for item in view.points)
     parts = [
-        title(f"🔎 {view.objective.title}"),
-        field("🔎", "Leituras", f"{done}/{len(view.points)}")
-        + "\n"
-        + field("📍", "Local", view.location),
-        _prose(view.last_text) if view.last_text else None,
-        "\n".join(f"{'✅' if p.done else '▫️'} {escape(p.label)}" for p in view.points),
-        "✅ <b>Objetivo concluído</b>" if view.completed_now else None,
+        _heading(intro),
+        _prose(view.last_text) if view.last_text else _scene_text(intro["body"], "", view.location),
+        field("🔍", "Examinado", f"{done}/{len(view.points)}"),
     ]
-    objective = view.objective
+    if view.completed_now:
+        parts.append("✅ <b>Nada mais a ver aqui.</b>")
     slot = objective.objective_id[-2:].lstrip("0")
     rows = [
         [
             _button(
-                f"🔎 Examinar · {item.label}",
+                f"{emoji(index)} {item.label}",
                 f"cr:read:{objective.chapter}:{slot}:{item.point_id}",
             )
         ]
-        for item in view.points
+        for index, item in enumerate(view.points)
         if not item.done
     ]
     rows.extend(_back_to_chapter(objective.chapter))
@@ -461,15 +545,12 @@ def render_encounter(view: CombatView | EncounterResultView) -> Screen:
         parts.append(woke)
         return _html(parts, rows)
     if not view.victory:
-        parts.append(
-            narrative(
-                "O Eco continua onde estava. Você não perdeu nada. "
-                "Enfrente-o de novo quando quiser."
-            )
-        )
+        parts.append(_scene_text(scenes()[view.objective.chapter]["fight"]["defeat"], "", ""))
         parts.append(woke)
         return _html(parts, rows)
     gains = []
+    if not view.repeat:
+        parts.append(_scene_text(scenes()[view.objective.chapter]["fight"]["victory"], "", ""))
     if view.repeat:
         if view.trail_points:
             gains.append(reward_line("🧭", f"{view.trail_points} pontos de Trilha"))
@@ -498,9 +579,13 @@ def render_notice(notice: ChronicleNotice) -> Screen:
     """Aviso privado. Só usa texto de base: título de capítulo não revela nada."""
     if notice.kind == "chapter" and notice.chapter is not None:
         chapter = CHAPTERS_BY_NUMBER[notice.chapter]
+        notice_text = scenes()[notice.chapter]["notice"]
         parts = [
-            title("🌌 Novo capítulo da Crônica"),
-            field("📖", f"Capítulo {chapter.number}", chapter.title),
+            f"🔔 <b>{escape(CHRONICLE_NAME)}</b>",
+            narrative(notice_text[0]),
+            f"📖 <b>Capítulo {chapter.number}, "
+            f"{escape(scenes()[notice.chapter]['call']['title'])}</b>",
+            narrative(notice_text[-1]),
         ]
         if notice.chapter == CHAPTER_COUNT:
             parts.append("🗳️ A votação final está aberta.")
@@ -516,7 +601,7 @@ def render_notice(notice: ChronicleNotice) -> Screen:
                 "O resultado está na tela da Crônica. Resgate o que faltar na Trilha em 14 dias."
             ),
         ]
-    return _html(parts, [[_button("🌌 Abrir a Crônica", "cr:root")]])
+    return _html(parts, [[_button("🔔 Abrir a Crônica", "cr:root")]])
 
 
 _OUTCOME_EMOJI = {

@@ -81,9 +81,11 @@ def chronicle_router(
             raise ChronicleError("chronicle_chapter_locked")
         actions = () if activities is None else await activities.actions(actor)
         fights = () if encounters is None else await encounters.encounters(actor)
+        mission = None if activities is None else await activities.mission(actor, number)
         return render_chapter(
             view,
             chapter,
+            mission,
             tuple(a for a in actions if a.objective.chapter == number),
             tuple(f for f in fights if f.objective.chapter == number),
         )
@@ -99,6 +101,12 @@ def chronicle_router(
             case ["cr", "root"]:
                 await show(query, render_chronicle(await service.view(actor)))
             case ["cr", "ch", number] if number.isdigit():
+                await show(query, await chapter_screen(actor, int(number)))
+            case ["cr", "accept", number] if number.isdigit():
+                await active().accept(actor, int(number))
+                await show(query, await chapter_screen(actor, int(number)))
+            case ["cr", "choose", number, index] if number.isdigit() and index.isdigit():
+                await active().choose(actor, int(number), int(index))
                 await show(query, await chapter_screen(actor, int(number)))
             case ["cr", "conclude", number] if number.isdigit():
                 await service.conclude_chapter(actor, int(number))

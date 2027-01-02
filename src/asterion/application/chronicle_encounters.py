@@ -71,6 +71,7 @@ from asterion.domain.chronicle import (
     OBJECTIVES_BY_ID,
     Calendar,
     Objective,
+    current_step,
     objectives_of,
 )
 from asterion.domain.chronicle_encounters import (
@@ -84,6 +85,7 @@ from asterion.domain.chronicle_encounters import (
     enemy_specs,
     scene_text,
 )
+from asterion.domain.chronicle_flow import Step
 from asterion.domain.combat import Combat
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.road import (
@@ -128,6 +130,7 @@ class EncounterActionView:
     won: bool
     repeat_open: bool
     in_group: bool = False
+    ready: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,6 +216,7 @@ class ChronicleEncounterService:
                             objective.objective_id in scope.done,
                             repeat_open,
                             in_group,
+                            current_step(chapter, scope.done) is Step.FIGHT,
                         )
                     )
             return tuple(result)
@@ -224,7 +228,9 @@ class ChronicleEncounterService:
         return tuple(
             item
             for item in await self.encounters(actor, now=now)
-            if item.here and not item.level_locked and (not item.won or item.repeat_open)
+            if item.here
+            and not item.level_locked
+            and (item.ready if not item.won else item.repeat_open)
         )
 
     async def foreground(self, actor: int) -> CombatView | None:
@@ -669,6 +675,10 @@ class ChronicleEncounterService:
             raise ChronicleError("chronicle_gate")
         if character.level < objective.min_level:
             raise ChronicleError("chronicle_level")
+        if objective.objective_id not in scope.done and current_step(chapter, scope.done) is not (
+            Step.FIGHT
+        ):
+            raise ChronicleError("chronicle_not_ready")
         if scope.world is None or scope.world.location != scope.route.local_label:
             raise ChronicleError("chronicle_not_here")
         if await self._busy(session, character):

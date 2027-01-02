@@ -102,7 +102,7 @@ def test_daily_cycle_turns_at_six():
 
 def test_every_chapter_offers_500_unique_points():
     for chapter in CHAPTERS:
-        assert sum(item.points for item in objectives_of(chapter.number)) == 250
+        assert sum(item.points for item in objectives_of(chapter.number) if item.required) == 250
     total = sum(250 + CHAPTER_COMPLETION_POINTS for _ in CHAPTERS)
     assert total == MAX_POINTS
     assert repeatable_cap(8) == REPEATABLE_MAX == 1200
