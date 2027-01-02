@@ -26,9 +26,10 @@ from asterion.application.scene_fights import SceneFight
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain import encounters as enc
 from asterion.domain.consumables import HEALING_POTION_BY_REGION
+from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.encounters import EncounterError
 from asterion.domain.engagement import supply_for
-from asterion.domain.npc_shop import material_price, potion_price
+from asterion.domain.npc_shop import material_price, potion_price, shop_elixirs
 from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.road import equipment_rarity, materialize_equipment
 from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_xp
@@ -71,6 +72,7 @@ class EncounterView:
     goods: tuple[tuple[str, str, int], ...] = ()  # mercador: o que a compra à vista entrega
     crowns: int = 0
     level: int | None = None  # do personagem, para o Nível exigido pela mercadoria
+    elixir: str | None = None  # mercador: o Elixir à venda, se ainda não foi comprado
     seed: str = ""  # desta cena sorteada: fixa a versão da arte
 
 
@@ -98,6 +100,7 @@ def _view(character: Character, row: EncounterProgress, location: str) -> Encoun
         location,
         prices=_prices(open_, character),
         goods=_goods(open_),
+        elixir=_elixir(open_),
         crowns=character.crowns,
         level=character.level,
         seed=open_["seed"],
@@ -116,6 +119,14 @@ def _prices(open_: dict, character: Character) -> tuple[int, int] | None:
         else material_price(region) * enc.BOUGHT_MATERIALS
     )
     return price, enc.mystery_price(enc.reward_level(region, character.level))
+
+
+def _elixir(open_: dict) -> str | None:
+    """O Elixir que a banca oferece além das duas mercadorias: um do Grau da Região."""
+    if enc.get(open_["id"])["kind"] != "mercador" or open_.get("elixir_sold"):
+        return None
+    options = [item.consumable_id for item in shop_elixirs(enc.region_of(open_["id"]))]
+    return random.Random(f"{open_['seed']}:elixir").choice(options)
 
 
 def _goods(open_: dict) -> tuple[tuple[str, str, int], ...]:
@@ -288,6 +299,30 @@ class EncounterService:
                 open_["id"], open_["truth"], row.state_version, location, index, gains=gains,
                 seed=open_["seed"],
             )
+
+    async def buy_elixir(self, actor: int, version: int) -> EncounterView:
+        """Compra o Elixir da banca sem encerrar a cena: só um por mercador."""
+        async with self.sessions.begin() as session:
+            character, region, location = await self._locked(session, actor)
+            row = await _row(session, character.id)
+            if row is None or not row.open or row.state_version != version:
+                raise EncounterError("stale")
+            open_ = dict(row.open)
+            elixir_id = _elixir(open_)
+            if open_.get("choice") is not None or elixir_id is None:
+                raise EncounterError("stale")
+            if enc.region_of(open_["id"]) != region:
+                raise EncounterError("far_away")
+            gains = Gains()
+            self._pay(character, gains, ELIXIRS[elixir_id].price)
+            await self._item(
+                session, character, gains, "consumable", elixir_id, 1, f"{open_['seed']}:elixir"
+            )
+            open_["elixir_sold"] = True
+            row.open = open_
+            _touch(row)
+            await session.flush()
+            return _view(character, row, location)
 
     async def fight(self, actor: int, version: int) -> SceneFight:
         """A luta que esta tela promete; quem a encerra é ``_begin_fight``."""
