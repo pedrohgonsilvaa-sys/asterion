@@ -36,6 +36,12 @@ WAR_BONUS = (Decimal("0.10"), Decimal("0.15"))
 FURY_ATTACK = (Decimal("0.20"), Decimal("0.30"))
 FURY_DEFENSE_LOSS = Decimal("0.15")
 LAST_BREATH_HEAL = (Decimal("0.35"), Decimal("0.45"))
+# Autor, 2027-01-01: do Grau 1 ao 6. Percentual do atributo, ou pontos percentuais.
+WIND_AGILITY = (Decimal("0.10"), Decimal("0.15"))
+WIND_EVASION = (Decimal(5), Decimal(10))
+GAZE_POINTS = (Decimal(5), Decimal(10))
+WALL_BLOCK = (Decimal(5), Decimal(10))
+WALL_DEFENSE = (Decimal("0.10"), Decimal("0.15"))
 # Último Fôlego só abre abaixo desta parte do HP Máximo.
 LAST_BREATH_BELOW = Decimal("0.30")
 MIXTURE_TURNS = 3
@@ -119,6 +125,11 @@ class ConsumableFamily(StrEnum):
     # Usados fora de luta, uma vez cada: abrem espaço no cinto e mais Poções de Vigor por dia.
     BELT_UPGRADE = "belt_upgrade"
     VIGOR_UPGRADE = "vigor_upgrade"
+    # Misturas de 2027-01-01: Vento (AGI e Esquiva), Olhar (Crítico e Precisão) e Muralha
+    # (Bloqueio e DEF).
+    WIND = "wind"
+    GAZE = "gaze"
+    WALL = "wall"
     # Buffs de 1 hora tomados fora de luta (domain/elixirs.py).
     ELIXIR = "elixir"
 
@@ -250,6 +261,24 @@ class ConsumableDefinition:
         )
 
     @property
+    def stat_buffs(self) -> tuple[tuple[str, Decimal, bool], ...]:
+        """Misturas do Vento, do Olhar e da Muralha: ``(atributo, valor, são pontos)``."""
+        if self.family is ConsumableFamily.WIND:
+            return (
+                ("agility", self._scaled(WIND_AGILITY), False),
+                ("evasion", self._scaled(WIND_EVASION), True),
+            )
+        if self.family is ConsumableFamily.GAZE:
+            points = self._scaled(GAZE_POINTS)
+            return (("crit", points, True), ("per", points, True))
+        if self.family is ConsumableFamily.WALL:
+            return (
+                ("block", self._scaled(WALL_BLOCK), True),
+                ("defense", self._scaled(WALL_DEFENSE), False),
+            )
+        return ()
+
+    @property
     def attack_bonus(self) -> Decimal:
         if self.family is ConsumableFamily.WAR:
             return self._scaled(WAR_BONUS)
@@ -314,6 +343,18 @@ def vigor_potion_usable(vigor: int, max_vigor: int) -> bool:
 
 FAMILY_POLICIES = MappingProxyType(
     {
+        **{
+            family: ConsumableFamilyPolicy(
+                family,
+                1,
+                UseContext.COMBAT_PVE,
+                ConsumableTarget.SELF,
+                "consumable",
+                False,
+                ("stat_up", "duration:3T"),
+            )
+            for family in (ConsumableFamily.WIND, ConsumableFamily.GAZE, ConsumableFamily.WALL)
+        },
         ConsumableFamily.ELIXIR: ConsumableFamilyPolicy(
             ConsumableFamily.ELIXIR,
             1,
@@ -1263,6 +1304,12 @@ def _elixir_items() -> tuple[ConsumableDefinition, ...]:
 
 
 _CATALOG = (*_CATALOG, *_elixir_items())
+_ALCHEMY_2027 = (
+    ("wind", ConsumableFamily.WIND, "Mistura do Vento", "Épico", 12, None),
+    ("gaze", ConsumableFamily.GAZE, "Mistura do Olhar", "Épico", 12, None),
+    ("wall", ConsumableFamily.WALL, "Mistura da Muralha", "Épico", 12, None),
+)
+_CATALOG = (*_CATALOG, *_alchemy_items(_ALCHEMY_2027))
 
 CONSUMABLE_CATALOG = MappingProxyType({item.id: item for item in _CATALOG})
 

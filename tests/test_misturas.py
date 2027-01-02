@@ -334,3 +334,28 @@ def test_end_turn_keeps_old_snapshots_readable():
     restored = decode(data, state.id, state.ruleset, state.version)
     assert not restored.fighters["enemy"].boss
     assert act(restored, "attack") is not restored
+
+
+def test_wind_gaze_and_wall_raise_their_stats_and_replace_each_other():
+    """Misturas de 2027-01-01: Grau I, +10% no atributo percentual e +5 pontos."""
+    from asterion.domain.combat import _drink_mixture
+    from asterion.domain.consumables import CONSUMABLE_CATALOG
+
+    state = _combat()
+    stats = state.fighters["player"].stats
+    base = {name: state.fighters["player"].stat(name) for name in ("agility", "evasion", "crit")}
+
+    windy, _ = _use(state, "consumable.wind.tdo.i")
+    player = windy.fighters["player"]
+    assert player.stat("agility") == base["agility"] * D("1.10")
+    assert player.stat("evasion") == base["evasion"] + 5
+
+    # A nova mistura tira a antiga.
+    _drink_mixture(windy, player, CONSUMABLE_CATALOG["consumable.gaze.tdo.i"])
+    assert player.stat("agility") == base["agility"]
+    assert player.stat("crit") == base["crit"] + 5
+
+    walled, _ = _use(_combat(), "consumable.wall.tdo.i")
+    player = walled.fighters["player"]
+    assert player.stat("block") == stats.block + 5
+    assert player.stat("defense") == stats.defense * D("1.10")

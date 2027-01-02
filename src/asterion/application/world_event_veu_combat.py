@@ -775,7 +775,8 @@ class EngineRoundSimulator:
         cup = flask_heal_power(updated, updated.fighters[_ACTOR])
         for part in item.effects:
             if part.family not in {
-                ConsumableFamily.WAR, ConsumableFamily.FURY, ConsumableFamily.DEW
+                ConsumableFamily.WAR, ConsumableFamily.FURY, ConsumableFamily.DEW,
+                ConsumableFamily.WIND, ConsumableFamily.GAZE, ConsumableFamily.WALL,
             }:
                 continue
             carried = tuple(

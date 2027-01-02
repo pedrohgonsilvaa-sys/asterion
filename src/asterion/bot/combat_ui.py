@@ -368,6 +368,14 @@ _CONSUMABLE_CALLBACK_KEYS = {
             ("tdo.i", "vde.ii", "nareth.iii", "varzeas.iv", "altos.v", "confins.vi"), start=1
         )
     },
+    # Misturas de 2027-01-01 (Vento, Olhar e Muralha).
+    **{
+        f"consumable.{code}.{region}": f"{letter}{grade}"
+        for letter, code in zip("nqs", ("wind", "gaze", "wall"), strict=True)
+        for grade, region in enumerate(
+            ("tdo.i", "vde.ii", "nareth.iii", "varzeas.iv", "altos.v", "confins.vi"), start=1
+        )
+    },
     # Grande Mistura: letra do par + número do Grau.
     **{
         item.id: f"{'ABCDHNPRVWYZce'[index % 14]}{item.grade}"
@@ -1391,6 +1399,14 @@ def flask_clause(item) -> str | None:
     if family == ConsumableFamily.FURY:
         attack, defense = percent(item.attack_bonus), percent(-item.defense_change)
         return f"recebeu <b>+{attack} ATQ e -{defense} DEF</b> (3)"
+    if item is not None and item.stat_buffs:
+        names = {"agility": "AGI", "evasion": "Esquiva", "crit": "Crítico", "per": "Precisão",
+                 "block": "Bloqueio", "defense": "DEF"}
+        done = " e ".join(
+            f"+{percent(value / 100 if points else value)} {names[stat]}"
+            for stat, value, points in item.stat_buffs
+        )
+        return f"recebeu <b>{done}</b> (3)"
     if family == ConsumableFamily.DEW:
         return f"vai recuperar <b>{percent(item.regeneration_fraction)} do HP</b> por turno (3)"
     if family == ConsumableFamily.OIL:
