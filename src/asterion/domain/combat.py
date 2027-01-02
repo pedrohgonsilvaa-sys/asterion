@@ -2199,6 +2199,7 @@ _SELF_FAMILIES = frozenset(
         ConsumableFamily.WIND,
         ConsumableFamily.GAZE,
         ConsumableFamily.WALL,
+        ConsumableFamily.COLOSSUS,
         ConsumableFamily.LAST_BREATH,
         ConsumableFamily.OIL,
         ConsumableFamily.HUNT_OIL,
@@ -8838,7 +8839,11 @@ def _apply_flask(
                 target.opportunity,
             ),
         )
-    elif item.family in {ConsumableFamily.PROTECTION, ConsumableFamily.BLOOD_STONE}:
+    elif item.family in {
+        ConsumableFamily.PROTECTION,
+        ConsumableFamily.BLOOD_STONE,
+        ConsumableFamily.COLOSSUS,
+    }:
         if item.family == ConsumableFamily.BLOOD_STONE:
             healed = effective_heal_amount(state, actor_key, item.heal_fraction * cup)
             player.hp += healed
@@ -8858,19 +8863,20 @@ def _apply_flask(
         )
         if barrier_value <= 0:
             return None
+        turns = MIXTURE_TURNS if item.family == ConsumableFamily.COLOSSUS else 2
         barrier_value = _apply_barrier(
             player,
             applier_id=player.id,
             effect_definition_id="consumable.protecao",
             value=barrier_value,
-            duration=2,
+            duration=turns,
             applied_opportunity=player.opportunity,
             round_number=state.round,
         )
         if barrier_value <= ZERO:
             return None
         barrier_source = f"{player.id}:consumable.protecao"
-        barrier_duration = 2
+        barrier_duration = turns
     elif item.family == ConsumableFamily.DISPELLER:
         assert effect_id is not None
         removed = _remove_selected_effect_component(

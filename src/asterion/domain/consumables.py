@@ -42,6 +42,7 @@ WIND_EVASION = (Decimal(5), Decimal(10))
 GAZE_POINTS = (Decimal(5), Decimal(10))
 WALL_BLOCK = (Decimal(5), Decimal(10))
 WALL_DEFENSE = (Decimal("0.10"), Decimal("0.15"))
+COLOSSUS_BARRIER = (Decimal("0.10"), Decimal("0.15"))
 # Último Fôlego só abre abaixo desta parte do HP Máximo.
 LAST_BREATH_BELOW = Decimal("0.30")
 MIXTURE_TURNS = 3
@@ -130,6 +131,8 @@ class ConsumableFamily(StrEnum):
     WIND = "wind"
     GAZE = "gaze"
     WALL = "wall"
+    # Mistura do Colosso: Barreira por 3 turnos.
+    COLOSSUS = "colossus"
     # Buffs de 1 hora tomados fora de luta (domain/elixirs.py).
     ELIXIR = "elixir"
 
@@ -301,6 +304,8 @@ class ConsumableDefinition:
     def barrier_fraction(self) -> Decimal:
         if self.family is ConsumableFamily.BLOOD_STONE:
             return self._scaled(BLOOD_STONE_BARRIER)
+        if self.family is ConsumableFamily.COLOSSUS:
+            return self._scaled(COLOSSUS_BARRIER)
         if self.family is not ConsumableFamily.PROTECTION:
             return Decimal(0)
         return BARRIER_BY_GRADE[self.grade - 1]
@@ -353,7 +358,12 @@ FAMILY_POLICIES = MappingProxyType(
                 False,
                 ("stat_up", "duration:3T"),
             )
-            for family in (ConsumableFamily.WIND, ConsumableFamily.GAZE, ConsumableFamily.WALL)
+            for family in (
+                ConsumableFamily.WIND,
+                ConsumableFamily.GAZE,
+                ConsumableFamily.WALL,
+                ConsumableFamily.COLOSSUS,
+            )
         },
         ConsumableFamily.ELIXIR: ConsumableFamilyPolicy(
             ConsumableFamily.ELIXIR,
@@ -1308,6 +1318,7 @@ _ALCHEMY_2027 = (
     ("wind", ConsumableFamily.WIND, "Mistura do Vento", "Épico", 12, None),
     ("gaze", ConsumableFamily.GAZE, "Mistura do Olhar", "Épico", 12, None),
     ("wall", ConsumableFamily.WALL, "Mistura da Muralha", "Épico", 12, None),
+    ("colossus", ConsumableFamily.COLOSSUS, "Mistura do Colosso", "Épico", 12, None),
 )
 _CATALOG = (*_CATALOG, *_alchemy_items(_ALCHEMY_2027))
 

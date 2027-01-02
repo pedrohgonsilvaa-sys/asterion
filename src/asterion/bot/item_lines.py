@@ -91,6 +91,7 @@ CONSUMABLE_SUMMARY = {
     "wind": ("🌬️", "+AGI e Esquiva · 3T"),
     "gaze": ("👁️", "+Crítico e Precisão · 3T"),
     "wall": ("🏯", "+Bloqueio e DEF · 3T"),
+    "colossus": ("🗿", "Barreira {barrier} HP · 3T"),
     "purity": ("✨", "Remove 1 Efeito Negativo e impede o tipo · {turns}T"),
     "fury": ("⚔️", "+{attack} ATQ e -{defense} DEF · 3T"),
     "last_breath": ("❤️", "Cura {heal} HP, só abaixo de 30%"),

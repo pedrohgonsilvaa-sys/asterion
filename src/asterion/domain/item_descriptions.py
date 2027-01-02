@@ -237,6 +237,8 @@ MIXTURE_TEXTS = {
     "wall": "Pesa no estômago como pedra assentada. Em combate, **aumenta seu Bloqueio em "
     "{first} e sua DEF em {second} por 3 turnos**. Só uma mistura de atributo age por vez: a "
     "nova tira a antiga.",
+    "colossus": "Grossa e morna, como se a pele ganhasse outra por cima. Em combate, **cria uma "
+    "Barreira de {barrier} do HP Máximo por 3 turnos**.",
     "war": "Quem bebe isto não treme. A mão fica firme e o corpo aprende a receber o golpe sem "
     "recuar. Em combate, **aumenta seu ATQ e sua DEF em {attack} por 3 turnos**. Só uma mistura "
     "de ataque ou defesa age por vez: a nova tira a antiga.",
@@ -287,6 +289,7 @@ _PART_TEXTS = {
     "blood_stone": "recupera {heal} do HP Máximo com Barreira de {barrier} por 2 turnos",
     "dew": "recupera {regeneration} do HP Máximo por turno, durante 3 turnos",
     "war": "aumenta ATQ e DEF em {attack} por 3 turnos",
+    "colossus": "cria uma Barreira de {barrier} do HP Máximo por 3 turnos",
     "wind": "aumenta AGI em {first} e Esquiva em {second} por 3 turnos",
     "gaze": "aumenta Crítico e Precisão em {first} por 3 turnos",
     "wall": "aumenta Bloqueio em {first} e DEF em {second} por 3 turnos",

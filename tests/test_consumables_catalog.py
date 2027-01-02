@@ -45,6 +45,7 @@ NEW_FAMILIES = {
     ConsumableFamily.WIND,
     ConsumableFamily.GAZE,
     ConsumableFamily.WALL,
+    ConsumableFamily.COLOSSUS,
 } | UPGRADE_FAMILIES
 
 
@@ -64,7 +65,7 @@ def test_catalog_has_all_seven_families_and_stable_item_ids():
     } | NEW_FAMILIES
     # 38 frascos antigos + 14 tipos novos em 6 Regiões + 7 Frascos Reforçados + 9 Odres
     # + 14 pares de Grande Mistura em 6 Regiões.
-    assert len(CONSUMABLE_CATALOG) == 38 + 14 * 6 + 7 + 9 + 14 * 6 + 3 * 6 + 48 + 18
+    assert len(CONSUMABLE_CATALOG) == 38 + 14 * 6 + 7 + 9 + 14 * 6 + 3 * 6 + 48 + 24
     assert len(CONSUMABLE_CATALOG) == len(set(CONSUMABLE_CATALOG))
     assert all(len(item_id) <= 64 for item_id in CONSUMABLE_CATALOG)
     assert all(family_definitions(family) for family in CONSUMABLE_FAMILIES)

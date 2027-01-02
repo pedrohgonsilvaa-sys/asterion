@@ -104,6 +104,7 @@ CONSUMABLE_FAMILIES = (
     cons.ConsumableFamily.WIND,
     cons.ConsumableFamily.GAZE,
     cons.ConsumableFamily.WALL,
+    cons.ConsumableFamily.COLOSSUS,
     cons.ConsumableFamily.LAST_BREATH,
     cons.ConsumableFamily.GRAND,
     cons.ConsumableFamily.OIL,

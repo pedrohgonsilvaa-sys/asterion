@@ -345,6 +345,7 @@ _CONSUMABLE_EMOJI_BY_FAMILY = {
     "wind": "🌬️",
     "gaze": "👁️",
     "wall": "🏯",
+    "colossus": "🗿",
     "purity": "🕊️",
     "grand": "🌟",
     "fury": "👹",

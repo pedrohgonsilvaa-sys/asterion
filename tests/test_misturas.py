@@ -359,3 +359,11 @@ def test_wind_gaze_and_wall_raise_their_stats_and_replace_each_other():
     player = walled.fighters["player"]
     assert player.stat("block") == stats.block + 5
     assert player.stat("defense") == stats.defense * D("1.10")
+
+
+def test_colossus_grants_a_barrier_of_max_hp_for_three_turns():
+    drunk, event = _use(_combat(), "consumable.colossus.tdo.i")
+
+    assert event.barrier_value == 100  # 10% de 1000 no Grau I
+    assert event.barrier_duration == 3
+    assert drunk.fighters["player"].barrier == 100
