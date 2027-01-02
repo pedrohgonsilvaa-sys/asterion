@@ -95,17 +95,17 @@ async def test_each_group_member_spends_their_own_key(database):
 
 @pytest.mark.key_cost
 @pytest.mark.asyncio
-async def test_key_shop_sells_two_per_day(database):
+async def test_key_shop_sells_five_per_day_doubling_after_the_second(database):
     sessions, (character_id,) = await _seed_party(database, (782020,))
     service = DungeonService(sessions, "ocaso")
     assert (await service.buy_key(782020, CRYPT)).reason == "key_crowns"
-    await _set(sessions, character_id, crowns=100)
-    for expected in ("key_bought", "key_bought", "key_limit"):
+    await _set(sessions, character_id, crowns=200)
+    for expected in (*("key_bought",) * 5, "key_limit"):
         view = await service.buy_key(782020, CRYPT)
         assert view.reason == expected
-    assert (view.keys, view.keys_bought) == (2, 2)
+    assert (view.keys, view.keys_bought) == (5, 5)
     async with sessions() as session:
-        assert (await session.get(Character, character_id)).crowns == 80
+        assert (await session.get(Character, character_id)).crowns == 200 - (10 + 10 + 20 + 40 + 80)
 
 
 @pytest.mark.asyncio

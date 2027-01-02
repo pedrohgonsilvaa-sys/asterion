@@ -230,7 +230,9 @@ def test_combat_screen_actions_and_telegraph():
     acted = render_combat(
         CombatScreen(uuid4(), view.name, 7, 8, 1, 2, "Ana", 1, 2, (), True, False, None, (), 0)
     )
-    assert _callbacks(acted) == ["flg:a:con:7", "flg:leave"]
+    # Dá para trocar a ação até o turno virar: os botões continuam.
+    assert _callbacks(acted)[0] == "flg:a:atk:7"
+    assert _callbacks(acted)[-2:] == ["flg:a:con:7", "flg:leave"]
     assert "Ação registrada" not in acted.text
 
 

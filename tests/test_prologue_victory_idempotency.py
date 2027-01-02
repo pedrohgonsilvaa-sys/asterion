@@ -340,7 +340,7 @@ def test_masmorras_selection_uses_full_names_and_opens_solo_or_group():
         assert rows == [
             ["👤 Solo"],
             ["👥 Grupo"],
-            ["🗝 Comprar Chave · 0 Coroas (0/2)"],
+            ["🗝 Comprar Chave · 0 Coroas (0/5)"],
             ["↩️ Retornar"],
             ["🏠 Menu Principal"],
         ]

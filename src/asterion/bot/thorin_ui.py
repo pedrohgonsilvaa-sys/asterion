@@ -215,8 +215,12 @@ WORKBENCH_TEXT = {
     "errado e ela vira pó; um corte certo e ela guarda a luz para sempre.",
 }
 SECONDARY_CAP_WARNING = (
-    "⚠️ O Ofício Secundário vai no máximo até o Nv. {cap}; níveis acima disso se perdem na "
+    "O Ofício Secundário vai no máximo até o Nv. {cap}; níveis acima disso se perdem na "
     "troca."
+)
+CHANGE_TEXT = (
+    "Mãos que aprenderam um trabalho podem aprender outro. Escolha qual Ofício deixar "
+    "para trás e pense bem: recomeçar custa caro."
 )
 
 
@@ -385,18 +389,17 @@ def render_change_root(primary: ProfessionProgress, secondary: ProfessionProgres
     extra = (
         f"{field(first.emoji, first.name, 'Principal')}\n{_progress_lines(primary)}",
         f"{field(second.emoji, second.name, 'Secundário')}\n{_progress_lines(secondary)}",
-        escape(SECONDARY_CAP_WARNING.format(cap=slot_cap(ProfessionSlot.SECONDARY))),
+        f"<i>{escape(SECONDARY_CAP_WARNING.format(cap=slot_cap(ProfessionSlot.SECONDARY)))}</i>",
     )
     rows = [
-        [
-            _button("🔄 Alterar Principal", "prof:slot:p"),
-            _button("🔄 Alterar Secundário", "prof:slot:s"),
-        ],
+        [_button("🔄 Alterar Principal", "prof:slot:p")],
+        [_button("🔄 Alterar Secundário", "prof:slot:s")],
         _back("prof:root"),
         _menu(),
     ]
     return _screen(
-        "🔄 <b>Trocar Ofícios</b>", (), rows, extra=extra, image=CHARACTER_IMAGE
+        "🔄 <b>Trocar Ofícios</b>", (), rows,
+        extra=(f"<i>{CHANGE_TEXT}</i>", *extra), image=CHARACTER_IMAGE,
     )
 
 

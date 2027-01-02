@@ -552,7 +552,8 @@ def test_arts_page_one_lists_all_class_arts_with_lock_state():
     ]
     assert screen.text == (
         _ARTS_HEADER
-        + "🛡️ <b>Artes da Classe</b> · <code>Sentinela</code>\n\n"
+        + "<i>Estas são as Artes da sua classe, Sentinela: o que se aprende antes de qualquer "
+        "escolha de Caminho.</i>\n\n"
         + "\n\n".join(items)
         + "\n\n"
         + _EMPTY_SLOTS
@@ -580,7 +581,7 @@ def test_arts_path_page_lists_only_the_chosen_path():
     view = _arts_view(level=52, selected_path="bastiao")
     second = render_art_root(view, 1)
     assert "📄 <b>Página</b> · <code>2/2</code>" in second.text
-    assert "🏰 <b>Artes do Caminho</b> · <code>Bastião</code>" in second.text
+    assert "Estas são as Artes do seu Caminho, Bastião" in second.text
     assert "Aríete" not in second.text
     assert [row for row in _labels(second)[:4]] == [
         ["🔘 Escudo de Cinzas"],
@@ -851,7 +852,7 @@ async def test_feats_and_titles_reach_details_through_real_callbacks(database):
         bot, callback_update(_button(root, "🧭 Exploração").callback_data, actor=actor, update_id=2)
     )
     category = _last_screen(bot)
-    assert "🧭 <b>Cinzas na Estrada</b>\n🎁 <code>Resgatável</code>" in category.text
+    assert "🧭 <b>Cinzas na Estrada</b>\n🔔 <code>Resgatável</code>" in category.text
     await dispatcher.feed_raw_update(bot, callback_update("kb:cm:0", actor=actor, update_id=20))
     waiting = _last_screen(bot)
     await dispatcher.feed_raw_update(

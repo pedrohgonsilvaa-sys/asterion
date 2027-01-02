@@ -46,7 +46,12 @@ MSYS_NO_PATHCONV=1 docker run -d --rm --name asterion-test-pg --tmpfs /var/lib/p
 ASTERION_TEST_DATABASE_URL='postgresql+asyncpg://asterion:asterion@127.0.0.1:55432/asterion_test' .venv/Scripts/python.exe -m pytest -o addopts='' -v -n 3 -p no:cacheprovider -W ignore --tb=short -rf
 ```
 
-- A suíte completa leva cerca de 1 hora: rode em segundo plano e grave em arquivo. Prefira rodar só os arquivos afetados.
+- A suíte completa leva cerca de 1 hora: rode em segundo plano e grave em arquivo.
+- Teste na medida da mudança:
+  - Texto, emoji, botão ou tela: lint e testes daquela tela.
+  - Regra de combate, item ou missão: lint e testes daquela parte.
+  - Banco de dados, compras, recompensas ou mudança grande: suíte completa.
+- Não apague testes para ganhar tempo.
 - Pare o banco no final: `docker stop asterion-test-pg`.
 - `pytest-xdist` (a opção `-n 3`) está instalado no `.venv`, mas não consta no `pyproject.toml`.
 - Lint: `.venv/Scripts/python.exe -m ruff check src tests alembic`.

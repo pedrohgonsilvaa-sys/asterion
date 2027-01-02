@@ -1718,10 +1718,16 @@ def world_router(
             return
         current = await service.resume(actor)
         if current is None or region_key_of(current.location) != key:
-            if await road.travel_map_region(actor, key) is None:
+            moved = await road.travel_map_region(actor, key)
+            if moved is None:
                 await query.answer(
                     "Não é possível viajar para esta Região agora.", show_alert=True
                 )
+                return
+            if region_key_of(moved.location) != key:
+                # Luta ou resultado pendente barra a viagem: mostra a tela que falta fechar.
+                await query.answer("Conclua a tela atual antes de viajar.", show_alert=True)
+                await present(query.message, render_road(moved), images, edit=True)
                 return
         if not await open_region_home(query):
             await query.answer()
