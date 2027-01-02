@@ -8,6 +8,7 @@ por ``display_name`` na hora de aparecer.
 from __future__ import annotations
 
 from asterion.domain.approved_texts import MATERIAL_EMOJI_BY_NAME, RUNE_EMOJI_BY_NAME
+from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.special_components import BY_FAMILY, BY_TITLE
 
 # Atributo → nome da Runa por Grau (1 Terras do Ocaso, 2 Vales, 3 Nareth, 4 Várzeas,
@@ -212,6 +213,9 @@ def consumable_emoji(name: str) -> str:
 
     if name in _CONSUMABLE_EMOJI_BY_NAME:
         return _CONSUMABLE_EMOJI_BY_NAME[name]
+    for elixir in ELIXIRS.values():
+        if elixir.name == name:
+            return elixir.emoji
     for item in CONSUMABLE_CATALOG.values():
         if item.name == name:
             kind = f"{item.family.value}.{item.dot_kind}" if item.dot_kind else item.family.value

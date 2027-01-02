@@ -9,6 +9,7 @@ from itertools import combinations
 from types import MappingProxyType
 
 from asterion.domain.economy import crowns_per_level
+from asterion.domain.elixirs import ALCHEMIST_LEVELS, ELIXIRS
 from asterion.domain.rounding import ceil_int
 
 # Força dos frascos por Grau (= Região, 1 a 6), aprovada pelo autor em 2026-12-28
@@ -118,6 +119,8 @@ class ConsumableFamily(StrEnum):
     # Usados fora de luta, uma vez cada: abrem espaço no cinto e mais Poções de Vigor por dia.
     BELT_UPGRADE = "belt_upgrade"
     VIGOR_UPGRADE = "vigor_upgrade"
+    # Buffs de 1 hora tomados fora de luta (domain/elixirs.py).
+    ELIXIR = "elixir"
 
 
 # O jogador escolhe em qual inimigo o frasco vai.
@@ -311,6 +314,15 @@ def vigor_potion_usable(vigor: int, max_vigor: int) -> bool:
 
 FAMILY_POLICIES = MappingProxyType(
     {
+        ConsumableFamily.ELIXIR: ConsumableFamilyPolicy(
+            ConsumableFamily.ELIXIR,
+            1,
+            UseContext.OUT_OF_COMBAT,
+            ConsumableTarget.SELF,
+            None,
+            False,
+            ("elixir",),
+        ),
         ConsumableFamily.HEALING: ConsumableFamilyPolicy(
             ConsumableFamily.HEALING,
             1,
@@ -1222,6 +1234,35 @@ def _grand_items(catalog: tuple[ConsumableDefinition, ...]) -> tuple[ConsumableD
 _CATALOG = (*_CATALOG, *_alchemy_items(), *_upgrade_items())
 _CATALOG = (*_CATALOG, *_grand_items(_CATALOG))
 _CATALOG = (*_CATALOG, *_alchemy_items(_ALCHEMY_4B))
+
+
+def _elixir_items() -> tuple[ConsumableDefinition, ...]:
+    """8 Elixires em 6 Graus: 3 ervas e 3 resíduos da Região, com a taxa das misturas Raras."""
+    base, _powder, _catalyst, fee = _ALCHEMY_COSTS["Raro"]
+    items = []
+    for elixir in ELIXIRS.values():
+        region, _, _, herb, residue = _REGIONS[elixir.grade - 1]
+        cost = ceil_int(fee * crowns_per_level(10 * elixir.grade) / crowns_per_level(60))
+        items.append(
+            _item(
+                elixir.id,
+                ConsumableFamily.ELIXIR,
+                elixir.name,
+                elixir.grade,
+                region,
+                _recipe(
+                    ALCHEMIST_LEVELS[elixir.grade - 1],
+                    (_ingredient(herb, base), _ingredient(residue, base)),
+                    cost,
+                ),
+                rarity="Raro",
+                dot_kind=elixir.stat,
+            )
+        )
+    return tuple(items)
+
+
+_CATALOG = (*_CATALOG, *_elixir_items())
 
 CONSUMABLE_CATALOG = MappingProxyType({item.id: item for item in _CATALOG})
 

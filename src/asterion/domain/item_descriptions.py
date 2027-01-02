@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 
 from asterion.domain.approved_texts import CONSUMABLE_TEXTS, MATERIAL_TEXTS, RUNE_TEXTS
+from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.equipment_texts import equipment_description as _own_equipment_text
 
 __all__ = [
@@ -296,6 +297,26 @@ def _part_text(part) -> str:
     )
 
 
+_ELIXIR_FLAVOR = {
+    "attack": "O gosto é de ferro, e o braço chega mais pesado no golpe.",
+    "defense": "Desce grosso como barro, e a pele parece aguentar mais.",
+    "hp": "Um calor demorado se espalha pelo peito e fica.",
+    "agility": "As pernas ficam leves, como se o chão empurrasse.",
+    "crit": "A vista encontra a fresta antes de a mão decidir.",
+    "per": "O tremor some, e o alvo fica parado tempo bastante.",
+    "evasion": "O corpo começa a sair do caminho antes do aviso.",
+    "block": "Os ombros endurecem e o escudo sobe sozinho.",
+}
+
+
+def _elixir_text(elixir) -> str:
+    value = f"{format(elixir.value.normalize(), 'f').replace('.', ',')}%"
+    return (
+        f"{_ELIXIR_FLAVOR[elixir.stat]} Aumenta o **{elixir.label} em {value}** por "
+        "**1 hora**, metade contra jogadores."
+    )
+
+
 def consumable_text(consumable_id: str | None, *, marked: bool = False) -> str | None:
     """Descrição aprovada da família com os valores do próprio item (a força vem do Grau).
 
@@ -306,6 +327,9 @@ def consumable_text(consumable_id: str | None, *, marked: bool = False) -> str |
     item = definition(consumable_id or "")
     if item is None:
         return None
+    if item.family is ConsumableFamily.ELIXIR:
+        text = _elixir_text(ELIXIRS[item.id])
+        return text if marked else text.replace("**", "")
     if item.family.value in MIXTURE_TEXTS:
         text = MIXTURE_TEXTS[item.family.value].format(
             heal=percent(item.heal_fraction),

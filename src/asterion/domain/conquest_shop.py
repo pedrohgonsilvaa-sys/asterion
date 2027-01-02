@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from asterion.domain.chronicle import daily_cycle
 from asterion.domain.consumables import CONSUMABLE_CATALOG
 from asterion.domain.content_sets import SET_PIECE_CHANCE
+from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.regional_equipment import CONTENT_TEMPLATES
 from asterion.domain.weapon_metadata import weapon_definition
@@ -158,6 +159,11 @@ def offers(shop: str, region_grade: int) -> tuple[Offer, ...]:
         Offer(item.id, "consumable", item.name, "", consumables[item.family.value], "consumiveis")
         for item in CONSUMABLE_CATALOG.values()
         if item.region == region and item.family.value in consumables
+    )
+    # Elixires: todos os Graus, nas duas lojas (autor, 2027-01-01).
+    rows.extend(
+        Offer(item.id, "consumable", item.name, "", item.coins, "consumiveis")
+        for item in ELIXIRS.values()
     )
     return tuple(rows)
 

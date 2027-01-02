@@ -75,6 +75,21 @@ class ElixirService:
             await _reconcile(session, character)
             return elixir, expires
 
+    async def is_active(self, actor: int, elixir_id: str) -> bool:
+        """Este mesmo Elixir já está ativo? Só para o aviso dizer "agora são"."""
+        async with self.sessions() as session:
+            row = await session.scalar(
+                select(CharacterBuff.elixir_id)
+                .join(Character, Character.id == CharacterBuff.character_id)
+                .where(
+                    Character.telegram_id == actor,
+                    Character.server_id == self.server_id,
+                    CharacterBuff.elixir_id == elixir_id,
+                    CharacterBuff.expires_at > datetime.now(UTC),
+                )
+            )
+        return row is not None
+
     async def run_maintenance(self, *, now: datetime | None = None, limit: int = 200) -> int:
         """Apaga os Elixires vencidos e recalcula a Vida máxima de quem os tinha."""
         now = now or datetime.now(UTC)

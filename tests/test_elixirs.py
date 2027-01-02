@@ -6,14 +6,18 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from asterion.application.character_surfaces import CharacterSurfacesService
 from asterion.application.elixir_state import active_elixirs
 from asterion.application.elixirs import ElixirError, ElixirService
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
 )
+from asterion.application.npc_shop import NpcShopService
+from asterion.bot.character_ui import render_character
 from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.equipment_stats import equipment_configuration_from_data
+from asterion.domain.npc_shop import shop_elixirs
 from asterion.infrastructure.db.models import Character, ConsumableStack
 from tests.test_equipment_modifications_integration import _seed
 
@@ -78,3 +82,20 @@ async def test_elixir_raises_the_stat_halves_versus_players_and_leaves_on_expiry
     assert await service.run_maintenance(now=datetime.now(UTC) + timedelta(hours=2)) == 1
     async with database[1]() as session:
         assert (await session.get(Character, character_id)).max_hp == base_max
+
+
+@pytest.mark.asyncio
+async def test_shop_sells_the_regions_grade_and_the_character_screen_lists_it(database):
+    character_id = await _seed(database, 874003)
+    async with database[1].begin() as session:
+        (await session.get(Character, character_id)).crowns = 100
+    shop = NpcShopService(database[1], "ocaso")
+    assert not (await shop.buy_elixir(874003, "consumable.elixir_attack.2", 1)).ok
+    outcome = await shop.buy_elixir(874003, "consumable.elixir_attack.1", 2)
+    assert outcome.ok and outcome.crowns == 30
+    await ElixirService(database[1], "ocaso").drink(874003, "consumable.elixir_attack.1")
+
+    stats = await CharacterSurfacesService(database[1], "ocaso").attributes(874003)
+    screen = render_character(None, stats)
+    assert "🧪 <b>Buffs Ativos</b>\n\n⚔️ <b>ATQ I</b> · <code>+5%</code> (" in screen.text
+    assert shop_elixirs("tdo")[0].price == 35

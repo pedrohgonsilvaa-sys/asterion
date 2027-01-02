@@ -36,6 +36,7 @@ from asterion.domain.npc_shop import (
     shop_components,
     shop_consumable,
     shop_consumables,
+    shop_elixirs,
     shop_equipment,
     shop_equipment_item,
     shop_item_level,
@@ -445,6 +446,49 @@ class NpcShopService:
                 )
             else:
                 row.quantity += quantity
+            character.crowns -= total
+            return ShopOutcome(True, None, character.crowns, -total)
+
+    async def buy_elixir(self, actor: int, elixir_id: str, quantity: int) -> ShopOutcome:
+        """Elixir da Região da loja: só Coroas e espaço na bolsa."""
+        async with self.sessions.begin() as session:
+            character, rejected = await self._gate(session, actor)
+            if rejected is not None:
+                return rejected
+            assert character is not None
+            region = await self._shop_region(session, character)
+            entry = next(
+                (e for e in shop_elixirs(region) if e.consumable_id == elixir_id), None
+            )
+            if entry is None:
+                return self._reject(character, ShopRejected.UNKNOWN_ITEM)
+            if not 1 <= quantity <= STACK_LIMIT:
+                return self._reject(character, ShopRejected.INVALID_QUANTITY)
+            total = entry.price * quantity
+            if character.crowns < total:
+                return self._reject(character, ShopRejected.NOT_ENOUGH_CROWNS)
+            stack = await session.scalar(
+                select(ConsumableStack)
+                .where(
+                    ConsumableStack.character_id == character.id,
+                    ConsumableStack.consumable_id == elixir_id,
+                )
+                .with_for_update()
+            )
+            if stack is not None and stack.quantity + quantity > STACK_LIMIT:
+                return self._reject(character, ShopRejected.INVENTORY_FULL)
+            if (stack is None or stack.quantity <= 0) and not await self._has_room(
+                session, character
+            ):
+                return self._reject(character, ShopRejected.INVENTORY_FULL)
+            if stack is None:
+                session.add(
+                    ConsumableStack(
+                        character_id=character.id, consumable_id=elixir_id, quantity=quantity
+                    )
+                )
+            else:
+                stack.quantity += quantity
             character.crowns -= total
             return ShopOutcome(True, None, character.crowns, -total)
 
