@@ -709,6 +709,11 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Um Serviço é o seu trabalho vendido na sua Loja (ver a página Mercado): uma "
              "Receita, um Componente, um trabalho na peça do cliente ou, no Alquimista, "
              "transmutar materiais."),
+            ("🧪 Elixires",
+             "Tomados fora da luta, duram 1 hora e contam em toda luta; contra jogadores, "
+             "valem metade. Tomar o mesmo soma tempo, não força, e um Grau maior substitui o "
+             "menor. Vêm do Alquimista, da loja do Refúgio, das lojas de Guilda e Arena e do "
+             "Mercador."),
             ("♻️ Desmontagem",
              "Destruir um equipamento devolve materiais, nunca Coroas. Ver a página "
              "Equipamentos."),

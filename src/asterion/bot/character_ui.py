@@ -12,6 +12,7 @@ from asterion.application.character_surfaces import AttributesView, IdentityView
 from asterion.application.side_missions import is_enabled as side_enabled
 from asterion.application.story import is_enabled as story_enabled
 from asterion.bot.creation_ui import Screen
+from asterion.bot.time_left import time_left
 from asterion.bot.ui_format import (
     VIGOR_FILL,
     XP_FILL,
@@ -83,6 +84,10 @@ def resource_bars(hp, max_hp, vigor, max_vigor, xp, xp_required, life_label="HP"
     )
 
 
+def _buff_value(value) -> str:
+    return format(value.normalize(), "f").replace(".", ",")
+
+
 def render_character(
     view: IdentityView | None = None, stats: AttributesView | None = None
 ) -> Screen:
@@ -122,6 +127,13 @@ def render_character(
                 f"🎯 <b>Precisão</b> · {mono(_percent(stats.perception))}",
             )
         )  # fmt: skip
+        if stats.buffs:
+            lines = "\n".join(
+                f"{emoji} <b>{label}</b> · {mono(f'+{_buff_value(value)}%')} "
+                f"({time_left(expires)})"
+                for emoji, label, value, expires in stats.buffs
+            )
+            parts.append(f"🧪 <b>Buffs Ativos</b>\n\n{lines}")
     rows = pairs(
         [
             button(label, callback)

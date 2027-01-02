@@ -26,6 +26,7 @@ from asterion.domain.vigor import vigor_xp
 from asterion.infrastructure.db.models import (
     Character,
     CodexFragment,
+    ConsumableStack,
     EncounterProgress,
     EquipmentItem,
     GameActivity,
@@ -387,3 +388,24 @@ async def test_buttons_from_the_scene_to_the_fight(database, monkeypatch):
     )
     assert len(shown) == 2
     assert blocks(shown[-1].text)
+
+
+@pytest.mark.asyncio
+async def test_merchant_sells_one_elixir_without_ending_the_scene(database):
+    character_id, sessions, service, _road = await _setup(database)
+    encounter, truth, _, _ = _where("tdo", "buy_potion")[0]
+    await _open(sessions, character_id, encounter, truth)
+    view = await service.reopen(ACTOR)
+    assert view.elixir and view.elixir.startswith("consumable.elixir_")
+
+    after = await service.buy_elixir(ACTOR, view.version)
+
+    assert after.elixir is None and after.prices
+    async with sessions() as session:
+        assert (await session.get(Character, character_id)).crowns == 965
+        stack = await session.scalar(
+            select(ConsumableStack).where(ConsumableStack.consumable_id == view.elixir)
+        )
+    assert stack.quantity == 1
+    with pytest.raises(EncounterError):
+        await service.buy_elixir(ACTOR, after.version)

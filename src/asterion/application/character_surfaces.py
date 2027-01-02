@@ -17,6 +17,7 @@ from asterion.application.chronicle_codex import sync_chronicle_codex
 from asterion.application.combat_names import combat_display_name
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.cosmetic_selection import selected_cosmetic_ids
+from asterion.application.elixir_state import active_elixirs
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     resolve_character_combat_stats,
@@ -103,6 +104,8 @@ class AttributesView:
     xp: int = 0
     xp_required: int = 0
     crowns: int = 0
+    # Elixires ativos: ``(emoji, nome curto e Grau, valor, vence em)``.
+    buffs: tuple[tuple[str, str, Decimal, datetime], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,7 +253,17 @@ class CharacterSurfacesService:
             await reconcile_character_vigor(session, character)
             configuration = await load_equipment_configuration(session, character, lock_rows=False)
             stats = resolve_character_combat_stats(character, configuration)
+            buffs = tuple(
+                (
+                    elixir.emoji,
+                    f"{elixir.label} {elixir.name.rsplit(' ', 1)[-1]}",
+                    elixir.value,
+                    expires,
+                )
+                for elixir, expires in await active_elixirs(session, character.id)
+            )
             return AttributesView(
+                buffs=buffs,
                 name=await combat_display_name(session, character),
                 level=character.level,
                 character_class=character.character_class,

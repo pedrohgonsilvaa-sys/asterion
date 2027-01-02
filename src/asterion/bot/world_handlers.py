@@ -12,6 +12,7 @@ from asterion.application.chronicle_encounters import ChronicleEncounterService
 from asterion.application.class_trials import ClassTrialService
 from asterion.application.consumables import ConsumableService
 from asterion.application.dungeons import DungeonService
+from asterion.application.elixirs import ElixirError, ElixirService
 from asterion.application.foreground import has_foreground_for_actor
 from asterion.application.guilds import GuildService
 from asterion.application.inventory import InventoryService
@@ -73,6 +74,7 @@ from asterion.bot.road_ui import (
 )
 from asterion.bot.side_ui import add_mission_buttons
 from asterion.bot.story_ui import render_story
+from asterion.bot.time_left import time_left
 from asterion.bot.trainer_menu import proficiency_menu, trainer_menu
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
@@ -83,6 +85,7 @@ from asterion.bot.world_ui import (
     render_refuge_dashboard,
     render_world,
 )
+from asterion.domain.elixirs import ELIXIRS
 from asterion.domain.region_hubs import HUB_LABELS, REGION_HUBS, NpcRole, hub_of_location
 
 # Sorteio uniforme do Local das Caçadas (decisão do autor, 2026-11-24).
@@ -1417,12 +1420,41 @@ def world_router(
         if view is not None:
             await present(query.message, render_inventory(view), images, edit=True)
 
+    async def drink_elixir(query: CallbackQuery, item_id: str) -> None:
+        service = ElixirService(inventory.sessions, inventory.server_id)
+        before = await service.is_active(query.from_user.id, item_id)
+        try:
+            elixir, expires = await service.drink(query.from_user.id, item_id)
+        except ElixirError as exc:
+            notice = {
+                "level": "Seu nível ainda não alcança este Elixir.",
+                "empty": "Você não tem este Elixir.",
+                "stronger_active": "Você já tem um Elixir mais forte deste tipo ativo.",
+                "foreground_locked": "Termine a luta ou a atividade antes de usar.",
+            }.get(exc.code, "Item indisponível.")
+            await query.answer(notice, show_alert=True)
+            return
+        left = time_left(expires)
+        await query.answer(
+            f"🧪 {elixir.name}: agora são {left}."
+            if before
+            else f"🧪 {elixir.name} ativo por {left}."
+        )
+        view = await inventory.consumable_detail(query.from_user.id, item_id)
+        if view is None:
+            view = await inventory.category(query.from_user.id, "consumables")
+        if view is not None and isinstance(query.message, Message):
+            await present(query.message, render_inventory(view), images, edit=True)
+
     @router.callback_query(F.data.startswith("consumable:use:"))
     async def use_upgrade(query: CallbackQuery):
         if consumables is None or inventory is None or not isinstance(query.message, Message):
             await query.answer()
             return
         item_id = (query.data or "").split(":", maxsplit=2)[-1]
+        if item_id in ELIXIRS:
+            await drink_elixir(query, item_id)
+            return
         result = await consumables.use_upgrade(query.from_user.id, item_id)
         notice = {
             "used": "Pronto. A melhoria vale para sempre.",

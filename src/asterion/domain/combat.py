@@ -2196,6 +2196,10 @@ _SELF_FAMILIES = frozenset(
         ConsumableFamily.DEW,
         ConsumableFamily.WAR,
         ConsumableFamily.FURY,
+        ConsumableFamily.WIND,
+        ConsumableFamily.GAZE,
+        ConsumableFamily.WALL,
+        ConsumableFamily.COLOSSUS,
         ConsumableFamily.LAST_BREATH,
         ConsumableFamily.OIL,
         ConsumableFamily.HUNT_OIL,
@@ -8618,8 +8622,22 @@ def _thrown_damage(state: Combat, actor_key: str, target_key: str) -> int:
 
 
 def _drink_mixture(state: Combat, actor: Fighter, item: ConsumableDefinition) -> None:
-    """Guerra ou Fúria: a nova tira a antiga."""
+    """Só uma mistura de atributo age por vez: a nova tira a antiga."""
     actor.effects = [e for e in actor.effects if not e.id.startswith(MIXTURE_PREFIX)]
+    if item.stat_buffs:
+        apply_effect_batch(
+            state,
+            actor,
+            tuple(
+                Effect(
+                    f"{MIXTURE_PREFIX}{stat}", stat, value, MIXTURE_TURNS, actor.opportunity,
+                    kind="buff",
+                    stat_modifier_mode="percentage_points" if points else "multiplicative",
+                )
+                for stat, value, points in item.stat_buffs
+            ),
+        )
+        return
     change = item.defense_change
     apply_effect_batch(
         state,
@@ -8750,7 +8768,13 @@ def _apply_flask(
             "remaining": item.mixture_turns,
             "applied_opportunity": player.opportunity,
         }
-    elif item.family in {ConsumableFamily.WAR, ConsumableFamily.FURY}:
+    elif item.family in {
+        ConsumableFamily.WAR,
+        ConsumableFamily.FURY,
+        ConsumableFamily.WIND,
+        ConsumableFamily.GAZE,
+        ConsumableFamily.WALL,
+    }:
         _drink_mixture(state, player, item)
     elif item.family == ConsumableFamily.DEW:
         # O turno em que se bebe já cura; depois dele restam ``MIXTURE_TURNS - 1``.
@@ -8815,7 +8839,11 @@ def _apply_flask(
                 target.opportunity,
             ),
         )
-    elif item.family in {ConsumableFamily.PROTECTION, ConsumableFamily.BLOOD_STONE}:
+    elif item.family in {
+        ConsumableFamily.PROTECTION,
+        ConsumableFamily.BLOOD_STONE,
+        ConsumableFamily.COLOSSUS,
+    }:
         if item.family == ConsumableFamily.BLOOD_STONE:
             healed = effective_heal_amount(state, actor_key, item.heal_fraction * cup)
             player.hp += healed
@@ -8835,19 +8863,20 @@ def _apply_flask(
         )
         if barrier_value <= 0:
             return None
+        turns = MIXTURE_TURNS if item.family == ConsumableFamily.COLOSSUS else 2
         barrier_value = _apply_barrier(
             player,
             applier_id=player.id,
             effect_definition_id="consumable.protecao",
             value=barrier_value,
-            duration=2,
+            duration=turns,
             applied_opportunity=player.opportunity,
             round_number=state.round,
         )
         if barrier_value <= ZERO:
             return None
         barrier_source = f"{player.id}:consumable.protecao"
-        barrier_duration = 2
+        barrier_duration = turns
     elif item.family == ConsumableFamily.DISPELLER:
         assert effect_id is not None
         removed = _remove_selected_effect_component(

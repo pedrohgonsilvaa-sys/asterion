@@ -764,7 +764,9 @@ class PvpService:
             profile = await self._profile(session, character)
             if await find_combat_configuration_blocker(session, character.id) is not None:
                 raise PvpError("busy")
-            equipment = await load_equipment_configuration(session, character)
+            equipment = await load_equipment_configuration(
+                session, character, versus_players=True
+            )
             arts = await load_active_art_configuration(session, character)
             activity = self._new_activity(character, ARENA_QUEUE_CONTENT, now)
             session.add(activity)
@@ -943,7 +945,9 @@ class PvpService:
         specs: dict[str, list[PlayerCombatantSpec]] = {"a": [], "b": []}
         for member in sorted(members, key=lambda row: row.actor_key):
             character = by_id[member.character_id]
-            equipment = await load_equipment_configuration(session, character)
+            equipment = await load_equipment_configuration(
+                session, character, versus_players=True
+            )
             arts = await load_active_art_configuration(session, character)
             specs[member.side].append(
                 PlayerCombatantSpec(

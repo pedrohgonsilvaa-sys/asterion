@@ -368,6 +368,14 @@ _CONSUMABLE_CALLBACK_KEYS = {
             ("tdo.i", "vde.ii", "nareth.iii", "varzeas.iv", "altos.v", "confins.vi"), start=1
         )
     },
+    # Misturas de 2027-01-01 (Vento, Olhar e Muralha).
+    **{
+        f"consumable.{code}.{region}": f"{letter}{grade}"
+        for letter, code in zip("nqsw", ("wind", "gaze", "wall", "colossus"), strict=True)
+        for grade, region in enumerate(
+            ("tdo.i", "vde.ii", "nareth.iii", "varzeas.iv", "altos.v", "confins.vi"), start=1
+        )
+    },
     # Grande Mistura: letra do par + número do Grau.
     **{
         item.id: f"{'ABCDHNPRVWYZce'[index % 14]}{item.grade}"
@@ -587,6 +595,9 @@ def _consumable_summary(item_id: str) -> str:
         ConsumableFamily.ANTIDOTE: f"☣️ Remove 1 DoT inteiro e cura {heal}",
         ConsumableFamily.PROTECTION: (
             f"🔰 Barreira {percent(item.barrier_fraction)} do HP Máximo (2T)"
+        ),
+        ConsumableFamily.COLOSSUS: (
+            f"🗿 Barreira {percent(item.barrier_fraction)} do HP Máximo (3T)"
         ),
         ConsumableFamily.DISPELLER: (
             f"💨 Remove até {dispels} Efeitos Positivos do inimigo"
@@ -1391,6 +1402,14 @@ def flask_clause(item) -> str | None:
     if family == ConsumableFamily.FURY:
         attack, defense = percent(item.attack_bonus), percent(-item.defense_change)
         return f"recebeu <b>+{attack} ATQ e -{defense} DEF</b> (3)"
+    if item is not None and item.stat_buffs:
+        names = {"agility": "AGI", "evasion": "Esquiva", "crit": "Crítico", "per": "Precisão",
+                 "block": "Bloqueio", "defense": "DEF"}
+        done = " e ".join(
+            f"+{percent(value / 100 if points else value)} {names[stat]}"
+            for stat, value, points in item.stat_buffs
+        )
+        return f"recebeu <b>{done}</b> (3)"
     if family == ConsumableFamily.DEW:
         return f"vai recuperar <b>{percent(item.regeneration_fraction)} do HP</b> por turno (3)"
     if family == ConsumableFamily.OIL:
@@ -1467,9 +1486,9 @@ def _consumable_event_line(
         return f"{used} {dealt} e aplicou <b>2 de {DOT_NAMES[item.dot_kind]}</b>."
     if (weakening := flask_weakening(item, state.fighters[event.target].boss)) is not None:
         return f"{used} aplicou {weakening} em {target_name}."
-    if family == ConsumableFamily.PROTECTION:
+    if family in {ConsumableFamily.PROTECTION, ConsumableFamily.COLOSSUS}:
         barrier = f"<b>{number(event.barrier_value)} de Barreira</b>"
-        return f"{used} recebeu {barrier} (2)."
+        return f"{used} recebeu {barrier} ({event.barrier_duration or 2})."
     if family == ConsumableFamily.WARDING:
         return f"{used} recebeu <b>Resguardo</b> (2)."
     if family in {

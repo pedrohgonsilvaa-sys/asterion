@@ -268,6 +268,17 @@ def _resolve_combat_stats_with_static_talent_modifiers(
                 )
             )
         )
+        composed = CombatStats(
+            *(
+                value * (D(1) + percent) + points
+                for value, percent, points in zip(
+                    composed.combat_values(),
+                    equipment.buff_percent,
+                    equipment.buff_points,
+                    strict=True,
+                )
+            )
+        )
     return finalize_primary_stats(racial_stats(composed, race))
 
 

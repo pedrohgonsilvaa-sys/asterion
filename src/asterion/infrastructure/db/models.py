@@ -3288,6 +3288,19 @@ class CraftOrder(Base):
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class CharacterBuff(Base):
+    """Elixir ativo (application/elixirs.py): um por atributo."""
+
+    __tablename__ = "character_buffs"
+
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    stat: Mapped[str] = mapped_column(String(16), primary_key=True)
+    elixir_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class ShopSearchAttempt(Base):
     """§49.18 Buscar Loja rate limit; survives a bot restart."""
 

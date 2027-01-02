@@ -49,6 +49,10 @@ def encounter_router(
             if view.fight is None and view.gains.paid:
                 notice = encounter_ui.BOUGHT  # aviso com botão OK, como nas lojas
             screen = render_encounter(view)
+        elif parts[1] == "elx":
+            view = await service.buy_elixir(actor, int(parts[2]))
+            notice = encounter_ui.BOUGHT
+            screen = render_encounter(view)
         elif parts[1] in {"ware", "stall"}:
             # Mercador: ver a mercadoria e voltar à banca não gasta nada.
             view = await service.reopen(actor)

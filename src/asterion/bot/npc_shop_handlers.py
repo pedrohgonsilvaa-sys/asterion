@@ -26,6 +26,8 @@ from asterion.bot.npc_shop_ui import (
     render_shop_component_confirm,
     render_shop_components,
     render_shop_consumables,
+    render_shop_elixir,
+    render_shop_elixirs,
     render_shop_equipment,
     render_shop_equipment_detail,
     render_shop_material_confirm,
@@ -51,6 +53,7 @@ from asterion.bot.ui_format import number
 from asterion.domain.npc_shop import (
     shop_components,
     shop_consumables,
+    shop_elixirs,
     shop_equipment,
     shop_materials,
 )
@@ -514,6 +517,76 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             notice = REJECTION_TEXT.get(outcome.reason, "Venda não realizada.")
             screen = render_shop_sell_quantity(view, cid, notice)
             PROMPTS.follow(actor, prompt)
+        await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
+
+    async def show_elixirs(message: Message, view: ShopView, screen) -> None:
+        await present(message, localize(screen, view.region_key), images, edit=True)
+
+    @router.callback_query(F.data.startswith("elx:"))
+    async def elixir_action(query: CallbackQuery) -> None:
+        if not isinstance(query.message, Message):
+            await query.answer()
+            return
+        parts = (query.data or "").split(":")
+        view = await service.view(query.from_user.id)
+        if view is None or not view.at_shop:
+            await query.answer(REJECTION_TEXT[ShopRejected.LOCATION_REQUIRED], show_alert=True)
+            return
+        known = {e.consumable_id: e for e in shop_elixirs(view.region_key)}
+        action = parts[1]
+        if action == "l":
+            await query.answer()
+            await show_elixirs(query.message, view, render_shop_elixirs(view))
+            return
+        entry = known.get(parts[2]) if len(parts) > 2 else None
+        if entry is None:
+            await query.answer(REJECTION_TEXT[ShopRejected.UNKNOWN_ITEM], show_alert=True)
+            return
+        if action == "c":
+            await query.answer()
+            await show_elixirs(query.message, view, render_shop_elixir(view, entry.consumable_id))
+            PROMPTS.open(
+                query.from_user.id, "elx:qty", query.message, {"cid": entry.consumable_id}
+            )
+            return
+        outcome = await service.buy_elixir(
+            query.from_user.id, entry.consumable_id, int(parts[3])
+        )
+        notice = (
+            f"✅ {parts[3]}x {entry.name} comprado."
+            if outcome.ok
+            else REJECTION_TEXT[outcome.reason]
+        )
+        await query.answer(localize_text(notice, view.region_key), show_alert=True)
+        view = await service.view(query.from_user.id) or view
+        await show_elixirs(query.message, view, render_shop_elixirs(view))
+
+    @router.message(F.text, F.chat.type == "private", HasPrompt("elx:qty"))
+    async def elixir_quantity(message: Message, prompt: PendingPrompt) -> None:
+        actor = message.from_user.id
+        await consume_reply(message)
+        PROMPTS.close(actor)
+        view = await service.view(actor)
+        if view is None:
+            return
+        entry = next(
+            (e for e in shop_elixirs(view.region_key) if e.consumable_id == prompt.data["cid"]),
+            None,
+        )
+        quantity = _typed_quantity(message.text)
+        if entry is None or not view.at_shop:
+            screen = render_shop_root(view, REJECTION_TEXT[ShopRejected.UNKNOWN_ITEM])
+        elif quantity is None or not 1 <= quantity <= STACK_LIMIT:
+            screen = render_shop_elixir(
+                view, entry.consumable_id, REJECTION_TEXT[ShopRejected.INVALID_QUANTITY]
+            )
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
+            PROMPTS.follow(actor, prompt)
+            return
+        else:
+            screen = render_shop_buy_confirm(
+                view, entry, quantity, f"elx:b:{entry.consumable_id}:{quantity}", "elx:l"
+            )
         await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
 
     return router
