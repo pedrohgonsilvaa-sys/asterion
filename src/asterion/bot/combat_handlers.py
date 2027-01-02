@@ -47,7 +47,7 @@ from asterion.bot.prologue_ui import (
     render_scene,
     scene_id_from_callback,
 )
-from asterion.bot.road_ui import render_road
+from asterion.bot.road_ui import completion_notice, render_road
 from asterion.bot.world_event_ui import render_world_event
 from asterion.bot.world_ui import render_world
 from asterion.domain.combat import action_target_ids, active_player_key, slot_action_id
@@ -395,7 +395,8 @@ def combat_router(
         )
         if view is None:
             view = await service.action(query.from_user.id, activity_id, data.version, data.action)
-        await query.answer()
+        notice = completion_notice(view)
+        await query.answer(notice, show_alert=bool(notice))
         if view is not None and isinstance(query.message, Message):
             if road is not None and hasattr(view, "kind"):
                 await present(query.message, render_road(view), images, edit=True)

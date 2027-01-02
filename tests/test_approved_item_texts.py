@@ -23,7 +23,7 @@ from asterion.domain.item_names import (
 )
 from asterion.domain.professions import MATERIAL_NAMES
 
-GUARDAS = ("Guarda do Caminhante", "Guarda do Nó Antigo", "Guarda das Duas Versões")
+GUARDAS = ("Adaga do Caminhante", "Espada do Nó Antigo", "Espada das Duas Versões")
 _FORBIDDEN = re.compile(r"\b(escudo|disco)\b", re.IGNORECASE)
 
 
@@ -39,7 +39,7 @@ def test_every_item_has_a_non_empty_description():
     assert len(EQUIPMENT_DESCRIPTIONS) >= 200
     assert all(text.strip() for text in EQUIPMENT_DESCRIPTIONS.values())
     # Armas sem Receita (arquivo de textos faltantes) também têm descrição.
-    for name in ("Guarda da Câmara Invertida", "Arco do Retorno", "Escudo da Última Vigília"):
+    for name in ("Espada da Câmara Invertida", "Arco do Retorno", "Escudo da Última Vigília"):
         assert equipment_description(name)
 
 
@@ -48,8 +48,8 @@ def test_guardas_do_not_mention_escudo_or_disco():
         assert not _FORBIDDEN.search(EQUIPMENT_DESCRIPTIONS[name]), name
         assert not _FORBIDDEN.search(RECIPE_TEXTS[name][0]), name
     # Os Tipos das Receitas não foram alterados.
-    assert RECIPE_TEXTS["Guarda do Caminhante"][1] == "Adaga"
-    assert RECIPE_TEXTS["Guarda do Nó Antigo"][1] == "Espada"
+    assert RECIPE_TEXTS["Adaga do Caminhante"][1] == "Adaga"
+    assert RECIPE_TEXTS["Espada do Nó Antigo"][1] == "Espada"
 
 
 def test_rune_texts_cover_grades_one_to_four_with_the_approved_adjustments():

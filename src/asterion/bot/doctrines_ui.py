@@ -344,12 +344,19 @@ def _page_line(page: int, pages: int) -> str | None:
     return f"📄 {bold('Página')} · {mono(f'{page + 1}/{pages}')}" if pages > 1 else None
 
 
-def _item_block(rarity, name: str, contribution) -> str:
+def _item_block(rarity, name: str, contribution, full=None) -> str:
     """Mesmo molde do menu Equipamentos: raridade e nome, depois os atributos em pares."""
     text = [f"{rarity_emoji(rarity)} {bold(name)}"]
     # Mesmo molde único do menu Equipamentos: primários lado a lado, subatributos sozinhos.
-    text.extend(stat_lines(contribution, attack_icon="🗡️"))
+    text.extend(stat_lines(contribution, attack_icon="🗡️", full=full))
     return "\n".join(text)
+
+
+def _choice_block(item, label: str) -> str:
+    off = item[7] if label == "Secundária" and len(item) > 7 else None
+    if off is None or off == item[5]:
+        return _item_block(item[4], item[1], item[5])
+    return _item_block(item[4], item[1], off, item[5])
 
 
 def _slot_block(doctrine: DoctrineView, label: str, emoji: str) -> str:
@@ -359,7 +366,8 @@ def _slot_block(doctrine: DoctrineView, label: str, emoji: str) -> str:
     line = next((item for item in doctrine.equipment_lines if item.slot == label), None)
     if line is None or not line.name:
         return f"{head}\n⚠️ Indisponível"
-    return f"{head}\n{_item_block(line.rarity, line.name, line.contribution)}"
+    block = _item_block(line.rarity, line.name, line.contribution, line.full_contribution)
+    return f"{head}\n{block}"
 
 
 def render_equipment_slots(
@@ -399,12 +407,17 @@ def principal_is_two_handed(doctrine: DoctrineView, owned) -> bool:
 
 
 def equipment_candidates(
-    candidates, slot_index: int, level: int | None = None, blocked: bool = False
+    candidates,
+    slot_index: int,
+    level: int | None = None,
+    blocked: bool = False,
+    in_use: frozenset[str] = frozenset(),
 ) -> list[tuple]:
     """Equipamentos que cabem na posição, com as regras do menu Equipamentos.
 
-    ``candidates`` são tuplas ``(id, nome, slot, nível, raridade, contribuição)``. O item não
-    pode passar do Nv. do personagem, e a Secundária fica vazia com Arma de duas mãos.
+    ``candidates`` são tuplas ``(id, nome, slot, nível, raridade, contribuição, posições)``. O
+    item não pode passar do Nv. do personagem, a Secundária fica vazia com Arma de duas mãos e a
+    mesma peça não vai nas duas mãos (``in_use``).
     """
     slot = EQUIPMENT_SLOT_LABELS[slot_index]
     if blocked and slot == "Secundária":
@@ -412,7 +425,10 @@ def equipment_candidates(
     result = []
     for item in candidates:
         assignment = assignment_for_item_slot(item[2])
-        if not assignment or assignment.slot.value != slot:
+        if not assignment or str(item[0]) in in_use:
+            continue
+        # Sem a lista de posições, vale só a do próprio item.
+        if slot not in (item[6] if len(item) > 6 else (assignment.slot.value,)):
             continue
         if level is not None and item[3] > level:
             continue
@@ -422,8 +438,14 @@ def equipment_candidates(
 
 def doctrine_equipment_choices(view, doctrine, owned, slot_index: int) -> list[tuple]:
     """A lista que a tela de escolha mostra; a rota ``ei`` usa a mesma lista para o índice."""
+    slot = EQUIPMENT_SLOT_LABELS[slot_index]
+    in_use = frozenset(
+        str(item_id)
+        for other, item_id in doctrine.configuration["equipment"].items()
+        if other != slot
+    )
     return equipment_candidates(
-        owned, slot_index, view.level, principal_is_two_handed(doctrine, owned)
+        owned, slot_index, view.level, principal_is_two_handed(doctrine, owned), in_use
     )
 
 
@@ -450,7 +472,7 @@ def render_equipment_choices(view, doctrine, slot_index: int, candidates, page: 
     return _screen(
         f"{emoji} {bold(label)}",
         _page_line(page, pages),
-        "\n\n".join(_item_block(item[4], item[1], item[5]) for _, item in shown) or empty,
+        "\n\n".join(_choice_block(item, label) for _, item in shown) or empty,
         rows=[
             *column(*buttons),
             page_nav(page, pages, lambda target: f"doc:ep:{keys}:{slot_index}:{b36(target)}"),

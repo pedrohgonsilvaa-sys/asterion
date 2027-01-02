@@ -57,6 +57,7 @@ SLOT_PRESENTATION = (
     (EquipmentSlot.ACESSORIO, "Acessório", "💍", "a"),
     (EquipmentSlot.ARTEFATO, "Artefato", "🧿", "r"),
 )
+_HANDS = (EquipmentSlot.PRINCIPAL, EquipmentSlot.SECUNDARIA)
 SLOT_LABELS = {slot: label for slot, label, _, _ in SLOT_PRESENTATION}
 SLOT_CODES = {slot: code for slot, _, _, code in SLOT_PRESENTATION}
 CODE_SLOTS = {code: slot for slot, _, _, code in SLOT_PRESENTATION}
@@ -136,7 +137,7 @@ def _item_name(item: EquipmentItemView) -> str:
 
 def stat_lines(item: EquipmentItemView) -> list[str]:
     """Atributos da peça pelo molde único de ``item_lines`` (primários juntos, subs separados)."""
-    return _stat_lines(item.contribution, attack_icon="🗡️")
+    return _stat_lines(item.contribution, attack_icon="🗡️", full=item.full_contribution)
 
 
 def slot_block(emoji: str, label: str, item: EquipmentItemView | None, *, blocked: bool) -> str:
@@ -375,11 +376,13 @@ def render_equipment_candidates(view: EquipmentCandidatesView, page: int = 0) ->
         lines.extend(stat_lines(item))
         blocks.append("\n".join(lines))
     version = view.combat_configuration_version
+    # Arma de 1 mão vai nas duas: o botão diz em qual mão equipar.
+    hand = f":{SLOT_CODES[view.slot]}" if view.slot in _HANDS else ""
     rows = [
         [
             InlineKeyboardButton(
                 text=f"{rarity_emoji(item.rarity)} {_item_name(item)}",
-                callback_data=f"eq:e:{item.item_instance_id.hex}:{version}:s",
+                callback_data=f"eq:e:{item.item_instance_id.hex}:{version}:s{hand}",
             )
         ]
         for item in shown

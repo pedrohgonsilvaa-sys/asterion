@@ -32,6 +32,7 @@ from asterion.domain.combat import (
     DOT_STACK_CAPS,
     DOT_TICK_COEFFICIENTS,
     MIXTURE_PREFIX,
+    PERCENT_POINT_STATS,
     REGENERATION_STAT,
     SET_DEFEND_READY,
     SET_HURT,
@@ -457,6 +458,14 @@ def engine_effect(effect: PlayerEffect) -> Effect:
         kind=effect.kind,
         removable=not own_price,
         fixed_mechanic=own_price,
+        # Buff de Arte em pontos percentuais (Passo Velado: +25 de Esquiva). O ``PlayerEffect``
+        # não guarda o modo; sem ele o motor ignora o buff e a tela mostra 2500%.
+        # Fração nunca chega a 1, então valor >= 1 nesses atributos é ponto percentual.
+        stat_modifier_mode=(
+            "percentage_points"
+            if effect.stat in PERCENT_POINT_STATS and effect.magnitude >= 1
+            else "multiplicative"
+        ),
     )
 
 

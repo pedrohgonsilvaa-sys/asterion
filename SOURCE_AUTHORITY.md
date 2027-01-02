@@ -268,6 +268,17 @@ Por decisão do autor (2026-12-24), a Expedição termina com uma luta em grupo.
 - **Avisos no grupo do Telegram:** chefe apareceu, chefe caiu e Guilda derrotada, no tópico 299 do grupo oficial. O cancelamento por falta de participantes é avisado só no privado dos inscritos.
 - **Textos:** as descrições e os botões das cinco Rotas foram reescritos a pedido do autor; a qualidade de cada opção não mudou.
 
+## Exceção autoral — Arma de uma mão em qualquer mão (2027-01-01)
+
+Por decisão do autor, toda arma de uma mão pode ser equipada na Arma Principal ou na Secundária.
+Arma da Principal usada na Secundária conta 50% do ATQ do núcleo e 10/18 dos secundários
+(par de armas = arma de duas mãos: 240 de ATQ no Nv. 60); passiva, Runa e Encantamento inteiros.
+Substitui a separação `main_only` / `secondary_only` (Contrato de Weapon Metadata v1.2.0 §6, "não
+existe regra global de dual wield"). Cada arma mantém os próprios atributos em qualquer mão.
+Continuam valendo: Escudo só na Secundária, arma de duas mãos bloqueia a Secundária,
+Proficiência e lista da Classe. As armas "Guarda ..." passaram a se chamar pelo tipo
+(migration `20270101_0103`).
+
 ## Fontes regionais vigentes
 
 As Fontes Regionais FINAL possuem o mesmo nível hierárquico entre si dentro de seus respectivos escopos. Todas permanecem subordinadas à Fonte Mestra v1.7.1 para sistemas globais e não podem sobrescrever conteúdo de outra Região.

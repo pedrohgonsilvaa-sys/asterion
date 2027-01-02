@@ -51,7 +51,7 @@ def test_vde_grade_ii_equipment_catalog_has_all_thirteen_families():
     }
     assert source_names >= {
         "Arma do Vale",
-        "Guarda Enredada",
+        "Adaga de Raiz Enredada",
         "Arma Pesada dos Laços",
         "Elmo Enlaçado",
         "Couraça do Vale",

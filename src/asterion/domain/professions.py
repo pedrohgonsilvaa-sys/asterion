@@ -291,7 +291,7 @@ def _equipment_recipes() -> list[RecipeDefinition]:
         (
             "blacksmith",
             "walker_guard",
-            "Guarda do Caminhante",
+            "Adaga do Caminhante",
             "Secundária",
             IRON,
             RESIDUE,
@@ -365,7 +365,7 @@ def _vde_equipment_recipes() -> list[RecipeDefinition]:
         (
             "blacksmith",
             "entwined_guard",
-            "Guarda Enredada",
+            "Adaga de Raiz Enredada",
             "Secundária",
             VDE_IRON,
             VDE_RESIN,
@@ -470,7 +470,7 @@ def _nareth_equipment_recipes() -> list[RecipeDefinition]:
             NARETH_BRONZE, NARETH_POWDER, D("0.70"),
         ),
         (
-            "blacksmith", "marker_guard", "Guarda de Marco", "Secundária",
+            "blacksmith", "marker_guard", "Adaga de Fronteira", "Secundária",
             NARETH_BRONZE, NARETH_POWDER, D("0.70"),
         ),
         (
@@ -556,7 +556,7 @@ def _varzeas_equipment_recipes() -> list[RecipeDefinition]:
             VARZEAS_IRON, VARZEAS_ESSENCE, D("0.70"),
         ),
         (
-            "blacksmith", "brine_guard", "Guarda de Salmoura", "Secundária",
+            "blacksmith", "brine_guard", "Adaga de Salmoura", "Secundária",
             VARZEAS_IRON, VARZEAS_ESSENCE, D("0.70"),
         ),
         (
@@ -857,11 +857,11 @@ def _special_recipes() -> list[RecipeDefinition]:
         RecipeDefinition(
             recipe_id="recipe.tdo.galerias.guarda_primeiro_selo",
             profession_id="blacksmith",
-            name="Guarda do Primeiro Selo",
+            name="Martelo do Primeiro Selo",
             output_kind="equipment",
             required_level=12,
             rarity="Épico",
-            output_name="Guarda do Primeiro Selo",
+            output_name="Martelo do Primeiro Selo",
             output_slot="Secundária",
             sw=1,
             fixed_materials=(
@@ -939,12 +939,12 @@ def _special_recipes() -> list[RecipeDefinition]:
         RecipeDefinition(
             recipe_id="recipe.vde.santuario.guarda_no_antigo",
             profession_id="blacksmith",
-            name="Guarda do Nó Antigo",
+            name="Espada do Nó Antigo",
             output_kind="equipment",
             required_level=12,
             grade=2,
             rarity="Épico",
-            output_name="Guarda do Nó Antigo",
+            output_name="Espada do Nó Antigo",
             output_slot="Secundária",
             output_id="vde_santuario_guarda_no_antigo",
             sw=1,
@@ -982,12 +982,12 @@ def _special_recipes() -> list[RecipeDefinition]:
         RecipeDefinition(
             recipe_id="recipe.nareth.observatorio.guarda_referencia",
             profession_id="blacksmith",
-            name="Guarda da Referência",
+            name="Martelo da Referência",
             output_kind="equipment",
             required_level=12,
             grade=3,
             rarity="Épico",
-            output_name="Guarda da Referência",
+            output_name="Martelo da Referência",
             output_slot="Secundária",
             output_id="nareth_observatorio_guarda_referencia",
             sw=1,
@@ -1126,12 +1126,12 @@ def _special_recipes() -> list[RecipeDefinition]:
         RecipeDefinition(
             recipe_id="recipe.altos.bastilha.guarda_ordem_profunda",
             profession_id="blacksmith",
-            name="Guarda da Ordem Profunda",
+            name="Espada da Ordem Profunda",
             output_kind="equipment",
             required_level=12,
             grade=5,
             rarity="Épico",
-            output_name="Guarda da Ordem Profunda",
+            output_name="Espada da Ordem Profunda",
             output_slot="Secundária",
             output_id="equipment.altos.special.guarda_ordem_profunda",
             sw=1,
@@ -1169,12 +1169,12 @@ def _special_recipes() -> list[RecipeDefinition]:
         RecipeDefinition(
             recipe_id="recipe.confins.contradicoes.guarda_duas_versoes",
             profession_id="blacksmith",
-            name="Guarda das Duas Versões",
+            name="Espada das Duas Versões",
             output_kind="equipment",
             required_level=15,
             grade=6,
             rarity="Épico",
-            output_name="Guarda das Duas Versões",
+            output_name="Espada das Duas Versões",
             output_slot="Secundária",
             output_id="equipment.confins.special.guarda_duas_versoes",
             sw=1,
@@ -2369,8 +2369,8 @@ def legendary_recipe_drop(seed: str, region_key: str) -> str:
     return options[int.from_bytes(draw, "big") % len(options)]
 
 
-# Elevar raridade (itens v0.2.0 §4): só até o Lendário. Mítico só cai ou vem da Receita do Flagelo.
-ELEVATION_TARGET = {"Raro": "Épico", "Épico": "Lendário"}
+# Elevar raridade (itens v0.2.0 §4; do Comum desde 2027-01-01, pedido do autor), até o Mítico.
+ELEVATION_TARGET = {"Comum": "Raro", "Raro": "Épico", "Épico": "Lendário", "Lendário": "Mítico"}
 _EQUIPMENT_RECIPES = tuple(
     recipe
     for recipe in RECIPE_DEFINITIONS
@@ -2402,16 +2402,30 @@ def elevation_recipe(
     if own:
         return own[0]
     maker = equipment_profession(item_name, template_id)
+    same = [recipe for recipe in options if recipe.grade == grade and recipe.output_slot == slot]
+    # Receita regional primeiro. Mítico só existe no Flagelo, então vale a dele.
     regional = [
-        recipe
-        for recipe in options
-        if recipe.grade == grade
-        and recipe.output_slot == slot
-        and not recipe.recipe_id.startswith("recipe.flagelo")
-    ]
-    return next((recipe for recipe in regional if recipe.profession_id == maker), None) or next(
+        recipe for recipe in same if not recipe.recipe_id.startswith("recipe.flagelo")
+    ] or (same if rarity == "Mítico" else [])
+    found = next((recipe for recipe in regional if recipe.profession_id == maker), None) or next(
         iter(regional), None
     )
+    if found is None and rarity == "Mítico" and slot == "Torso":
+        # Não há Torso Mítico: o custo é o da Cabeça Mítica em dobro (decisão do autor).
+        head = elevation_recipe("", None, "Cabeça", item_level, rarity)
+        if head is not None:
+            return replace(
+                head,
+                output_slot=slot,
+                sw=head.sw * 2,
+                profession_id=maker or head.profession_id,
+                fixed_materials=tuple(
+                    replace(line, quantity=line.quantity * 2)
+                    for line in recipe_materials(head, item_level)
+                ),
+                fixed_crown_cost=recipe_crown_cost(head, item_level) * 2
+            )
+    return found
 
 
 def profession_grade_of_item(item_level: int) -> int:

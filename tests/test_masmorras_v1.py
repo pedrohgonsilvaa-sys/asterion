@@ -557,7 +557,7 @@ def test_i_completion_screen_recipe_optional_and_feat_on_first_clear():
         "✨ <code>3.240 XP</code>\n"
         "🪙 <code>140 Coroas</code>\n"
         "⚰️ <code>1 Brasa Sepulcral</code>\n"
-        "📜 <code>1 Receita · Relicário dos Sem-Nome</code>\n"
+        "<code>🔵 Relicário dos Sem-Nome (Receita)</code>\n"
         "🏆 <code>Silêncio entre os Nomes</code>"
     )
     assert _labels(first) == ["🗝️ Masmorras", "🏠 Menu Principal"]

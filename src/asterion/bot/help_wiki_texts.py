@@ -469,6 +469,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Arma Principal, Arma Secundária, Cabeça, Torso, Mãos, Pés, Acessório e "
              "Artefato. Há um só Acessório. Arma de duas mãos ocupa a Principal e bloqueia a"
              " Secundária. Escudo só vai na Secundária e não convive com arma de duas mãos. "
+             "Arma de uma mão pode ir na Principal ou na Secundária. Arma da Principal usada na "
+             "Secundária conta metade do ATQ e parte dos secundários; a passiva vale inteira. "
              "Não existe peso, carga nem durabilidade."),
             ("📈 Nível, Grau e Raridade",
              "Para equipar, o seu nível precisa ser igual ou maior que o do item. Você pode "
@@ -490,9 +492,10 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "com 2 e com 4 peças. Arma de duas mãos conta 1. Contra jogadores valem metade, "
              "e o de 4 peças do Véu não vale lá."),
             ("🌟 Elevar Raridade",
-             "Na Forja, uma peça Rara vira Épica, e uma Épica vira Lendária. Pede o Ofício "
-             "que fabrica a peça (Nv. 12 e 22), os materiais de fabricar e Núcleos de "
-             "Masmorra. Sempre dá certo e a peça mantém o que já tinha."),
+             "Na Forja, a peça sobe um degrau: Comum, Rara, Épica, Lendária e Mítica. Pede "
+             "o Ofício que fabrica a peça (Nv. 5, 12, 22 ou 28), os materiais de fabricar "
+             "e Núcleos de Masmorra. "
+             "Sempre dá certo e a peça mantém o que já tinha."),
             ("🔨 Aprimoramento",
              "De +0 a +10, sempre com sucesso: não há falha, destruição nem queda. O bônus "
              "cresce até 1,25 vez no +10. O custo sobe a cada etapa e depende do Grau, da "

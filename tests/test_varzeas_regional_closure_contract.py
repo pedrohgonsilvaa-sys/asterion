@@ -196,7 +196,7 @@ def test_grade_iv_normal_equipment_family_catalog_matches_published_names_and_ba
             "blacksmith", "Principal", "material.varzeas.ferro_de_salmoura",
             "material.varzeas.soro_antigo", D("0.70"),
         ),
-        "Guarda de Salmoura": (
+        "Adaga de Salmoura": (
             "blacksmith", "Secundária", "material.varzeas.ferro_de_salmoura",
             "material.varzeas.soro_antigo", D("0.70"),
         ),
