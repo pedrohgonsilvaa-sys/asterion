@@ -6,7 +6,11 @@ from asterion.application.inventory import (
     InventoryView,
     consumable_inventory_entry,
 )
-from asterion.bot.inventory_ui import render_inventory
+from asterion.bot.inventory_ui import (
+    render_inventory,
+    upgrade_notice,
+    vigor_potion_notice,
+)
 from asterion.domain.consumables import CONSUMABLE_CATALOG, grade_label
 from asterion.domain.item_descriptions import MIXTURE_TEXTS
 from asterion.domain.item_names import consumable_emoji
@@ -41,7 +45,8 @@ def test_protection_detail_matches_player_facing_source_without_floor():
     assert "⚔️ <b>Uso</b> · <code>Combate</code>" in screen.text
     assert "📈 <b>Nível</b> · <code>11</code>" in screen.text
     assert "floor(" not in screen.text
-    assert "Usar" not in [button.text for row in screen.keyboard.inline_keyboard for button in row]
+    labels = [button.text for row in screen.keyboard.inline_keyboard for button in row]
+    assert "✅ Usar" not in labels
     assert _callbacks(screen) == ["belt:root", "inventory:back", "menu:back"]
 
 
@@ -66,22 +71,24 @@ def test_all_seven_families_resolve_names_grades_and_context_in_details():
                 entries=(consumable_inventory_entry(item_id, 2),),
             )
         )
-        assert f"{consumable_emoji(item.name)} <b>{item.name}</b>" in screen.text
+        shown = item.name.split(" (")[0] if item.family.value == "vigor_upgrade" else item.name
+        assert f"{consumable_emoji(item.name)} <b>{shown}</b>" in screen.text
         assert f"✨ <b>Grau</b> · <code>{grade_label(item.grade)}</code>" in screen.text
         assert "🏷️ <b>Tipo</b> · <code>Consumível</code>" in screen.text
         assert "<b>Alvo</b>" not in screen.text and "☣️" not in screen.text
         assert "{" not in screen.text
         assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
         assert "consumable." not in screen.text
-        assert not any(
-            button.text == "Usar"
+        # Poção e melhorias mostram Usar sempre: o pop-up explica quando não dá.
+        assert any(
+            button.text == "✅ Usar"
             for row in screen.keyboard.inline_keyboard
             for button in row
-        )
+        ) is (item.family.value in ("vigor", "belt_upgrade", "vigor_upgrade"))
     assert families == set(expected_family_lines) | set(MIXTURE_TEXTS) | {"elixir"}
 
 
-def test_vigor_detail_only_exposes_use_when_backend_marks_it_available():
+def test_vigor_detail_keeps_use_button_so_the_popup_can_explain():
     entry = consumable_inventory_entry("consumable.vigor.tdo.i", 1)
     usable = render_inventory(
         InventoryView(
@@ -97,7 +104,7 @@ def test_vigor_detail_only_exposes_use_when_backend_marks_it_available():
     assert "<b>recupera 25% do seu Vigor máximo</b>" in usable.text
     assert "🌙 <b>Uso</b> · <code>Fora de Combate</code>" in usable.text
     assert [button.text for row in usable.keyboard.inline_keyboard for button in row] == [
-        "Usar",
+        "✅ Usar",
         "↩️ Retornar",
         "🏠 Menu Principal",
     ]
@@ -111,12 +118,24 @@ def test_vigor_detail_only_exposes_use_when_backend_marks_it_available():
             entries=(entry,),
             vigor=90,
             vigor_usable=False,
+            use_problem="limit",
         )
     )
     assert [button.text for row in unavailable.keyboard.inline_keyboard for button in row] == [
+        "✅ Usar",
         "↩️ Retornar",
         "🏠 Menu Principal",
     ]
+
+
+def test_use_popups_say_what_happened():
+    assert vigor_potion_notice(65, "", 100) == "⚡ Vigor recuperado (65/100)."
+    assert vigor_potion_notice(None, "full", 100) == "❌ Seu Vigor já está cheio."
+    for problem in ("level", "busy", "limit"):
+        assert vigor_potion_notice(None, problem, 100).startswith("❌ ")
+    assert upgrade_notice("consumable.odre.2", "used").startswith("🏺 ")
+    for result in ("done", "order", "level", "busy", "unavailable"):
+        assert upgrade_notice("consumable.belt.4", result).startswith("❌ ")
 
 
 def _warehouse_entries(count, **overrides):

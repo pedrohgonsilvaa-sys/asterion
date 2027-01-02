@@ -301,8 +301,8 @@ def test_official_recipe_and_cycle_metadata():
     assert vigor_potion_restore(35) == 9  # 8,75 sobe para 9
     assert vigor_potion_restore(140) == 35
     assert vigor_potion_restore(121) == 31  # 30,25 sobe para 31
-    assert vigor_potion_usable(17, 35) and not vigor_potion_usable(18, 35)  # < 50%
-    assert not vigor_potion_usable(70, 140) and vigor_potion_usable(69, 140)
+    assert vigor_potion_usable(34, 35) and not vigor_potion_usable(35, 35)  # só cheio recusa
+    assert vigor_potion_usable(70, 140) and not vigor_potion_usable(140, 140)
     assert VIGOR_DAILY_RESET_HOUR == 6
     assert VIGOR_CYCLE_TIMEZONE == "America/Sao_Paulo"
     assert grade_label(1) == "I"

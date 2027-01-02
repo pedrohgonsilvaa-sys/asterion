@@ -88,6 +88,7 @@ from asterion.application.vigor import (
     spend_action_vigor,
     vigor_short,
 )
+from asterion.application.vigor_drops import drop_vigor_items, vigor_drop_title
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import consumables as cons
 from asterion.domain import flagelo_catalog as catalog
@@ -99,6 +100,7 @@ from asterion.domain.combat import Effect
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.engagement import Bundle
 from asterion.domain.guild_honor import FLAGELO_HONOR, HonorSource
+from asterion.domain.npc_shop import REGION_ORDER
 from asterion.domain.professions import RECIPE_BY_ID
 from asterion.domain.recipe_items import (
     recipe_for_item_family,
@@ -1992,6 +1994,7 @@ class FlageloService:
                     )
                 await self._recipe(session, event, character, definition, reward)
                 await self._rune(session, event, character, reward)
+                await self._vigor_items(session, event, character, region, reward)
                 await consolidate_character_level(session, character)
                 await self._knowledge(session, character, definition)
             participant.eligible = eligible
@@ -2114,6 +2117,23 @@ class FlageloService:
                 session, character, "rune", found, 1, f"flagelo_rune:{event.id}"
             )
             reward["rune"] = found
+
+    async def _vigor_items(self, session, event, character, region, reward: dict) -> None:
+        if not await self._grant_once(session, event, character, "vigor", "granted", {}):
+            return
+        # A penalidade já foi cobrada no prêmio base: aqui vale o Vigor de agora.
+        found = await drop_vigor_items(
+            session,
+            character,
+            "flagelo",
+            REGION_ORDER.index(REGION_KEY_BY_DISPLAY[region.region]) + 1,
+            f"{event.id}:{character.id}",
+            vigor_short(character),
+            f"flagelo:{event.id.hex}:vigor",
+        )
+        reward["items"].extend(
+            {"name": vigor_drop_title(kind, item_id), "quantity": 1} for kind, item_id in found
+        )
 
     async def _knowledge(self, session, character, definition) -> None:
         """Bestiário: derrota + material associado; Códice: a entrada geral do evento e a do

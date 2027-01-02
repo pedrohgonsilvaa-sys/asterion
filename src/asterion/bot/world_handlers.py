@@ -54,6 +54,8 @@ from asterion.bot.inventory_ui import (
     render_inventory,
     render_material_detail,
     render_rune_detail,
+    upgrade_notice,
+    vigor_potion_notice,
 )
 from asterion.bot.legacy_ui import ascension_block_message
 from asterion.bot.map_ui import LOCKED_NOTICE, MAP_GO_PREFIX
@@ -1405,20 +1407,13 @@ def world_router(
         item_id = (query.data or "").split(":", maxsplit=2)[-1]
         value = await consumables.use_vigor_potion(query.from_user.id, item_id)
         view = await inventory.consumable_detail(query.from_user.id, item_id)
-        if value is None:
-            current = (
-                f" Vigor · {view.vigor}/{view.max_vigor}."
-                if view is not None and view.vigor is not None
-                else ""
-            )
-            await query.answer(
-                f"Poção de Vigor indisponível.{current}", show_alert=True
-            )
-        else:
-            maximum = view.max_vigor if view is not None else value
-            await query.answer(f"Vigor recuperado · {value}/{maximum}.")
-        if view is not None:
-            await present(query.message, render_inventory(view), images, edit=True)
+        if view is None:
+            await query.answer(vigor_potion_notice(None, "", None), show_alert=True)
+            return
+        await query.answer(
+            vigor_potion_notice(value, view.use_problem, view.max_vigor), show_alert=True
+        )
+        await present(query.message, render_inventory(view), images, edit=True)
 
     async def drink_elixir(query: CallbackQuery, item_id: str) -> None:
         service = ElixirService(inventory.sessions, inventory.server_id)
@@ -1456,14 +1451,7 @@ def world_router(
             await drink_elixir(query, item_id)
             return
         result = await consumables.use_upgrade(query.from_user.id, item_id)
-        notice = {
-            "used": "Pronto. A melhoria vale para sempre.",
-            "done": "Você já tem essa melhoria.",
-            "order": "As melhorias abrem em ordem. Use a anterior primeiro.",
-            "level": "Seu nível ainda não alcança esta melhoria.",
-            "busy": "Termine a luta ou a atividade antes de usar.",
-        }.get(result, "Item indisponível.")
-        await query.answer(notice, show_alert=result != "used")
+        await query.answer(upgrade_notice(item_id, result), show_alert=True)
         view = await inventory.consumable_detail(query.from_user.id, item_id)
         if view is not None:
             await present(query.message, render_inventory(view), images, edit=True)

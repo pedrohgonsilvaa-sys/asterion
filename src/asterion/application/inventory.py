@@ -167,6 +167,8 @@ class InventoryView:
     vigor: int | None = None
     max_vigor: int = 100
     vigor_usable: bool = False
+    # Por que a Poção não pode ser bebida agora: level, busy, limit ou full.
+    use_problem: str = ""
     secondary_blocked_by_two_handed: bool = False
     # Nível de quem olha (avisa "Requer nível") e, no detalhe, quantos frascos estão no cinto.
     character_level: int = 0
@@ -362,20 +364,27 @@ class InventoryService:
             quantity, on_belt = stack or (0, 0)
             entry = consumable_inventory_entry(item_id, int(quantity))
             vigor_usable = False
+            use_problem = ""
             # Import tardio: ``application.consumables`` importa o cinto, que importa esta camada.
             from asterion.application.consumables import upgrade_problem, vigor_used_today
 
             used_today = vigor_used_today(character, utcnow())
             daily_line = {
                 ConsumableFamily.VIGOR: (
-                    f"🥤 <b>Hoje</b> · <code>{used_today}/{character.vigor_slots}</code>"
+                    f"🥤 <b>Limite Diário</b> · <code>{used_today}/{character.vigor_slots}</code>"
                 ),
                 ConsumableFamily.BELT_UPGRADE: (
                     f"🎒 <b>Espaços do Cinto</b> · <code>{character.belt_slots}/{BELT_MAX}</code>"
                 ),
                 ConsumableFamily.VIGOR_UPGRADE: (
-                    f"🥤 <b>Poções de Vigor por dia</b> · "
-                    f"<code>{character.vigor_slots}/{VIGOR_DAILY_MAX}</code>"
+                    f"🥤 <b>Limite Diário</b> · (<code>{character.vigor_slots}/{VIGOR_DAILY_MAX}"
+                    + (
+                        f" → {item.step}/{VIGOR_DAILY_MAX}"
+                        if item.family is ConsumableFamily.VIGOR_UPGRADE
+                        and item.step > character.vigor_slots
+                        else ""
+                    )
+                    + "</code>)"
                 ),
             }.get(item.family, "")
             if item.family == ConsumableFamily.VIGOR:
@@ -385,13 +394,15 @@ class InventoryService:
                         GameActivity.status == "active",
                     )
                 )
-                vigor_usable = bool(
-                    entry.quantity > 0
-                    and usable_at(item_id, character.level)
-                    and vigor_potion_usable(character.vigor, character.max_vigor)
-                    and used_today < character.vigor_slots
-                    and active is None
-                )
+                if not usable_at(item_id, character.level):
+                    use_problem = "level"
+                elif active is not None:
+                    use_problem = "busy"
+                elif used_today >= character.vigor_slots:
+                    use_problem = "limit"
+                elif not vigor_potion_usable(character.vigor, character.max_vigor):
+                    use_problem = "full"
+                vigor_usable = entry.quantity > 0 and not use_problem
             return InventoryView(
                 kind="inventory_consumable_detail",
                 character_id=character.id,
@@ -405,6 +416,7 @@ class InventoryService:
                 vigor=character.vigor,
                 max_vigor=character.max_vigor,
                 vigor_usable=vigor_usable,
+                use_problem=use_problem,
                 on_belt=on_belt,
                 upgrade_usable=entry.quantity > 0
                 and (
