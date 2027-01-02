@@ -556,7 +556,7 @@ DUNGEON_FAMILIES = {
         basic_material_pool=SANCTUARY_BASIC_MATERIALS,
         catalyst_material=SANCTUARY_CATALYST,
         fragment_material=SANCTUARY_FRAGMENT,
-        recipe_name="Guarda do Nó Antigo",
+        recipe_name="Espada do Nó Antigo",
     ),
     NARETH_GALLERIES_FAMILY_ID: DungeonFamily(
         NARETH_GALLERIES_FAMILY_ID,
@@ -608,7 +608,7 @@ DUNGEON_FAMILIES = {
         basic_material_pool=NARETH_DUNGEON_BASIC_MATERIALS,
         catalyst_material=NARETH_DUNGEON_CATALYST,
         fragment_material=NARETH_DUNGEON_FRAGMENT,
-        recipe_name="Guarda da Referência",
+        recipe_name="Martelo da Referência",
     ),
     VARZEAS_INFIRMARY_FAMILY_ID: DungeonFamily(
         VARZEAS_INFIRMARY_FAMILY_ID,
@@ -3713,10 +3713,7 @@ class DungeonService:
         for material_id, quantity in sorted(materials.items()):
             lines.append(f"📦 {labels.get(material_id, material_id)} · {quantity}")
         if equipment:
-            lines.append(
-                f"🛡️ {equipment['item_name']} · {equipment['rarity']} · "
-                f"Nv.{equipment['item_level']}"
-            )
+            lines.append(f"🛡️ {equipment['item_name']} · {equipment['rarity']}")
         if rune:
             lines.append(f"🔷 Runa · {rune['family']} · {rune['rarity']} · Grau {rune['grade']}")
         if recipe:

@@ -108,7 +108,7 @@ from asterion.bot.metrics_middleware import MetricsMiddleware
 from asterion.bot.npc_shop_handlers import npc_shop_router
 from asterion.bot.oath_handlers import oath_group_router, oath_router, runtime_oath_notifier
 from asterion.bot.path_handlers import path_router
-from asterion.bot.popup_text import PopupPlainTextMiddleware
+from asterion.bot.popup_text import PopupEmojiMiddleware
 from asterion.bot.profession_handlers import profession_router
 from asterion.bot.proximo_evento_handlers import proximo_evento_router
 from asterion.bot.pvp_handlers import pvp_router
@@ -407,7 +407,9 @@ def get_bot_runtime() -> BotRuntime:
     )
     dispatcher.include_router(
         contracts_router(
-            ContractService(SessionFactory, settings.server_id, road), settings.creation_images
+            ContractService(SessionFactory, settings.server_id, road),
+            settings.creation_images,
+            StoryService(SessionFactory, settings.server_id),
         )
     )
     # Also before creation_router, for the same deep-link reason.
@@ -496,6 +498,7 @@ def get_bot_runtime() -> BotRuntime:
             equipment_views,
             inventory,
             settings.creation_images,
+            equipment,
         )
     )
     # História em 6 atos: desligada até ASTERION_STORY_ENABLED=true.
@@ -533,6 +536,7 @@ def get_bot_runtime() -> BotRuntime:
             consumables,
             prologue=prologue,
             community_url=settings.community_url,
+            community_chat_id=settings.community_chat_id,
             class_trials=class_trials,
             dungeons=dungeons,
             legacy=legacy,
@@ -578,7 +582,7 @@ def get_bot_runtime() -> BotRuntime:
     # UI v1.6.2, 66.1 item 6: nas Terras do Ocaso o retorno se chama Voltar ao Refúgio.
     bot.session.middleware(TdoReturnLabelMiddleware(_character_region))
     # v3.0: nenhum pop-up do Telegram leva emoji.
-    bot.session.middleware(PopupPlainTextMiddleware())
+    bot.session.middleware(PopupEmojiMiddleware())
     # Atalhos do botão azul "Menu" do Telegram.
     bot.session.middleware(CommandTapMiddleware(last_views))
     return BotRuntime(bot=bot, dispatcher=dispatcher)

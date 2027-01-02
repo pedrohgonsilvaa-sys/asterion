@@ -756,8 +756,7 @@ _A escada acaba numa câmara onde a sua luz não encontra teto. Raízes do taman
 
 _O monte sobe. Espera. Desce. As raízes ao redor afrouxam e esticam com ele, e a água nas poças faz anéis. Uma fenda no alto do monte solta um bafo de folha molhada. A sua bota ainda está no último degrau._
 
-[ 👤 Solo ]\
-[ 👥 Grupo ]\
+[ 👣 Continuar ]\
 [ ↩️ Retornar ]\
 [ 🏠 Menu Principal ]
 

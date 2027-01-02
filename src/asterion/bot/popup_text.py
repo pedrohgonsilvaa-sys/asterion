@@ -38,8 +38,41 @@ def strip_emoji(text: str) -> str:
     return "\n".join(line.strip() for line in cleaned.split("\n")).strip()
 
 
-class PopupPlainTextMiddleware(BaseRequestMiddleware):
-    """Remove os emojis do texto de todo pop-up (``answerCallbackQuery``)."""
+# Emoji de quem não traz um no começo: vale o primeiro grupo com uma palavra no texto.
+_KINDS = (
+    ("⏳", ("recarga", "aguarde", "espere", "esperar", "turnos", "amanhã", "ainda espera")),
+    ("🪙", ("coroas",)),
+    ("🧱", ("material", "materiais", "fragmento")),
+    ("⚡", ("vigor",)),
+    ("🩸", ("vida",)),
+    ("🔄", ("atualizad", "desatualizad", "expirad", "abra novamente", "mudou")),
+    ("🔒", ("requer", "precisa", "bloquead", "não é possível", "não pode", "durante")),
+    (
+        "✅",
+        ("concluíd", "aceit", "ativada", "desativada", "equipad", "divulgad", "vinculad",
+         "compra feita", "salv", "enviad", "vendid", "comprad", "aprendid", "resgatad"),
+    ),
+)
+
+
+def popup_text(text: str) -> str:
+    """Todo aviso abre com um emoji que chama atenção e segue sem outros."""
+    plain = strip_emoji(text)
+    if not plain:
+        return text
+    first = _EMOJI.match(text.strip())
+    if first:
+        emoji = first.group(0)
+    else:
+        lowered = plain.lower()
+        emoji = next(
+            (mark for mark, words in _KINDS if any(word in lowered for word in words)), "⚠️"
+        )
+    return f"{emoji} {plain}"[:200]
+
+
+class PopupEmojiMiddleware(BaseRequestMiddleware):
+    """Põe um emoji no começo de todo pop-up e aviso rápido (``answerCallbackQuery``)."""
 
     async def __call__(
         self,
@@ -48,7 +81,7 @@ class PopupPlainTextMiddleware(BaseRequestMiddleware):
         method: TelegramMethod[TelegramType],
     ) -> Response[TelegramType]:
         if isinstance(method, AnswerCallbackQuery) and method.text:
-            _set_text(method, strip_emoji(method.text))
+            _set_text(method, popup_text(method.text))
         return await make_request(bot, method)
 
 

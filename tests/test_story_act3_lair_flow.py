@@ -142,8 +142,8 @@ async def test_group_choice_in_scene_3_3_marks_and_opens_group(database):
     scene = await story.enter_lair(ACTOR, group=True)
     assert scene.screen == "3.3"
     answer = await story.choose(ACTOR, scene.version, 0)
-    follow = render_story(answer).keyboard.inline_keyboard[0][0]
-    assert (follow.text, follow.callback_data) == ("👣 Continuar", "dungeon:group:3")
+    party = render_story(answer).keyboard.inline_keyboard
+    assert [row[0].callback_data for row in party[:2]] == ["dungeon:solo:3", "dungeon:group:3"]
     marks = (await _row(sessions, character_id)).marks
     assert {"a3_em_grupo", "a3_medida"} <= set(marks), marks
     lair = render_story(await story.lair(ACTOR)).keyboard.inline_keyboard

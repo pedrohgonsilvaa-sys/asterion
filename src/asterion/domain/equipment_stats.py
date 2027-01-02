@@ -7,7 +7,12 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
-from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot, parse_equipment_slot
+from asterion.domain.equipment import (
+    EquipmentSlot,
+    assignment_for_item_slot,
+    equippable_slots,
+    parse_equipment_slot,
+)
 from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
     POINT_ATTRIBUTES,
@@ -240,7 +245,11 @@ class EquipmentConfigurationSnapshot:
         for item in self.items:
             slot = parse_equipment_slot(item.slot)
             assignment = assignment_for_item_slot(item.item_slot)
-            if slot is None or assignment is None or assignment.slot != slot:
+            if (
+                slot is None
+                or assignment is None
+                or slot not in equippable_slots(item.item_slot, {"core": dict(item.core)})
+            ):
                 raise EquipmentConfigurationError("Equipped item slot is inconsistent.")
             if slot in slots or item.item_instance_id in ids:
                 raise EquipmentConfigurationError("Duplicate equipped slot or item.")
@@ -302,7 +311,7 @@ def item_snapshot_from_persisted(
     if (
         parsed_slot is None
         or assignment is None
-        or assignment.slot != parsed_slot
+        or parsed_slot not in equippable_slots(item_slot, payload)
         or payload_assignment != assignment
     ):
         raise EquipmentConfigurationError("Item slot does not match its equipped slot.")
@@ -429,12 +438,32 @@ def _enhanced_line(value: Decimal, multiplier: Decimal, enhancement: int) -> Dec
     return base + gain.quantize(D("0.1"), rounding=ROUND_HALF_UP)
 
 
+# Arma da Principal usada na Secundária (decisão do autor, 2027-01-01): metade do ATQ do núcleo
+# e 10/18 dos secundários, a proporção de orçamento Secundária/Principal. Assim o par de armas
+# empata com a de duas mãos (160 + 80 = 240). Passiva, Runa e Encantamento não mudam.
+OFF_HAND_CORE = D("0.5")
+OFF_HAND_SECONDARY = (D(10), D(18))
+
+
+def is_off_hand_main_weapon(item: EquippedItemSnapshot) -> bool:
+    native = assignment_for_item_slot(item.item_slot)
+    return (
+        parse_equipment_slot(item.slot) is EquipmentSlot.SECUNDARIA
+        and native is not None
+        and native.slot is EquipmentSlot.PRINCIPAL
+    )
+
+
 def equipment_stat_contribution(item: EquippedItemSnapshot) -> EquipmentStatContribution:
     """Compose core/secondaries, enhancement, then component stages."""
+    off_hand = is_off_hand_main_weapon(item)
     values = {name: ZERO for name in ATTRIBUTE_NAMES}
     for name, value in item.core:
-        values[name] += value
+        values[name] += value * OFF_HAND_CORE if off_hand else value
     for name, value in item.secondaries:
+        if off_hand:
+            share, whole = OFF_HAND_SECONDARY
+            value = (value * share / whole).quantize(D("0.01"), rounding=ROUND_HALF_UP)
         values[name] += value
     multiplier = ENHANCEMENT_MULTIPLIERS[item.enhancement]
     rune_percent = list(ZERO_STAGE)

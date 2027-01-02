@@ -194,8 +194,8 @@ async def test_group_choice_goes_through_the_scene_to_the_group_call(database):
     scene = await story.enter_lair(ACTOR, group=True)
     assert scene.screen == "3.3"
     answer = await story.choose(ACTOR, scene.version, 0)
-    follow = render_story(answer).keyboard.inline_keyboard[0][0]
-    assert (follow.text, follow.callback_data) == ("👣 Continuar", "dungeon:group:1")
+    party = render_story(answer).keyboard.inline_keyboard
+    assert [row[0].callback_data for row in party[:2]] == ["dungeon:solo:1", "dungeon:group:1"]
     # Daqui em diante a cena não volta, e os dois botões abrem a luta direto.
     lair = render_story(await story.lair(ACTOR)).keyboard.inline_keyboard
     assert [row[0].callback_data for row in lair[:2]] == ["dungeon:solo:1", "dungeon:group:1"]
@@ -260,9 +260,9 @@ async def test_buttons_from_the_adventure_menu_to_the_big_choice(database, monke
 
     await tap(data="adv:hub")
     assert "Um sulco dá a volta" in await tap("🚪 Câmara do Poente")
-    assert "A Linha" in await tap("👤 Solo")
+    assert "A Linha" in await tap("👣 Continuar")
     assert "O Nome" in await tap("🧣 Dizer um Nome")
-    await tap("👣 Continuar")
+    await tap("👤 Solo")
     fight = await dungeons.resume(ACTOR)
     assert fight.kind == "combat"
     shown.append(render_dungeons(await _win_current_encounter(dungeons, sessions, ACTOR, fight)))

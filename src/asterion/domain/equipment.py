@@ -70,6 +70,25 @@ def parse_equipment_slot(value: EquipmentSlot | str) -> EquipmentSlot | None:
     return assignment.slot
 
 
+def equippable_slots(
+    item_slot: str, payload: Mapping[str, Any] | None
+) -> tuple[EquipmentSlot, ...]:
+    """Posições que a peça aceita, a do próprio item primeiro.
+
+    Arma de 1 mão vale na Principal e na Secundária (decisão do autor, 2027-01-01). Ela se
+    reconhece pelo ATQ no núcleo: o Escudo só tem HP e DEF. Os atributos continuam sendo os
+    do item, em qualquer das mãos.
+    """
+    assignment = assignment_for_item_slot(item_slot)
+    if assignment is None:
+        return ()
+    hands = (EquipmentSlot.PRINCIPAL, EquipmentSlot.SECUNDARIA)
+    core = (payload or {}).get("core") or {}
+    if assignment.slot not in hands or assignment.two_handed or "ATQ" not in core:
+        return (assignment.slot,)
+    return (assignment.slot, *(slot for slot in hands if slot != assignment.slot))
+
+
 def assign_equipment_instance_id(
     payload: Mapping[str, Any], *, instance_id: UUID | None = None
 ) -> tuple[UUID, dict[str, Any]]:

@@ -1033,8 +1033,7 @@ _A escada desce em volta de um piso redondo, muito largo. Nas paredes há seis a
 
 _O vulto de manto comprido está de pé nos dois. Não são dois vultos. É um, que aparece aqui e um passo adiante, com folhas de registro, metal e pedra onde deveria haver corpo. Quando a sua bota toca o último degrau, uma das cabeças se ergue. A outra já estava erguida._
 
-[ 👤 Solo ]\
-[ 👥 Grupo ]\
+[ 👣 Continuar ]\
 [ ↩️ Retornar ]\
 [ 🏠 Menu Principal ]
 

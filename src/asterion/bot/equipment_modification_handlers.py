@@ -9,6 +9,7 @@ from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
 from asterion.application.combat_configuration_guard import CombatConfigurationLocked
+from asterion.application.equipment import EquipmentMutationRejected, EquipmentService
 from asterion.application.equipment_modifications import (
     EquipmentModificationRejected,
     EquipmentModificationService,
@@ -32,6 +33,25 @@ from asterion.bot.equipment_modification_ui import (
 from asterion.bot.equipment_ui import render_equipment_detail
 from asterion.bot.forge_ui import FORGE_ACTIONS, render_forge_list, render_forge_root
 from asterion.bot.inventory_ui import render_inventory
+from asterion.domain.professions import profession_name
+
+
+def shortage_notice(view) -> str | None:
+    """Pop-up de quem toca no botão sem ter o que a operação pede (limite de 200 letras)."""
+    details = view.details
+    if view.reason == "PROFESSION_LEVEL":
+        name = profession_name(details["profession_id"])
+        return f"Seu Ofício de {name} precisa estar no Nv.{details['required_level']}."
+    if view.reason == "MATERIALS":
+        missing = ", ".join(
+            f"{row['required'] - row['owned']} {row['name']}"
+            for row in details["ingredients"]
+            if row["owned"] < row["required"]
+        )
+        return f"Faltam materiais: {missing}."[:200]
+    if view.reason == "CROWNS":
+        return f"Faltam {details['crown_cost'] - details['crowns_owned']} Coroas."
+    return None
 
 
 def equipment_modification_router(
@@ -39,6 +59,7 @@ def equipment_modification_router(
     read_service: EquipmentViewService,
     inventory: InventoryService,
     images: dict[str, str],
+    equipment_service: EquipmentService | None = None,
 ) -> Router:
     router = Router(name="equipment_modification")
     router.callback_query.filter(F.message.chat.type == "private")
@@ -144,6 +165,10 @@ def equipment_modification_router(
                     raise ValueError("Unknown item")
                 screen = render_enhancement(view)
             elif operation == "hc" and len(raw) == 5:
+                view = await service.enhancement_preview(actor, item_id)
+                if view is not None and (missing := shortage_notice(view)):
+                    await query.answer(missing, show_alert=True)
+                    return
                 await service.enhance(
                     actor,
                     item_id,
@@ -257,7 +282,14 @@ def equipment_modification_router(
                 detail = await read_service.detail(actor, item_id)
                 if detail is None:
                     raise ValueError("Unknown item")
-                screen = render_reroll_choices(detail.item, detail.combat_configuration_version)
+                costs = None
+                if detail.item.secondaries:
+                    preview = await service.reroll_preview(actor, item_id, 0)
+                    if preview is not None:
+                        costs = (preview.details["crowns_owned"], preview.details["crown_cost"])
+                screen = render_reroll_choices(
+                    detail.item, detail.combat_configuration_version, costs
+                )
             elif operation in {"lp", "lc"} and len(raw) == 6:
                 index, item_version, configuration_version = map(int, raw[3:6])
                 detail = await read_service.detail(actor, item_id)
@@ -272,6 +304,10 @@ def equipment_modification_router(
                         raise ValueError("Unknown item")
                     screen = render_reroll_preview(view, index=index)
                 else:
+                    view = await service.reroll_preview(actor, item_id, index)
+                    if view is not None and (missing := shortage_notice(view)):
+                        await query.answer(missing, show_alert=True)
+                        return
                     await service.reroll(
                         actor,
                         item_id,
@@ -282,12 +318,35 @@ def equipment_modification_router(
                     await query.answer()
                     await show_forge_list(query)
                     return
+            elif operation == "du" and len(raw) == 5 and equipment_service is not None:
+                detail = await read_service.detail(actor, item_id)
+                if detail is None or detail.item.equipped_slot is None:
+                    await query.answer("Estado atualizado.", show_alert=True)
+                    await show_forge_list(query, "d")
+                    return
+                try:
+                    await equipment_service.unequip_slot(
+                        actor,
+                        detail.item.equipped_slot,
+                        expected_configuration_version=int(raw[4]),
+                    )
+                except (CombatConfigurationLocked, EquipmentMutationRejected):
+                    await query.answer("Não é possível desequipar agora.", show_alert=True)
+                    return
+                view = await service.dismantle_preview(actor, item_id)
+                if view is None:
+                    raise ValueError("Unknown item")
+                screen = render_dismantle_preview(view)
             elif operation == "v" and len(raw) == 3:
                 view = await service.elevation_preview(actor, item_id)
                 if view is None:
                     raise ValueError("Unknown item")
                 screen = render_elevation(view)
             elif operation == "vc" and len(raw) == 6:
+                view = await service.elevation_preview(actor, item_id)
+                if view is not None and (missing := shortage_notice(view)):
+                    await query.answer(missing, show_alert=True)
+                    return
                 gained = await service.elevate(
                     actor,
                     item_id,
