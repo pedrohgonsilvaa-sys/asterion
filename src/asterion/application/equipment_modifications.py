@@ -170,6 +170,7 @@ class EquipmentModificationService:
                     "fragment_owned": owned,
                     "fragment_required": required,
                     "crown_cost": cost,
+                    "crowns_owned": character.crowns,
                 },
             )
 
@@ -420,6 +421,7 @@ class EquipmentModificationService:
                     "current": secondaries[index] if 0 <= index < len(secondaries) else None,
                     "possible": tuple(possible),
                     "crown_cost": cost,
+                    "crowns_owned": character.crowns,
                 },
             )
 
@@ -473,6 +475,7 @@ class EquipmentModificationService:
             "required_level": required_level,
             "ingredients": ingredients,
             "crown_cost": cost,
+            "crowns_owned": character.crowns,
             "new_secondary": extra,
             "token": self._ingredient_token(
                 ingredients, f"elevate:{target}:{cost}", item, character
@@ -488,7 +491,7 @@ class EquipmentModificationService:
         return reason, details
 
     async def elevation_preview(self, actor: int, item_id: UUID) -> OperationPreview | None:
-        """Elevar raridade: Raro para Épico e Épico para Lendário."""
+        """Elevar raridade: um degrau por vez, do Comum ao Mítico."""
         async with self.sessions() as session:
             context = await self._read_context(session, actor, item_id)
             if context is None:

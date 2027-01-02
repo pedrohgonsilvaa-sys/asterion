@@ -437,15 +437,19 @@ async def test_elevate_keeps_everything_and_spends_once(database):
 
 
 @pytest.mark.asyncio
-async def test_common_and_legendary_do_not_go_up(database):
+async def test_mythic_does_not_go_up_and_legendary_goes_to_mythic(database):
     actor = 940102
     _, character_id = await _artisan(database, actor, "blacksmith", 30)
     service = EquipmentModificationService(database[1], "ocaso")
-    for rarity in ("Comum", "Lendário", "Mítico"):
-        item_id = await _rare(database, character_id, rarity=rarity)
-        preview = await service.elevation_preview(actor, item_id)
-        assert preview.reason == "ELEVATION_LIMIT"
-        render_elevation(preview)
+    item_id = await _rare(database, character_id, rarity="Mítico")
+    preview = await service.elevation_preview(actor, item_id)
+    assert preview.reason == "ELEVATION_LIMIT"
+    render_elevation(preview)
+    item_id = await _rare(database, character_id, rarity="Lendário")
+    preview = await service.elevation_preview(actor, item_id)
+    assert preview.details["target_rarity"] == "Mítico"
+    assert preview.details["required_level"] == 28
+    render_elevation(preview)
 
 
 @pytest.mark.asyncio

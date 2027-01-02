@@ -490,9 +490,10 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "com 2 e com 4 peças. Arma de duas mãos conta 1. Contra jogadores valem metade, "
              "e o de 4 peças do Véu não vale lá."),
             ("🌟 Elevar Raridade",
-             "Na Forja, uma peça Rara vira Épica, e uma Épica vira Lendária. Pede o Ofício "
-             "que fabrica a peça (Nv. 12 e 22), os materiais de fabricar e Núcleos de "
-             "Masmorra. Sempre dá certo e a peça mantém o que já tinha."),
+             "Na Forja, a peça sobe um degrau: Comum, Rara, Épica, Lendária e Mítica. Pede "
+             "o Ofício que fabrica a peça (Nv. 5, 12, 22 ou 28), os materiais de fabricar "
+             "e Núcleos de Masmorra. "
+             "Sempre dá certo e a peça mantém o que já tinha."),
             ("🔨 Aprimoramento",
              "De +0 a +10, sempre com sucesso: não há falha, destruição nem queda. O bônus "
              "cresce até 1,25 vez no +10. O custo sobe a cada etapa e depende do Grau, da "

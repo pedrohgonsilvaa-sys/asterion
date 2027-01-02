@@ -11,8 +11,8 @@ from html import escape
 from typing import Any
 
 from asterion.bot.ui_format import mono, roman
-from asterion.domain.consumables import CONSUMABLE_CATALOG, percent
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.consumables import percent
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_stats import (
     EquipmentStatContribution,
@@ -22,7 +22,6 @@ from asterion.domain.equipment_stats import (
 from asterion.domain.item_descriptions import DOT_NAMES
 from asterion.domain.item_names import (
     consumable_emoji,
-    display_name,
     material_emoji,
     rune_emoji,
 )
@@ -274,17 +273,6 @@ def level_line(required: int | None, character_level: int | None = None) -> str 
 def consumable_level(consumable_id: str | None) -> int | None:
     item = consumable_definition(consumable_id or "")
     return item.required_level if item is not None else None
-
-
-def level_suffix(name: str, item_level: int | None = None) -> str:
-    """`` · Nv.21`` no fim de uma linha de recompensa; vazio se o item não exige nível."""
-    if item_level is None:
-        shown = display_name(name)
-        item_level = next(
-            (item.required_level for item in CONSUMABLE_CATALOG.values() if item.name == shown),
-            None,
-        )
-    return f" · Nv.{item_level}" if item_level else ""
 
 
 def _material_line(entry: Any) -> str:

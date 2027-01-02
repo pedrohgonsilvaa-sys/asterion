@@ -3713,10 +3713,7 @@ class DungeonService:
         for material_id, quantity in sorted(materials.items()):
             lines.append(f"📦 {labels.get(material_id, material_id)} · {quantity}")
         if equipment:
-            lines.append(
-                f"🛡️ {equipment['item_name']} · {equipment['rarity']} · "
-                f"Nv.{equipment['item_level']}"
-            )
+            lines.append(f"🛡️ {equipment['item_name']} · {equipment['rarity']}")
         if rune:
             lines.append(f"🔷 Runa · {rune['family']} · {rune['rarity']} · Grau {rune['grade']}")
         if recipe:
