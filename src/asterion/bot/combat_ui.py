@@ -34,6 +34,7 @@ from asterion.domain.combat import (
     CombatConsumableOption,
     CombatEvent,
     action_target_ids,
+    active_art_entries,
     active_player_key,
     allowed_actions,
     consumable_effect_options,
@@ -2793,15 +2794,12 @@ def _render_combat(view: CombatView) -> Screen:
             ).pack()
         else:
             callback_action = action
-            if action.startswith(("class_art.", "path_art.")) and isinstance(
-                state.configuration_snapshot, dict
-            ):
-                active = state.configuration_snapshot.get("active_arts", ())
+            if action.startswith(("class_art.", "path_art.")):
                 slot = next(
                     (
                         entry.get("slot")
-                        for entry in active
-                        if isinstance(entry, dict) and entry.get("art_id") == action
+                        for entry in active_art_entries(state, action_actor_key)
+                        if entry.get("art_id") == action
                     ),
                     None,
                 )

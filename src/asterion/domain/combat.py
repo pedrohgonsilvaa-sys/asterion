@@ -9286,19 +9286,25 @@ def withdraw_fighter(state: Combat, fighter_key: str) -> Combat:
         return updated
 
 
-def slot_action_id(state: Combat, action: str, actor_key: str) -> str:
-    """``a1``..``a3`` viram a Arte do espaço; em Grupo, a Arte de quem está agindo."""
-    if len(action) != 2 or action[0] != "a" or action[1] not in "123":
-        return action
+def active_art_entries(state: Combat, actor_key: str | None) -> tuple[dict, ...]:
+    """Artes nos espaços de quem age; em Grupo, cada um tem as suas."""
     snapshot = (
         state.player_configuration_snapshots.get(actor_key)
         if state.party_mode
         else state.configuration_snapshot
     )
-    if isinstance(snapshot, dict):
-        for entry in snapshot.get("active_arts", ()):
-            if isinstance(entry, dict) and entry.get("slot") == int(action[1]):
-                return str(entry.get("art_id", action))
+    if not isinstance(snapshot, dict):
+        return ()
+    return tuple(e for e in snapshot.get("active_arts", ()) if isinstance(e, dict))
+
+
+def slot_action_id(state: Combat, action: str, actor_key: str) -> str:
+    """``a1``..``a3`` viram a Arte do espaço; em Grupo, a Arte de quem está agindo."""
+    if len(action) != 2 or action[0] != "a" or action[1] not in "123":
+        return action
+    for entry in active_art_entries(state, actor_key):
+        if entry.get("slot") == int(action[1]):
+            return str(entry.get("art_id", action))
     return action
 
 
