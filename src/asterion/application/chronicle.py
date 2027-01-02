@@ -28,6 +28,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import aliased
 
+from asterion.application.chronicle_rewards import grant_extras, pay_step
 from asterion.application.combat_names import guild_tags_of
 from asterion.application.competitive_cycle import advisory_key, current_cycle_started_at
 from asterion.application.conquest_shop import earn_arena_season
@@ -303,6 +304,7 @@ async def record_objective(
     *,
     now: datetime,
     started_at: datetime | None = None,
+    receipt: list[str] | None = None,
 ) -> bool:
     """Register a unique objective (or a chapter conclusion) for one character.
 
@@ -341,6 +343,9 @@ async def record_objective(
     if calendar.archived(now):
         # Crônica Arquivada: the story is recorded, never the points (§9).
         return True
+    lines = await pay_step(session, character, objective_id)
+    if receipt is not None:
+        receipt.extend(lines)
     row = await _account_row(session, character.telegram_id, server_id, now)
     await _grant(
         session,
@@ -1346,6 +1351,11 @@ class ChronicleService:
                 crowns += granted.crowns
                 for item in granted.items:
                     items[item.name] += item.quantity
+            extras = await grant_extras(
+                session, character, reward, f"chronicle:{CHRONICLE_ID}:{track}:{milestone}"
+            )
+            for name, quantity in extras:
+                items[name] += quantity
             if reward.cosmetic_id is not None:
                 await self._give_cosmetic(session, character, reward.cosmetic_id, now)
                 cosmetics.append(CHRONICLE_COSMETICS_BY_ID[reward.cosmetic_id].name)

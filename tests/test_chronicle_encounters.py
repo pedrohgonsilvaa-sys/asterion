@@ -343,7 +343,7 @@ async def test_first_victory_pays_enemy_xp_and_the_objective_and_no_economy(data
     assert (result.victory, result.repeat, result.enemy_level) == (True, False, 10)
     assert (result.xp, result.objective_completed) == (expected, True)
     after = await _character(database)
-    assert after.crowns == before.crowns
+    assert after.crowns > before.crowns  # a luta paga como a do Desbravar
     assert after.xp == before.xp + expected
     assert await _trail(database) == 70
     async with database[1]() as session:
@@ -354,7 +354,7 @@ async def test_first_victory_pays_enemy_xp_and_the_objective_and_no_economy(data
                 .where(RewardEvent.character_id == character_id)
             )
         ).all()
-        assert kinds == ["enemy_xp"]
+        assert sorted(kinds) == ["crowns", "enemy_xp"]  # XP do inimigo e Coroas da etapa
         entry = await session.scalar(
             select(BestiaryEntry).where(BestiaryEntry.character_id == character_id)
         )

@@ -362,4 +362,5 @@ async def test_real_desbravar_settles_the_guaranteed_objective_without_cost(data
     assert await _points(database) == 70
     async with database[1]() as session:
         after = await session.scalar(select(Character).where(Character.telegram_id == ANA))
-        assert (after.vigor, after.crowns, after.xp) == (vigor, crowns, xp)
+        # A descoberta paga XP; Vigor e Coroas não mudam.
+        assert (after.vigor, after.crowns) == (vigor, crowns) and after.xp > xp

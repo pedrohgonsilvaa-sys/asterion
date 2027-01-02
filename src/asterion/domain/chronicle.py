@@ -434,7 +434,12 @@ class TrackReward:
     basics: int = 0
     fragments: int = 0
     cosmetic_id: str | None = None
-    region: str | None = None  # Região dos materiais; obrigatória quando há materiais
+    region: str | None = None  # Região dos materiais, poções, frascos, runas e Receita
+    potions: int = 0  # Poções de Cura da Região
+    flasks: int = 0  # Frascos de arremesso da Região
+    keys: int = 0  # Chaves de Masmorra
+    rune: str | None = None  # raridade de uma Runa do grau da Região
+    recipe: bool = False  # uma Receita Rara da Região
 
 
 @dataclass(frozen=True, slots=True)
@@ -545,6 +550,71 @@ CHRONICLE_COSMETICS: tuple[Cosmetic, ...] = (
         "Manto pesado e escuro, com lacres, cordões de registro e uma placa de leitura "
         "rachada presa ao ombro.",
     ),
+    # Premium, marcos 2 a 38 (2027-01-02)
+    Cosmetic(
+        "cos_cr01_titulo_ouvido_no_chao",
+        "title",
+        "Ouvido no Chão",
+        "Aprendeu que a pedra avisa antes, mas só a quem se abaixa.",
+    ),
+    Cosmetic(
+        "cos_cr01_moldura_sino_abafado",
+        "frame",
+        "Moldura do Sino Abafado",
+        "Cordas de travessia nas laterais, com um sino de bronze calado por um pano "
+        "escurecido de chuva.",
+    ),
+    Cosmetic(
+        "cos_cr01_titulo_quem_conta_no_escuro",
+        "title",
+        "Quem Conta no Escuro",
+        "Segue marcando os intervalos quando já não há luz para anotá-los.",
+    ),
+    Cosmetic(
+        "cos_cr01_moldura_no_de_turnos",
+        "frame",
+        "Moldura do Nó de Turnos",
+        "Um cordão encerado cercado de nós desiguais, um para cada hora em que o pulso "
+        "chegou.",
+    ),
+    Cosmetic(
+        "cos_cr01_titulo_segunda_testemunha",
+        "title",
+        "Segunda Testemunha",
+        "Olhou de novo para que ninguém precisasse acreditar sozinho.",
+    ),
+    Cosmetic(
+        "cos_cr01_moldura_agua_erguida",
+        "frame",
+        "Moldura da Água Erguida",
+        "Ferro salobro de comporta, com água vermelha subindo pelas laterais contra o "
+        "próprio peso.",
+    ),
+    Cosmetic(
+        "cos_cr01_titulo_sem_lugar_na_fila",
+        "title",
+        "Sem Lugar na Fila",
+        "Saiu de onde todos esperavam a própria vez.",
+    ),
+    Cosmetic(
+        "cos_cr01_moldura_duas_colunas",
+        "frame",
+        "Moldura das Duas Colunas",
+        "Pergaminho em duas faixas iguais, uma delas cortada por um risco que ninguém "
+        "fez.",
+    ),
+    Cosmetic(
+        "cos_cr01_titulo_quem_nao_confirmou",
+        "title",
+        "Quem Não Confirmou",
+        "Ouviu o pedido até o fim e guardou a resposta atrás dos dentes.",
+    ),
+    Cosmetic(
+        "cos_cr01_moldura_palavra_acesa",
+        "frame",
+        "Moldura da Palavra Acesa",
+        "Pedra antiga rachada de luz, com letras em brasa que já não se apagam.",
+    ),
 )
 CHRONICLE_COSMETICS_BY_ID: dict[str, Cosmetic] = {
     item.cosmetic_id: item for item in CHRONICLE_COSMETICS
@@ -587,6 +657,30 @@ FREE_TRACK: dict[int, TrackReward] = {
     ),
 }
 
+# Os marcos ímpares: consumíveis, Receita, Runas e Chaves, melhores no fim.
+FREE_TRACK |= {
+    1: TrackReward(potions=1, region=_OCASO),
+    3: TrackReward(potions=1, region=_OCASO),
+    5: TrackReward(potions=1, region=_OCASO),
+    7: TrackReward(flasks=1, region=_OCASO),
+    9: TrackReward(basics=2, region=_VALES),
+    11: TrackReward(potions=1, region=_VALES),
+    13: TrackReward(flasks=1, region=_VALES),
+    15: TrackReward(basics=2, region=_NARETH),
+    17: TrackReward(flasks=1, region=_NARETH),
+    19: TrackReward(fragments=1, region=_NARETH),
+    21: TrackReward(potions=2, region=_NARETH),
+    23: TrackReward(basics=2, region=_VARZEAS),
+    25: TrackReward(rune="Rara", region=_VARZEAS),
+    27: TrackReward(flasks=2, region=_ALTOS),
+    29: TrackReward(fragments=2, region=_ALTOS),
+    31: TrackReward(keys=1, region=_ALTOS),
+    33: TrackReward(rune="Rara", region=_ALTOS),
+    35: TrackReward(recipe=True, region=_CONFINS),
+    37: TrackReward(keys=1, region=_CONFINS),
+    39: TrackReward(rune="Épica", region=_CONFINS),
+}
+
 PREMIUM_TRACK: dict[int, TrackReward] = {
     4: TrackReward(cosmetic_id="cos_cr01_titulo_contador_de_pulsos"),
     8: TrackReward(cosmetic_id="cos_cr01_moldura_marco_gasto"),
@@ -598,6 +692,20 @@ PREMIUM_TRACK: dict[int, TrackReward] = {
     32: TrackReward(cosmetic_id="cos_cr01_aparencia_registrador_campo"),
     36: TrackReward(cosmetic_id="cos_cr01_moldura_sequencia_interrompida"),
     40: TrackReward(cosmetic_id="cos_cr01_aparencia_ultima_leitura"),
+}
+
+
+PREMIUM_TRACK |= {
+    2: TrackReward(cosmetic_id="cos_cr01_titulo_ouvido_no_chao"),
+    6: TrackReward(cosmetic_id="cos_cr01_moldura_sino_abafado"),
+    10: TrackReward(cosmetic_id="cos_cr01_titulo_quem_conta_no_escuro"),
+    14: TrackReward(cosmetic_id="cos_cr01_moldura_no_de_turnos"),
+    18: TrackReward(cosmetic_id="cos_cr01_titulo_segunda_testemunha"),
+    22: TrackReward(cosmetic_id="cos_cr01_moldura_agua_erguida"),
+    26: TrackReward(cosmetic_id="cos_cr01_titulo_sem_lugar_na_fila"),
+    30: TrackReward(cosmetic_id="cos_cr01_moldura_duas_colunas"),
+    34: TrackReward(cosmetic_id="cos_cr01_titulo_quem_nao_confirmou"),
+    38: TrackReward(cosmetic_id="cos_cr01_moldura_palavra_acesa"),
 }
 
 

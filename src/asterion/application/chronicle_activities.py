@@ -207,6 +207,7 @@ class TalkView:
     npc: str
     text: str
     completed_now: bool
+    gains: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,6 +224,7 @@ class ReadingsView:
     points: tuple[ReadingView, ...]
     last_text: str | None = None
     completed_now: bool = False
+    gains: tuple[str, ...] = ()
 
 
 class ChronicleActivityService:
@@ -385,17 +387,24 @@ class ChronicleActivityService:
                     *(line for _kind, line in delivery["after"]),
                 ]
             )
+            gains: list[str] = []
             completed = await record_objective(
                 session,
                 self.server_id,
                 context.character,
                 context.objective.objective_id,
                 now=moment,
+                receipt=gains,
             )
             conclusion = CHAPTERS_BY_NUMBER[chapter].conclusion_id
             if completed and can_conclude(chapter, done | {context.objective.objective_id}):
                 await record_objective(
-                    session, self.server_id, context.character, conclusion, now=moment
+                    session,
+                    self.server_id,
+                    context.character,
+                    conclusion,
+                    now=moment,
+                    receipt=gains,
                 )
                 from asterion.application.chronicle_codex import sync_chronicle_codex
 
@@ -405,6 +414,7 @@ class ChronicleActivityService:
                 npc,
                 with_complement(template.format(npc=npc), step.complement, context.layers),
                 completed,
+                tuple(gains),
             )
 
     async def readings(
@@ -447,18 +457,21 @@ class ChronicleActivityService:
                 .on_conflict_do_nothing()
             )
             done = await _flags(session, context.character)
+            gains: list[str] = []
             completed = {item.point_id for item in points} <= done and await record_objective(
                 session,
                 self.server_id,
                 context.character,
                 context.objective.objective_id,
                 now=moment,
+                receipt=gains,
             )
             mirrored = not context.route.focus and point.mirror_text is not None
             return replace(
                 _readings_view(context, done),
                 last_text=point.mirror_text if mirrored else point.text,
                 completed_now=bool(completed),
+                gains=tuple(gains),
             )
 
     def _character_query(self, actor: int):
@@ -807,8 +820,12 @@ async def settle_desbravar(
         # One result id serves the four Masmorra objectives; the offer names which one.
         objective_id = (attempt.progress or {}).get("chronicle_objective")
     if objective_id is not None:
-        if await record_objective(session, character.server_id, character, objective_id, now=now):
+        gains: list[str] = []
+        if await record_objective(
+            session, character.server_id, character, objective_id, now=now, receipt=gains
+        ):
             lines.append(f"🌌 Crônica · {OBJECTIVES_BY_ID[objective_id].title} concluído")
+            lines.extend(gains)
     elif attempt.result_id == VESTIGIO_RESULT and (
         await record_repeatable(
             session, character.server_id, character, VESTIGIO_SOURCE, attempt.id.hex, now=now

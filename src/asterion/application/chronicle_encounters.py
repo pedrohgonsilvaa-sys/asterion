@@ -148,6 +148,7 @@ class EncounterResultView:
     recovery_location: str | None = None
     helper: bool = False
     context: str = CONTEXT
+    gains: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -993,13 +994,19 @@ class ChronicleEncounterService:
             observation_category=creature.category,
         )
         completed, points, feat = False, 0, None
+        gains: list[str] = []
         if repeat:
             points = await record_repeatable(
                 session, self.server_id, character, ENCOUNTER_SOURCE, activity.id.hex, now=now
             )
         else:
             completed = await record_objective(
-                session, self.server_id, character, encounter.objective_id, now=now
+                session,
+                self.server_id,
+                character,
+                encounter.objective_id,
+                now=now,
+                receipt=gains,
             )
             feat = await self._grant_feat(session, character, encounter)
         return EncounterResultView(
@@ -1013,6 +1020,7 @@ class ChronicleEncounterService:
             trail_points=points,
             feat=feat,
             bestiary_stage=None if notice is None else notice["stage_label"],
+            gains=tuple(gains),
         )
 
     @staticmethod

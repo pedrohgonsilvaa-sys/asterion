@@ -123,7 +123,7 @@ def test_trail_screen_and_claim_result():
     assert "<code>400/4.000</code>\n🟦" + "⬜️" * 9 in screen.text
     assert "Repetíveis</b>" not in screen.text
     assert "🔴 <b>Trilha da Crônica</b> · <code>Inativo</code>" in screen.text
-    assert "🖼️ <b>Marco 8</b>\n🔵 <code>Marco Gasto</code>" in screen.text
+    assert "Títulos</code>" in screen.text and "Molduras</code>" in screen.text
     assert "👘 <b>Marco 40</b>\n🔴 <code>Manto da Última Leitura</code>" in screen.text
     assert _buttons(screen) == [
         "cr:trail:claim", "cr:trail:free:0", "cr:trail:premium:0", "pay:t:chronicle_pass",
@@ -144,20 +144,21 @@ def test_trail_screen_and_claim_result():
 def test_free_milestones_show_state_pages_and_rewards():
     view = _track(claimed=[("free", 2)], claimable=(("free", 4),))
     screen = render_milestones(view, "free")
-    assert "📄 <b>Página</b> · <code>1/4</code>\n\n🚩 <b>Marco</b>" in screen.text
-    assert "✅ <b>Marco 2</b>" in screen.text
+    assert "📄 <b>Página</b> · <code>1/8</code>\n\n🚩 <b>Marco</b>" in screen.text
+    assert "✅ <b>Marco 2</b>" in screen.text and "<b>Marco 1</b>" in screen.text
     assert "🟨 <b>Marco 4</b> · <code>400/4.000</code>\n🧲 <code>1 Ferro de" in screen.text
     assert "Materiais Básicos" not in screen.text and "Não alcançado" not in screen.text
-    assert "⬜️ <b>Marco 6</b> · <code>600/4.000</code>\n✨ <code>2 Pós de Têm" in screen.text
+    assert "⬜️ <b>Marco 5</b> · <code>500/4.000</code>\n🧪 <code>1 Poção" in screen.text
     assert "pts" not in screen.text
     assert _buttons(screen) == ["cr:trail:free:1", "cr:trail", "menu:back"]
     # Página antiga ou inexistente cai na última.
-    assert "<code>4/4</code>" in render_milestones(view, "free", 99).text
+    assert "<code>8/8</code>" in render_milestones(view, "free", 99).text
 
 
 def test_premium_milestones_are_locked_without_the_premium_trail():
     screen = render_milestones(_track(), "premium")
     assert "🔒 <b>Marco 4</b> · <code>400/4.000</code>\n🎖️ <code>Contador" in screen.text
+    assert "<b>Marco 2</b>" in screen.text
     assert "Exige" not in screen.text and "Resgatado ·" not in screen.text
     assert "pay:t:chronicle_pass" in _buttons(screen)
     owned = render_milestones(_track(premium=True, claimable=(("premium", 4),)), "premium")
@@ -166,7 +167,7 @@ def test_premium_milestones_are_locked_without_the_premium_trail():
 
 
 def test_every_milestone_page_fits_a_photo_caption():
-    for track, pages in (("free", 4), ("premium", 2)):
+    for track, pages in (("free", 8), ("premium", 4)):
         for premium in (False, True):
             for page in range(pages):
                 screen = render_milestones(_track(4000, premium), track, page)

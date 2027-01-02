@@ -155,10 +155,25 @@ def _cosmetic_line(cosmetic_type: str, name: str) -> str:
     return f"{_COSMETIC_EMOJI[cosmetic_type]} {_mono(_frameless(cosmetic_type, name))}"
 
 
+def _extra_lines(reward: TrackReward) -> list[str]:
+    found = []
+    if reward.potions:
+        found.append(reward_line("🧪", f"{reward.potions} Poção de Cura"))
+    if reward.flasks:
+        found.append(reward_line("⚗️", f"{reward.flasks} Frasco de arremesso"))
+    if reward.keys:
+        found.append(reward_line("🗝️", f"{reward.keys} Chave de Masmorra"))
+    if reward.rune:
+        found.append(reward_line("🔮", f"Runa {reward.rune}"))
+    if reward.recipe:
+        found.append(reward_line("📜", "Receita Rara"))
+    return found
+
+
 def reward_lines(reward: TrackReward) -> list[str]:
     """Recompensas de um Marco, uma por linha, com os materiais fixos dele."""
     bundle = Bundle(reward.crowns, reward.basics, reward.fragments)
-    lines = bundle_lines(bundle, reward.region)
+    lines = bundle_lines(bundle, reward.region) + _extra_lines(reward)
     if reward.cosmetic_id:
         cosmetic = CHRONICLE_COSMETICS_BY_ID[reward.cosmetic_id]
         lines.append(_cosmetic_line(cosmetic.cosmetic_type, cosmetic.name))
@@ -470,6 +485,7 @@ def render_talk(view: TalkView) -> Screen:
         f"📨 <b>{escape(view.objective.title)}</b>",
         _prose(view.text),
         "✅ <b>Objetivo concluído</b>" if view.completed_now else None,
+        "\n".join(escape(line) for line in view.gains) or None,
     ]
     return _html(parts, _back_to_chapter(view.objective.chapter))
 
@@ -491,6 +507,7 @@ def render_readings(view: ReadingsView) -> Screen:
     ]
     if view.completed_now:
         parts.append("✅ <b>Nada mais a ver aqui.</b>")
+        parts.append("\n".join(escape(line) for line in view.gains) or None)
     slot = objective.objective_id[-2:].lstrip("0")
     rows = [
         [
@@ -551,6 +568,7 @@ def render_encounter(view: CombatView | EncounterResultView) -> Screen:
     if view.bestiary_stage:
         gains.append(reward_line("📖", "Códice Atualizado"))
     parts.append(rewards(gains))
+    parts.append("\n".join(escape(line) for line in view.gains) or None)
     return _html(parts, rows)
 
 
@@ -651,14 +669,14 @@ KEEPSAKE_TEXT = (
     "seu após o fim da Crônica."
 )
 FREE_TRACK_TEXT = (
-    "A estrada cobra de todos, mas também devolve. A cada dois Marcos, a Crônica separa "
-    "Coroas, materiais ou uma lembrança de quem esteve aqui quando as pedras voltaram a "
+    "A estrada cobra de todos, mas também devolve. A cada Marco, a Crônica separa Coroas, "
+    "materiais, consumíveis ou uma lembrança de quem esteve aqui quando as pedras voltaram a "
     "falar. Não é preciso ter a Trilha da Crônica: basta seguir o Eco e somar pontos."
 )
 PREMIUM_TRACK_TEXT = (
-    "Nem todo Eco deixa só poeira. A cada quatro Marcos, quem tem a Trilha da Crônica recebe um "
-    "Título, uma Moldura ou uma Aparência desta Crônica. São marcas de quem ouviu o pulso e "
-    "seguiu em frente, sem nenhuma vantagem em combate."
+    "Nem todo Eco deixa só poeira. A cada dois Marcos, quem tem a Trilha da Crônica recebe "
+    "um Título, uma Moldura ou uma Aparência desta Crônica. São marcas de quem ouviu o pulso "
+    "e seguiu em frente, sem nenhuma vantagem em combate."
 )
 MILESTONES_PER_PAGE = 5
 _BUY = ("🛒 Comprar Trilha", "pay:t:chronicle_pass")
@@ -683,14 +701,21 @@ def _premium_status(view: TrackView) -> str:
 
 
 def _premium_cosmetics() -> str:
-    blocks = []
+    """As aparências, uma a uma; Títulos e Molduras contados (a lista toda não cabe)."""
+    blocks, counts = [], {"title": 0, "frame": 0}
     for milestone, reward in sorted(PREMIUM_TRACK.items()):
         cosmetic = COSMETICS_BY_ID[reward.cosmetic_id]
+        if cosmetic.cosmetic_type != "appearance":
+            counts[cosmetic.cosmetic_type] += 1
+            continue
         blocks.append(
-            f"{_COSMETIC_EMOJI[cosmetic.cosmetic_type]} <b>Marco {milestone}</b>\n"
-            f"{RARITY_EMOJI[cosmetic.rarity]} "
-            f"{_mono(_frameless(cosmetic.cosmetic_type, cosmetic.name))}"
+            f"{_COSMETIC_EMOJI['appearance']} <b>Marco {milestone}</b>\n"
+            f"{RARITY_EMOJI[cosmetic.rarity]} {_mono(cosmetic.name)}"
         )
+    blocks.append(
+        f"{_COSMETIC_EMOJI['title']} {_mono(str(counts['title']) + ' Títulos')}\n"
+        f"{_COSMETIC_EMOJI['frame']} {_mono(str(counts['frame']) + ' Molduras')}"
+    )
     return "\n\n".join(blocks)
 
 

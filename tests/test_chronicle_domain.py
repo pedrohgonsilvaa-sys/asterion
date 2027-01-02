@@ -132,10 +132,11 @@ def test_conclusion_needs_only_mandatory_objectives():
 
 def test_free_track_matches_the_gdd_economy():
     rewards = FREE_TRACK.values()
-    assert sorted(FREE_TRACK) == list(range(2, 41, 2))
+    assert sorted(FREE_TRACK) == list(range(1, 41))
+    # Os marcos ímpares não dão Coroas: só itens.
     assert sum(item.crowns for item in rewards) == 500
-    assert sum(item.basics for item in rewards) == 30
-    assert sum(item.fragments for item in rewards) == 20
+    assert sum(item.basics for item in rewards) == 36
+    assert sum(item.fragments for item in rewards) == 23
     assert sum(item.cosmetic_id is not None for item in rewards) == 5
 
 
@@ -147,7 +148,8 @@ def test_free_track_materials_are_fixed_and_cover_every_region_in_order():
 
 
 def test_premium_track_is_cosmetic_only():
-    assert sorted(PREMIUM_TRACK) == list(range(4, 41, 4))
+    assert sorted(PREMIUM_TRACK) == list(range(2, 41, 2))
+    assert len(PREMIUM_TRACK) == 20
     for reward in PREMIUM_TRACK.values():
         assert reward.crowns == reward.basics == reward.fragments == 0
         assert reward.cosmetic_id in CHRONICLE_COSMETICS_BY_ID
@@ -156,8 +158,12 @@ def test_premium_track_is_cosmetic_only():
 def test_claimable_uses_the_same_points_for_both_tracks():
     assert milestones_reached(399) == 3
     assert milestones_reached(9999) == 40
-    assert claimable(400, False, ()) == (("free", 2), ("free", 4))
-    assert claimable(400, True, [("free", 2)]) == (("free", 4), ("premium", 4))
+    assert claimable(400, False, ()) == tuple(("free", n) for n in (1, 2, 3, 4))
+    assert claimable(400, True, [("free", n) for n in (1, 2, 3)]) == (
+        ("free", 4),
+        ("premium", 2),
+        ("premium", 4),
+    )
 
 
 def test_vote_eligibility_and_tally():
