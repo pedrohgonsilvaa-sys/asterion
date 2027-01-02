@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from uuid import uuid4
 
 from asterion.application.chronicle import (
     ChapterView,
@@ -15,6 +16,7 @@ from asterion.application.chronicle import (
     VoteView,
 )
 from asterion.application.engagement import Granted, GrantedItem
+from asterion.application.road import RoadView
 from asterion.bot.benefits_ui import render_benefits
 from asterion.bot.chronicle_ui import (
     error_text,
@@ -22,10 +24,12 @@ from asterion.bot.chronicle_ui import (
     render_chronicle,
     render_hall,
     render_milestones,
+    render_past,
     render_trail,
     render_vote,
 )
 from asterion.bot.creation_handlers import _caption_too_long
+from asterion.bot.road_ui import render_road
 from asterion.domain.chronicle import (
     CHAPTERS,
     VOTE_OPTIONS,
@@ -72,14 +76,14 @@ def test_unscheduled_and_scheduled_screens():
     unscheduled = ChronicleView(
         Phase.UNSCHEDULED, None, 0, False, (), 0, 0, 0, None, None, frozenset()
     )
-    assert "ainda não tem data" in render_chronicle(unscheduled).text
+    assert "ainda não começou" in render_chronicle(unscheduled).text
     scheduled = render_chronicle(_view(Phase.SCHEDULED)).text
-    assert "📅 <b>Começa em</b> · <code>01/12/2026 às 06:00</code>" in scheduled
+    assert "ainda não começou" in scheduled
 
 
 def test_chronicle_lists_open_chapters_and_trilha():
     screen = render_chronicle(_view(chapters=[_chapter(1, {"cap_01_conclusao"})]))
-    assert "CONVERGÊNCIA" in screen.text
+    assert "Convergência" in screen.text
     assert "🎁 <b>Para resgatar</b> · <code>2</code>" in screen.text
     assert {"cr:ch:1", "cr:trail", "wev:hub"} <= set(_buttons(screen))
 
@@ -88,8 +92,8 @@ def test_chapter_offers_conclusion_only_when_mandatory_objectives_are_done():
     required = {item.objective_id for item in objectives_of(1)}
     assert "cr:conclude:1" in _buttons(render_chapter(_view(), _chapter(1, required)))
     assert "cr:conclude:1" not in _buttons(render_chapter(_view(), _chapter(1, set())))
-    locked = render_chapter(_view(), _chapter(4, set(), level=4))
-    assert "⏳ Requer Nv. 5" in locked.text
+    closed = render_chapter(_view(), _chapter(4, set(), level=4))
+    assert "não está aberta" in closed.text
 
 
 def test_vote_screen_shows_cost_footer_and_c3_only_with_the_layer():
@@ -123,11 +127,11 @@ def test_trail_screen_and_claim_result():
     assert "<code>400/4.000</code>\n🟦" + "⬜️" * 9 in screen.text
     assert "Repetíveis</b>" not in screen.text
     assert "🔴 <b>Trilha da Crônica</b> · <code>Inativo</code>" in screen.text
-    assert "🖼️ <b>Marco 8</b>\n🔵 <code>Marco Gasto</code>" in screen.text
+    assert "Títulos</code>" in screen.text and "Molduras</code>" in screen.text
     assert "👘 <b>Marco 40</b>\n🔴 <code>Manto da Última Leitura</code>" in screen.text
     assert _buttons(screen) == [
         "cr:trail:claim", "cr:trail:free:0", "cr:trail:premium:0", "pay:t:chronicle_pass",
-        "pay:orders:pass", "bn:root", "menu:back",
+        "pay:orders:pass", "cr:root", "bn:root", "menu:back",
     ]  # fmt: skip
     assert not _caption_too_long(screen)
     result = ClaimResult(
@@ -144,20 +148,21 @@ def test_trail_screen_and_claim_result():
 def test_free_milestones_show_state_pages_and_rewards():
     view = _track(claimed=[("free", 2)], claimable=(("free", 4),))
     screen = render_milestones(view, "free")
-    assert "📄 <b>Página</b> · <code>1/4</code>\n\n🚩 <b>Marco</b>" in screen.text
-    assert "✅ <b>Marco 2</b>" in screen.text
+    assert "📄 <b>Página</b> · <code>1/8</code>\n\n🚩 <b>Marco</b>" in screen.text
+    assert "✅ <b>Marco 2</b>" in screen.text and "<b>Marco 1</b>" in screen.text
     assert "🟨 <b>Marco 4</b> · <code>400/4.000</code>\n🧲 <code>1 Ferro de" in screen.text
     assert "Materiais Básicos" not in screen.text and "Não alcançado" not in screen.text
-    assert "⬜️ <b>Marco 6</b> · <code>600/4.000</code>\n✨ <code>2 Pós de Têm" in screen.text
+    assert "⬜️ <b>Marco 5</b> · <code>500/4.000</code>\n🧪 <code>1 Poção" in screen.text
     assert "pts" not in screen.text
     assert _buttons(screen) == ["cr:trail:free:1", "cr:trail", "menu:back"]
     # Página antiga ou inexistente cai na última.
-    assert "<code>4/4</code>" in render_milestones(view, "free", 99).text
+    assert "<code>8/8</code>" in render_milestones(view, "free", 99).text
 
 
 def test_premium_milestones_are_locked_without_the_premium_trail():
     screen = render_milestones(_track(), "premium")
     assert "🔒 <b>Marco 4</b> · <code>400/4.000</code>\n🎖️ <code>Contador" in screen.text
+    assert "<b>Marco 2</b>" in screen.text
     assert "Exige" not in screen.text and "Resgatado ·" not in screen.text
     assert "pay:t:chronicle_pass" in _buttons(screen)
     owned = render_milestones(_track(premium=True, claimable=(("premium", 4),)), "premium")
@@ -166,7 +171,7 @@ def test_premium_milestones_are_locked_without_the_premium_trail():
 
 
 def test_every_milestone_page_fits_a_photo_caption():
-    for track, pages in (("free", 4), ("premium", 2)):
+    for track, pages in (("free", 8), ("premium", 4)):
         for premium in (False, True):
             for page in range(pages):
                 screen = render_milestones(_track(4000, premium), track, page)
@@ -187,3 +192,21 @@ def test_benefits_opens_the_trilha_and_errors_are_translated():
     assert "não está disponível" in error_text("chronicle_gate")
     assert error_text("whatever") == "Esta ação não está mais disponível."
     assert CAL.end_at - CAL.starts_at < timedelta(days=56)
+
+
+def test_past_chronicles_lists_only_what_has_ended():
+    running = render_past(_view())
+    assert "Nenhuma Crônica terminou" in running.text and "cr:root" in _buttons(running)
+    ended = render_past(_view(Phase.ARCHIVED))
+    assert any("Ecos da Convergência" in b.text for r in ended.keyboard.inline_keyboard for b in r)
+
+
+def test_discovery_result_offers_the_three_choices():
+    view = RoadView(
+        "exploration", uuid4(), "Estrada das Cinzas",
+        exploration_category="narrative", result_id="dsc_cr01_c01_pulso",
+        result_text="A pedra estremece.", attempt_id=uuid4(),
+    )  # fmt: skip
+    screen = render_road(view)
+    assert "A Pedra que Fala" in screen.text
+    assert _buttons(screen)[:3] == ["cr:choose:1:0", "cr:choose:1:1", "cr:choose:1:2"]

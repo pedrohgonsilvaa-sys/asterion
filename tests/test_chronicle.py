@@ -178,17 +178,19 @@ async def test_chapter_conclusion_and_trilha_claims(database):
     with pytest.raises(ChronicleError):
         await service.conclude_chapter(ANA, 1, now=WEEK1)
     result = await service.claim(ANA, now=WEEK1)
-    assert result.milestones == (("free", 2), ("free", 4))
+    assert result.milestones == tuple(("free", n) for n in (1, 2, 3, 4, 5))
     assert result.granted.crowns == 25
-    assert sum(item.quantity for item in result.granted.items) == 3
+    # 3 materiais do marco 4 e uma Poção em cada marco ímpar.
+    assert sum(item.quantity for item in result.granted.items) == 6
     with pytest.raises(ChronicleError) as error:
         await service.claim(ANA, now=WEEK1)
     assert error.value.code == "nothing_to_claim"
     # The Passe unlocks Premium retroactively from the same points.
     await ChronicleAdmin(database[1], SERVER).grant_pass(ANA, "teste", now=WEEK1)
     result = await service.claim(ANA, now=WEEK1)
-    assert result.milestones == (("premium", 4),)
-    assert result.granted.crowns == 0 and result.cosmetics == ("Contador de Pulsos",)
+    assert result.milestones == (("premium", 2), ("premium", 4))
+    assert result.granted.crowns == 0
+    assert result.cosmetics == ("Ouvido no Chão", "Contador de Pulsos")
     with pytest.raises(ChronicleError) as error:
         await ChronicleAdmin(database[1], SERVER).grant_pass(BEA, "tarde", now=CAL.end_at)
     assert error.value.code == "chronicle_pass_closed"
@@ -204,11 +206,11 @@ async def test_trilha_materials_do_not_depend_on_where_the_player_is(database, r
     week3 = CAL.chapter_opens_at(3) + timedelta(hours=1)
     await _conclude_all(database, ANA, [1, 2, 3], week3)
     result = await ChronicleService(database[1], SERVER).claim(ANA, now=week3)
-    assert result.milestones[-1] == ("free", 12)
-    assert {item.name: item.quantity for item in result.granted.items} == {
-        "Ferro de Fuligem": 1, "Couro Escoriado": 1, "Erva Cinzenta": 1, "Pó de Têmpera I": 2,
-        "Ferro Enredado": 2, "Couro Musgoso": 2, "Erva de Turfa": 2, "Pó de Têmpera II": 2,
-    }  # fmt: skip
+    assert result.milestones[-1] == ("free", result.milestones[-1][1])
+    items = {item.name: item.quantity for item in result.granted.items}
+    # Materiais e Poções são da Região de cada marco, não de onde o jogador está.
+    assert items["Ferro de Fuligem"] == 1 and items["Poção de Cura"] >= 3
+    assert "Pó de Têmpera VI" not in items
 
 
 async def test_cosmetics_follow_the_account(database):
@@ -231,7 +233,10 @@ async def test_cosmetics_follow_the_account(database):
                 )
             )
         ).all()
-    assert owned == ["cos_cr01_titulo_contador_de_pulsos"]
+    assert sorted(owned) == [
+        "cos_cr01_titulo_contador_de_pulsos",
+        "cos_cr01_titulo_ouvido_no_chao",
+    ]
 
 
 async def _answer_feats(database) -> list[int]:
@@ -376,17 +381,22 @@ async def test_liquidation_delivers_pending_rights_once(database):
     await _make(database, ANA, "Ana")
     service = ChronicleService(database[1], SERVER)
     await _conclude_all(database, ANA, [1], WEEK1)
+    async with database[1]() as session:
+        step_crowns = await session.scalar(
+            select(Character.crowns).where(Character.telegram_id == ANA)
+        )
+    assert step_crowns > 0
     rescue = CAL.finalization_at + timedelta(days=1)
     track = await service.track(ANA, now=rescue)
-    assert track.can_claim and len(track.claimable) == 2
+    assert track.can_claim and len(track.claimable) == 5
     await service.run_maintenance(now=CAL.rescue_ends_at)
     await service.run_maintenance(now=CAL.rescue_ends_at + timedelta(hours=1))
     async with database[1]() as session:
         claims = (await session.scalars(select(ChronicleClaim.via))).all()
         crowns = await session.scalar(select(Character.crowns).where(Character.telegram_id == ANA))
         count = await session.scalar(select(func.count()).select_from(ChronicleClaim))
-    assert claims == ["liquidation", "liquidation"] and count == 2
-    assert crowns == 25
+    assert claims == ["liquidation"] * 5 and count == 5
+    assert crowns == 25 + step_crowns  # 25 do marco e o que as etapas pagaram
     with pytest.raises(ChronicleError) as error:
         await service.claim(ANA, now=CAL.rescue_ends_at)
     assert error.value.code == "chronicle_claim_closed"

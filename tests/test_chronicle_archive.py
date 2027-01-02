@@ -51,6 +51,7 @@ from asterion.infrastructure.db.models import (
     RewardEvent,
     WorldState,
 )
+from tests.chronicle_support import ready_to_fight
 
 D = Decimal
 SERVER = "ocaso"
@@ -128,7 +129,8 @@ async def _make(database, *, level=10):
         await session.flush()
         session.add(WorldState(character_id=character.id, region=OCASO, location=ROAD))
         session.add(Quest(character_id=character.id, quest_id="P1", title="P1", status="completed"))
-        return character.id
+    await ready_to_fight(database, character.id)
+    return character.id
 
 
 async def _schedule(database):
@@ -238,8 +240,9 @@ async def test_archived_conclusion_registers_codex_without_points(database):
         session.add(
             LocationDiscovery(character_id=character_id, location_id="tdo.location.ruinas_do_vigia")
         )
+    # A descoberta já vem marcada por ``ready_to_fight``; o resto é registrado agora.
     for objective_id in sorted(required_objectives(2)):
-        assert await _record(database, objective_id, ARCHIVED)
+        await _record(database, objective_id, ARCHIVED)
     service = ChronicleService(database[1], SERVER)
     view = await service.conclude_chapter(ANA, 2, now=ARCHIVED)
     assert view.phase is Phase.ARCHIVED and view.chapters[1].concluded

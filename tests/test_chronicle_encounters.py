@@ -56,6 +56,7 @@ from asterion.infrastructure.db.models import (
     RewardEvent,
     WorldState,
 )
+from tests.chronicle_support import ready_to_fight
 
 D = Decimal
 SERVER = "ocaso"
@@ -259,7 +260,8 @@ async def _make(database, *, level=10, location=ROAD, actor=ANA):
         await session.flush()
         session.add(WorldState(character_id=character.id, region=OCASO, location=location))
         session.add(Quest(character_id=character.id, quest_id="P1", title="P1", status="completed"))
-        return character.id
+    await ready_to_fight(database, character.id)
+    return character.id
 
 
 def _service(database):
@@ -323,11 +325,13 @@ async def test_fight_needs_the_local_the_level_and_an_open_chapter(database):
     with pytest.raises(ChronicleError) as error:
         await service.start(ANA, 4, 4, now=WEEK6)
     assert error.value.code == "chronicle_level"
-    listed = await service.encounters(ANA, now=WEEK6)
+    every = await service.encounters(ANA, now=WEEK6)
+    listed = tuple(item for item in every if item.objective.chapter)  # sem o Eco do dia
     assert [(item.objective.chapter, item.level_locked) for item in listed] == [
         (1, False), (2, False), (3, False), (4, True), (5, False), (6, True),
     ]  # fmt: skip
-    assert await service.here(ANA, now=WEEK6) == ()
+    here = await service.here(ANA, now=WEEK6)
+    assert [item for item in here if item.objective.chapter] == []
 
 
 async def test_first_victory_pays_enemy_xp_and_the_objective_and_no_economy(database):
@@ -341,7 +345,7 @@ async def test_first_victory_pays_enemy_xp_and_the_objective_and_no_economy(data
     assert (result.victory, result.repeat, result.enemy_level) == (True, False, 10)
     assert (result.xp, result.objective_completed) == (expected, True)
     after = await _character(database)
-    assert after.crowns == before.crowns
+    assert after.crowns > before.crowns  # a luta paga como a do Desbravar
     assert after.xp == before.xp + expected
     assert await _trail(database) == 70
     async with database[1]() as session:
@@ -352,14 +356,15 @@ async def test_first_victory_pays_enemy_xp_and_the_objective_and_no_economy(data
                 .where(RewardEvent.character_id == character_id)
             )
         ).all()
-        assert kinds == ["enemy_xp"]
+        assert sorted(kinds) == ["crowns", "enemy_xp"]  # XP do inimigo e Coroas da etapa
         entry = await session.scalar(
             select(BestiaryEntry).where(BestiaryEntry.character_id == character_id)
         )
         assert (entry.creature_id, entry.wins) == ("creature.cr01.repetidor", 1)
         done = await session.scalar(
             select(ChronicleCompletion.objective_id).where(
-                ChronicleCompletion.character_id == character_id
+                ChronicleCompletion.character_id == character_id,
+                ChronicleCompletion.objective_id == "cap_01_obj_04",
             )
         )
         assert done == "cap_01_obj_04"
@@ -380,7 +385,8 @@ async def test_repeated_eco_pays_only_the_trilha_twice_a_day(database):
     with pytest.raises(ChronicleError) as error:
         await service.start(ANA, 1, 4, now=WEEK1)
     assert error.value.code == "chronicle_repeat_limit"
-    assert await service.here(ANA, now=WEEK1) == ()
+    here = await service.here(ANA, now=WEEK1)
+    assert [item for item in here if item.objective.chapter] == []
     tomorrow = await _win(database, service, 1, 4, WEEK1 + timedelta(days=1))
     assert tomorrow.trail_points == REPEATABLE_POINTS
 
@@ -404,7 +410,7 @@ async def test_defeat_costs_nothing_and_the_retry_keeps_the_frozen_level(databas
     assert after.hp == 0  # derrota: tomba com 0 (v1.93)
     assert await _trail(database) == 0
     assert await service.foreground(ANA) is None
-    assert "não perdeu nada" in render_encounter(result).text
+    assert "O eco devolve o seu próprio golpe" in render_encounter(result).text
     async with database[1].begin() as session:
         character = await session.get(Character, character_id)
         character.level = 9
@@ -453,3 +459,26 @@ async def test_stale_or_foreign_combat_buttons_do_nothing(database):
     assert isinstance(stale, CombatView) and stale.combat.version == view.combat.version
     assert await service.action(ANA, uuid4(), 1, "attack") is None
     assert await service.action(ANA + 1, view.activity_id, view.combat.version, "attack") is None
+
+
+async def test_daily_echo_pays_once_a_day(database):
+    character_id = await _make(database)
+    await _schedule(database)
+    service = _service(database)
+    listed = await service.encounters(ANA, now=WEEK1)
+    eco = next(item for item in listed if item.objective.chapter == 0)
+    assert eco.encounter.creature.name == "O Acendedor Frio" and not eco.won
+    before = await _character(database)
+    result = await _win(database, service, 0, 1, WEEK1)
+    assert result.victory and result.xp > 0 and result.trail_points == 25
+    after = await _character(database)
+    assert after.crowns > before.crowns and result.gains
+    assert await _trail(database) == 25
+    with pytest.raises(ChronicleError) as error:
+        await service.start(ANA, 0, 1, now=WEEK1)
+    assert error.value.code == "chronicle_repeat_limit"
+    # No dia seguinte o Eco volta, e paga de novo.
+    again = await _win(database, service, 0, 1, WEEK1 + timedelta(days=1))
+    assert again.xp > 0 and again.trail_points == 25
+    assert character_id
+    assert "Acendedor" in render_encounter(again).text

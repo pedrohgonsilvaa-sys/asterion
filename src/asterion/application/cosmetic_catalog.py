@@ -335,6 +335,16 @@ COSMETICS = (
 # MD Cosméticos (§4–§11) e Fechamento Feitos/Cosméticos (§3, §4, §6): Raridade e emoji de
 # cada cosmético do catálogo, por nome. As descrições só existem onde um MD as define.
 _RARITY_AND_EMOJI = {
+    "Ouvido no Chão": ("Comum", "🌱"),
+    "Moldura do Sino Abafado": ("Raro", "🔕"),
+    "Quem Conta no Escuro": ("Raro", "🕯️"),
+    "Moldura do Nó de Turnos": ("Raro", "🪢"),
+    "Segunda Testemunha": ("Épico", "👁️"),
+    "Moldura da Água Erguida": ("Épico", "🌊"),
+    "Sem Lugar na Fila": ("Épico", "🚶"),
+    "Moldura das Duas Colunas": ("Lendário", "🪶"),
+    "Quem Não Confirmou": ("Lendário", "🤐"),
+    "Moldura da Palavra Acesa": ("Lendário", "🔥"),
     "Andarilho de Nareth": ("Raro", "🧭"),
     "Sobrevivente do Eixo": ("Épico", "🪨"),
     "Eixo Fraturado": ("Raro", "🧱"),

@@ -1804,6 +1804,14 @@ Todo capítulo tem um Encontro obrigatório. Com a parte 3, os 8 capítulos pode
 - As telas do Bestiário e de Regiões e Locais do Códice só tinham rótulo para Ocaso, Vales e Altos, e os Locais dos Confins (`location.confins.*`) não eram reconhecidos como Região. Agora as 6 Regiões aparecem, na ordem de progressão; a Crônica fica por último no Bestiário.
 - `codex.altos.regiao` e `codex.confins.regiao` geravam a mesma chave de botão (`kb:e:regiao`). Agora, quando o último trecho do id se repete, a chave usa os dois últimos (`altos_regiao`, `confins_regiao`). Botões antigos com `kb:e:regiao` deixam de abrir essas duas Entradas.
 
+#### Revisão da Crônica I (2026-12-31, ramo `feat/cronica-1`)
+
+- **Avisos privados** (`ChronicleService.notices`, job `chronicle-notices` a cada 5 min): capítulo novo, desempate (só o eleitorado) e resultado. Cada um sai uma vez, nas 24h seguintes ao fato, e respeita a categoria Crônica de Notificações. Os textos são rascunho.
+- **Navegação:** a Trilha leva à Crônica; depois de T, a Crônica leva ao Salão da Vigília.
+- **Simulação completa** do Dia 1 à liquidação em `tests/test_chronicle_full_cycle.py`.
+- **Balanceamento (medido, sem mudar número):** contra o personagem típico montado, as criaturas cr01 são vencíveis; o ponto fora é o Mestre de Turno no Nv.5 (36% de vitória). A tabela `docs/balance/cronica_c6_antes.md` usa personagem sem equipamento e não vale mais como referência.
+- **Camadas de spoiler** ligadas aos atos da História (decisão do autor): C1 = Ato 1, C2 = Ato 3, H = Ato 4, C3 = Ato 5, C4 = Ato 6, contando atos terminados. Os complementos citam “Custódia” e “Arquivo Comum”, nomes que os atos não usam.
+
 **Etapa 9 (origem):** Crônica I, Nova Vigília e Trilha, integradas com Arena e Batalha de Guildas. O conteúdo está proposto em `ASTERION_CRONICA_I_ECOS_DA_CONVERGENCIA_v0_2_PROPOSTA.md` (2026-11-09). Os kits das 9 criaturas novas estão em `SIMULAR` e precisam de Balanceamento antes do lançamento.
 
 **Etapa C6 (2026-11-12):** simulador determinístico em `scripts/simulate_cronica_kits.py` (6 Classes × 9 kits, controles regionais publicados); tabela em `docs/balance/cronica_c6_antes.md`. Meta aprovada pelo autor: cada kit igual à criatura regional da mesma Categoria e nível. Resultado: Comuns, Incomuns, Elites e O Que Aguarda Resposta ficam na curva dos controles. O Mestre de Turno é mais duro (≈5,5 ações até morrer contra 10–12), por estrutura (ataca todo turno, add junto); nem os pisos de faixa do GDD §49.6 o igualam (≈8). O autor decidiu **manter o Mestre como está**. O Compasso fica só registrado (Evento com HP compartilhado). Nenhum valor de jogo mudou.

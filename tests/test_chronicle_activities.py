@@ -36,6 +36,7 @@ from asterion.infrastructure.db.models import (
     Unlock,
     WorldState,
 )
+from tests.chronicle_support import before_fight, mark
 
 SERVER = "ocaso"
 DAY1 = date(2026, 12, 1)
@@ -121,11 +122,21 @@ async def _points(database, actor=ANA) -> int:
 
 
 _OCASO_ONLY = {OCASO: ROAD_LOCATION}
+_FIGHTS = {1: "cap_01_obj_04", 3: "cap_03_obj_04"}
+
+
+async def _ready_to_deliver(database, character_id, chapter):
+    await mark(database, character_id, *before_fight(chapter), _FIGHTS[chapter])
+
+
+async def _accepted(database, character_id, chapter=1):
+    await mark(database, character_id, f"cap_{chapter:02d}_aceite")
 
 
 async def test_talk_needs_the_hub_and_pays_once(database):
-    await _make(database, location=ROAD)
+    hero = await _make(database, location=ROAD)
     await _schedule(database)
+    await _ready_to_deliver(database, hero, 1)
     service = _service(database, **_OCASO_ONLY)
     with pytest.raises(ChronicleError) as error:
         await service.talk(ANA, 1, 1, now=WEEK1)
@@ -135,21 +146,27 @@ async def test_talk_needs_the_hub_and_pays_once(database):
     assert first.completed_now and first.npc == "Alda Veyr" and "Alda Veyr" in first.text
     second = await service.talk(ANA, 1, 1, now=WEEK1)
     assert not second.completed_now
-    assert await _points(database) == 50
+    # A entrega fecha o capítulo: 50 do objetivo e 250 da conclusão.
+    assert await _points(database) == 300
 
 
 
 async def test_talk_uses_mirror_without_the_focus_region(database):
-    await _make(database)
+    hero = await _make(database)
     await _schedule(database)
-    talk = await _service(database, **_OCASO_ONLY).talk(ANA, 3, 1, now=WEEK3)
-    assert talk.npc == "Alda Veyr" and "travessias distantes" in talk.text
+    await _ready_to_deliver(database, hero, 3)
+    service = _service(database, **_OCASO_ONLY)
+    mission = await service.mission(ANA, 3, now=WEEK3)
+    assert mission.mirrored and mission.npc == "Alda Veyr" and mission.hub == REFUGE
+    talk = await service.talk(ANA, 3, 1, now=WEEK3)
+    assert talk.npc == "Alda Veyr"
     assert "Dara Venn" not in talk.text
 
 
 async def test_talk_uses_focus_with_the_region(database):
-    await _make(database, level=15, location="Vigília do Vale", region=VALES)
+    hero = await _make(database, level=15, location="Vigília do Vale", region=VALES)
     await _schedule(database)
+    await _ready_to_deliver(database, hero, 3)
     talk = await _service(
         database, **{OCASO: ROAD_LOCATION, VALES: VDE_GARGANTA_LOCATION}
     ).talk(ANA, 3, 1, now=WEEK3)
@@ -157,8 +174,9 @@ async def test_talk_uses_focus_with_the_region(database):
 
 
 async def test_resonance_ignores_regions_above_the_character_level(database):
-    await _make(database, level=10)
+    hero = await _make(database, level=10)
     await _schedule(database)
+    await _ready_to_deliver(database, hero, 1)
     talk = await _service(
         database, **{OCASO: ROAD_LOCATION, VALES: VDE_GARGANTA_LOCATION}
     ).talk(ANA, 1, 1, now=WEEK1)
@@ -167,8 +185,9 @@ async def test_resonance_ignores_regions_above_the_character_level(database):
 
 
 async def test_readings_complete_the_objective_only_with_every_point(database):
-    await _make(database, location=ROAD)
+    hero = await _make(database, location=ROAD)
     await _schedule(database)
+    await mark(database, hero, "cap_01_aceite", "cap_01_obj_02", "cap_01_escolha_0")
     service = _service(database, **_OCASO_ONLY)
     for suffix in ("a", "b"):
         view = await service.examine(ANA, 1, 3, f"lei_cr01_c01_{suffix}", now=WEEK1)
@@ -182,8 +201,9 @@ async def test_readings_complete_the_objective_only_with_every_point(database):
 
 
 async def test_reading_requires_the_resonance_local_and_a_valid_point(database):
-    await _make(database)
+    hero = await _make(database)
     await _schedule(database)
+    await mark(database, hero, "cap_01_aceite", "cap_01_obj_02", "cap_01_escolha_0")
     service = _service(database, **_OCASO_ONLY)
     with pytest.raises(ChronicleError) as error:
         await service.examine(ANA, 1, 3, "lei_cr01_c01_a", now=WEEK1)
@@ -194,16 +214,31 @@ async def test_reading_requires_the_resonance_local_and_a_valid_point(database):
     assert error.value.code == "chronicle_unknown"
 
 
-async def test_actions_list_only_what_is_pending_here(database):
-    await _make(database, location=ROAD)
+async def test_actions_list_only_the_step_of_the_mission(database):
+    hero = await _make(database, location=ROAD)
     await _schedule(database)
     service = _service(database, **_OCASO_ONLY)
-    actions = {item.objective.objective_id: item for item in await service.actions(ANA, now=WEEK1)}
-    assert set(actions) == {"cap_01_obj_01", "cap_01_obj_02", "cap_01_obj_03"}
-    assert actions["cap_01_obj_01"].location == REFUGE and not actions["cap_01_obj_01"].here
-    assert actions["cap_01_obj_02"].here
-    here = {item.objective.objective_id for item in await service.here(ANA, now=WEEK1)}
-    assert here == {"cap_01_obj_03"}
+
+    async def listed():
+        return [i.objective.objective_id for i in await service.actions(ANA, now=WEEK1)]
+
+    assert await listed() == ["cap_01_obj_01"]  # aceitar, no local seguro
+    with pytest.raises(ChronicleError) as error:
+        await service.accept(ANA, 1, now=WEEK1)
+    assert error.value.code == "chronicle_not_here"
+    await _move(database, REFUGE)
+    await service.accept(ANA, 1, now=WEEK1)
+    assert await listed() == ["cap_01_obj_02"]  # procurar
+    await service.choose(ANA, 1, 1, now=WEEK1)  # antes da descoberta não vale
+    assert "cap_01_escolha_1" not in await _done(database)
+    await mark(database, hero, "cap_01_obj_02")
+    assert await listed() == []
+    await service.choose(ANA, 1, 1, now=WEEK1)
+    assert "cap_01_escolha_1" in await _done(database)
+    assert await listed() == ["cap_01_obj_03"]  # examinar
+    with pytest.raises(ChronicleError) as error:
+        await service.talk(ANA, 1, 1, now=WEEK1)
+    assert error.value.code == "chronicle_not_ready"
 
 
 async def test_nothing_is_offered_after_the_cutoff(database):
@@ -242,8 +277,9 @@ async def _offer(database, *, now, attempts=0, by_region=None):
 
 
 async def test_pending_chapter_result_takes_the_narrative_category(database):
-    await _make(database, location=ROAD)
+    hero = await _make(database, location=ROAD)
     await _schedule(database)
+    await _accepted(database, hero)
     offer = await _offer(database, now=WEEK1)
     assert offer.forced is None
     narrative = [item for item in offer.profile.results if item.category == "narrative"]
@@ -255,8 +291,9 @@ async def test_pending_chapter_result_takes_the_narrative_category(database):
 
 
 async def test_third_attempt_is_guaranteed(database):
-    await _make(database, location=ROAD)
+    hero = await _make(database, location=ROAD)
     await _schedule(database)
+    await _accepted(database, hero)
     offer = await _offer(database, now=WEEK1, attempts=2)
     assert offer.forced is not None and offer.forced.result_id == "dsc_cr01_c01_pulso"
 
@@ -308,8 +345,9 @@ async def test_vestigio_leaves_the_pool_at_the_daily_limit(database):
 
 async def test_real_desbravar_settles_the_guaranteed_objective_without_cost(database):
     today = datetime.now(UTC).date()
-    await _make(database, location=ROAD)
+    hero = await _make(database, location=ROAD)
     await _schedule(database, today - timedelta(days=2), BEFORE - timedelta(days=30))
+    await _accepted(database, hero)
     await _offer(database, now=datetime.now(UTC), attempts=2)
     async with database[1].begin() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == ANA))
@@ -324,4 +362,5 @@ async def test_real_desbravar_settles_the_guaranteed_objective_without_cost(data
     assert await _points(database) == 70
     async with database[1]() as session:
         after = await session.scalar(select(Character).where(Character.telegram_id == ANA))
-        assert (after.vigor, after.crowns, after.xp) == (vigor, crowns, xp)
+        # A descoberta paga XP; Vigor e Coroas não mudam.
+        assert (after.vigor, after.crowns) == (vigor, crowns) and after.xp > xp

@@ -210,13 +210,13 @@ def test_versions_screen_offers_one_button_per_open_version():
 
 def test_chapter_line_tells_when_and_where():
     from asterion.application.chronicle_activities import ActionView
-    from asterion.bot.chronicle_ui import _action_line
+    from asterion.bot.chronicle_ui import _action_where
     from asterion.domain.chronicle import OBJECTIVES_BY_ID
 
     objective = OBJECTIVES_BY_ID["cap_04_obj_03"]
     upcoming = ActionView(objective, OCASO, False, event_at=_slot(24, 20))
-    assert _action_line(upcoming) == (
-        "📍 Ressonância · Quinta 24/12/2026 às 20:00 · Eventos Mundiais, versão Terras do Ocaso"
+    assert _action_where(upcoming) == (
+        "Quinta 24/12/2026 às 20:00 · Eventos Mundiais, versão Terras do Ocaso"
     )
     live = ActionView(objective, OCASO, False, event_at=_slot(22), event_live=True)
-    assert "acontecendo agora, entrada até 13:00" in _action_line(live)
+    assert "acontecendo agora, entrada até 13:00" in _action_where(live)

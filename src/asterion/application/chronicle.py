@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import case, delete, func, select
@@ -28,6 +28,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import aliased
 
+from asterion.application.chronicle_rewards import grant_extras, pay_step
 from asterion.application.combat_names import guild_tags_of
 from asterion.application.competitive_cycle import advisory_key, current_cycle_started_at
 from asterion.application.conquest_shop import earn_arena_season
@@ -37,6 +38,7 @@ from asterion.domain.arena import elo_for, soft_reset_renome
 from asterion.domain.chronicle import (
     CHAPTER_COMPLETION_POINTS,
     CHAPTER_CONCLUSION_IDS,
+    CHAPTER_OPENS_AT,
     CHAPTERS,
     CHAPTERS_BY_NUMBER,
     CHRONICLE_COSMETICS_BY_ID,
@@ -46,6 +48,7 @@ from asterion.domain.chronicle import (
     PREMIUM_TRACK,
     REPEATABLE_POINTS,
     REPEATABLE_SOURCES,
+    TIMEZONE,
     VOTE_OPTIONS,
     Calendar,
     Layer,
@@ -84,6 +87,7 @@ from asterion.infrastructure.db.models import (
     ArenaProfile,
     Character,
     CharacterCosmetic,
+    CharacterNotificationPreference,
     ChronicleAccount,
     ChronicleClaim,
     ChronicleCompletion,
@@ -99,6 +103,7 @@ from asterion.infrastructure.db.models import (
     GuildBattleProfile,
     PvpMatch,
     PvpMatchMember,
+    StoryProgress,
     VigilHallEntry,
 )
 
@@ -131,11 +136,12 @@ async def load_cycle(
     return await session.scalar(statement.with_for_update() if lock else statement)
 
 
-async def completed_quests(session: AsyncSession, character_id: UUID) -> set[str]:
-    # Missões removidas (decisão do autor 2026-12-02): nenhuma missão concluída existe.
-    # As camadas ligadas a missões (domain/chronicle.py LAYER_QUESTS) ficam fechadas.
-    # A entrada da Crônica não depende de missão (decisão do autor 2026-12-09).
-    return set()
+async def completed_acts(session: AsyncSession, character_id: UUID) -> int:
+    """Atos da História que o personagem já terminou; é o que abre as camadas."""
+    row = await session.get(StoryProgress, character_id)
+    if row is None:
+        return 0
+    return row.act if row.node.startswith("done") else row.act - 1
 
 
 async def pass_open(session: AsyncSession, server_id: str, now: datetime) -> bool:
@@ -300,6 +306,7 @@ async def record_objective(
     *,
     now: datetime,
     started_at: datetime | None = None,
+    receipt: list[str] | None = None,
 ) -> bool:
     """Register a unique objective (or a chapter conclusion) for one character.
 
@@ -338,6 +345,9 @@ async def record_objective(
     if calendar.archived(now):
         # Crônica Arquivada: the story is recorded, never the points (§9).
         return True
+    lines = await pay_step(session, character, objective_id)
+    if receipt is not None:
+        receipt.extend(lines)
     row = await _account_row(session, character.telegram_id, server_id, now)
     await _grant(
         session,
@@ -548,6 +558,31 @@ class ChronicleHistory:
 
 def _phase(cycle: ChronicleCycle | None, now: datetime) -> Phase:
     return Phase.UNSCHEDULED if cycle is None else calendar_of(cycle).phase(now)
+
+
+@dataclass(frozen=True, slots=True)
+class ChronicleNotice:
+    """A private aviso: ``key`` names the event, so each one is sent once."""
+
+    telegram_id: int
+    key: str
+    kind: str  # 'chapter', 'runoff' or 'result'
+    chapter: int | None
+    expires_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class CommunityNotice:
+    """Aviso do tópico da Crônica na comunidade; ``key`` evita repetir."""
+
+    key: str
+    kind: str  # 'chapter', 'runoff' ou 'result'
+    chapter: int | None
+    expires_at: datetime
+
+
+# Um aviso só sai nas 24h seguintes ao fato: um job atrasado não despeja capítulos velhos.
+NOTICE_WINDOW = timedelta(hours=24)
 
 
 class ChronicleService:
@@ -806,6 +841,99 @@ class ChronicleService:
                         elo,
                     )
                 )
+            return tuple(result)
+
+    async def community_notices(
+        self, *, now: datetime | None = None
+    ) -> tuple[CommunityNotice, ...]:
+        """O que avisar agora no tópico: capítulo novo, desempate e resultado."""
+        now = _utcnow(now)
+        async with self.sessions() as session:
+            cycle = await load_cycle(session, self.server_id)
+            if cycle is None:
+                return ()
+            calendar = calendar_of(cycle)
+            events: list[tuple[str, str, int | None, datetime]] = []
+            opened = calendar.chapters_open(now)
+            if opened:
+                since = calendar.chapter_opens_at(opened)
+                events.append(("chapter", f"chapter:{opened}", opened, since))
+            if cycle.runoff_options and cycle.runoff_closed_at is None:
+                events.append(("runoff", "runoff", None, calendar.vote_closes_at))
+            # Eco do Dia: um aviso por ciclo diário (06:00) enquanto a Crônica está aberta.
+            if opened and now < calendar.end_at:
+                day = daily_cycle(now)
+                since = datetime.combine(day, CHAPTER_OPENS_AT, TIMEZONE)
+                events.append(("eco", f"eco:{day.isoformat()}", None, since))
+            if cycle.outcome is not None:
+                events.append(("result", "result", None, calendar.end_at))
+            return tuple(
+                CommunityNotice(
+                    f"chronicle:{self.server_id}:{cycle.chronicle_id}:{key}:community",
+                    kind,
+                    chapter,
+                    since + NOTICE_WINDOW,
+                )
+                for kind, key, chapter, since in events
+                if since <= now < since + NOTICE_WINDOW
+            )
+
+    async def notices(self, *, now: datetime | None = None) -> tuple[ChronicleNotice, ...]:
+        """Avisos due now: the newest chapter, the runoff and the result.
+
+        Read-only and repeatable; the Outbox drops a repeated ``key``. Characters who
+        turned the Crônica category off are left out.
+        """
+        now = _utcnow(now)
+        async with self.sessions() as session:
+            cycle = await load_cycle(session, self.server_id)
+            if cycle is None:
+                return ()
+            calendar = calendar_of(cycle)
+            events: list[tuple[str, str, int | None, datetime, bool]] = []
+            opened = calendar.chapters_open(now)
+            if opened:
+                since = calendar.chapter_opens_at(opened)
+                events.append(("chapter", f"chapter:{opened}", opened, since, False))
+            if cycle.runoff_options and cycle.runoff_closed_at is None:
+                events.append(("runoff", "runoff", None, calendar.vote_closes_at, True))
+            if cycle.outcome is not None:
+                events.append(("result", "result", None, calendar.end_at, False))
+            due = [item for item in events if item[3] <= now < item[3] + NOTICE_WINDOW]
+            if not due:
+                return ()
+            muted = select(CharacterNotificationPreference.character_id).where(
+                CharacterNotificationPreference.category == "chronicle",
+                CharacterNotificationPreference.enabled.is_(False),
+            )
+            players = select(Character.telegram_id).where(
+                Character.server_id == self.server_id, Character.id.not_in(muted)
+            )
+            result = []
+            for kind, key, chapter, since, electorate_only in due:
+                statement = players
+                if electorate_only:
+                    statement = players.where(
+                        Character.telegram_id.in_(
+                            select(ChronicleElector.account_id).where(
+                                ChronicleElector.server_id == self.server_id,
+                                ChronicleElector.chronicle_id == cycle.chronicle_id,
+                            )
+                        )
+                    )
+                expires_at = since + NOTICE_WINDOW
+                if kind == "runoff":
+                    expires_at = min(expires_at, calendar.runoff_closes_at)
+                for telegram_id in (await session.scalars(statement)).all():
+                    result.append(
+                        ChronicleNotice(
+                            telegram_id,
+                            f"chronicle:{self.server_id}:{cycle.chronicle_id}:{key}:{telegram_id}",
+                            kind,
+                            chapter,
+                            expires_at,
+                        )
+                    )
             return tuple(result)
 
     # -------------------------------------------------------- maintenance
@@ -1230,6 +1358,11 @@ class ChronicleService:
                 crowns += granted.crowns
                 for item in granted.items:
                     items[item.name] += item.quantity
+            extras = await grant_extras(
+                session, character, reward, f"chronicle:{CHRONICLE_ID}:{track}:{milestone}"
+            )
+            for name, quantity in extras:
+                items[name] += quantity
             if reward.cosmetic_id is not None:
                 await self._give_cosmetic(session, character, reward.cosmetic_id, now)
                 cosmetics.append(CHRONICLE_COSMETICS_BY_ID[reward.cosmetic_id].name)
@@ -1333,8 +1466,7 @@ class ChronicleService:
     async def _view(self, session, character: Character, now: datetime) -> ChronicleView:
         cycle = await load_cycle(session, self.server_id)
         phase = _phase(cycle, now)
-        quests = await completed_quests(session, character.id)
-        layers = layers_for(quests)
+        layers = layers_for(await completed_acts(session, character.id))
         row = await session.get(
             ChronicleAccount, (character.telegram_id, self.server_id, CHRONICLE_ID)
         )

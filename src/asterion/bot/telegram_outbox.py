@@ -67,6 +67,7 @@ class OutboundTelegram:
     expires_at: datetime | None = None
     # ``Screen.timer`` of a live combat: the sent message keeps updating itself.
     timer: str | None = None
+    message_thread_id: int | None = None  # tópico do grupo
 
     def payload(self) -> dict[str, Any]:
         data: dict[str, Any] = {"chat_id": self.chat_id, "text": self.text}
@@ -78,6 +79,8 @@ class OutboundTelegram:
             data["expires_at"] = self.expires_at.isoformat()
         if self.timer is not None:
             data["timer"] = self.timer
+        if self.message_thread_id is not None:
+            data["message_thread_id"] = self.message_thread_id
         return data
 
 
@@ -239,6 +242,8 @@ async def send_outbox_message(
         kwargs["reply_markup"] = InlineKeyboardMarkup.model_validate(payload["reply_markup"])
     if "parse_mode" in payload:
         kwargs["parse_mode"] = payload["parse_mode"]
+    if payload.get("message_thread_id") is not None:
+        kwargs["message_thread_id"] = payload["message_thread_id"]
     try:
         sent = await bot.send_message(**kwargs)
     except TelegramRetryAfter as error:

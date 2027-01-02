@@ -59,6 +59,7 @@ from asterion.infrastructure.db.models import (
     SocialGroupMember,
     WorldState,
 )
+from tests.chronicle_support import ready_to_fight
 
 D = Decimal
 SERVER = "ocaso"
@@ -233,7 +234,8 @@ async def _make(database, actor, name, *, level=8, location=ROAD):
         await session.flush()
         session.add(WorldState(character_id=character.id, region=OCASO, location=location))
         session.add(Quest(character_id=character.id, quest_id="P1", title="P1", status="completed"))
-        return character.id
+    await ready_to_fight(database, character.id)
+    return character.id
 
 
 async def _group(database, *character_ids):

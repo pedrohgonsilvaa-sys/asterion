@@ -24,13 +24,14 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
 from asterion.domain.arena import elo_for
+from asterion.domain.chronicle_flow import Step, step_of
 
 CHRONICLE_ID = "cr01"
 CHRONICLE_NAME = "Ecos da Convergência"
@@ -181,18 +182,19 @@ class Layer(StrEnum):
     C4 = "c4"
 
 
-LAYER_QUESTS: dict[Layer, str] = {
-    Layer.C1: "P6",
-    Layer.C2: "P18",
-    Layer.H: "P24",
-    Layer.C3: "P29",
-    Layer.C4: "P35",
+# Ato da História que libera cada camada (autor, 2026-12-31). A campanha de 6 atos
+# substituiu as Missões P1 a P36, que liberavam as camadas na proposta.
+LAYER_ACTS: dict[Layer, int] = {
+    Layer.C1: 1,
+    Layer.C2: 3,
+    Layer.H: 4,
+    Layer.C3: 5,
+    Layer.C4: 6,
 }
 
 
-def layers_for(completed_quests: Iterable[str]) -> frozenset[Layer]:
-    done = set(completed_quests)
-    return frozenset(layer for layer, quest in LAYER_QUESTS.items() if quest in done)
+def layers_for(acts_completed: int) -> frozenset[Layer]:
+    return frozenset(layer for layer, act in LAYER_ACTS.items() if acts_completed >= act)
 
 
 # --------------------------------------------------------- chapters/objectives
@@ -258,36 +260,39 @@ BOSS_MIN_LEVEL = 5
 
 # (chapter, slot, title, kind, required, points, final phase, minimum level)
 _OBJECTIVES: tuple[tuple[int, int, str, ObjectiveKind, bool, int, bool, int], ...] = (
-    (1, 1, "Relatar o Pulso", _N, True, 50, False, 1),
-    (1, 2, "O Que a Pedra Repetiu", _D, True, 70, False, 1),
-    (1, 3, "Leituras do Pulso", _E, True, 60, False, 1),
+    (1, 1, "Hora e Lugar", _N, True, 50, False, 1),
+    (1, 2, "A Pedra que Fala", _D, True, 70, False, 1),
+    (1, 3, "Ao Redor da Pedra", _E, True, 60, False, 1),
     (1, 4, "O Primeiro Eco", _F, True, 70, False, 1),
-    (2, 1, "Marcas que Vibram", _D, True, 60, False, 1),
-    (2, 2, "Quem Aponta", _F, True, 70, False, 1),
-    (2, 3, "Cartas Cruzadas", _N, True, 50, False, 1),
+    (2, 1, "Marcas que Vibram", _D, True, 90, False, 1),
+    (2, 2, "Quem Aponta", _F, True, 100, False, 1),
+    (2, 3, "Cartas Cruzadas", _N, True, 60, False, 1),
     (2, 4, "Sob as Pedras que Vigiam", _M, False, 70, False, 1),
-    (3, 1, "Travessias Fechadas", _N, True, 40, False, 1),
-    (3, 2, "A Ordem do Pulso", _E, True, 70, False, 1),
+    (3, 1, "A Ordem do Pulso", _N, True, 50, False, 1),
+    (3, 2, "Em Volta do Posto", _E, True, 60, False, 1),
     (3, 3, "Onde as Raízes Descem", _M, False, 70, False, 1),
     (3, 4, "O Posto Vazio", _F, True, 70, False, 1),
-    (4, 1, "Marcos que Apontam", _D, True, 50, False, 1),
-    (4, 2, "A Correção Publicada", _N, True, 50, False, 1),
+    (3, 5, "A Corda que Puxa", _D, True, 70, False, 1),
+    (4, 1, "Marcos que Apontam", _D, True, 90, False, 1),
+    (4, 2, "A Correção Publicada", _N, True, 60, False, 1),
     (4, 3, "Ressonância", _V, False, 60, False, 1),
-    (4, 4, "Fim de Turno", _F, True, 90, False, BOSS_MIN_LEVEL),
+    (4, 4, "Fim de Turno", _F, True, 100, False, BOSS_MIN_LEVEL),
     (5, 1, "Antes de Liberar a Água", _N, True, 50, False, 1),
-    (5, 2, "Compasso", _E, True, 70, False, 1),
+    (5, 2, "Compasso", _E, True, 60, False, 1),
     (5, 3, "O Peso que Ninguém Vê", _F, True, 70, False, 1),
     (5, 4, "O Que Ainda Bombeia", _M, False, 60, False, 1),
-    (6, 1, "A Ordem sem Data", _N, True, 50, False, 1),
-    (6, 2, "Ecos da Bastilha", _D, True, 60, False, 1),
+    (5, 5, "A Água em Compasso", _D, True, 70, False, 1),
+    (6, 1, "A Ordem sem Data", _N, True, 60, False, 1),
+    (6, 2, "Ecos da Bastilha", _D, True, 90, False, 1),
     (6, 3, "Prioridades Incompatíveis", _M, False, 60, False, 1),
-    (6, 4, "Fila sem Fim", _F, True, 80, False, ELITE_MIN_LEVEL),
+    (6, 4, "Fila sem Fim", _F, True, 100, False, ELITE_MIN_LEVEL),
     (7, 1, "Dupla Testemunha", _E, True, 60, False, 1),
-    (7, 2, "Registrar a Sequência", _N, True, 50, False, 1),
-    (7, 3, "O Registro que Risca", _F, True, 80, False, ELITE_MIN_LEVEL),
+    (7, 2, "Duas Colunas", _N, True, 50, False, 1),
+    (7, 3, "O Registro que Risca", _F, True, 70, False, ELITE_MIN_LEVEL),
     (7, 4, "Ressonância Plena", _V, False, 60, True, 1),
-    (8, 1, "Testemunho", _N, True, 50, True, 1),
-    (8, 2, "A Última Leitura", _D, True, 50, True, 1),
+    (7, 5, "O Traço na Estrada", _D, True, 70, False, 1),
+    (8, 1, "Testemunho", _N, True, 60, True, 1),
+    (8, 2, "A Última Leitura", _D, True, 90, True, 1),
     (8, 3, "Ressonância Plena", _V, False, 50, True, 1),
     (8, 4, "Sem Resposta", _F, True, 100, True, BOSS_MIN_LEVEL),
 )
@@ -378,6 +383,32 @@ def objectives_of(chapter: int) -> tuple[Objective, ...]:
     return tuple(item for item in OBJECTIVES if item.chapter == chapter)
 
 
+ECO_SOURCE = "rep_cr01_eco"
+
+
+def objective_of(objective_id: str) -> Objective | None:
+    """O objetivo de uma luta; o Eco do Dia (``eco_00_NN``) não está no catálogo."""
+    if objective_id.startswith("eco_00_"):
+        return Objective(
+            objective_id, 0, "Eco do Dia", ObjectiveKind.ENCOUNTER, False,
+            REPEATABLE_POINTS, False, 1,
+        )  # fmt: skip
+    return OBJECTIVES_BY_ID.get(objective_id)
+
+
+def current_step(chapter: int, done: Collection[str]) -> Step:
+    """A etapa pendente da missão do capítulo para quem tem as marcas ``done``."""
+    ids = {item.kind: item.objective_id for item in objectives_of(chapter)}
+    return step_of(
+        chapter,
+        done,
+        discovery=ids[ObjectiveKind.DESBRAVAR],
+        readings=ids.get(ObjectiveKind.EVIDENCE),
+        fight=ids[ObjectiveKind.ENCOUNTER],
+        delivery=ids[ObjectiveKind.NPC],
+    )
+
+
 def required_objectives(chapter: int) -> frozenset[str]:
     return frozenset(item.objective_id for item in objectives_of(chapter) if item.required)
 
@@ -403,6 +434,7 @@ REPEATABLE_SOURCES: dict[str, RepeatableSource] = {
         RepeatableSource("rep_cr01_evento", "Evento Mundial", None),
         RepeatableSource("rep_cr01_desbravar", "Desbravar", 2),
         RepeatableSource("rep_cr01_encontro", "Encontro repetido", 2),
+        RepeatableSource("rep_cr01_eco", "Eco do Dia", 1),
     )
 }
 
@@ -416,7 +448,12 @@ class TrackReward:
     basics: int = 0
     fragments: int = 0
     cosmetic_id: str | None = None
-    region: str | None = None  # Região dos materiais; obrigatória quando há materiais
+    region: str | None = None  # Região dos materiais, poções, frascos, runas e Receita
+    potions: int = 0  # Poções de Cura da Região
+    flasks: int = 0  # Frascos de arremesso da Região
+    keys: int = 0  # Chaves de Masmorra
+    rune: str | None = None  # raridade de uma Runa do grau da Região
+    recipe: bool = False  # uma Receita Rara da Região
 
 
 @dataclass(frozen=True, slots=True)
@@ -527,6 +564,71 @@ CHRONICLE_COSMETICS: tuple[Cosmetic, ...] = (
         "Manto pesado e escuro, com lacres, cordões de registro e uma placa de leitura "
         "rachada presa ao ombro.",
     ),
+    # Premium, marcos 2 a 38 (2027-01-02)
+    Cosmetic(
+        "cos_cr01_titulo_ouvido_no_chao",
+        "title",
+        "Ouvido no Chão",
+        "Aprendeu que a pedra avisa antes, mas só a quem se abaixa.",
+    ),
+    Cosmetic(
+        "cos_cr01_moldura_sino_abafado",
+        "frame",
+        "Moldura do Sino Abafado",
+        "Cordas de travessia nas laterais, com um sino de bronze calado por um pano "
+        "escurecido de chuva.",
+    ),
+    Cosmetic(
+        "cos_cr01_titulo_quem_conta_no_escuro",
+        "title",
+        "Quem Conta no Escuro",
+        "Segue marcando os intervalos quando já não há luz para anotá-los.",
+    ),
+    Cosmetic(
+        "cos_cr01_moldura_no_de_turnos",
+        "frame",
+        "Moldura do Nó de Turnos",
+        "Um cordão encerado cercado de nós desiguais, um para cada hora em que o pulso "
+        "chegou.",
+    ),
+    Cosmetic(
+        "cos_cr01_titulo_segunda_testemunha",
+        "title",
+        "Segunda Testemunha",
+        "Olhou de novo para que ninguém precisasse acreditar sozinho.",
+    ),
+    Cosmetic(
+        "cos_cr01_moldura_agua_erguida",
+        "frame",
+        "Moldura da Água Erguida",
+        "Ferro salobro de comporta, com água vermelha subindo pelas laterais contra o "
+        "próprio peso.",
+    ),
+    Cosmetic(
+        "cos_cr01_titulo_sem_lugar_na_fila",
+        "title",
+        "Sem Lugar na Fila",
+        "Saiu de onde todos esperavam a própria vez.",
+    ),
+    Cosmetic(
+        "cos_cr01_moldura_duas_colunas",
+        "frame",
+        "Moldura das Duas Colunas",
+        "Pergaminho em duas faixas iguais, uma delas cortada por um risco que ninguém "
+        "fez.",
+    ),
+    Cosmetic(
+        "cos_cr01_titulo_quem_nao_confirmou",
+        "title",
+        "Quem Não Confirmou",
+        "Ouviu o pedido até o fim e guardou a resposta atrás dos dentes.",
+    ),
+    Cosmetic(
+        "cos_cr01_moldura_palavra_acesa",
+        "frame",
+        "Moldura da Palavra Acesa",
+        "Pedra antiga rachada de luz, com letras em brasa que já não se apagam.",
+    ),
 )
 CHRONICLE_COSMETICS_BY_ID: dict[str, Cosmetic] = {
     item.cosmetic_id: item for item in CHRONICLE_COSMETICS
@@ -569,6 +671,30 @@ FREE_TRACK: dict[int, TrackReward] = {
     ),
 }
 
+# Os marcos ímpares: consumíveis, Receita, Runas e Chaves, melhores no fim.
+FREE_TRACK |= {
+    1: TrackReward(potions=1, region=_OCASO),
+    3: TrackReward(potions=1, region=_OCASO),
+    5: TrackReward(potions=1, region=_OCASO),
+    7: TrackReward(flasks=1, region=_OCASO),
+    9: TrackReward(basics=2, region=_VALES),
+    11: TrackReward(potions=1, region=_VALES),
+    13: TrackReward(flasks=1, region=_VALES),
+    15: TrackReward(basics=2, region=_NARETH),
+    17: TrackReward(flasks=1, region=_NARETH),
+    19: TrackReward(fragments=1, region=_NARETH),
+    21: TrackReward(potions=2, region=_NARETH),
+    23: TrackReward(basics=2, region=_VARZEAS),
+    25: TrackReward(rune="Rara", region=_VARZEAS),
+    27: TrackReward(flasks=2, region=_ALTOS),
+    29: TrackReward(fragments=2, region=_ALTOS),
+    31: TrackReward(keys=1, region=_ALTOS),
+    33: TrackReward(rune="Rara", region=_ALTOS),
+    35: TrackReward(recipe=True, region=_CONFINS),
+    37: TrackReward(keys=1, region=_CONFINS),
+    39: TrackReward(rune="Épica", region=_CONFINS),
+}
+
 PREMIUM_TRACK: dict[int, TrackReward] = {
     4: TrackReward(cosmetic_id="cos_cr01_titulo_contador_de_pulsos"),
     8: TrackReward(cosmetic_id="cos_cr01_moldura_marco_gasto"),
@@ -580,6 +706,20 @@ PREMIUM_TRACK: dict[int, TrackReward] = {
     32: TrackReward(cosmetic_id="cos_cr01_aparencia_registrador_campo"),
     36: TrackReward(cosmetic_id="cos_cr01_moldura_sequencia_interrompida"),
     40: TrackReward(cosmetic_id="cos_cr01_aparencia_ultima_leitura"),
+}
+
+
+PREMIUM_TRACK |= {
+    2: TrackReward(cosmetic_id="cos_cr01_titulo_ouvido_no_chao"),
+    6: TrackReward(cosmetic_id="cos_cr01_moldura_sino_abafado"),
+    10: TrackReward(cosmetic_id="cos_cr01_titulo_quem_conta_no_escuro"),
+    14: TrackReward(cosmetic_id="cos_cr01_moldura_no_de_turnos"),
+    18: TrackReward(cosmetic_id="cos_cr01_titulo_segunda_testemunha"),
+    22: TrackReward(cosmetic_id="cos_cr01_moldura_agua_erguida"),
+    26: TrackReward(cosmetic_id="cos_cr01_titulo_sem_lugar_na_fila"),
+    30: TrackReward(cosmetic_id="cos_cr01_moldura_duas_colunas"),
+    34: TrackReward(cosmetic_id="cos_cr01_titulo_quem_nao_confirmou"),
+    38: TrackReward(cosmetic_id="cos_cr01_moldura_palavra_acesa"),
 }
 
 

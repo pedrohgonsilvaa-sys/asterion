@@ -66,6 +66,9 @@ from asterion.bot.ui_format import (
     level_up_line,
     recovered_xp_line,
 )
+from asterion.domain.chronicle import OBJECTIVES_BY_ID
+from asterion.domain.chronicle_content import DESBRAVAR_OBJECTIVES
+from asterion.domain.chronicle_flow import scenes
 from asterion.domain.hub_discovery import is_wounded
 from asterion.domain.item_names import material_emoji, pluralize_item, recipe_before_codex
 from asterion.domain.road import EXPLORATION_PROFILES, LOCATION_LEVEL_BANDS
@@ -255,6 +258,12 @@ _RECORD_TEXTS = {
 }
 
 
+def _chronicle_chapter(result_id: str | None) -> int | None:
+    """O capítulo cuja descoberta é este resultado do Desbravar."""
+    objective_id = DESBRAVAR_OBJECTIVES.get(result_id or "")
+    return None if objective_id is None else OBJECTIVES_BY_ID[objective_id].chapter
+
+
 def render_generic_event(view: RoadView) -> Screen:
     """Evento do Desbravar sem molde próprio (Recurso, Conhecimento, descobertas, Crônica)."""
     from asterion.bot.ui_format import rewards
@@ -282,8 +291,8 @@ def render_generic_event(view: RoadView) -> Screen:
             reward_lines.append(line)
         else:
             reward_lines.append(escape(line))
-    is_chronicle = any(line.startswith("🌌") for line in lines)
-    title = "🌌 <b>Crônica</b>" if is_chronicle else _EVENT_TITLES.get(
+    is_chronicle = any(line.startswith("🔔") for line in lines)
+    title = "🔔 <b>Crônica</b>" if is_chronicle else _EVENT_TITLES.get(
         view.exploration_category or "", "🧭 <b>Acontecimento</b>"
     )
     # Recurso: cada linha da narração vira um parágrafo (itálico por parágrafo); os outros eventos seguem numa linha só.
@@ -296,6 +305,11 @@ def render_generic_event(view: RoadView) -> Screen:
         narration_text = "\n\n".join(f"<i>{escape(line)}</i>" for line in narration)
     else:
         narration_text = f"<i>{escape(' '.join(narration))}</i>" if narration else None
+    chapter = _chronicle_chapter(view.result_id)
+    if chapter is not None:
+        found = scenes()[chapter]["discovery"]
+        title = f"{found['emoji']} <b>{escape(found['title'])}</b>"
+        narration_text = "\n\n".join(f"<i>{escape(line)}</i>" for line in narration) or None
     parts = [title, narration_text]
     parts.append(rewards(reward_lines) or None)
     keyboard = _discovery_keyboard(view)
@@ -309,6 +323,12 @@ def render_generic_event(view: RoadView) -> Screen:
             )
         ]
         keyboard = InlineKeyboardMarkup(inline_keyboard=rows)
+    if chapter is not None:
+        choices = [
+            [InlineKeyboardButton(text=label, callback_data=f"cr:choose:{chapter}:{index}")]
+            for index, label in enumerate(scenes()[chapter]["discovery"]["choices"])
+        ]
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[*choices, *keyboard.inline_keyboard])
     return Screen(
         blocks(*parts),
         location_key(view.location),

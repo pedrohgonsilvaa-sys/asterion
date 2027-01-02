@@ -15,7 +15,6 @@ from asterion.application.professions import ProfessionHomeView, ProfessionProgr
 from asterion.application.talents import TalentView
 from asterion.bot import flavor_ui, world_handlers
 from asterion.bot.character_progression_ui import render_art_root
-from asterion.bot.chronicle_ui import render_calendar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.equipment_ui import render_equipment_root
 from asterion.bot.flavor_ui import CAPTION_LIMIT, with_flavor
@@ -23,11 +22,9 @@ from asterion.bot.inventory_ui import render_inventory
 from asterion.bot.thorin_ui import render_profession_home
 from asterion.bot.world_handlers import world_router
 from asterion.bot.world_ui import render_legacy
-from asterion.domain.chronicle import Phase
 from asterion.domain.flavor import FlavorContext, FlavorKind, select_flavor
 from asterion.domain.flavor_catalog import FLAVOR_CATALOG
 from asterion.domain.guilds import GuildRole
-from tests.test_calendar_screen import _view as _chronicle_view
 from tests.test_equipment_telegram_ui import _root as _equipment_root
 from tests.test_guilds_telegram import _view as _guild_view
 
@@ -80,7 +77,6 @@ SPEC_SCREENS = {
 }
 
 SYSTEM_SCREENS = {
-    "calendario": lambda: render_calendar(_chronicle_view(Phase.UNSCHEDULED, None), CALENDAR_NOW),
 }
 
 

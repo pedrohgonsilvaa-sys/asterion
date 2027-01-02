@@ -32,7 +32,7 @@ def test_every_objective_of_the_three_kinds_has_content():
     [
         ("cap_01_obj_03", 3),
         ("cap_03_obj_02", 3),
-        ("cap_05_obj_02", 4),
+        ("cap_05_obj_02", 3),
         ("cap_07_obj_01", 8),  # 4 Leituras, each confirmed at 2 points
     ],
 )

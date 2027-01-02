@@ -27,13 +27,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.chronicle import (
     ChronicleError,
     calendar_of,
-    completed_quests,
+    completed_acts,
     load_cycle,
     record_objective,
     record_repeatable,
     repeatable_available,
 )
 from asterion.domain.chronicle import (
+    CHAPTERS_BY_NUMBER,
     CHRONICLE_ID,
     OBJECTIVES_BY_ID,
     REPEATABLE_POINTS,
@@ -41,6 +42,8 @@ from asterion.domain.chronicle import (
     Layer,
     Objective,
     ObjectiveKind,
+    can_conclude,
+    current_step,
     layers_for,
     objectives_of,
 )
@@ -65,6 +68,14 @@ from asterion.domain.chronicle_content import (
     with_complement,
 )
 from asterion.domain.chronicle_events import EVENT_SOURCE, OBJECTIVE_FAMILY, next_occurrence
+from asterion.domain.chronicle_flow import (
+    CHOICE_COUNT,
+    Step,
+    accept_id,
+    choice_id,
+    choice_of,
+    scenes,
+)
 from asterion.domain.road import (
     ExplorationLocationProfile,
     ExplorationResultDefinition,
@@ -89,6 +100,24 @@ _ACTION_KINDS = (
 # Started elsewhere: Desbravar has its own button in the Local, a Masmorra its own menu,
 # the Evento Mundial the Eventos menu.
 _NO_BUTTON = (ObjectiveKind.DESBRAVAR, ObjectiveKind.DUNGEON, ObjectiveKind.EVENT)
+
+
+_STEP_KINDS = {ObjectiveKind.DESBRAVAR: Step.SEARCH, ObjectiveKind.EVIDENCE: Step.EXAMINE}
+
+
+@dataclass(frozen=True, slots=True)
+class MissionView:
+    """Onde o jogador está na missão de um capítulo e onde ela acontece."""
+
+    chapter: int
+    step: Step
+    choice: int | None
+    mirrored: bool
+    npc: str
+    hub: str
+    local: str
+    at_hub: bool
+    at_local: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,6 +207,7 @@ class TalkView:
     npc: str
     text: str
     completed_now: bool
+    gains: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +224,7 @@ class ReadingsView:
     points: tuple[ReadingView, ...]
     last_text: str | None = None
     completed_now: bool = False
+    gains: tuple[str, ...] = ()
 
 
 class ChronicleActivityService:
@@ -229,6 +260,12 @@ class ChronicleActivityService:
                 for objective in objectives_of(chapter):
                     if objective.kind not in _ACTION_KINDS or objective.objective_id in done:
                         continue
+                    step = current_step(chapter, done)
+                    if objective.kind is ObjectiveKind.NPC:
+                        if step not in (Step.OFFER, Step.DELIVER):
+                            continue
+                    elif objective.kind in _STEP_KINDS and step is not _STEP_KINDS[objective.kind]:
+                        continue
                     if objective.kind is ObjectiveKind.DUNGEON:
                         result.append(await _dungeon_action(objective, route, world, resolver))
                         continue
@@ -248,30 +285,136 @@ class ChronicleActivityService:
             if item.here and item.objective.kind not in _NO_BUTTON
         )
 
+    async def mission(
+        self, actor: int, chapter: int, *, now: datetime | None = None
+    ) -> MissionView | None:
+        """A missão do capítulo; ``None`` com a Crônica fechada ou o capítulo por abrir."""
+        moment = now or datetime.now(UTC)
+        async with self.sessions() as session:
+            character = await session.scalar(self._character_query(actor))
+            if character is None:
+                return None
+            cycle = await load_cycle(session, self.server_id)
+            if cycle is None:
+                return None
+            calendar = calendar_of(cycle)
+            if not calendar.playable(moment) or calendar.chapter_opens_at(chapter) > moment:
+                return None
+            route = await _Resolver(session, character, self.latest_local).route(chapter)
+            if route is None:
+                return None
+            done = await _flags(session, character)
+            world = await session.get(WorldState, character.id)
+            location = None if world is None else world.location
+            role = NPC_STEPS[_objective(chapter, ObjectiveKind.NPC).objective_id].role
+            return MissionView(
+                chapter,
+                current_step(chapter, done),
+                choice_of(chapter, done),
+                not route.focus,
+                _npc_of(route.region, role),
+                route.region.hub,
+                route.local_label,
+                location == route.region.hub,
+                location == route.local_label,
+            )
+
+    async def accept(self, actor: int, chapter: int, *, now: datetime | None = None) -> None:
+        """✍️ Aceitar Missão, no local seguro de quem chama."""
+        moment = now or datetime.now(UTC)
+        async with self.sessions.begin() as session:
+            context = await self._context(
+                session, actor, chapter, _objective(chapter, ObjectiveKind.NPC), moment
+            )
+            done = await _flags(session, context.character)
+            if current_step(chapter, done) is not Step.OFFER:
+                return
+            if context.world is None or context.world.location != context.route.region.hub:
+                raise ChronicleError("chronicle_not_here")
+            await self._mark(session, context.character, accept_id(chapter), moment)
+
+    async def choose(
+        self, actor: int, chapter: int, index: int, *, now: datetime | None = None
+    ) -> None:
+        """A escolha da cena, depois da descoberta no Desbravar."""
+        moment = now or datetime.now(UTC)
+        async with self.sessions.begin() as session:
+            context = await self._context(
+                session, actor, chapter, _objective(chapter, ObjectiveKind.DESBRAVAR), moment
+            )
+            done = await _flags(session, context.character)
+            if not 0 <= index < CHOICE_COUNT or current_step(chapter, done) is not Step.CHOOSE:
+                return
+            await self._mark(session, context.character, choice_id(chapter, index), moment)
+
+    async def _mark(
+        self, session: AsyncSession, character: Character, flag: str, moment: datetime
+    ) -> None:
+        await session.execute(
+            insert(ChronicleCompletion)
+            .values(
+                character_id=character.id,
+                chronicle_id=CHRONICLE_ID,
+                objective_id=flag,
+                account_id=character.telegram_id,
+                server_id=self.server_id,
+                completed_at=moment,
+            )
+            .on_conflict_do_nothing()
+        )
+
     async def talk(
         self, actor: int, chapter: int, slot: int, *, now: datetime | None = None
     ) -> TalkView:
         moment = now or datetime.now(UTC)
         async with self.sessions.begin() as session:
-            context = await self._context(session, actor, chapter, slot, ObjectiveKind.NPC, moment)
+            context = await self._context(
+                session, actor, chapter, _slot(chapter, slot, ObjectiveKind.NPC), moment
+            )
+            done = await _flags(session, context.character)
+            if current_step(chapter, done) not in (Step.DELIVER, Step.DONE):
+                raise ChronicleError("chronicle_not_ready")
             step = NPC_STEPS[context.objective.objective_id]
             region = context.route.region
             if context.world is None or context.world.location != region.hub:
                 raise ChronicleError("chronicle_not_here")
             npc = _npc_of(region, step.role)
-            template = step.text if context.route.focus or step.mirror is None else step.mirror
+            delivery = scenes()[chapter]["delivery"]
+            template = "\n\n".join(
+                [
+                    step.text,
+                    delivery["replies"][choice_of(chapter, done) or 0],
+                    *(line for _kind, line in delivery["after"]),
+                ]
+            )
+            gains: list[str] = []
             completed = await record_objective(
                 session,
                 self.server_id,
                 context.character,
                 context.objective.objective_id,
                 now=moment,
+                receipt=gains,
             )
+            conclusion = CHAPTERS_BY_NUMBER[chapter].conclusion_id
+            if completed and can_conclude(chapter, done | {context.objective.objective_id}):
+                await record_objective(
+                    session,
+                    self.server_id,
+                    context.character,
+                    conclusion,
+                    now=moment,
+                    receipt=gains,
+                )
+                from asterion.application.chronicle_codex import sync_chronicle_codex
+
+                await sync_chronicle_codex(session, context.character, moment)
             return TalkView(
                 context.objective,
                 npc,
                 with_complement(template.format(npc=npc), step.complement, context.layers),
                 completed,
+                tuple(gains),
             )
 
     async def readings(
@@ -280,9 +423,10 @@ class ChronicleActivityService:
         moment = now or datetime.now(UTC)
         async with self.sessions.begin() as session:
             context = await self._context(
-                session, actor, chapter, slot, ObjectiveKind.EVIDENCE, moment
+                session, actor, chapter, _slot(chapter, slot, ObjectiveKind.EVIDENCE), moment
             )
             done = await _flags(session, context.character)
+            _require_examine(chapter, done)
             return _readings_view(context, done)
 
     async def examine(
@@ -291,8 +435,9 @@ class ChronicleActivityService:
         moment = now or datetime.now(UTC)
         async with self.sessions.begin() as session:
             context = await self._context(
-                session, actor, chapter, slot, ObjectiveKind.EVIDENCE, moment
+                session, actor, chapter, _slot(chapter, slot, ObjectiveKind.EVIDENCE), moment
             )
+            _require_examine(chapter, await _flags(session, context.character))
             if context.world is None or context.world.location != context.route.local_label:
                 raise ChronicleError("chronicle_not_here")
             points = READING_STEPS[context.objective.objective_id]
@@ -312,18 +457,21 @@ class ChronicleActivityService:
                 .on_conflict_do_nothing()
             )
             done = await _flags(session, context.character)
+            gains: list[str] = []
             completed = {item.point_id for item in points} <= done and await record_objective(
                 session,
                 self.server_id,
                 context.character,
                 context.objective.objective_id,
                 now=moment,
+                receipt=gains,
             )
             mirrored = not context.route.focus and point.mirror_text is not None
             return replace(
                 _readings_view(context, done),
                 last_text=point.mirror_text if mirrored else point.text,
                 completed_now=bool(completed),
+                gains=tuple(gains),
             )
 
     def _character_query(self, actor: int):
@@ -336,13 +484,9 @@ class ChronicleActivityService:
         session: AsyncSession,
         actor: int,
         chapter: int,
-        slot: int,
-        kind: ObjectiveKind,
+        objective: Objective,
         now: datetime,
     ) -> _Context:
-        objective = OBJECTIVES_BY_ID.get(f"cap_{chapter:02d}_obj_{slot:02d}")
-        if objective is None or objective.kind is not kind:
-            raise ChronicleError("chronicle_unknown")
         character = await session.scalar(self._character_query(actor).with_for_update())
         if character is None:
             raise ChronicleError("no_character")
@@ -354,12 +498,31 @@ class ChronicleActivityService:
             raise ChronicleError("chronicle_closed")
         if calendar.chapter_opens_at(chapter) > now:
             raise ChronicleError("chronicle_chapter_locked")
-        quests = await completed_quests(session, character.id)
+        layers = layers_for(await completed_acts(session, character.id))
         route = await _Resolver(session, character, self.latest_local).route(chapter)
         if route is None:
             raise ChronicleError("chronicle_not_here")
         world = await session.get(WorldState, character.id)
-        return _Context(character, objective, route, world, layers_for(quests))
+        return _Context(character, objective, route, world, layers)
+
+
+def _objective(chapter: int, kind: ObjectiveKind) -> Objective:
+    found = next((item for item in objectives_of(chapter) if item.kind is kind), None)
+    if found is None:
+        raise ChronicleError("chronicle_unknown")
+    return found
+
+
+def _slot(chapter: int, slot: int, kind: ObjectiveKind) -> Objective:
+    objective = OBJECTIVES_BY_ID.get(f"cap_{chapter:02d}_obj_{slot:02d}")
+    if objective is None or objective.kind is not kind:
+        raise ChronicleError("chronicle_unknown")
+    return objective
+
+
+def _require_examine(chapter: int, done: set[str]) -> None:
+    if current_step(chapter, done) in (Step.OFFER, Step.SEARCH, Step.CHOOSE):
+        raise ChronicleError("chronicle_not_ready")
 
 
 @dataclass(frozen=True, slots=True)
@@ -554,6 +717,19 @@ class DesbravarOffer:
     objective_id: str | None = None  # the Crônica objective of the chapter result offered
 
 
+async def _accepted_at(
+    session: AsyncSession, character: Character, chapter: int, calendar: Calendar
+) -> datetime:
+    moment = await session.scalar(
+        select(ChronicleCompletion.completed_at).where(
+            ChronicleCompletion.character_id == character.id,
+            ChronicleCompletion.chronicle_id == CHRONICLE_ID,
+            ChronicleCompletion.objective_id == accept_id(chapter),
+        )
+    )
+    return moment or calendar.chapter_opens_at(chapter)
+
+
 async def desbravar_offer(
     session: AsyncSession,
     character: Character,
@@ -570,12 +746,14 @@ async def desbravar_offer(
     calendar = calendar_of(cycle)
     if not calendar.playable(now):
         return unchanged
-    quests = await completed_quests(session, character.id)
+    layers = layers_for(await completed_acts(session, character.id))
     done = await _flags(session, character)
     resolver = _Resolver(session, character, latest_local)
     for chapter in range(1, calendar.chapters_open(now) + 1):
         for objective in objectives_of(chapter):
             if objective.kind not in _NO_BUTTON or objective.objective_id in done:
+                continue
+            if objective.kind is ObjectiveKind.DESBRAVAR and accept_id(chapter) not in done:
                 continue
             route = await resolver.route(chapter)
             if route is None or route.local_id != profile.local_id:
@@ -585,12 +763,13 @@ async def desbravar_offer(
                     continue
                 definition = _deep_vestigio()
             else:
-                definition = _chapter_result(objective, route, layers_for(quests))
+                definition = _chapter_result(objective, route, layers)
             attempts = await session.scalar(
                 select(func.count(ExplorationAttempt.id)).where(
                     ExplorationAttempt.character_id == character.id,
                     ExplorationAttempt.local_id == attempt_local_id,
-                    ExplorationAttempt.created_at >= calendar.chapter_opens_at(chapter),
+                    ExplorationAttempt.created_at
+                    >= await _accepted_at(session, character, chapter, calendar),
                 )
             )
             if (attempts or 0) >= DESBRAVAR_GUARANTEE_ATTEMPT - 1:
@@ -641,8 +820,12 @@ async def settle_desbravar(
         # One result id serves the four Masmorra objectives; the offer names which one.
         objective_id = (attempt.progress or {}).get("chronicle_objective")
     if objective_id is not None:
-        if await record_objective(session, character.server_id, character, objective_id, now=now):
-            lines.append(f"🌌 Crônica · {OBJECTIVES_BY_ID[objective_id].title} concluído")
+        gains: list[str] = []
+        if await record_objective(
+            session, character.server_id, character, objective_id, now=now, receipt=gains
+        ):
+            lines.append(f"🔔 Crônica · {OBJECTIVES_BY_ID[objective_id].title} concluído")
+            lines.extend(gains)
     elif attempt.result_id == VESTIGIO_RESULT and (
         await record_repeatable(
             session, character.server_id, character, VESTIGIO_SOURCE, attempt.id.hex, now=now

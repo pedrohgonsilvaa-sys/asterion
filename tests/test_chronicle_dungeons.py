@@ -203,14 +203,14 @@ async def test_valid_run_pays_objective_and_repeatable_only_with_participation(d
 
 def test_chapter_lines_say_where_each_masmorra_objective_runs():
     from asterion.application.chronicle_activities import ActionView
-    from asterion.bot.chronicle_ui import _action_line
+    from asterion.bot.chronicle_ui import _action_where
     from asterion.domain.chronicle import OBJECTIVES_BY_ID
 
     objective = OBJECTIVES_BY_ID["cap_02_obj_04"]
     pair = ("Galerias do Vigia", "Cripta do Ocaso")
     focus = ActionView(objective, ROAD, True, dungeons=pair)
-    assert _action_line(focus).endswith("Masmorra: Galerias do Vigia ou Cripta do Ocaso")
+    assert _action_where(focus).endswith("Masmorra: Galerias do Vigia ou Cripta do Ocaso")
     mirror = ActionView(objective, ROAD, True, dungeons=pair[1:], focus=False)
-    assert _action_line(mirror).endswith("qualquer Masmorra liberada")
+    assert _action_where(mirror).endswith("qualquer Masmorra liberada")
     alternative = ActionView(objective, ROAD, True)
-    assert _action_line(alternative).endswith(f"sem Masmorra liberada: Desbravar em {ROAD}")
+    assert _action_where(alternative).endswith(f"sem Masmorra liberada: Desbravar em {ROAD}")

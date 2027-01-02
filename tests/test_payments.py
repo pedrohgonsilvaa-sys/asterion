@@ -431,11 +431,11 @@ async def test_pass_purchase_unlocks_premium_and_refund_revokes_it(database):
         await service.create_order(ANA, CHRONICLE_PASS, TERMS_VERSION, now=WEEK1)
     assert error.value.code == "chronicle_pass_active"
     result = await chronicle.claim(ANA, now=WEEK1)
-    assert result.milestones == (("premium", 4),)
-    assert len(await _cosmetics(database, ANA)) == len(free) + 1
+    assert result.milestones == (("premium", 2), ("premium", 4))
+    assert len(await _cosmetics(database, ANA)) == len(free) + 2
 
     refund = await service.refund(order.order_nsu, note="pediu", operator="op", now=WEEK1)
-    assert refund.revoked["premium_milestones"] == [4]
+    assert refund.revoked["premium_milestones"] == [2, 4]
     assert await _cosmetics(database, ANA) == free
     async with database[1]() as session:
         account = await session.get(ChronicleAccount, (ANA, SERVER, "cr01"))

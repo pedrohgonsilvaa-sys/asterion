@@ -14,7 +14,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from asterion.application.chronicle import completed_quests, load_cycle
+from asterion.application.chronicle import completed_acts, load_cycle
 from asterion.domain.chronicle import CHAPTER_CONCLUSION_IDS, CHRONICLE_ID, Outcome, layers_for
 from asterion.domain.chronicle_codex import (
     CODEX_PREFIX,
@@ -44,7 +44,7 @@ async def sync_chronicle_codex(session: AsyncSession, character: Character, now:
     if not concluded:
         return 0
     chapters = {CHAPTER_CONCLUSION_IDS[item] for item in concluded}
-    layers = layers_for(await completed_quests(session, character.id))
+    layers = layers_for(await completed_acts(session, character.id))
     discovered = (
         await session.scalars(
             select(LocationDiscovery.location_id).where(

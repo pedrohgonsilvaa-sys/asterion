@@ -1,14 +1,11 @@
 """Menu → Calendário: cycle times (GDD §34) and the screen (GDD §37.2)."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from asterion.application.chronicle import ChronicleView
-from asterion.bot.chronicle_ui import render_calendar
 from asterion.domain.calendar_cycles import next_daily_reset, next_new_vigil
-from asterion.domain.chronicle import Phase, calendar_for
 
 SP = ZoneInfo("America/Sao_Paulo")
 
@@ -51,43 +48,3 @@ def test_times_follow_sao_paulo_zone_not_the_input_zone():
 def test_naive_datetime_is_rejected():
     with pytest.raises(ValueError):
         next_daily_reset(datetime(2026, 11, 11, 12))
-
-
-def _view(phase, calendar):
-    return ChronicleView(
-        phase=phase,
-        calendar=calendar,
-        chapters_open=0,
-        gate_ok=False,
-        chapters=(),
-        points=0,
-        milestones=0,
-        claimable=0,
-        vote=None,
-        outcome=None,
-        layers=frozenset(),
-    )
-
-
-NOW = datetime(2026, 11, 11, 15, 0, tzinfo=UTC)  # 12:00 in Sao Paulo, a wednesday
-
-
-def test_calendar_screen_without_day_one_still_shows_cycles():
-    screen = render_calendar(_view(Phase.UNSCHEDULED, None), NOW)
-    assert "Reset diário · 12/11/2026 às 06:00" in screen.text
-    assert "Nova Vigília · 16/11/2026 às 06:00" in screen.text
-    assert "Sem data ainda" in screen.text
-
-
-def test_calendar_screen_by_phase():
-    calendar = calendar_for(date(2026, 11, 14))
-    assert "Começa em" in render_calendar(_view(Phase.SCHEDULED, calendar), NOW).text
-    assert "Em andamento · termina em" in render_calendar(_view(Phase.ACTIVE, calendar), NOW).text
-    assert "resgate da Trilha até" in render_calendar(_view(Phase.RESCUE, calendar), NOW).text
-    assert "Arquivada" in render_calendar(_view(Phase.ARCHIVED, calendar), NOW).text
-
-
-def test_calendar_screen_buttons_lead_to_chronicle_and_menu():
-    screen = render_calendar(_view(Phase.UNSCHEDULED, None), NOW)
-    callbacks = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
-    assert callbacks == ["cr:root", "menu:back"]

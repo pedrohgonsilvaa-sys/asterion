@@ -20,7 +20,7 @@ import hashlib
 import json
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
@@ -48,6 +48,7 @@ from asterion.application.chronicle import (
     repeatable_available,
 )
 from asterion.application.chronicle_activities import LatestLocal, Route, _flags, _Resolver
+from asterion.application.chronicle_rewards import eco_done, pay_eco
 from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -68,12 +69,18 @@ from asterion.application.scripted_combat import (
     normalize_character_hp,
 )
 from asterion.domain.chronicle import (
+    ECO_SOURCE,
     OBJECTIVES_BY_ID,
     Calendar,
     Objective,
+    current_step,
+    daily_cycle,
+    objective_of,
     objectives_of,
 )
+from asterion.domain.chronicle_content import REGIONS
 from asterion.domain.chronicle_encounters import (
+    ECO_ENCOUNTERS,
     ENCOUNTER_SOURCE,
     ENCOUNTERS_BY_CONTENT,
     ENCOUNTERS_BY_OBJECTIVE,
@@ -84,6 +91,7 @@ from asterion.domain.chronicle_encounters import (
     enemy_specs,
     scene_text,
 )
+from asterion.domain.chronicle_flow import Step
 from asterion.domain.combat import Combat
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.road import (
@@ -116,6 +124,10 @@ GROUP_QUEST_ID = "chronicle.cr01"
 RecoverDefeat = Callable[..., Awaitable[tuple[str | None, str | None]]]
 
 
+def _region_number(name: str) -> int:
+    return [region.name for region in REGIONS].index(name) + 1
+
+
 @dataclass(frozen=True, slots=True)
 class EncounterActionView:
     """One Encontro of an open chapter, for the chapter screen and the Local."""
@@ -128,6 +140,7 @@ class EncounterActionView:
     won: bool
     repeat_open: bool
     in_group: bool = False
+    ready: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,6 +158,7 @@ class EncounterResultView:
     recovery_location: str | None = None
     helper: bool = False
     context: str = CONTEXT
+    gains: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,8 +227,24 @@ class ChronicleEncounterService:
                             objective.objective_id in scope.done,
                             repeat_open,
                             in_group,
+                            current_step(chapter, scope.done) is Step.FIGHT,
                         )
                     )
+            if not scope.calendar.archived(moment):
+                number = _region_number(scope.route.region.name)
+                eco = ECO_ENCOUNTERS[number - 1]
+                result.append(
+                    EncounterActionView(
+                        objective_of(eco.objective_id),
+                        eco,
+                        label,
+                        here,
+                        False,
+                        await eco_done(session, character, daily_cycle(moment)),
+                        False,
+                        in_group,
+                    )
+                )
             return tuple(result)
 
     async def here(
@@ -224,7 +254,9 @@ class ChronicleEncounterService:
         return tuple(
             item
             for item in await self.encounters(actor, now=now)
-            if item.here and not item.level_locked and (not item.won or item.repeat_open)
+            if item.here
+            and not item.level_locked
+            and (item.ready if not item.won else item.repeat_open)
         )
 
     async def foreground(self, actor: int) -> CombatView | None:
@@ -350,7 +382,7 @@ class ChronicleEncounterService:
                 GameActivity.character_id == character.id, GameActivity.status == "active"
             )
         )
-        objective = OBJECTIVES_BY_ID.get(str(payload.get("objective_id")))
+        objective = objective_of(str(payload.get("objective_id")))
         here = world is not None and world.location == payload.get("local")
         if active is not None or not here or objective is None:
             role = "ineligible"
@@ -363,7 +395,11 @@ class ChronicleEncounterService:
                 and scope.route.region.name == payload.get("region")
                 and character.level >= objective.min_level
             ):
-                won = objective.objective_id in scope.done
+                won = (
+                    await eco_done(session, character, daily_cycle(moment))
+                    if objective.chapter == 0
+                    else objective.objective_id in scope.done
+                )
                 if payload.get("repeat"):
                     if won and await repeatable_available(
                         session, character, ENCOUNTER_SOURCE, scope.calendar, moment
@@ -653,6 +689,8 @@ class ChronicleEncounterService:
         moment: datetime,
     ) -> tuple[Encounter, _Scope, str]:
         """Every check of ``[Enfrentar]``; returns the encounter, scope and content id."""
+        if chapter == 0:
+            return await self._startable_eco(session, character, slot, moment)
         objective = OBJECTIVES_BY_ID.get(f"cap_{chapter:02d}_obj_{slot:02d}")
         encounter = (
             None if objective is None else ENCOUNTERS_BY_OBJECTIVE.get(objective.objective_id)
@@ -669,6 +707,10 @@ class ChronicleEncounterService:
             raise ChronicleError("chronicle_gate")
         if character.level < objective.min_level:
             raise ChronicleError("chronicle_level")
+        if objective.objective_id not in scope.done and current_step(chapter, scope.done) is not (
+            Step.FIGHT
+        ):
+            raise ChronicleError("chronicle_not_ready")
         if scope.world is None or scope.world.location != scope.route.local_label:
             raise ChronicleError("chronicle_not_here")
         if await self._busy(session, character):
@@ -680,6 +722,24 @@ class ChronicleEncounterService:
             raise ChronicleError("chronicle_repeat_limit")
         content_id = encounter.repeat_content_id if repeat else encounter.content_id
         return encounter, scope, content_id
+
+    async def _startable_eco(
+        self, session: AsyncSession, character: Character, number: int, moment: datetime
+    ) -> tuple[Encounter, _Scope, str]:
+        """O Eco do Dia: da Região de Ressonância, uma vitória por dia."""
+        scope = await self._scope(session, character, moment)
+        if scope is None or scope.calendar.archived(moment):
+            raise ChronicleError("chronicle_closed")
+        if number != _region_number(scope.route.region.name):
+            raise ChronicleError("chronicle_not_here")
+        if scope.world is None or scope.world.location != scope.route.local_label:
+            raise ChronicleError("chronicle_not_here")
+        if await self._busy(session, character):
+            raise ChronicleError("chronicle_busy")
+        if await eco_done(session, character, daily_cycle(moment)):
+            raise ChronicleError("chronicle_repeat_limit")
+        encounter = ECO_ENCOUNTERS[number - 1]
+        return encounter, scope, encounter.content_id
 
     async def _level_and_scene(
         self,
@@ -943,7 +1003,8 @@ class ChronicleEncounterService:
     ) -> EncounterResultView:
         """One character's result. A helper (``counts=False``) gets nothing but HP back."""
         creature = encounter.creature
-        objective = OBJECTIVES_BY_ID[encounter.objective_id]
+        objective = objective_of(encounter.objective_id)
+        daily = objective.chapter == 0
         repeat = activity.content_id == encounter.repeat_content_id
         level = combat.fighters["enemy"].level
         elite = creature.category in ("elite", "boss")
@@ -969,10 +1030,15 @@ class ChronicleEncounterService:
             return EncounterResultView(encounter, objective, True, repeat, level, helper=True)
         # Crônica Arquivada: Bestiário and Feito, but no XP (author, 2026-11-11).
         archived = await self._archived(now, session)
+        day = daily_cycle(now)
+        # Outra vitória no mesmo dia (duas lutas abertas) não paga de novo.
+        paid = daily and await eco_done(session, character, day)
         xp = (
             0
-            if repeat or archived
-            else await self._grant_first_xp(session, character, encounter, level)
+            if repeat or archived or paid
+            else await self._grant_first_xp(
+                session, character, encounter, level, day if daily else None
+            )
         )
         notice = await self.bestiary.record(
             session,
@@ -983,13 +1049,27 @@ class ChronicleEncounterService:
             observation_category=creature.category,
         )
         completed, points, feat = False, 0, None
-        if repeat:
+        gains: list[str] = []
+        if daily:
+            if not (paid or archived):
+                route = await _Resolver(session, character, self.latest_local).resonance()
+                region = route.region.name
+                gains.extend(await pay_eco(session, character, region, day))
+                points = await record_repeatable(
+                    session, self.server_id, character, ECO_SOURCE, day.isoformat(), now=now
+                )
+        elif repeat:
             points = await record_repeatable(
                 session, self.server_id, character, ENCOUNTER_SOURCE, activity.id.hex, now=now
             )
         else:
             completed = await record_objective(
-                session, self.server_id, character, encounter.objective_id, now=now
+                session,
+                self.server_id,
+                character,
+                encounter.objective_id,
+                now=now,
+                receipt=gains,
             )
             feat = await self._grant_feat(session, character, encounter)
         return EncounterResultView(
@@ -1003,14 +1083,21 @@ class ChronicleEncounterService:
             trail_points=points,
             feat=feat,
             bestiary_stage=None if notice is None else notice["stage_label"],
+            gains=tuple(gains),
         )
 
     @staticmethod
     async def _grant_first_xp(
-        session: AsyncSession, character: Character, encounter: Encounter, level: int
+        session: AsyncSession,
+        character: Character,
+        encounter: Encounter,
+        level: int,
+        day: date | None = None,
     ) -> int:
         """Normal enemy XP (GDD §49.7), once per character per encounter (§11.1.7)."""
         source = f"chronicle:{encounter.encounter_id}:first-victory"
+        if day is not None:  # o Eco do Dia paga XP a cada dia
+            source = f"chronicle:{encounter.encounter_id}:{day.isoformat()}"
         if await session.scalar(
             select(RewardEvent.id).where(
                 RewardEvent.character_id == character.id, RewardEvent.source_id == source

@@ -300,7 +300,7 @@ def test_terms_only_have_accept():
 def test_premium_trail_purchase_screen():
     screen = render_terms(CHRONICLE_PASS, 1490, 60)
     assert screen.text.startswith("🛒 <b>Comprar Trilha da Crônica</b>")
-    assert "Libera os 10 Marcos Premium" in screen.text and "R$ 14,90" in screen.text
+    assert "Libera os 20 Marcos Premium" in screen.text and "R$ 14,90" in screen.text
     assert "em até 7 dias após o pagamento" in screen.text and "Passe" not in screen.text
     assert _labels(screen) == [["✅ Aceitar"], *HOME]
     assert _callbacks(screen)[1] == "cr:trail"

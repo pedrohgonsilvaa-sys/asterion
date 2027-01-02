@@ -1720,7 +1720,7 @@ def world_router(
             chronicle_encounters is not None and await chronicle_encounters.here(actor)
         ):
             rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-            rows.append([InlineKeyboardButton(text="🌌 Crônica · Neste Local", callback_data="cr:here")])
+            rows.append([InlineKeyboardButton(text="🔔 Crônica · Neste Local", callback_data="cr:here")])
             local_screen = Screen(
                 local_screen.text,
                 local_screen.image_key,
