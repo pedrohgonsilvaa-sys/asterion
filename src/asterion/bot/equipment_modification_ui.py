@@ -11,6 +11,7 @@ from typing import Any
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import home
 from asterion.domain.equipment_modifications import rune_attributes
 from asterion.domain.item_names import material_emoji
 from asterion.domain.professions import profession_name
@@ -240,7 +241,7 @@ def _forge_screen(text: str, rows: list[list[InlineKeyboardButton]]) -> Screen:
     return Screen(
         text,
         "equipment_item",
-        InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row]),
+        InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row] + [home()]),
         parse_mode="HTML",
     )
 
@@ -342,6 +343,50 @@ def render_runes(preview: Any, *, affinity: str, page: int = 0) -> Screen:
     return _forge_screen(_html(*parts), rows)
 
 
+RUNE_REMOVE_TEXT = (
+    "A Runa volta para a sua bolsa. A Forja Pública cobra pela retirada."
+)
+
+
+def render_rune_removal(preview: Any, *, affinity: str) -> Screen:
+    item_id = preview.item.item_instance_id.hex
+    details = preview.details
+    current = _value(details, "current")
+    cost = _value(details, "remove_cost", 0)
+    parts = [
+        "🔮 <b>Remover Runa</b>",
+        f"<i>{escape(RUNE_REMOVE_TEXT)}</i>",
+        "\n".join(
+            (
+                _forge_item_block(preview.item),
+                _field(
+                    "🔮", "Runa Instalada", rune_title(str(_value(current, "family", "")))
+                ),
+            )
+        ),
+        _field("🪙", "Custo", f"{_amount(cost)} Coroas"),
+    ]
+    rows = []
+    if not preview.available:
+        parts.append(_reason(preview))
+    elif _value(details, "wallet", 0) < cost:
+        parts.append("🔒 Coroas · Insuficientes")
+    elif not _value(details, "can_remove", False):
+        parts.append("🔒 Inventário · Sem espaço")
+    else:
+        rows.append(
+            [
+                _button(
+                    "✅ Remover Runa",
+                    f"em:rx:{item_id}:{affinity}:{preview.item_version}:"
+                    f"{preview.combat_configuration_version}",
+                )
+            ]
+        )
+    rows.append([_button("↩️ Retornar", f"em:r:{item_id}:{affinity}")])
+    return _forge_screen(_html(*parts), rows)
+
+
 def render_rune_preview(preview: Any, *, affinity: str) -> Screen:
     from asterion.bot.item_lines import rarity_emoji
 
@@ -372,6 +417,7 @@ def render_rune_preview(preview: Any, *, affinity: str) -> Screen:
             )
         ),
     ]
+    parts.append(_field("🪙", "Custo", f"{_amount(_value(details, 'crown_cost', 0))} Coroas"))
     rows = []
     if preview.available:
         rows.append(
@@ -418,8 +464,7 @@ def render_enchantments(preview: Any, *, page: int = 0) -> Screen:
         rows.append(
             [
                 _button(
-                    f"{rarity_emoji(_value(candidate, 'rarity'))} {_value(candidate, 'name', '')}"
-                    f" ×{_value(candidate, 'quantity', 1)}",
+                    f"{rarity_emoji(_value(candidate, 'rarity'))} {_value(candidate, 'name', '')}",
                     f"em:ep:{item_id}:{index}:{preview.item_version}:{preview.combat_configuration_version}",
                 )
             ]
@@ -453,6 +498,7 @@ def render_enchantment_preview(preview: Any, *, candidate_index: int) -> Screen:
             )
         ),
     ]
+    parts.append(_field("🪙", "Custo", f"{_amount(_value(details, 'crown_cost', 0))} Coroas"))
     rows = []
     if preview.available:
         token = str(_value(details, "token", ""))
@@ -553,50 +599,63 @@ def render_passive_choice(item: Any, combat_configuration_version: int) -> Scree
     return _forge_screen(_html(*parts), rows)
 
 
+REROLL_CHOICE_TEXT = (
+    "Escolha o atributo secundário que quer trocar. O novo é sorteado entre os que combinam com "
+    "a peça."
+)
+REROLL_CONFIRM_TEXT = (
+    "Confira o atributo escolhido antes de confirmar. Ele sai da peça e outro entra no lugar, "
+    "sorteado entre os que combinam com ela."
+)
+
+
 def render_reroll_choices(item: Any, combat_configuration_version: int) -> Screen:
     item_id = item.item_instance_id.hex
-    lines = ["🎲 Reroll de Secundário", "", escape(item.name), "", "Escolha um secundário:"]
-    rows = []
-    for index, (name, value) in enumerate(item.secondaries):
-        lines.append(f"{index + 1} {escape(name)} +{escape(value)}")
-        rows.append(
-            [
-                _button(
-                    str(index + 1),
-                    f"em:lp:{item_id}:{index}:{item.item_version}:{combat_configuration_version}",
-                )
-            ]
-        )
+    rows = [
+        [
+            _button(
+                f"🎲 {name}",
+                f"em:lp:{item_id}:{index}:{item.item_version}:{combat_configuration_version}",
+            )
+        ]
+        for index, (name, _amount_) in enumerate(item.secondaries)
+    ]
+    parts = [
+        "<b>🎲 Reroll</b>",
+        f"<i>{escape(REROLL_CHOICE_TEXT)}</i>",
+        _forge_item_block(item),
+    ]
     rows.append([_button("↩️ Retornar", "forge:l:l:0")])
-    return _screen(lines, rows)
+    return _forge_screen(_html(*parts), rows)
 
 
 def render_reroll_preview(preview: Any, *, index: int) -> Screen:
     item_id = preview.item.item_instance_id.hex
     details = preview.details
-    lines = _item_header(preview, "🎲 Reroll · Preview")
-    lines.extend(
-        (
-            "",
-            f"Secundário selecionado · {_label(_value(details, 'current'))}",
-            "A identidade será substituída por outra compatível.",
-            f"🪙 Coroas · {_amount(_value(details, 'crown_cost', 0))}",
-        )
-    )
+    current = _value(details, "current")
+    parts = [
+        "<b>🎲 Reroll</b>",
+        f"<i>{escape(REROLL_CONFIRM_TEXT)}</i>",
+        _forge_item_block(preview.item),
+    ]
+    if current:
+        name = str(_value(current, "attribute", ""))
+        parts.append(_field("💥", name, f"+{_value(current, 'value', '')} → novo atributo"))
+    parts.append(_field("🪙", "Custo", f"{_amount(_value(details, 'crown_cost', 0))} Coroas"))
     rows = []
     if preview.available:
         rows.append(
             [
                 _button(
-                    "Confirmar Reroll",
+                    "🎲 Reroll",
                     f"em:lc:{item_id}:{index}:{preview.item_version}:{preview.combat_configuration_version}",
                 )
             ]
         )
     else:
-        lines.extend(("", _reason(preview)))
+        parts.append(_reason(preview))
     rows.append([_button("↩️ Retornar", f"em:l:{item_id}")])
-    return _screen(lines, rows)
+    return _forge_screen(_html(*parts), rows)
 
 
 def render_dismantle_preview(preview: Any, *, reinforced: bool = False) -> Screen:

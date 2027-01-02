@@ -19,6 +19,7 @@ from asterion.application.contracts import ContractService
 from asterion.application.contracts import set_enabled as set_contracts_enabled
 from asterion.application.contracts import set_types_enabled as set_contract_types_enabled
 from asterion.application.cosmetics import CosmeticService
+from asterion.application.craft_orders import CraftOrderService
 from asterion.application.craft_services import CraftServiceService
 from asterion.application.crafting import CraftingService
 from asterion.application.creation import CreationService
@@ -80,6 +81,7 @@ from asterion.bot.combat_handlers import combat_router
 from asterion.bot.conquest_shop_handlers import conquest_shop_router
 from asterion.bot.contracts_handlers import ContractFind, contracts_router
 from asterion.bot.cosmetics_handlers import cosmetics_router
+from asterion.bot.craft_order_handlers import craft_order_router
 from asterion.bot.craft_service_handlers import craft_service_router
 from asterion.bot.creation_handlers import (
     creation_router,
@@ -394,6 +396,8 @@ def get_bot_runtime() -> BotRuntime:
         )
     )
     dispatcher.include_router(craft_service_router(craft_services, settings.creation_images))
+    craft_orders = CraftOrderService(SessionFactory, settings.server_id)
+    dispatcher.include_router(craft_order_router(craft_orders, settings.creation_images))
     # Contratos Regionais: dormant unless ASTERION_CONTRACTS_ENABLED
     # (see docs/CONTRATOS_REGIONAIS_CONFLITOS.md).
     set_contracts_enabled(settings.contracts_enabled)

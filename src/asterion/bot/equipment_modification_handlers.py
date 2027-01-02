@@ -26,6 +26,7 @@ from asterion.bot.equipment_modification_ui import (
     render_reroll_choices,
     render_reroll_preview,
     render_rune_preview,
+    render_rune_removal,
     render_runes,
 )
 from asterion.bot.equipment_ui import render_equipment_detail
@@ -194,6 +195,18 @@ def equipment_modification_router(
                     await show_forge_list(query, "r")
                     return
             elif operation == "rr" and len(raw) == 6:
+                affinity = raw[3]
+                if affinity not in {"A", "B"}:
+                    raise ValueError("Invalid Rune affinity")
+                view = await service.runes(actor, item_id, affinity=affinity)
+                if not _versions(view, int(raw[4]), int(raw[5])) or not view.details.get(
+                    "current"
+                ):
+                    await query.answer("Estado atualizado.", show_alert=True)
+                    await show_forge_list(query, "r")
+                    return
+                screen = render_rune_removal(view, affinity=affinity)
+            elif operation == "rx" and len(raw) == 6:
                 affinity = raw[3]
                 if affinity not in {"A", "B"}:
                     raise ValueError("Invalid Rune affinity")
