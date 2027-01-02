@@ -53,6 +53,7 @@ from asterion.application.road import (
 from asterion.application.social_graph import record_recent_contacts
 from asterion.application.story import advance_after_lair, lair_open
 from asterion.application.vigor import reconcile_character_vigor
+from asterion.application.vigor_drops import drop_vigor_items, vigor_drop_name
 from asterion.domain import dungeon_keys, story
 from asterion.domain.altos_bastilha_dungeon import (
     ALTOS_BASTILHA_BOSS_CODEX_ENTRY,
@@ -235,6 +236,7 @@ from asterion.domain.nareth_dungeons import (
     nareth_dungeon_encounter_specs,
     nareth_dungeon_enemy_rewards,
 )
+from asterion.domain.npc_shop import REGION_ORDER
 from asterion.domain.professions import (
     DUNGEON_SET_RECIPES,
     RECIPE_BY_ID,
@@ -3590,6 +3592,28 @@ class DungeonService:
                         payload=payload,
                     )
                 )
+            vigor_lines = []
+            for kind, item_id in await drop_vigor_items(
+                session,
+                character,
+                "dungeon",
+                REGION_ORDER.index(REGION_KEY_BY_DISPLAY[family.region_display]) + 1,
+                member_seed,
+                penalized,
+                f"{source}:vigor",
+            ):
+                is_item = kind == "consumable"
+                session.add(
+                    RewardComponent(
+                        reward_event_id=event.id,
+                        kind=kind,
+                        item_id=item_id,
+                        quantity=1,
+                        payload={"consumable_id": item_id} if is_item else {"revealed": True},
+                    )
+                )
+                name = vigor_drop_name(item_id)
+                vigor_lines.append(f"{consumable_emoji(name)} 1 {name}")
             reward_lines_by_character[str(character.id)] = self._reward_lines(
                 total_xp,
                 crown_reward,
@@ -3601,6 +3625,7 @@ class DungeonService:
                 mixture=consumable_definition(mixture_id).name if mixture_id else None,
                 guild_crowns=guild_crowns,
                 guild_xp=guild_xp,
+                vigor_lines=vigor_lines,
             )
             if dungeon_counts(run.reference_level, character.level):
                 honor_ids.append(character.id)
@@ -3664,6 +3689,7 @@ class DungeonService:
         mixture=None,
         guild_crowns=0,
         guild_xp=0,
+        vigor_lines=(),
     ) -> tuple[str, ...]:
         family = family or DUNGEON_FAMILIES[CRYPT_FAMILY_ID]
         lines = [f"✨ XP · {xp:,}".replace(",", "."), f"🪙 Coroas · {crowns:,}".replace(",", ".")]
@@ -3720,6 +3746,7 @@ class DungeonService:
             lines.append(f"📜 Receita · {recipe} · Revelada")
         if mixture:
             lines.append(f"{consumable_emoji(mixture)} {mixture} · 1")
+        lines.extend(vigor_lines)
         return tuple(lines)
 
     async def _deliver_equipment(self, session, character_id, source_key, payload):

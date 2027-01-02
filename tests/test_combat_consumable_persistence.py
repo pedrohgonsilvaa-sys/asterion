@@ -468,7 +468,7 @@ async def test_vigor_consumable_is_once_per_daily_cycle_under_concurrency(databa
 
 
 @pytest.mark.asyncio
-async def test_vigor_rejects_combat_or_half_or_more_without_consuming(database):
+async def test_vigor_rejects_combat_or_full_vigor_without_consuming(database):
     actor = 770306
     _, service = await _seed_road(database, actor=actor, vigor=40)
     await _stock(database, actor, {"consumable.vigor.tdo.i": 2})
@@ -488,13 +488,13 @@ async def test_vigor_rejects_combat_or_half_or_more_without_consuming(database):
             select(Character).where(Character.telegram_id == actor)
         )
         assert character is not None
-        character.vigor = 50  # a Poção exige Vigor abaixo de 50% do máximo
+        character.vigor = character.max_vigor  # cheio: a Poção seria desperdiçada
         context = await session.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == combat.activity_id)
         )
         assert context is not None
         # The active-combat rejection has already been proven; remove it to
-        # exercise the independent Vigor threshold on the same character.
+        # exercise the independent full-Vigor rejection on the same character.
         game_activity = await session.get(GameActivity, context.game_activity_id)
         assert game_activity is not None
         game_activity.status = "completed"

@@ -67,6 +67,7 @@ from asterion.application.ttk_telemetry import (
     record_hunt,
 )
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
+from asterion.application.vigor_drops import drop_vigor_items
 from asterion.domain import dungeon_keys
 from asterion.domain.approved_texts import MATERIAL_TEXTS
 from asterion.domain.chronicle_content import REGIONS_BY_NAME, is_chronicle_result
@@ -3584,6 +3585,17 @@ class RoadService:
                     )
             components.append(("rune", family, 1, rune_payload))
         await self._drop_healing_potion(s, c, context, components, penalized)
+        for kind, item_id in await drop_vigor_items(
+            s,
+            c,
+            context.category,
+            REGION_ORDER.index(self._travel_region(_location_label(context.local_id))) + 1,
+            context.seed,
+            penalized,
+            f"activity:{context.game_activity_id}",
+        ):
+            payload = {"consumable_id": item_id} if kind == "consumable" else {"revealed": True}
+            components.append((kind, item_id, 1, payload))
 
     async def _exploration_combat_loot(
         self, s, c, attempt, context, components, lines, penalized, *, basics=False
@@ -8913,7 +8925,11 @@ def _loot_line(kind: str, item_id: str | None, quantity: int, payload: dict) -> 
         name = rune_title(payload["family"], payload.get("grade"))
         return f"{rune_emoji(name)} {html_escape(name)} · {payload['rarity']}"
     if kind == "consumable":
-        name = consumable_definition(item_id).name
+        item = consumable_definition(item_id)
+        name = item.name
+        # Poção e Odre de Vigor: quantidade antes do nome (autor, 2027-01-02).
+        if item.family.value in ("vigor", "vigor_upgrade"):
+            return f"{consumable_emoji(name)} {quantity} {html_escape(name.split(' (')[0])}"
         return f"{consumable_emoji(name)} {html_escape(name)} · {quantity}"
     known = MATERIAL_TEXTS.get(item_id or "")
     name = known[0] if known else MATERIAL_LABELS.get(item_id, item_id)

@@ -270,7 +270,7 @@ async def test_vigor_inventory_callback_revalidates_and_refreshes_the_detail(dat
     updated_detail = telegram.session.make_request.call_args.args[1]
     assert "📦 <b>Quantidade</b> · <code>0</code>" in updated_detail.text
     assert all(
-        button.text != "Usar"
+        button.text != "✅ Usar"
         for row in updated_detail.reply_markup.inline_keyboard
         for button in row
     )
@@ -278,7 +278,7 @@ async def test_vigor_inventory_callback_revalidates_and_refreshes_the_detail(dat
         getattr(call.args[1], "text", None)
         for call in telegram.session.make_request.call_args_list
     ]
-    assert "Vigor recuperado · 65/100." in answer_texts
+    assert "⚡ Vigor recuperado (65/100)." in answer_texts
     async with sessions() as session:
         character = await session.scalar(
             select(Character).where(Character.telegram_id == actor)

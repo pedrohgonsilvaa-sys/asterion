@@ -108,7 +108,7 @@ def test_future_anchor_is_reset_without_negative_or_duplicate_gain():
 @pytest.mark.asyncio
 async def test_potion_reconciles_natural_regeneration_before_usage_gate(database):
     actor = 772801
-    _actor, _service = await _seed_road(database, actor=actor, vigor=79)
+    _actor, _service = await _seed_road(database, actor=actor, vigor=98)
     sessions = database[1]
     anchor = datetime.now(UTC)
     async with sessions.begin() as session:
@@ -117,7 +117,7 @@ async def test_potion_reconciles_natural_regeneration_before_usage_gate(database
             .where(Character.telegram_id == actor)
             .with_for_update()
         )
-        character.vigor = 79
+        character.vigor = 98
         character.vigor_regen_at = anchor
         session.add(
             ConsumableStack(
@@ -142,7 +142,7 @@ async def test_potion_reconciles_natural_regeneration_before_usage_gate(database
                 ConsumableStack.consumable_id == "consumable.vigor.tdo.i",
             )
         )
-        assert character.vigor == 81
+        assert character.vigor == 100
         assert stack.quantity == 1
 
 

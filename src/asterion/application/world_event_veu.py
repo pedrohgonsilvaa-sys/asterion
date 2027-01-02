@@ -54,6 +54,7 @@ from asterion.application.recipe_items import (
     grant_recipe_item,
 )
 from asterion.application.vigor import reconcile_character_vigor
+from asterion.application.vigor_drops import drop_vigor_items, vigor_drop_title
 from asterion.domain import conquest_shop
 from asterion.domain import consumables as cons
 from asterion.domain import veu_combat as vc
@@ -62,7 +63,7 @@ from asterion.domain.combat_math import CombatStats
 from asterion.domain.content_sets import SET_RECIPE_CHANCE
 from asterion.domain.guild_honor import RUPTURE_HONOR, HonorSource
 from asterion.domain.item_names import rune_title
-from asterion.domain.npc_shop import region_name_of_level, region_of_level
+from asterion.domain.npc_shop import REGION_ORDER, region_name_of_level, region_of_level
 from asterion.domain.professions import VEU_RECIPES, profession_grade_of_item
 from asterion.domain.recipe_items import recipe_item_payload, recipe_item_title
 from asterion.domain.regional_equipment import CONTENT_TEMPLATES
@@ -1413,6 +1414,18 @@ class VeuEventService:
                     reward["items"].append(
                         {"name": rune_title(rune["family"], rune["grade"]), "quantity": 1}
                     )
+                reward["items"].extend(
+                    {"name": vigor_drop_title(kind, item_id), "quantity": 1}
+                    for kind, item_id in await drop_vigor_items(
+                        session,
+                        character,
+                        "ruptura",
+                        REGION_ORDER.index(region_of_level(level)) + 1,
+                        reward_seed,
+                        penalized,
+                        f"{reward_seed}:vigor",
+                    )
+                )
                 if character.id in honor:
                     reward["honor"] = honor[character.id].amount
             participant.eligible = eligible

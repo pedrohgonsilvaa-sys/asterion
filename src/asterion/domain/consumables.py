@@ -328,13 +328,37 @@ class ConsumableDefinition:
 # using the same key so all combat families resolve through one runtime group.
 COMBAT_CD_GROUP = "consumable"
 # Poção de Vigor (decisão do autor de 2026-11-30): restaura 25% do Vigor máximo,
-# arredondado sempre para cima, e só pode ser usada com Vigor abaixo de 50% do máximo.
+# arredondado sempre para cima. Vale com qualquer Vigor abaixo do máximo (autor, 2027-01-02).
 VIGOR_RESTORE_FRACTION = Decimal("0.25")
-VIGOR_USABLE_BELOW_FRACTION = Decimal("0.5")
 VIGOR_DAILY_RESET_HOUR = 6
 VIGOR_CYCLE_TIMEZONE = "America/Sao_Paulo"
 
 CONSUMABLE_FAMILIES = tuple(ConsumableFamily)
+
+# Drop por mil, por fonte: (Poção de Vigor, Odre de Vigor). Aprovado pelo autor em 2027-01-02.
+# "boss" é o Chefe de estrada e "dungeon" o da Masmorra.
+VIGOR_DROP_PERMILLE = MappingProxyType(
+    {
+        "common": (30, 5),
+        "uncommon": (50, 10),
+        "elite": (150, 30),
+        "boss": (400, 80),
+        "dungeon": (400, 80),
+        "flagelo": (300, 100),
+        "ruptura": (300, 80),
+    }
+)
+# Chance de cada Receita (da Poção e do próximo Odre) no Flagelo e na Ruptura, em %.
+VIGOR_EVENT_RECIPE_PERCENT = 5
+
+
+def vigor_potion_id(grade: int) -> str:
+    """A Poção de Vigor da Região deste Grau."""
+    return next(
+        item.id
+        for item in CONSUMABLE_CATALOG.values()
+        if item.family is ConsumableFamily.VIGOR and item.grade == grade
+    )
 
 
 def vigor_potion_restore(max_vigor: int) -> int:
@@ -343,8 +367,8 @@ def vigor_potion_restore(max_vigor: int) -> int:
 
 
 def vigor_potion_usable(vigor: int, max_vigor: int) -> bool:
-    """A Poção só é usável com Vigor estritamente abaixo de 50% do máximo."""
-    return Decimal(vigor) < Decimal(max_vigor) * VIGOR_USABLE_BELOW_FRACTION
+    """Com o Vigor cheio a Poção seria desperdiçada."""
+    return vigor < max_vigor
 
 FAMILY_POLICIES = MappingProxyType(
     {
@@ -410,7 +434,7 @@ FAMILY_POLICIES = MappingProxyType(
             False,
             (
                 "restore_vigor:25",
-                "requires_vigor_below:50",
+                "requires_vigor_below:max",
                 "maximum:100",
                 "daily_cycle:06:00:America/Sao_Paulo",
             ),

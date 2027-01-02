@@ -248,7 +248,12 @@ async def test_desbravar_combat_drops_the_items_of_its_own_region(
                 .where(RewardEvent.source_id == f"explore:{attempt.id}")
             )
         ).all()
-        kinds = Counter(row.kind for row in rows)
+        # Poção e Odre de Vigor são um sorteio à parte, testado em test_vigor_drops.
+        kinds = Counter(
+            row.kind
+            for row in rows
+            if not any(word in str(row.payload) for word in ("vigor", "odre"))
+        )
         assert kinds["equipment"] == kinds["rune"] == 1
         # Elite dá também óleo ou arremessável e, mais raro, mistura.
         assert kinds["consumable"] == 1 + 2 * int(category == "elite")

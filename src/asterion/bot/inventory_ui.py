@@ -19,7 +19,7 @@ from asterion.bot.ui_format import (
     page_nav,
     roman,
 )
-from asterion.domain.consumables import grade_label
+from asterion.domain.consumables import ConsumableFamily, definition, grade_label
 from asterion.domain.equipment_modifications import (
     EquipmentModificationError,
     enchantment_potency_for,
@@ -782,19 +782,21 @@ def _render_consumable_detail(view: InventoryView, back: str = INVENTORY_BACK) -
     if description and (origin := consumable_origin(entry.key)):
         description = f"{description} {origin}"
     rows = []
-    if family == "vigor" and view.vigor_usable and entry.quantity > 0:
+    if family == "vigor" and entry.quantity > 0:
         rows.append(
             [
                 InlineKeyboardButton(
-                    text="Usar",
+                    text="✅ Usar",
                     callback_data=f"consumable:vigor:{entry.key}",
                 )
             ]
         )
     from_inventory = back == INVENTORY_BACK  # aberta pelo Cinto, a ficha só volta para ele
-    if view.upgrade_usable and entry.quantity > 0:
+    # Melhorias mostram o botão mesmo bloqueadas: o pop-up explica o item e o motivo.
+    upgrade = family in ("belt_upgrade", "vigor_upgrade")
+    if (view.upgrade_usable or upgrade) and entry.quantity > 0:
         use = f"consumable:use:{entry.key}"
-        rows.append([InlineKeyboardButton(text="Usar", callback_data=use)])
+        rows.append([InlineKeyboardButton(text="✅ Usar", callback_data=use)])
     if from_inventory and family not in CONSUMABLE_USE_LINES:
         rows.append([InlineKeyboardButton(text="👝 Cinto de Frascos", callback_data="belt:root")])
     if from_inventory and (stack_id := material_source(entry)):
@@ -803,10 +805,15 @@ def _render_consumable_detail(view: InventoryView, back: str = INVENTORY_BACK) -
     # v1.4: efeito e alvo vivem só na descrição (efeito em negrito); o cartão traz
     # Grau, Quantidade, Uso e Tipo.
     usage = [_consumable_effect_line(CONSUMABLE_USE_LINES.get(family, COMBAT_USE_LINE))]
+    # Poção e Odre: o limite do dia fica em bloco próprio, logo abaixo da descrição.
+    limit_first = family in ("vigor", "vigor_upgrade")
+    # Na ficha o Odre vai sem o número da Poção; a linha do limite já diz o salto.
+    title = entry.title.split(" (")[0] if family == "vigor_upgrade" else entry.title
     return Screen(
         _blocks(
-            f"{consumable_emoji(entry.title)} <b>{escape(entry.title)}</b>",
+            f"{consumable_emoji(entry.title)} <b>{escape(title)}</b>",
             f"<i>{marked_html(description)}</i>" if description else None,
+            view.daily_line if limit_first else None,
             "\n".join(
                 (
                     level_line(consumable_level(entry.key), view.character_level) or "",
@@ -814,7 +821,7 @@ def _render_consumable_detail(view: InventoryView, back: str = INVENTORY_BACK) -
                     *([_field(rarity_emoji(rarity), "Raridade", rarity)] if rarity else []),
                     _field("📦", "Quantidade", f"{entry.quantity}"),
                     *([_field("🎒", "Cinto", f"{view.on_belt}")] if view.on_belt else []),
-                    *([view.daily_line] if view.daily_line else []),
+                    *([view.daily_line] if view.daily_line and not limit_first else []),
                     *usage,
                     _field(TYPE_EMOJI, "Tipo", "Consumível"),
                 )
@@ -824,6 +831,37 @@ def _render_consumable_detail(view: InventoryView, back: str = INVENTORY_BACK) -
         InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",
     )
+
+
+_VIGOR_PROBLEMS = {
+    "level": "Seu nível ainda não alcança esta Poção.",
+    "busy": "Termine a luta ou a atividade antes de usar.",
+    "limit": "Você já bebeu o limite de hoje. Renova às 06:00.",
+    "full": "Seu Vigor já está cheio.",
+}
+_UPGRADE_PROBLEMS = {
+    "done": "Você já tem essa melhoria.",
+    "order": "As melhorias abrem em ordem. Use a anterior primeiro.",
+    "level": "Seu nível ainda não alcança esta melhoria.",
+    "busy": "Termine a luta ou a atividade antes de usar.",
+}
+
+
+def vigor_potion_notice(value: int | None, problem: str, maximum: int | None) -> str:
+    """Pop-up do botão Usar da Poção de Vigor."""
+    if value is None:
+        return f"❌ {_VIGOR_PROBLEMS.get(problem, 'Item indisponível.')}"
+    return f"⚡ Vigor recuperado ({value}/{maximum})."
+
+
+def upgrade_notice(item_id: str, result: str) -> str:
+    """Pop-up do Odre de Vigor e do Frasco Reforçado."""
+    if result != "used":
+        return f"❌ {_UPGRADE_PROBLEMS.get(result, 'Item indisponível.')}"
+    item = definition(item_id)
+    if item is not None and item.family is ConsumableFamily.VIGOR_UPGRADE:
+        return f"🏺 Limite Diário agora é {item.step} Poções de Vigor."
+    return "🎒 Novo espaço aberto no Cinto."
 
 
 def discard_button(kind: str, item_hex: str) -> InlineKeyboardButton:

@@ -204,9 +204,9 @@ def test_potion_usable_below_half_and_restores_quarter_rounded_up():
 
     # Sentinela Nv.1 (35): 8,75 sobe para 9; só usável abaixo de 17,5, ou seja, até 17.
     assert vigor_potion_restore(35) == 9
-    assert vigor_potion_usable(17, 35) and not vigor_potion_usable(18, 35)
+    assert vigor_potion_usable(34, 35) and not vigor_potion_usable(35, 35)
     # Máximo par: exatamente 50% não é "abaixo".
-    assert not vigor_potion_usable(70, 140) and vigor_potion_usable(69, 140)
+    assert vigor_potion_usable(70, 140) and not vigor_potion_usable(140, 140)
     assert vigor_potion_restore(140) == 35
     for character_class in ("sentinela", "tecelao"):
         for level in (1, 30, 60):
