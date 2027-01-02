@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from asterion.domain.equipment import assignment_for_item_slot
+from asterion.domain.equipment import assignment_for_item_slot, equippable_slots
 from asterion.domain.weapon_metadata import (
     WeaponDefinition,
     resolve_weapon_metadata,
@@ -87,7 +87,8 @@ async def equipped_weapon_definitions(
         if definition is None:
             continue
         assignment = assignment_for_item_slot(item.slot)
-        if assignment is None or assignment.slot.value != equipped_slot:
+        allowed = equippable_slots(item.slot, item.payload)
+        if assignment is None or equipped_slot not in {slot.value for slot in allowed}:
             raise WeaponMetadataPersistenceError(
                 "Canonical weapon metadata conflicts with its equipped slot."
             )

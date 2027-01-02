@@ -238,7 +238,7 @@ async def test_capture_weapon_recovery_uses_owned_secondary_weapon(database):
     assert repair is not None
     assert repair["changed"]
     assert repair["item_slot"] == "Secundária"
-    assert repair["item_name"] == "Guarda do Caminhante"
+    assert repair["item_name"] == "Adaga do Caminhante"
 
     arts = ActiveArtService(sessions, "ocaso")
     view = await arts.view(actor)

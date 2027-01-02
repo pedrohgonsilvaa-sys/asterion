@@ -308,8 +308,8 @@ def test_weapon_form_vocabulary_is_closed_and_invalid_values_are_rejected():
 
 def test_form_handedness_slot_and_compatibility_remain_separate_values():
     assert SLOT_ELIGIBILITY_LABELS == {
-        "weapon.slot.main_only": "Principal",
-        "weapon.slot.secondary_only": "Secundária",
+        "weapon.slot.main_only": "Principal ou Secundária",
+        "weapon.slot.secondary_only": "Principal ou Secundária",
         "weapon.slot.main_two_handed": "Duas Mãos",
     }
     main_only = WEAPON_DEFINITIONS["weapon.type.tdo.arma_caminhante"]

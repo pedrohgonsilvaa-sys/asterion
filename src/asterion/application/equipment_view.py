@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID
 
 from sqlalchemy import select
@@ -17,6 +17,7 @@ from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
 from asterion.domain.equipment import (
     EquipmentSlot,
     assignment_for_item_slot,
+    equippable_slots,
     parse_equipment_slot,
 )
 from asterion.domain.equipment_modifications import reroll_candidates
@@ -25,6 +26,7 @@ from asterion.domain.equipment_stats import (
     EquipmentConfigurationError,
     EquipmentStatContribution,
     equipment_stat_contribution,
+    is_off_hand_main_weapon,
     item_snapshot_from_persisted,
 )
 from asterion.domain.item_passives import CHOOSER_KEY, OPTIONS_KEY, passive_line
@@ -90,6 +92,9 @@ class EquipmentItemView:
     # Mestria: as passivas que o dono ainda pode escolher (só quem fabricou a peça).
     passive_options: tuple[str, ...] = ()
     set_key: str | None = None
+    hand_slots: tuple[EquipmentSlot, ...] = ()  # posições que a peça aceita
+    # Só na arma da Principal usada na Secundária: o valor cheio, mostrado entre parênteses.
+    full_contribution: EquipmentStatContribution | None = None
 
     @property
     def equipped(self) -> bool:
@@ -250,11 +255,13 @@ class EquipmentViewService:
                 if row.id in current_ids:
                     continue
                 assignment = assignment_for_item_slot(row.slot)
-                if assignment is None or assignment.slot != target:
+                if assignment is None or target not in equippable_slots(row.slot, row.payload):
                     continue
                 # Acima do nível também aparece: o toque em equipar avisa o nível exigido.
                 try:
-                    item_view = await self._item_view(session, row, None, character.level)
+                    item_view = await self._item_view(
+                        session, row, None, character.level, hand=target
+                    )
                 except EquipmentViewUnavailable:
                     # Malformed legacy rows are not offered as valid actions. The
                     # authoritative EquipmentService still validates every commit.
@@ -324,7 +331,7 @@ class EquipmentViewService:
         for slot, item_id in equipment_slots.items():
             item = by_id[item_id]
             assignment = assignment_for_item_slot(item.slot)
-            if assignment is None or assignment.slot != slot:
+            if assignment is None or slot not in equippable_slots(item.slot, item.payload):
                 raise EquipmentViewUnavailable("Item slot does not match equipped slot.")
             by_slot[slot] = item
         return by_slot
@@ -342,6 +349,7 @@ class EquipmentViewService:
         item: EquipmentItem,
         equipped_slot: EquipmentSlot | None,
         character_level: int,
+        hand: EquipmentSlot | None = None,  # mão em que a peça seria equipada (lista de troca)
     ) -> EquipmentItemView:
         assignment = assignment_for_item_slot(item.slot)
         if assignment is None:
@@ -356,13 +364,18 @@ class EquipmentViewService:
         try:
             snapshot = item_snapshot_from_persisted(
                 item_instance_id=str(item.id),
-                equipped_slot=(equipped_slot or assignment.slot).value,
+                equipped_slot=(equipped_slot or hand or assignment.slot).value,
                 item_slot=item.slot,
                 item_level=item.item_level,
                 rarity=rarity,
                 payload=item.payload or {},
             )
             contribution = equipment_stat_contribution(snapshot)
+            full_contribution = (
+                equipment_stat_contribution(replace(snapshot, slot=assignment.slot.value))
+                if is_off_hand_main_weapon(snapshot)
+                else None
+            )
         except EquipmentConfigurationError as exc:
             raise EquipmentViewUnavailable("Stored equipment cannot be displayed safely.") from exc
         raw_lore = (item.payload or {}).get("lore")
@@ -385,11 +398,13 @@ class EquipmentViewService:
             name=item.item_name,
             rarity=rarity,
             item_slot=item.slot,
-            slot=assignment.slot,
+            slot=equipped_slot or assignment.slot,
+            hand_slots=equippable_slots(item.slot, item.payload),
             item_level=item.item_level,
             enhancement=snapshot.enhancement,
             bound=item.bound,
             contribution=contribution,
+            full_contribution=full_contribution,
             equipped_slot=equipped_slot,
             lore=lore,
             eligible=character_level >= item.item_level,

@@ -31,7 +31,12 @@ from asterion.application.weapon_proficiency import (
 )
 from asterion.domain.arts import active_art_definition, weapon_requirement_satisfied
 from asterion.domain.economy import path_switch_cost, respec_cost
-from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot, parse_equipment_slot
+from asterion.domain.equipment import (
+    EquipmentSlot,
+    assignment_for_item_slot,
+    equippable_slots,
+    parse_equipment_slot,
+)
 from asterion.domain.paths import path_belongs_to_class
 from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.talents import (
@@ -84,6 +89,7 @@ class DoctrineEquipmentLine:
     name: str | None
     rarity: str | None = None
     contribution: object | None = None
+    full_contribution: object = None  # valor cheio, se reduzido na Secundária
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,7 +158,7 @@ def _canonical(value: dict) -> dict:
     }
 
 
-def _equipment_details(item: EquipmentItem):
+def _equipment_details(item: EquipmentItem, hand: str | None = None):
     """(raridade, contribuição) como a tela de Equipamentos calcula; ``(None, None)`` se falhar."""
     from asterion.application.equipment_view import _localized_rarity
     from asterion.domain.equipment_stats import (
@@ -168,7 +174,11 @@ def _equipment_details(item: EquipmentItem):
     try:
         snapshot = item_snapshot_from_persisted(
             item_instance_id=str(item.id),
-            equipped_slot=assignment.slot.value,
+            equipped_slot=(
+                hand
+                if hand in {slot.value for slot in equippable_slots(item.slot, item.payload)}
+                else assignment.slot.value
+            ),
             item_slot=item.slot,
             item_level=item.item_level,
             rarity=rarity,
@@ -177,6 +187,16 @@ def _equipment_details(item: EquipmentItem):
         return rarity, equipment_stat_contribution(snapshot)
     except EquipmentConfigurationError:
         return rarity, None
+
+
+def _equipment_line(slot: str, name: str | None, item: EquipmentItem | None):
+    if item is None:
+        return DoctrineEquipmentLine(slot, name, None, None)
+    rarity, contribution = _equipment_details(item, slot)
+    full = _equipment_details(item)[1]
+    return DoctrineEquipmentLine(
+        slot, name, rarity, contribution, full if full != contribution else None
+    )
 
 
 class DoctrineService:
@@ -224,7 +244,7 @@ class DoctrineService:
                 else []
             )
             item_names = {str(item.id): item.item_name for item in item_rows}
-            item_details = {str(item.id): _equipment_details(item) for item in item_rows}
+            items_by_id = {str(item.id): item for item in item_rows}
             doctrines = []
             for row in rows:
                 config = _canonical(row.configuration or {})
@@ -246,10 +266,8 @@ class DoctrineService:
                         ),
                         row.is_active,
                         tuple(
-                            DoctrineEquipmentLine(
-                                slot,
-                                item_names.get(item_id),
-                                *item_details.get(item_id, (None, None)),
+                            _equipment_line(
+                                slot, item_names.get(item_id), items_by_id.get(item_id)
                             )
                             for slot, item_id in config["equipment"].items()
                         ),
@@ -983,7 +1001,16 @@ class DoctrineService:
             )
             # Raridade e atributos vêm do mesmo cálculo da tela de Equipamentos.
             return tuple(
-                (item.id, item.item_name, item.slot, item.item_level, *_equipment_details(item))
+                (
+                    item.id,
+                    item.item_name,
+                    item.slot,
+                    item.item_level,
+                    *_equipment_details(item),
+                    tuple(slot.value for slot in equippable_slots(item.slot, item.payload)),
+                    # Atributos se for na Secundária (arma da Principal vale menos lá).
+                    _equipment_details(item, "Secundária")[1],
+                )
                 for item in rows
             )
 

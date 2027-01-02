@@ -288,12 +288,13 @@ def equipment_router(
             await query.answer()
             return
         try:
-            _, _, item_token, version_raw, context = (query.data or "").split(":")
+            _, _, item_token, version_raw, context, *hand = (query.data or "").split(":")
+            target = CODE_SLOTS[hand[0]] if hand else None
             if context not in {"i", "s"}:
                 raise ValueError("Invalid equipment navigation context")
             item_id = UUID(hex=item_token)
             expected_version = int(version_raw)
-        except (TypeError, ValueError):
+        except (KeyError, IndexError, TypeError, ValueError):
             await query.answer("Equipamento indisponível.", show_alert=True)
             await _root(query)
             return
@@ -301,6 +302,7 @@ def equipment_router(
             result = await equipment_service.equip_item(
                 query.from_user.id,
                 item_id,
+                slot=target,
                 expected_configuration_version=expected_version,
             )
         except CombatConfigurationLocked:

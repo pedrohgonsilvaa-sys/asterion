@@ -20,6 +20,7 @@ from asterion.application.equipment_view import EquipmentViewService
 from asterion.application.weapon_metadata import resolve_equipment_weapon
 from asterion.domain.arts import VIGIA_ART_IDS
 from asterion.domain.combat_math import resolve_combat_stats
+from asterion.domain.equipment import EquipmentSlot
 from asterion.domain.road import materialize_equipment
 from asterion.infrastructure.db.models import (
     Account,
@@ -351,3 +352,30 @@ async def test_two_handed_weapon_blocks_secondary_until_main_weapon_replaces_it(
         ("Principal", main_only_id),
         ("Secundária", secondary_id),
     ]
+
+
+@pytest.mark.asyncio
+async def test_one_handed_weapons_fit_either_hand(database):
+    """Decisão do autor (2027-01-01): arma de 1 mão vale na Principal e na Secundária."""
+    actor = 771399
+    character_id, sessions = await _seed_character(database, actor)
+    first, second = [
+        await _add_equipment(
+            sessions,
+            character_id,
+            actor,
+            weapon_type_id="weapon.type.tdo.arma_caminhante",
+            source_key=f"weapon-integration:{actor}:{hand}",
+            equip=False,
+        )
+        for hand in ("main", "off")
+    ]
+    equipment = EquipmentService(sessions, "ocaso")
+
+    assert (await equipment.equip_item(actor, first)).changed
+    result = await equipment.equip_item(actor, second, slot=EquipmentSlot.SECUNDARIA)
+    assert result.changed and result.slot == EquipmentSlot.SECUNDARIA
+    root = await EquipmentViewService(sessions, "ocaso").root(actor)
+    worn = {row.slot: row.item.item_instance_id for row in root.slots if row.item}
+    assert worn[EquipmentSlot.PRINCIPAL] == first
+    assert worn[EquipmentSlot.SECUNDARIA] == second
